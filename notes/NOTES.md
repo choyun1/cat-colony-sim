@@ -266,3 +266,16 @@ each file's header for exactly what it does. No changes to
   (16 x 20 days, seed 1): `non-finite` gone; `stalled` 20, unchanged
   and still undiagnosed.
 
+
+## 2026-12-20 — source split into ordered files (refactor step 1)
+
+- `sim/colony.html` is now built from `src/` by `node tools/build.mjs`:
+  33 pieces (`src/sim/`, `src/ui/`) listed in order in `src/parts.txt`,
+  plus `src/index.template.html` and `src/styles.css`. The pieces are
+  cut from the old file at section boundaries with no code change; each
+  has a few `//#` note lines at the top that the build leaves out.
+- Check: the built page is byte for byte the page before the split
+  (`node tools/build.mjs --check`, and `cmp` against a saved copy). So
+  sim behavior is unchanged and the golden traces, smoke and fuzz
+  results carry over without a rerun. A GitHub Actions check runs
+  `--check` on every PR.

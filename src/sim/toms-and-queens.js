@@ -1,0 +1,16 @@
+//# Toms, queens in heat, rival toms, female lines.
+//#
+//# Part of the simulator script; see src/README.md. Lines starting with
+//# "//#" are file notes and are left out of the built page.
+
+// ---------- toms, queens and female lines ----------
+const isTom=c=>!c.fem&&!c.neut&&c.age>ADULT&&!c.dead;
+const sameLine=(a,b)=>a.line!=null&&a.line===b.line;
+function pickDadFrom(m){const d=(m.dads||[]).filter(([o])=>!o.dead);if(!d.length){const t=Math.floor(rnd(0,6));return{G:founderGenes(t),cg:founderCoat(false),outside:true}}
+  let tot=d.reduce((a,x)=>a+x[1],0),r=SR()*tot;for(const[o,w]of d){r-=w;if(r<=0)return o}return d[0][0]}
+// rival toms around a queen in heat: the ones that escalate fight, and the winner gets most of the matings
+function tomFight(toms,q){nbNoise(toms[0].x,toms[0].y,5);const hawks=toms.filter(o=>SR()<(o.tr.esc*1.3+.15*despOf(o))*(toms.some(t=>t!==o&&standing(o,t)<=-1)?.15:1)*(1-.35*Math.min(...toms.filter(t=>t!==o).map(t=>familiar(o,t)))));for(const o of hawks)say(o,'yowl');S.tomFights=(S.tomFights||0)+1;
+  if(hawks.length<2){const h=hawks[0];if(h){q.suitors.set(h,(q.suitors.get(h)||0)+2);for(const o of toms)if(o!==h){o.court=null;o.courtCool=S.tick+200;ev(o,'tomback','Backed off from another tom over a queen')}}return}
+  scuffle(hawks);let tot=0;const w=hawks.map(h=>{const v=Math.exp(2.2*abOf(h)+.15*h.dom);tot+=v;return v});let r=SR()*tot,win=hawks[0];for(let i=0;i<hawks.length;i++){r-=w[i];if(r<=0){win=hawks[i];break}}
+  q.suitors.set(win,(q.suitors.get(win)||0)+4);win.dom+=.5;ev(win,'tomwin','Won a fight with another tom over '+nm(q),'won');
+  for(const l of hawks)if(l!==win){hurt(l,2*BOUT,BOUT);bite(win,l);l.dom-=.5;noteWin(win,l,1);l.court=null;l.courtCool=S.tick+300;ev(l,'tomloss','Lost a fight with '+nm(win)+' over a queen','lost')}}

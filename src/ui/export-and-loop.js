@@ -1,0 +1,43 @@
+//# CSV export, map labels and low-power mode, the animation loop and startup.
+//#
+//# Part of the simulator script; see src/README.md. Lines starting with
+//# "//#" are file notes and are left out of the built page.
+
+// ---------- CSV export ----------
+const csvQ=v=>{if(v==null)return'';const t=String(v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},toCSV=(head,rows)=>[head.join(','),...rows.map(r=>r.map(csvQ).join(','))].join('\n');
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function saveCSV(name,text){const fn=name+'-map'+P.seed+'-day'+dayN()+'.csv',note=$('csvNote');
+  if(DL){DL.save({filename:fn,data:text}).then(()=>{note.textContent='Saved '+fn}).catch(e=>{note.textContent=e&&e.code==='declined'?'Download canceled.':"Couldn't save the file here."});return}
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);note.textContent='Saved '+fn;return}
+  note.textContent="Downloads aren't available in this view."}
+$('csvCats').onclick=()=>{const T=Object.keys(TRAITS),day=x=>Math.floor(x/DAY)+1;
+  saveCSV('cats',toCSV(['id','name','type','sex','coat','origin','mother_id','father_id','female_line','generation','born_day','first_seen_day','left_day','fate','age_days','neutered','kittens',...T.map(k=>'trait_'+k)],
+    [...S.arch.values()].map(a=>[a.id,a.name||a.nick||'',TY[a.t].k,a.fem?'female':'male',a.coat,a.origin,a.momId,a.dadId,a.line,archGen(a),day(a.born),day(a.seen),a.died!=null?day(a.died):'',a.died!=null?a.cause:'alive',Math.floor((a.age||0)/DAY),a.neut?'yes':'no',a.kids.length,...T.map(k=>a.tr[k]!=null?+a.tr[k].toFixed(3):'')])))};
+$('csvDaily').onclick=()=>{const D=S.daily||[];if(!D.length)return;const H=Object.keys(D[0]).filter(k=>k!=='lines');saveCSV('daily-colony',toCSV(H,D.map(r=>H.map(k=>r[k]))))};
+$('csvStats').onclick=()=>{const strip=v=>String(v).replace(/<[^>]*>/g,'');saveCSV('stats',toCSV(['section','item','value','real_world_low','real_world_high','real_world','source'],
+  [...lastRows.map(([k,v])=>['Stats',k,strip(v),'','','','']),...realityRows().map(([k,v,f,r,txt,src])=>['Reality check',k,v==null?'':f(v),r?r[0]:'',r?r[1]:'',txt,src])]))};
+$('play').onclick=()=>{run=!run;$('play').textContent=run?'Pause':'Play';$('play').classList.toggle('on',run)};
+$('reset').onclick=restart;
+$('spd').onclick=()=>{spdIx=(spdIx+1)%SPEEDS.length;effAvg=SPEEDS[spdIx];$('spd').textContent='Speed '+SPEEDS[spdIx]+'×'};
+let lastW=0;const ro=new ResizeObserver(()=>{if(map.clientWidth!==lastW){lastW=map.clientWidth;resize();if(S)drawCharts()}});ro.observe(map);
+reset();
+let fr=0;
+let effAvg=1;
+// The clock: 1× is 60 simulation steps a second whatever the screen's refresh rate (a 120 Hz screen used to run, and draw, twice as much).
+// The map is redrawn 30 times a second, or 15 in Low power mode, which also gives the simulation less time per frame (high speeds then lag).
+// Nothing is drawn while the tab is hidden, and the map isn't redrawn while it's scrolled out of view.
+const ecoLabel=()=>{$('eco').textContent=eco?'Low power: on':'Low power: off';$('eco').classList.toggle('on',eco)};
+let mapSeen=true;try{new IntersectionObserver(es=>{mapSeen=es[0].isIntersecting}).observe(map)}catch(e){}
+let lastDraw=0,acc=0;
+function loop(now){requestAnimationFrame(loop);if(busy||document.hidden)return;
+  const fps=eco?15:30;if(now-lastDraw<1000/fps-3)return;const dt=Math.min(250,now-(lastDraw||now-1000/fps));lastDraw=now;
+  if(run){const want=SPEEDS[spdIx];acc+=want*60*dt/1000;const t0=performance.now(),budget=eco?14:26;let n=0;
+    while(acc>=1&&(n===0||performance.now()-t0<budget)){step();acc--;n++}
+    if(acc>want*15)acc=0;effAvg=effAvg*.85+n/(dt/1000)/60*.15;
+    const lag=want>1&&effAvg<want*.85;$('spd').textContent='Speed '+want+'×'+(lag?' (running at '+Math.max(1,Math.round(effAvg))+'×)':'')}
+  if(mapSeen)draw();if(++fr%(eco?4:8)===0){ui();drawCharts();updateInsp();seasonRepaint()}}
+let hudOn=true;try{hudOn=localStorage.getItem('colonyHud')!=='0'}catch(e){}
+const hudLabel=()=>{$('hudb').textContent=hudOn?'Map labels: on':'Map labels: off';$('hudb').classList.toggle('on',hudOn);$('hud').classList.toggle('off',!hudOn);$('hudT').classList.toggle('off',!hudOn);$('hudT').textContent=hudOn?'Hide labels':'Labels'};
+$('hudb').onclick=$('hudT').onclick=()=>{hudOn=!hudOn;try{localStorage.setItem('colonyHud',hudOn?'1':'0')}catch(e){}hudLabel()};hudLabel();
+$('eco').onclick=()=>{eco=!eco;try{localStorage.setItem('colonyEco',eco?'1':'0')}catch(e){}ecoLabel();resize();if(S)drawCharts()};ecoLabel();if(eco){resize()}
+ui();drawCharts();requestAnimationFrame(loop);

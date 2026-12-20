@@ -318,3 +318,15 @@ Today 7 papers are cited in the code and most rates have no source.
   that commit's file (PR 3). The planned "copy the file through esbuild"
   step became a small wrapper script instead, since there is nothing to
   bundle until the split.
+- 2026-12-20: test harness merged (PR 5): golden traces, smoke and fuzz
+  tests. The fuzz test found three bugs, fixed with Cho's go in PRs 7, 8
+  and 9.
+- 2026-12-20: a scan of the script found 77 top-level `let` variables,
+  36 of them reassigned outside the section that declares them (for
+  example `S` and `SR` in `reset()`, `busy` in the batch and control
+  code). ES modules cannot assign to an imported variable, and they also
+  change evaluation order and switch on strict mode. Cho chose to split
+  in two steps: first ordered files joined into one scope (no code
+  change), then real modules one area at a time. Step 1: `src/`,
+  `tools/build.mjs` and a CI check that the built page matches (PR 10).
+

@@ -35,9 +35,12 @@ The owner is **Cho** (Adrian Cho). He reviews and merges every change.
 
 ## 2. What is in the repo
 
-See `README.md` for the layout and `docs/HANDOFF.md` section 4 for where
-things are inside `sim/colony.html`. The whole simulator is that one
-self-contained HTML file. Several tools and analysis scripts named in the
+See `README.md` for the layout and `src/README.md` for which file holds
+what. The simulator's source is in `src/`, cut into pieces that are joined
+in order into the one self-contained page `sim/colony.html` by
+`node tools/build.mjs`. Edit `src/`, never `sim/colony.html` by hand, and
+commit the rebuilt page with the change (CI checks that they match).
+`docs/HANDOFF.md` section 4 describes the code as it was in one file. Several tools and analysis scripts named in the
 handoff were lost when the old session ended (see `README.md`, "Missing
 pieces"). **Do not recreate them from memory or guesswork and present them
 as the originals.** Rebuild one only when Cho asks, as a new script with its
@@ -49,7 +52,7 @@ own checks.
   (and `rnd()`, `gauss()`), set in `reset()` from `P.seed` and `P.rix`.
   Never use `Math.random` in sim code. The only allowed uses are the default
   seed, the dice button and the scuffle dust (visual only).
-- **After every edit to `sim/colony.html`:** run these (setup: `npm ci`;
+- **After every edit to `src/`:** run `node tools/build.mjs`, then these (setup: `npm ci`;
   Chromium comes from Playwright):
 
   ```
@@ -75,8 +78,9 @@ own checks.
   page itself.
 - **Use git history, not versioned file copies** (no `colony.v76.html`).
   Tag or label published versions instead (see section 6).
-- Do not reformat or minify `colony.html` wholesale; diffs must stay
-  reviewable.
+- Do not reformat or minify the source wholesale; diffs must stay
+  reviewable. (The refactor in `docs/design/refactor-and-pages.md` will
+  reformat one module at a time, each in its own PR.)
 
 ## 4. Code style
 
