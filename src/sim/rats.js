@@ -1,14 +1,24 @@
 //# Rats: where they live and their nightly foraging (ratStep).
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { DAY, P, SR, rnd } from './constants.js';
+import { S } from './shared-state.js';
+import { LY, W, H, K } from './map/tiles.js';
+import { tileOf, tileO, inRoad, water } from './routing.js';
+import { RATK, nStart } from './weather.js';
+import { gCat, near } from './spatial-grid.js';
+import { newPrey, PA } from './cats.js';
+import { YEAR, NEST_A, ADULT } from './disease-and-life-cycle.js';
+import { nearestDry } from './movement.js';
 
 // rats live around trash, sheds, brush piles, the house and the cat bowls, more of them in town than in the country
-function buildRats(){S.ratHome=LY.map((L,ti)=>{const[ox,oy]=tileO(ti),h=[[ox+L.dump[0],oy+L.dump[1]],[ox+L.house[0]+20,oy+L.house[1]+40]];
+export function buildRats(){S.ratHome=LY.map((L,ti)=>{const[ox,oy]=tileO(ti),h=[[ox+L.dump[0],oy+L.dump[1]],[ox+L.house[0]+20,oy+L.house[1]+40]];
     for(const sh of L.sheds)h.push([ox+sh.x+sh.w/2,oy+sh.y+sh.h+4]);for(const p of L.piles)h.push([ox+p[0],oy+p[1]]);for(const st of S.stn)if(st.ti===ti)h.push([st.x,st.y+16]);
     return h.map(q=>water(q[0],q[1])||inRoad(q[0],q[1])?nearestDry(q[0],q[1]):q)});
   if(P.rats)for(let ti=0;ti<K*K;ti++){const n=Math.round((RATK[LY[ti].kind]||0)*.6),hs=S.ratHome[ti];for(let i=0;i<n;i++){const h=hs[Math.floor(rnd(0,hs.length))];spawnRat(h[0]+rnd(-10,10),h[1]+rnd(-10,10),SR()<.6)}}}
-function spawnRat(x,y,big){if(water(x,y)||inRoad(x,y))return null;const m=newPrey(x,y,0);m.rat=true;m.big=big;m.born=big?S.tick-Math.round(.2*YEAR):S.tick;m.rl=Math.round(rnd(.5,1.2)*YEAR);
+export function spawnRat(x,y,big){if(water(x,y)||inRoad(x,y))return null;const m=newPrey(x,y,0);m.rat=true;m.big=big;m.born=big?S.tick-Math.round(.2*YEAR):S.tick;m.rl=Math.round(rnd(.5,1.2)*YEAR);
   let h=null,hd=1e9;for(const q of S.ratHome[tileOf(x,y)]||[]){const d=Math.hypot(q[0]-x,q[1]-y);if(d<hd){hd=d;h=q}}[m.hx,m.hy]=h||[x,y];S.prey.push(m);return m}
 // a rat's night: lie up at home by day; at night forage within ~120 px of home, backing off toward home from cats (a grown rat often stands its ground);
 // raid the cat bowls; and kill a newborn kitten left alone in the nest.
@@ -19,7 +29,7 @@ function spawnRat(x,y,big){if(water(x,y)||inRoad(x,y))return null;const m=newPre
 // (Dielenberg & McGregor 2001, Neurosci. Biobehav. Rev. 25:597), so a sleeping cat only counts up close, where a rat would smell it.
 // RAT_WARY and RAT_SMELL are tuning guesses (NOTES.md, 2026-12-20).
 const RAT_SEE=50,RAT_SMELL=15,RAT_WARY=30
-function ratStep(m,nt){if(--m.rl<=0){m.gone=1;S.ratDied=(S.ratDied||0)+1;return}
+export function ratStep(m,nt){if(--m.rl<=0){m.gone=1;S.ratDied=(S.ratDied||0)+1;return}
   if(!m.big&&S.tick-m.born>.15*YEAR)m.big=true;
   const ph=(S.tick%DAY)/DAY;if(!nt&&ph>.05&&ph<nStart()-.05){m.hid=true;m.nest=true;m.x+=(m.hx-m.x)*.05;m.y+=(m.hy-m.y)*.05;return}
   m.nest=false;

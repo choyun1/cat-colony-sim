@@ -323,6 +323,7 @@ each file's header for exactly what it does. No changes to
 - **Checks:** trace check all 32 cases identical, smoke `errors []`,
   fuzz only `stalled` 20 as before. Sim behavior is unchanged.
 
+
 ## 2026-12-20 — fuzz test: "stalled" now means a continuous two-day stay
 
 - **Why:** the fuzz test's `stalled` check fired 20 times on fuzz seed 1
@@ -349,3 +350,16 @@ each file's header for exactly what it does. No changes to
 - **Checks:** fuzz (16 x 20 days, seed 1) on main 9bfc508 with this
   change: `stalled` 3 (was 20), no other issue kinds. Traces and smoke
   test not rerun: `colony.html` and the build are unchanged.
+
+
+## 2026-12-20 — ten more sim files become modules (refactor step 2)
+
+- Now modules: `sim/weather.js`, `sim/cats.js`, `sim/genetics.js`,
+  `sim/toms-and-queens.js`, `sim/wildlife.js`,
+  `sim/disease-and-life-cycle.js`, `sim/people.js`, `sim/knowledge.js`,
+  `sim/rats.js`, `sim/caretaker-lives.js`. Only import and export lines
+  were added; the code is unchanged except that `step()` sets `FP` (the
+  palatability of the meal being eaten) with `setFP(...)` instead of
+  assigning it, in its two places.
+- **Checks:** trace check all 32 cases identical, smoke `errors []`,
+  fuzz only `stalled` 20 as before. Sim behavior is unchanged.

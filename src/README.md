@@ -24,8 +24,8 @@ real JavaScript modules (step 2), one area at a time. So a file listed in
   A module cannot assign a variable it imported (modules forbid it), so a
   variable that other files replace gets a setter: `reset()` seeds the
   random generator with `setSR(...)` rather than `SR = ...`. Modules so
-  far: `sim/constants.js`, `sim/map/terrain.js`, `sim/map/tiles.js`,
-  `sim/routing.js`, `sim/spatial-grid.js`.
+  far: every file in `sim/` from `sim/constants.js` through
+  `sim/caretaker-lives.js` except `sim/shared-state.js` (see the table).
 - **A legacy piece** has no `import` or `export` lines. All legacy pieces
   are joined, in `parts.txt` order, into one "legacy chunk" that shares
   one scope, as the whole script did before: a function or variable
@@ -71,17 +71,17 @@ controls); `styles.css` is its style sheet.
 | `sim/map/terrain.js` | Module. Map generation, part 1: road layouts, the height field, streams and roads. |
 | `sim/map/tiles.js` | Module. Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. Owns the map variables (LY, ROADS, STREAMS, BRIDGES, RM, MM, WM, FM, DG, DGW, DGH, MW, MH, W, H, K). |
 | `sim/routing.js` | Module. Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid and the route cache. |
-| `sim/weather.js` | Weather spells, the climates, seasonal heat, coyote ground, the year clock and day length. |
+| `sim/weather.js` | Module. Weather spells, the climates, seasonal heat, coyote ground, the year clock and day length. |
 | `sim/spatial-grid.js` | Module. The spatial grid that lets a cat check only what is near it. |
-| `sim/cats.js` | Senses, sleep debt and catnaps, newCat (every field a cat starts with), spawning mice and birds, cat names and life events, and small helpers about cats. |
-| `sim/genetics.js` | Heritable traits, personality type from traits, coat color genes, choosing a father, starvation reserves. |
-| `sim/toms-and-queens.js` | Toms, queens in heat, rival toms, female lines. |
-| `sim/wildlife.js` | Bowl raiders and other predators: starting numbers, where they come from, cover. |
-| `sim/disease-and-life-cycle.js` | Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating, injuries, and the name lists. |
-| `sim/people.js` | Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
-| `sim/knowledge.js` | Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
-| `sim/rats.js` | Rats: where they live and their nightly foraging (ratStep). |
-| `sim/caretaker-lives.js` | Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
+| `sim/cats.js` | Module. Senses, sleep debt and catnaps, newCat (every field a cat starts with), spawning mice and birds, cat names and life events, and small helpers about cats. |
+| `sim/genetics.js` | Module. Heritable traits, personality type from traits, coat color genes, choosing a father, starvation reserves. |
+| `sim/toms-and-queens.js` | Module. Toms, queens in heat, rival toms, female lines. |
+| `sim/wildlife.js` | Module. Bowl raiders and other predators: starting numbers, where they come from, cover. |
+| `sim/disease-and-life-cycle.js` | Module. Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating, injuries, and the name lists. |
+| `sim/people.js` | Module. Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
+| `sim/knowledge.js` | Module. Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
+| `sim/rats.js` | Module. Rats: where they live and their nightly foraging (ratStep). |
+| `sim/caretaker-lives.js` | Module. Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
 | `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
 | `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
 | `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |

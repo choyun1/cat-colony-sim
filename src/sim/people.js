@@ -1,16 +1,25 @@
 //# Neighbors and their complaints, and makeCarer (one caretaker per patch,
 //# with a personality, tastes and a memory of cats).
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, P, SR, mulberry } from './constants.js';
+import { S } from './shared-state.js';
+import { LY, K } from './map/tiles.js';
+import { tileOf, tileO, inRoad, water } from './routing.js';
+import { night, dayN, fieldSpot } from './weather.js';
+import { HUMAN_NAMES } from './disease-and-life-cycle.js';
+import { clog } from './caretaker-lives.js';
+import { nearestDry } from './movement.js';
 
 // one caretaker lives in each patch's house, with a personality, tastes and a memory of individual cats
 // The people living near each colony. Annoyance builds from four sources and fades over a few days; past the neighbor's
 // tolerance they complain. Each complaint leaves a grudge that lowers that tolerance for good.
-const NB_R={farm:180,suburb:110,ind:150,city:75},NB_BASE={farm:1.8,suburb:1,ind:1.3,city:1.1},
+export const NB_R={farm:180,suburb:110,ind:150,city:75},NB_BASE={farm:1.8,suburb:1,ind:1.3,city:1.1},
   AC_RESP={farm:.35,suburb:.8,ind:.6,city:.5},AC_POL={farm:'remove',suburb:'std',ind:'std',city:'rtf'},
   NB_CAUSE={body:'a dead cat by the house',noise:'cats yowling and fighting at night',mess:'cats spraying, digging and drawing raccoons',crowd:'too many cats'};
-function makeNbrs(){S.nbrs=[];S.tnrPush=LY.map(()=>0);
+export function makeNbrs(){S.nbrs=[];S.tnrPush=LY.map(()=>0);
   for(let ti=0;ti<K*K;ti++){const rg=mulberry(P.seed*313+ti*71+9),L=LY[ti],[ox,oy]=tileO(ti),homes=[];
     const ctr=b=>[ox+b.x+b.w/2,oy+b.y+b.h];
     if(L.kind==='suburb')for(const b of L.sheds)if(b.k==='house')homes.push(ctr(b));
@@ -22,10 +31,10 @@ function makeNbrs(){S.nbrs=[];S.tnrPush=LY.map(()=>0);
     for(let [x,y] of homes.filter(h=>Math.hypot(h[0]-hh[0],h[1]-hh[1])>60).slice(0,8)){if(water(x,y)||inRoad(x,y))[x,y]=nearestDry(x,y);
       const z=(rg()+rg()+rg()-1.5)*1.4;
       S.nbrs.push({ti,x,y,id:S.nid++,name:HUMAN_NAMES[Math.floor(rg()*HUMAN_NAMES.length)],biz:L.kind==='ind',tol:NB_BASE[L.kind]*Math.exp(.6*z),grudge:0,c:{body:0,noise:0,mess:0,crowd:0},lastC:-99,complaints:0,talked:0})}}}
-const nbThr=n=>100*n.tol*(1-n.grudge),nbTot=n=>n.c.body+n.c.noise+n.c.mess+n.c.crowd;
-const nbAdd=(x,y,ti,k,v,rr=1)=>{if(!P.ac||!S.nbrs)return;for(const n of S.nbrs)if(n.ti===ti&&Math.abs(n.x-x)<NB_R[LY[ti].kind]*rr&&Math.hypot(n.x-x,n.y-y)<NB_R[LY[ti].kind]*rr)n.c[k]+=v};
-const nbNoise=(x,y,v)=>nbAdd(x,y,tileOf(x,y),'noise',v*(night()?1:.35));
-function nbComplain(n){const ti=n.ti,kind=LY[ti].kind,day=dayN();let cause='crowd',m=-1;for(const k in n.c)if(n.c[k]>m){m=n.c[k];cause=k}
+export const nbThr=n=>100*n.tol*(1-n.grudge),nbTot=n=>n.c.body+n.c.noise+n.c.mess+n.c.crowd;
+export const nbAdd=(x,y,ti,k,v,rr=1)=>{if(!P.ac||!S.nbrs)return;for(const n of S.nbrs)if(n.ti===ti&&Math.abs(n.x-x)<NB_R[LY[ti].kind]*rr&&Math.hypot(n.x-x,n.y-y)<NB_R[LY[ti].kind]*rr)n.c[k]+=v};
+export const nbNoise=(x,y,v)=>nbAdd(x,y,tileOf(x,y),'noise',v*(night()?1:.35));
+export function nbComplain(n){const ti=n.ti,kind=LY[ti].kind,day=dayN();let cause='crowd',m=-1;for(const k in n.c)if(n.c[k]>m){m=n.c[k];cause=k}
   const cr=S.carers&&S.carers[ti],ok=cr&&!cr.vacant&&!(cr.away>=day);n.lastC=day;
   if(ok&&SR()<.4*(cr.gen||1)*(1-n.grudge)){n.talked++;S.talked=(S.talked||0)+1;n.grudge=Math.min(.6,n.grudge+.04);for(const k in n.c)n.c[k]*=.4;clog(cr,'Talked '+n.name+' out of calling animal control about '+NB_CAUSE[cause]);return}
   n.complaints++;n.grudge=Math.min(.6,n.grudge+.12);for(const k in n.c)n.c[k]*=.3;const ck='cmp'+cause[0].toUpperCase()+cause.slice(1);S[ck]=(S[ck]||0)+1;
@@ -38,7 +47,7 @@ function nbComplain(n){const ti=n.ti,kind=LY[ti].kind,day=dayN();let cause='crow
   if(near_.length){const s0=near_[0];let best=null,bd=-1;for(let i=0;i<12;i++){const p=fieldSpot(ti);if(Math.hypot(p[0]-cr.home[0],p[1]-cr.home[1])>420)continue;const d=Math.min(...S.nbrs.filter(o=>o.ti===ti).map(o=>Math.hypot(o.x-p[0],o.y-p[1])));if(d>bd){bd=d;best=p}}
     if(best&&bd>R*1.2){s0.x=best[0];s0.y=best[1];for(const k of S.cats){k.kn.delete(s0);k.mem.delete(s0)}S.bowlsMoved=(S.bowlsMoved||0)+1;clog(cr,'Moved a feeding station away from '+n.name+"'s")}}
   cr.clean=day+5;S.tnrPush[ti]+=3}
-function makeCarer(ti,gnum=0){const rg=mulberry(P.seed*131+ti*977+5+gnum*7919),[ox,oy]=tileO(ti),L=LY[ti],R=(a,b)=>a+rg()*(b-a);
+export function makeCarer(ti,gnum=0){const rg=mulberry(P.seed*131+ti*977+5+gnum*7919),[ox,oy]=tileO(ti),L=LY[ti],R=(a,b)=>a+rg()*(b-a);
   let home=[ox+L.house[0]+33,oy+L.house[1]+52];if(water(...home)||inRoad(...home))home=nearestDry(...home);
   return{kind:'care',ti,id:S.nid++,name:HUMAN_NAMES[Math.floor(rg()*HUMAN_NAMES.length)],home,x:home[0],y:home[1],inside:true,
     gen:R(.7,1.3)*(L.kind==='farm'||L.kind==='suburb'?1.2:1),hardy:R(0,1),rel:R(.75,1),start:R(.04,.12),punct:R(0,1),pat:Math.round(R(30,90)),fav:R(0,1),taste:TY.map(()=>Math.exp((rg()-.5)*.9)),
