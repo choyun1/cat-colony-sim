@@ -64,7 +64,7 @@ own checks.
   refactor changed nothing. A behavior change is expected to fail it;
   say so, then record new traces (`record` instead of `check`) in the
   same PR. The fuzz test's baseline is not yet `ISSUES {}`: it reports
-  `non-finite` (a person's `age` is NaN, NOTES.md 2026-12-20) and
+  `non-finite` (a wild animal's `avN` is NaN, NOTES.md 2026-12-20) and
   `stalled` (not yet diagnosed). Report any new kind of
   issue. For behavior changes, also run the 32-map Default test against
   the last baseline and report differences ± SE (the batch tools are not
