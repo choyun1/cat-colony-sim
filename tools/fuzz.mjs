@@ -29,11 +29,16 @@
 //   in-water       the same cat standing on water at two daily checks in
 //                  a row (a cat may wade or be caught by a flood briefly);
 //   stalled        a thin weaned cat (body condition below 0.8) that
-//                  stays within 20 px of one spot at three daily checks in
-//                  a row while not nesting, held by a person, in a trap,
-//                  or nursing. This is the failure the v75 route fixes
-//                  addressed: hungry cats pacing on a stream bank. Well-fed
-//                  cats that doze for days by a full bowl are not flagged.
+//                  stays within 20 px of one spot for two full days
+//                  (1,200 ticks) without a break, checked every 10 ticks, while
+//                  not nesting, held by a person, in a trap, or nursing.
+//                  This is the failure the v75 route fixes addressed:
+//                  hungry cats pacing on a stream bank. The check used to
+//                  compare positions once a day, always at the same tick,
+//                  which also flagged cats that roam all day but are back
+//                  in the same bed at each check (17 of 20 flags on fuzz
+//                  seed 1; NOTES.md, 2026-12-20). Well-fed cats that doze
+//                  for days by a full bowl are not flagged.
 // Uncaught page errors are reported too.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -124,9 +129,27 @@ for (let run = 0; run < runs; run++) {
       }
       return null;
     };
-    const lastSeen = new Map(); // cat id -> {x, y, still, wet}
+    const lastSeen = new Map(); // cat id -> {wet}
+    // cat id -> {x, y, since, flagged}: where a thin cat's current stay began, and the tick it began
+    const stays = new Map();
+    // two days: thin cats can sleep or shelter from rain in one spot for a day and a half (NOTES.md, 2026-12-20)
+    const stallTicks = 2 * c.DAY;
+    const checkStay = (cat) => {
+      const nursing = (cat.litter || []).some((k) => !k.dead && k.age < c.weanAge);
+      const exempt = cat.nest || cat.held || cat.inTrap || nursing;
+      const stay = stays.get(cat.id);
+      if (exempt || cat.bc >= 0.8 || cat.age < c.weanAge) { stays.delete(cat.id); return; }
+      if (!stay || Math.hypot(stay.x - cat.x, stay.y - cat.y) >= 20) { stays.set(cat.id, { x: cat.x, y: cat.y, since: c.S.tick, flagged: false }); return; }
+      if (!stay.flagged && c.S.tick - stay.since >= stallTicks) {
+        stay.flagged = true;
+        flag('stalled', `cat ${cat.id} at (${cat.x.toFixed(0)}, ${cat.y.toFixed(0)}) since day ${stay.since / c.DAY | 0}, body condition ${cat.bc.toFixed(2)}`);
+      }
+    };
     for (let day = 1; day <= days; day++) {
-      for (let t = 0; t < c.DAY; t++) c.step();
+      for (let t = 0; t < c.DAY; t++) {
+        c.step();
+        if (t % 10 === 0) for (const cat of c.S.cats) if (!cat.dead) checkStay(cat);
+      }
       const S = c.S, { W, H } = c.map;
       const bad = nonFinite(S);
       if (bad) flag('non-finite', bad);
@@ -141,12 +164,8 @@ for (let run = 0; run < runs; run++) {
         if (cat.hyd != null && !(cat.hyd >= 0 && cat.hyd <= 1)) flag('energy-range', `${who} hyd=${cat.hyd}`);
         const wet = c.water(cat.x, cat.y);
         const prev = lastSeen.get(cat.id);
-        const nursing = (cat.litter || []).some((k) => !k.dead && k.age < c.weanAge);
-        const exempt = cat.nest || cat.held || cat.inTrap || nursing;
-        const still = prev && !exempt && cat.bc < 0.8 && cat.age >= c.weanAge && Math.hypot(prev.x - cat.x, prev.y - cat.y) < 20 ? prev.still + 1 : 0;
         if (prev && prev.wet && wet) flag('in-water', who);
-        if (still === 2) flag('stalled', `${who}, body condition ${cat.bc.toFixed(2)}`);
-        lastSeen.set(cat.id, { x: cat.x, y: cat.y, still, wet });
+        lastSeen.set(cat.id, { wet });
       }
     }
     return { issues: out, cats: c.S.cats.length };
