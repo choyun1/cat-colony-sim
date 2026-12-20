@@ -34,3 +34,21 @@ summarize what they covered.
   Default means match the handoff table (e.g. farm 29.6 cats, old city
   90.1). This is not the ftAJ 32-map baseline, which is still missing.
 - Nothing was run.
+
+## 2026-12-20 — v74 recovered; GitHub Pages
+
+- Recovered v74 into git history (commit c4a4294, "Restore v74 as
+  published"), as the baseline for the v75 route-fix test and for Pages.
+  Method: the v75 candidate with its routing section replaced by the
+  routing section the claude.ai artifact serves (version 74). Not
+  compared byte for byte outside that section; line counts (2,468) and
+  sampled lines match. A stronger check comes later: rerunning a few
+  exp5 maps on it should reproduce their exp5 lines exactly.
+- Added the GitHub Pages workflow. It publishes the `sim/colony.html` of
+  the commit named in `.github/pages-version` (now v74), wrapped in the
+  same page shell the artifact server adds (doctype, UTF-8, viewport,
+  base styles) by `tools/build-pages.mjs`. Checked: the built page loads
+  in headless Chromium in standards mode with no page or console errors
+  over 6 s, and draws the map. No sim behavior changes.
+- Decisions for the module refactor are recorded in
+  `docs/design/refactor-and-pages.md`.

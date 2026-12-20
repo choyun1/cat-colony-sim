@@ -10,6 +10,7 @@ The whole simulator is one self-contained HTML file, `sim/colony.html`.
 Open it in a browser to run it. The Google Fonts request may fail offline,
 which is harmless.
 
+- On GitHub Pages (version 74): https://choyun1.github.io/cat-colony-sim/
 - Published simulator (claude.ai artifact, version 74):
   https://claude.ai/artifact/XrW26k7ThLa1qCNXrfJH5o
 - Dashboard (claude.ai Dashboard artifact):

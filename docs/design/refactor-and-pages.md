@@ -1,7 +1,7 @@
 # Refactor the simulator into modules and publish it on GitHub Pages
 
-Design note, 2026-12-20. Status: **waiting for Cho's answers.** No code
-has been written for it.
+Design note, 2026-12-20. Status: **answered** (see the end); work in
+progress.
 
 ## In short
 
@@ -307,3 +307,14 @@ Today 7 papers are cited in the code and most rates have no source.
 ## What came of it
 
 (Dated lines are added here as work lands.)
+
+- 2026-12-20: Cho chose the recommendation for questions 1 to 5 (refactor
+  before the v75 checks; esbuild build step; rename option C with a
+  glossary and a one-time reformat; citation audit as documentation only;
+  Pages shows v74 first and the claude.ai artifact stays), and turned on
+  GitHub Pages with the Actions source (question 6). PR 2 merged this note.
+- 2026-12-20: v74 recovered from the artifact into the history (commit
+  c4a4294, to be tagged v74), and the Pages workflow added, publishing
+  that commit's file (PR 3). The planned "copy the file through esbuild"
+  step became a small wrapper script instead, since there is nothing to
+  bundle until the split.
