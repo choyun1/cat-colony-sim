@@ -245,3 +245,24 @@ each file's header for exactly what it does. No changes to
   turns back to search the other way round a stream. Not fixed; it
   needs Cho's go.
 
+## 2026-12-20 — fix: water-detour counter missing outside cats
+
+- **Change:** when something walks into water, `moveAround` steers along
+  the shore and counts steps in `a.avN`; after 250 steps on one side it
+  turns back and tries the other side, twice as far each time. Only cats
+  are created with `avN: 0`. Coyotes, other wild animals and people are
+  not, so `++a.avN` gave NaN, `NaN > 250` is false, and the animal never
+  turned back until its next dry step reset the counter. The counter now
+  starts from 0 when missing. One line plus a comment; cats are
+  unaffected. Cho said go ("yes fix it").
+- **Effect:** small. Paired comparison (scratch script), 32 Default maps
+  (4 landscapes x seeds 1001 to 1008), 80 days each, before vs after:
+  only 2 maps changed at all. Living cats +0.16 ± 0.19, deaths +0.22 ±
+  0.15, coyote kills of cats +0.41 ± 0.38 per map (all
+  indistinguishable from zero). Animal-days with a NaN counter: 0.56 ->
+  0 per map.
+- **Checks:** trace check: all 32 cases identical (none hits the bug in
+  its run), so the traces are unchanged. Smoke test `errors []`. Fuzz
+  (16 x 20 days, seed 1): `non-finite` gone; `stalled` 20, unchanged
+  and still undiagnosed.
+
