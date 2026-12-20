@@ -322,3 +322,16 @@ each file's header for exactly what it does. No changes to
   real load-time read (tried: `const START_K = K * 2` in routing).
 - **Checks:** trace check all 32 cases identical, smoke `errors []`,
   fuzz only `stalled` 20 as before. Sim behavior is unchanged.
+
+
+## 2026-12-20 — ten more sim files become modules (refactor step 2)
+
+- Now modules: `sim/weather.js`, `sim/cats.js`, `sim/genetics.js`,
+  `sim/toms-and-queens.js`, `sim/wildlife.js`,
+  `sim/disease-and-life-cycle.js`, `sim/people.js`, `sim/knowledge.js`,
+  `sim/rats.js`, `sim/caretaker-lives.js`. Only import and export lines
+  were added; the code is unchanged except that `step()` sets `FP` (the
+  palatability of the meal being eaten) with `setFP(...)` instead of
+  assigning it, in its two places.
+- **Checks:** trace check all 32 cases identical, smoke `errors []`,
+  fuzz only `stalled` 20 as before. Sim behavior is unchanged.

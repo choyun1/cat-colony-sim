@@ -346,3 +346,7 @@ Today 7 papers are cited in the code and most rates have no source.
   `buildMap` clears the height field with `clearHeightField()` from
   terrain. The load-order check now counts only reads (it had counted a
   declaration's own name, which runs nothing) (PR 12).
+- 2026-12-20: PR 12 merged. Next ten files became modules: weather,
+  cats, genetics, toms and queens, wildlife, disease and life cycle,
+  people, knowledge, rats and caretaker lives. `step()` sets the
+  palatability of the current meal with `setFP()` (PR 13).
