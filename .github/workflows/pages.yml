@@ -1,0 +1,44 @@
+# Publish the simulator on GitHub Pages: https://choyun1.github.io/cat-colony-sim/
+#
+# Which version is shown is set by .github/pages-version: a git ref (a
+# commit id or a tag) whose sim/colony.html is published. It starts at
+# v74, the version on claude.ai, and moves only when Cho says a newer
+# version has passed its checks.
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full history (the published version can be an older commit)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build the site from the version named in .github/pages-version
+        run: |
+          ref="$(tr -d '[:space:]' < .github/pages-version)"
+          git show "${ref}:sim/colony.html" > /tmp/colony.html
+          node tools/build-pages.mjs /tmp/colony.html site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
