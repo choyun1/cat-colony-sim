@@ -1240,7 +1240,8 @@ function moveAround(x,y,nx,ny,a){
   if(!water(nx,ny)){if(a){if(a.avT>0)a.avT--;else{a.av=0;a.avN=0;a.avL=250}}return[nx,ny]}
   const dx=nx-x,dy=ny-y;if(a&&!a.av)a.av=SR()<.5?1:-1;
   // no way round on this side yet (a long stream, or the map edge): turn back and search the other way, twice as far each time
-  if(a&&++a.avN>(a.avL||250)){a.av=-a.av;a.avN=0;a.avL=(a.avL||250)*2}
+  // (avN counts from 0 when missing: only cats are created with it, and ++ on a missing field gives NaN, which never turned back; NOTES.md, 2026-12-20)
+  if(a&&(a.avN=(a.avN||0)+1)>(a.avL||250)){a.av=-a.av;a.avN=0;a.avL=(a.avL||250)*2}
   const sg=a?a.av:1;
   for(let k=1;k<=8;k++){const t=sg*k*.4,ca=Math.cos(t),sa=Math.sin(t),tx=x+dx*ca-dy*sa,ty=y+dx*sa+dy*ca;if(!water(tx,ty)){if(a)a.avT=60;return[tx,ty]}}
   if(a)a.av=-sg;return[x,y]}
