@@ -24,7 +24,8 @@ real JavaScript modules (step 2), one area at a time. So a file listed in
   A module cannot assign a variable it imported (modules forbid it), so a
   variable that other files replace gets a setter: `reset()` seeds the
   random generator with `setSR(...)` rather than `SR = ...`. Modules so
-  far: `sim/constants.js`, `sim/spatial-grid.js`.
+  far: `sim/constants.js`, `sim/map/terrain.js`, `sim/map/tiles.js`,
+  `sim/routing.js`, `sim/spatial-grid.js`.
 - **A legacy piece** has no `import` or `export` lines. All legacy pieces
   are joined, in `parts.txt` order, into one "legacy chunk" that shares
   one scope, as the whole script did before: a function or variable
@@ -66,10 +67,10 @@ controls); `styles.css` is its style sheet.
 | File | What it holds |
 |---|---|
 | `sim/constants.js` | Module. Personality types, world size, time units, all settings (P) and their defaults, toggles, presets, the seeded random generator (SR, setSR, rnd, gauss), small helpers (`$`, clamp) and the speed steps. |
-| `sim/shared-state.js` | The shared variables several files reassign: selected cat (SEL), colony state (S), map layers, page size and scale, run, speed and busy flags. Each moves into the module that sets it when that file becomes a module. |
-| `sim/map/terrain.js` | Map generation, part 1: road layouts, the height field, streams and roads. |
-| `sim/map/tiles.js` | Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. |
-| `sim/routing.js` | Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid and the route cache. |
+| `sim/shared-state.js` | The shared variables several files reassign: selected cat (SEL), colony state (S), the flood background, run, speed and busy flags. Each moves into the module that sets it when that file becomes a module. |
+| `sim/map/terrain.js` | Module. Map generation, part 1: road layouts, the height field, streams and roads. |
+| `sim/map/tiles.js` | Module. Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. Owns the map variables (LY, ROADS, STREAMS, BRIDGES, RM, MM, WM, FM, DG, DGW, DGH, MW, MH, W, H, K). |
+| `sim/routing.js` | Module. Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid and the route cache. |
 | `sim/weather.js` | Weather spells, the climates, seasonal heat, coyote ground, the year clock and day length. |
 | `sim/spatial-grid.js` | Module. The spatial grid that lets a cat check only what is near it. |
 | `sim/cats.js` | Senses, sleep debt and catnaps, newCat (every field a cat starts with), spawning mice and birds, cat names and life events, and small helpers about cats. |

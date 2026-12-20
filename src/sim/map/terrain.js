@@ -1,33 +1,41 @@
 //# Map generation, part 1: road layouts, the height field, streams and roads.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TW, TH, clamp } from '../constants.js';
+import { RM, WM, MW, MH, W, H, K } from './tiles.js';
+import { tileO, mAt } from '../routing.js';
+import { segD } from '../weather.js';
 
 // ---------- map layouts: roads across the whole world, features per patch ----------
-const MRES=10;
-function stampSeg(M,a,b,rad,val){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)+1,rr=Math.ceil(rad/MRES);
+export const MRES=10;
+export function stampSeg(M,a,b,rad,val){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)+1,rr=Math.ceil(rad/MRES);
   for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n,cx=Math.floor(x/MRES),cy=Math.floor(y/MRES);
     for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const X=cx+dx,Y=cy+dy;if(X<0||Y<0||X>=MW||Y>=MH)continue;if(Math.hypot((X+.5)*MRES-x,(Y+.5)*MRES-y)<=rad)M[Y*MW+X]=val}}}
-const R0=(rg,a,b)=>a+rg()*(b-a);
+export const R0=(rg,a,b)=>a+rg()*(b-a);
 // ---------- terrain: a smooth height field (hills and hollows) plus a gentle overall tilt, so water has somewhere to run ----------
 const HG=50;let HT=null,HTW=0,HTH=0;
-function genHeight(rg){HTW=Math.ceil(W/HG)+2;HTH=Math.ceil(H/HG)+2;HT=new Float32Array(HTW*HTH);
+// buildMap drops the height field when the map has none (a module cannot
+// assign another module's variable)
+export function clearHeightField(){HT=null}
+export function genHeight(rg){HTW=Math.ceil(W/HG)+2;HTH=Math.ceil(H/HG)+2;HT=new Float32Array(HTW*HTH);
   for(const[sc,amp]of[[420,1],[170,.45],[70,.18]]){const gw=Math.ceil(W/sc)+3,g=Float32Array.from({length:gw*(Math.ceil(H/sc)+3)},()=>rg());
     for(let j=0;j<HTH;j++)for(let i=0;i<HTW;i++){const x=i*HG/sc,y=j*HG/sc,X=Math.floor(x),Y=Math.floor(y),fx=x-X,fy=y-Y,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
       HT[j*HTW+i]+=amp*(g[Y*gw+X]*(1-sx)*(1-sy)+g[Y*gw+X+1]*sx*(1-sy)+g[(Y+1)*gw+X]*(1-sx)*sy+g[(Y+1)*gw+X+1]*sx*sy)}}
   const a=rg()*6.28,tx=Math.cos(a),ty=Math.sin(a),sp=Math.max(W,H);
   for(let j=0;j<HTH;j++)for(let i=0;i<HTW;i++)HT[j*HTW+i]+=1.1*(i*HG*tx+j*HG*ty)/sp;normHT()}
-function normHT(){let lo=1e9,hi=-1e9;for(const v of HT){lo=Math.min(lo,v);hi=Math.max(hi,v)}for(let i=0;i<HT.length;i++)HT[i]=(HT[i]-lo)/(hi-lo||1)}
-const hAt=(x,y)=>{if(!HT)return .5;const fx=clamp(x/HG,0,HTW-1.001),fy=clamp(y/HG,0,HTH-1.001),X=Math.floor(fx),Y=Math.floor(fy),u=fx-X,v=fy-Y,i=Y*HTW+X;
+export function normHT(){let lo=1e9,hi=-1e9;for(const v of HT){lo=Math.min(lo,v);hi=Math.max(hi,v)}for(let i=0;i<HT.length;i++)HT[i]=(HT[i]-lo)/(hi-lo||1)}
+export const hAt=(x,y)=>{if(!HT)return .5;const fx=clamp(x/HG,0,HTW-1.001),fy=clamp(y/HG,0,HTH-1.001),X=Math.floor(fx),Y=Math.floor(fy),u=fx-X,v=fy-Y,i=Y*HTW+X;
   return HT[i]*(1-u)*(1-v)+HT[i+1]*u*(1-v)+HT[i+HTW]*(1-u)*v+HT[i+HTW+1]*u*v};
 // lower the ground along a stream so it sits in a valley
-function carve(pts,depth,sig){for(let j=0;j<HTH;j++)for(let i=0;i<HTW;i++){const x=i*HG,y=j*HG;let d=1e12;for(let k=0;k<pts.length;k+=2){const q=pts[k],dd=(q[0]-x)**2+(q[1]-y)**2;if(dd<d)d=dd}HT[j*HTW+i]-=depth*Math.exp(-d/(2*sig*sig))}}
-const outW=(x,y,m)=>x<-m||y<-m||x>W+m||y>H+m;
+export function carve(pts,depth,sig){for(let j=0;j<HTH;j++)for(let i=0;i<HTW;i++){const x=i*HG,y=j*HG;let d=1e12;for(let k=0;k<pts.length;k+=2){const q=pts[k],dd=(q[0]-x)**2+(q[1]-y)**2;if(dd<d)d=dd}HT[j*HTW+i]-=depth*Math.exp(-d/(2*sig*sig))}}
+export const outW=(x,y,m)=>x<-m||y<-m||x>W+m||y>H+m;
 const edgeAt=(rg,side,m)=>side===0?[rg()*W,-m]:side===1?[W+m,rg()*H]:side===2?[rg()*W,H+m]:[-m,rg()*H];
 const INW=[[0,1],[-1,0],[0,-1],[1,0]];
-function distPoly(pts,x,y){let d=1e9;for(let i=1;i<pts.length;i++)d=Math.min(d,segD(x,y,pts[i-1],pts[i]));return d}
+export function distPoly(pts,x,y){let d=1e9;for(let i=1;i<pts.length;i++)d=Math.min(d,segD(x,y,pts[i-1],pts[i]));return d}
 // a stream starts on high ground at the map edge and runs downhill, with some momentum, until it leaves the map
-function traceStream(rg){
+export function traceStream(rg){
   for(let at=0;at<6;at++){let best=null,bh=-1;for(let i=0;i<14;i++){const sd=Math.floor(rg()*4),p=edgeAt(rg,sd,0),h=hAt(clamp(p[0],0,W),clamp(p[1],0,H));if(h>bh){bh=h;best=[p,sd]}}
     let[[x,y],sd]=best,[dx,dy]=INW[sd];x-=dx*20;y-=dy*20;const pts=[[x,y]];let ok=false;const seen=new Map(),cell=(x,y)=>Math.floor(x/45)+','+Math.floor(y/45);
     for(let k=0;k<Math.ceil(6*(W+H)/25);k++){
@@ -50,10 +58,10 @@ function traceRoad(rg,A,dir,tgt,stop,maxL,wig=1){let[x,y]=A,[dx,dy]=dir,w=0,L=0;
     if(outW(x,y,60)||L>maxL)break}
   if(tgt&&!outW(tgt[0],tgt[1],0))pts.push(tgt.slice());return pts}
 const RKIND={main:{w:40,tm:1},access:{w:36,tm:.5},street:{w:32,tm:.3},lane:{w:24,tm:.12},alley:{w:24,tm:.08}};
-const mkRoad=(pts,k)=>({pts,k,...RKIND[k]});
+export const mkRoad=(pts,k)=>({pts,k,...RKIND[k]});
 // main roads cross the whole map, some end at a T-junction with another road; then each patch that needs one gets its own
 // street, access road or farm lane, which runs from the patch until it meets a road or the map edge, or ends in a turnaround
-function genRoads(rg,TT){const raw=[],R=(a,b)=>a+rg()*(b-a),n=K===1?(rg()<.2?0:rg()<.75?1:2):K+Math.floor(rg()*K);
+export function genRoads(rg,TT){const raw=[],R=(a,b)=>a+rg()*(b-a),n=K===1?(rg()<.2?0:rg()<.75?1:2):K+Math.floor(rg()*K);
   for(let i=0;i<n;i++){
     if(raw.length&&rg()<.5){const base=finishRoad(raw[Math.floor(rg()*raw.length)].pts),[jx,jy]=roadAt(base,base.len*R(.25,.75));
       if(!outW(jx,jy,-40)){const dists=[jy,W-jx,H-jy,jx],ord=[0,1,2,3].sort((a,b)=>dists[b]-dists[a]),sd=ord[rg()<.6?0:1];
@@ -74,11 +82,11 @@ function genRoads(rg,TT){const raw=[],R=(a,b)=>a+rg()*(b-a),n=K===1?(rg()<.2?0:r
     const f=traceRoad(rg,c,d,null,stop,mx,wig),b=traceRoad(rg,c,[-d[0],-d[1]],null,stop,mx,wig);
     raw.push(mkRoad(b.reverse().concat(f.slice(1)),k))}
   return raw}
-function genStream(rg){const s1=Math.floor(rg()*4),s2=(s1+2)%4,A=edgeAt(rg,s1,20),B=edgeAt(rg,s2,20),L=Math.hypot(B[0]-A[0],B[1]-A[1]),nx=-(B[1]-A[1])/L,ny=(B[0]-A[0])/L,m=Math.ceil(L/25),pts=[];let o=0,v=0;
+export function genStream(rg){const s1=Math.floor(rg()*4),s2=(s1+2)%4,A=edgeAt(rg,s1,20),B=edgeAt(rg,s2,20),L=Math.hypot(B[0]-A[0],B[1]-A[1]),nx=-(B[1]-A[1])/L,ny=(B[0]-A[0])/L,m=Math.ceil(L/25),pts=[];let o=0,v=0;
   for(let j=0;j<=m;j++){v+=(rg()-.5)*14-o*.012;v*=.92;o+=v;const t=j/m;pts.push([A[0]+(B[0]-A[0])*t+nx*o,A[1]+(B[1]-A[1])*t+ny*o])}return pts}
-function finishRoad(pts){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}}
-function roadAt(r,s){const c=r.cum;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const a=r.pts[lo],b=r.pts[hi],t=(s-c[lo])/((c[hi]-c[lo])||1);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[1]-a[1],b[0]-a[0])]}
+export function finishRoad(pts){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}}
+export function roadAt(r,s){const c=r.cum;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const a=r.pts[lo],b=r.pts[hi],t=(s-c[lo])/((c[hi]-c[lo])||1);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[1]-a[1],b[0]-a[0])]}
 const RN_D=[[0,0]];for(const f of[1,.5])for(let i=0;i<16;i++)RN_D.push([Math.cos(i*.3927)*f,Math.sin(i*.3927)*f]);
-const roadNear=(x,y,r)=>{if(!RM)return false;for(const[ux,uy]of RN_D){const dx=ux*r,dy=uy*r;const X=Math.floor((x+dx)/MRES),Y=Math.floor((y+dy)/MRES);if(X>=0&&Y>=0&&X<MW&&Y<MH&&(RM[Y*MW+X]||(WM&&WM[Y*MW+X])))return true}return false};
-function classicTile(){return{kind:'farm',woods:{cx:900,cy:95,rx:190,ry:150},house:[90,60],stn:[[250,215],[470,330],[300,395],[600,170]],dump:[175,150],den:[930,60],pond:null,trees:[],sheds:[],hedges:[],meadows:[{rect:true,x:0,y:510,w:1000,h:140}],crop:null,piles:[],walls:[],lots:[],lawns:[],drives:[]}}
-const LANDS={'Farmstead':'farm','Suburban edge':'suburb','Industrial lot':'ind','Old city':'city','Mix':'mix','Classic':'classic'},KNAME={farm:'farmstead',suburb:'suburban edge',ind:'industrial lot',city:'old city'};
+export const roadNear=(x,y,r)=>{if(!RM)return false;for(const[ux,uy]of RN_D){const dx=ux*r,dy=uy*r;const X=Math.floor((x+dx)/MRES),Y=Math.floor((y+dy)/MRES);if(X>=0&&Y>=0&&X<MW&&Y<MH&&(RM[Y*MW+X]||(WM&&WM[Y*MW+X])))return true}return false};
+export function classicTile(){return{kind:'farm',woods:{cx:900,cy:95,rx:190,ry:150},house:[90,60],stn:[[250,215],[470,330],[300,395],[600,170]],dump:[175,150],den:[930,60],pond:null,trees:[],sheds:[],hedges:[],meadows:[{rect:true,x:0,y:510,w:1000,h:140}],crop:null,piles:[],walls:[],lots:[],lawns:[],drives:[]}}
+export const LANDS={'Farmstead':'farm','Suburban edge':'suburb','Industrial lot':'ind','Old city':'city','Mix':'mix','Classic':'classic'},KNAME={farm:'farmstead',suburb:'suburban edge',ind:'industrial lot',city:'old city'};
