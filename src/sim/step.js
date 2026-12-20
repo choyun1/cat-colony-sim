@@ -1,9 +1,35 @@
 //# step(): one tick of the whole world.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
 
-function step(){
+import { TY, TW, TH, DAY, PREY_V, BOUT, MK, P, PRIOR, PREF, SR, rnd, clamp, gauss } from './constants.js';
+import { S, busy } from './shared-state.js';
+import { roadAt } from './map/terrain.js';
+import { LY, ROADS, BRIDGES, MM, DG, W, H, K } from './map/tiles.js';
+import { tileOf, tileO, mAt, roadIdx, inRoad, inMeadow, crossesWater, route, crossesRoad, LT, inWoods, water } from './routing.js';
+import { wxStep, WXI, wetNow, CL, coldNow, heatNow, RATK, inCrop, inPile, dgI, inHedge, nearBuilt, wildGround, coyWp, inShed, atTree, safeSpot, refuge, seas, sv, yearPh, nStart, night, trafNow, dayN, fieldSpot } from './weather.js';
+import { gCat, gPrey, gWild, gHum, gWalk, gCoy, nearList, fillAgents, gFill, near } from './spatial-grid.js';
+import { sightR, hearR, tiredOf, threatR, napLen, newCat, homeSpot, sheltered, spawnPrey, newPrey, nm, ev, PA, friend } from './cats.js';
+import { classify, kidGenes, kidCoat, RES, KRES } from './genetics.js';
+import { isTom, sameLine, pickDadFrom, tomFight } from './toms-and-queens.js';
+import { WPOP, WK, WILD, coverNear, denPt, spawnWild } from './wildlife.js';
+import { infectURI, infectFeLV, immuno, contact, felvLoss, thinOf, fatOf, fecund, despOf, YEAR, NEST_A, WEAN_A, ADULT, BREED, finishMove, youngOf, momConfront, findNest, litterOf, idleT, poseFor, bump, PAL, FP, setFP, appetite, gain, hurt, CAT_NAMES, STOCKCAP } from './disease-and-life-cycle.js';
+import { NB_R, AC_POL, nbThr, nbTot, nbComplain } from './people.js';
+import { perchNear, wallBetween, learnAll, look, dailyPrune } from './knowledge.js';
+import { spawnRat, ratStep } from './rats.js';
+import { lifeDay, vacate, clog } from './caretaker-lives.js';
+import { standing, resolve } from './contests.js';
+import { choose } from './decisions.js';
+import { envOf, underCover, nearestDry, unstick, moveAround } from './movement.js';
+import { archAdd, leaveBody, bodyNear, archDeath } from './archive.js';
+import { OV, record } from './overlays-and-records.js';
+import { woodsCover } from '../ui/looks.js';
+import { paintBg } from '../ui/paint.js';
+import { say } from '../ui/draw.js';
+import { carerOf, tameTo, trustAdd, carerHands } from '../ui/trust.js';
+
+export function step(){
   S.tick++;const nt=night(),ph=(S.tick%DAY)/DAY,supply=7*P.food,KK=K*K;
   S.act=S.stn.filter(s=>s.q<P.st);
   if(S.tick%25===0)for(const c of S.cats){const h=c.eh||(c.eh=[]);h.push(Math.round(c.E));if(h.length>72)h.shift()}

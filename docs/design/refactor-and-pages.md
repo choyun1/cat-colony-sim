@@ -350,3 +350,8 @@ Today 7 papers are cited in the code and most rates have no source.
   cats, genetics, toms and queens, wildlife, disease and life cycle,
   people, knowledge, rats and caretaker lives. `step()` sets the
   palatability of the current meal with `setFP()` (PR 14).
+- 2026-12-20: PR 14 merged. Contests, decisions, movement, step and
+  archive became modules with only import and export lines added. Left
+  as legacy pieces in `sim/`: `shared-state.js`, `reset.js` and
+  `overlays-and-records.js`, whose variables the UI files also assign
+  (PR 15).

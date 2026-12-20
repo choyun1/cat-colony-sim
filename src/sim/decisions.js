@@ -1,10 +1,24 @@
 //# choose(): what a cat does next, from what it can sense and remember.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { DAY, PREY_V, BOUT, P, SR, rnd, clamp } from './constants.js';
+import { S } from './shared-state.js';
+import { ROADS, W, H } from './map/tiles.js';
+import { tileOf, inRoad, crossesWater, routeLen, crossesRoad, inWoods, water } from './routing.js';
+import { wetNow, heatNow, inPile, inHedge, inShed, huntMul, dayN } from './weather.js';
+import { gCat, gPrey, near } from './spatial-grid.js';
+import { sightR, hearR, stillR, debtOf, napTry, ev, friend } from './cats.js';
+import { isTom, sameLine } from './toms-and-queens.js';
+import { thinOf, fatOf, despOf, NEST_A, WEAN_A, ADULT, finishMove, findNest, litterOf, playAge } from './disease-and-life-cycle.js';
+import { perchNear, senseWater, exploreTo, findWater, findWater0 } from './knowledge.js';
+import { findBed, underCover, shelterFor } from './movement.js';
+import { say } from '../ui/draw.js';
+import { tameTo, humNear } from '../ui/trust.js';
 
 // ---------- decisions: only what the cat can sense, plus its memory ----------
-function choose(c,nt){
+export function choose(c,nt){
   if(c.tgt&&c.tgt.k==='bed'&&S.tick-(c.tgt.t0||0)<240&&(c.hyd??1)>=.3&&c.E>25&&!(c.tgt.with&&!c.tgt.with.sleep)&&!c.inTrap)return;
   if(c.sd>.08&&c.E>15&&c.age>=WEAN_A&&!c.nestPos&&!c.inTrap&&(c.hyd??1)>=.3&&SR()<.2+.8*debtOf(c)&&napTry(c))return;
   const ty=c.tr;
