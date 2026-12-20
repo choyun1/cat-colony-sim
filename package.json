@@ -1,0 +1,14 @@
+{
+  "name": "cat-colony-sim",
+  "private": true,
+  "description": "Agent-based feral cat colony simulator: test and build tools",
+  "type": "module",
+  "scripts": {
+    "trace:check": "node tools/trace.mjs check sim/colony.html tests/golden/traces.json",
+    "smoke": "node tools/smoke.mjs",
+    "fuzz": "node tools/fuzz.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

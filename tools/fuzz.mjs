@@ -1,0 +1,160 @@
+// Fuzz test: random settings, then checks that the colony stays sane.
+//
+//   node tools/fuzz.mjs [simulator html] [runs] [days] [fuzz seed]
+//   defaults:  sim/colony.html, 16 runs, 20 days each, fuzz seed 1
+//
+// Prints "ISSUES {}" when every check passed; otherwise ISSUES lists each
+// kind of problem with how often it happened and the first example. It is
+// a new script written 2026-12-20 to replace the lost fuzz.js. The old
+// script's list of checks is lost, so this list is new:
+//
+// Settings: each run picks a landscape, a climate, a starting mix, a TNR
+// mode, the other choice buttons, every on/off toggle (on with chance
+// 0.7), and every slider the page shows, within that slider's own min,
+// max and step (map grid size k is held to 1 or 2 to keep runs short).
+// The picks come from a generator seeded by the fuzz seed, so a failing
+// run can be repeated exactly; each run prints its settings.
+//
+// Checks, after every simulated day, on every living cat:
+//   non-finite     any number in the state S that is NaN or infinite
+//                  (anywhere in S, not only on cats);
+//   off-map        position outside the map;
+//   energy-range   energy E above 100 or below -100. E can dip below 0
+//                  between ticks (a fight, a car or giving birth subtracts
+//                  energy after the cat's own update); the cat turns the
+//                  deficit into body condition at its next update, so only
+//                  a large deficit is flagged. Hydration hyd must stay in
+//                  0..1;
+//   duplicate-id   two cats in S.cats with the same id;
+//   in-water       the same cat standing on water at two daily checks in
+//                  a row (a cat may wade or be caught by a flood briefly);
+//   stalled        a thin weaned cat (body condition below 0.8) that
+//                  stays within 20 px of one spot at three daily checks in
+//                  a row while not nesting, held by a person, in a trap,
+//                  or nursing. This is the failure the v75 route fixes
+//                  addressed: hungry cats pacing on a stream bank. Well-fed
+//                  cats that doze for days by a full bowl are not flagged.
+// Uncaught page errors are reported too.
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { buildTestPage } from './lib/test-page.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const simulatorPath = process.argv[2] || join(here, '..', 'sim', 'colony.html');
+const runs = Number(process.argv[3] || 16);
+const days = Number(process.argv[4] || 20);
+const fuzzSeed = Number(process.argv[5] || 1);
+
+const pageHtml = buildTestPage(readFileSync(simulatorPath, 'utf8')).replace(
+  /<link[^>]+fonts\.(googleapis|gstatic)\.com[^>]*>/g,
+  ''
+);
+const pagePath = join(mkdtempSync(join(tmpdir(), 'colony-fuzz-')), 'test.html');
+writeFileSync(pagePath, pageHtml);
+const pageUrl = pathToFileURL(pagePath).href;
+
+// mulberry32, the same small generator the simulator uses, for the picks
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const issues = {};
+const note = (kind, example) => {
+  if (!issues[kind]) issues[kind] = { count: 0, first: example };
+  issues[kind].count++;
+};
+
+const browser = await chromium.launch();
+for (let run = 0; run < runs; run++) {
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => note('page-error', `run ${run}: ${e.message}`));
+  await page.goto(pageUrl, { waitUntil: 'load' });
+
+  // Read the page's own choices and slider ranges, then pick settings.
+  const choices = await page.evaluate(() => {
+    const group = (id) => [...document.querySelectorAll(`#${id} button`)].map((b) => b.dataset.v);
+    const sliders = [...document.querySelectorAll('input[type=range]')]
+      .filter((el) => el.id in window.__colony.P && !['bruns', 'bdays'].includes(el.id))
+      .map((el) => ({ key: el.id, min: +el.min, max: +el.max, step: +el.step }));
+    const toggles = [...document.querySelectorAll('[id^="t_"]')].map((el) => el.id.slice(2));
+    return {
+      land: group('lands'), climate: group('climates'), preset: group('presets'), season0: group('seasons0'),
+      tnrMode: group('tnrModes'), prior: group('priors'), pref: group('prefs'), sliders, toggles,
+    };
+  });
+  const random = seededRandom(fuzzSeed * 100003 + run);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const settings = { seed: 1 + Math.floor(random() * 99999), rix: 0, mc: random() < 0.3 };
+  for (const key of ['land', 'climate', 'preset', 'season0', 'tnrMode', 'prior', 'pref']) settings[key] = pick(choices[key]);
+  for (const key of choices.toggles) settings[key] = random() < 0.7;
+  for (const { key, min, max, step } of choices.sliders) {
+    const top = key === 'k' ? 2 : max;
+    settings[key] = +(min + step * Math.floor(random() * (Math.round((top - min) / step) + 1))).toFixed(4);
+  }
+  if (random() < 0.2) settings.crQuit = 0.25;
+  if (random() < 0.2) settings.crRel = 0.55;
+  console.error(`run ${run}: ${JSON.stringify(settings)}`);
+
+  const found = await page.evaluate(({ settings, days }) => {
+    const c = window.__colony;
+    c.pauseUi();
+    Object.assign(c.P, settings);
+    c.reset();
+    const out = [];
+    const flag = (kind, text) => out.push({ kind, text: `day ${c.S.tick / c.DAY | 0}: ${text}` });
+    const nonFinite = (root) => {
+      const seen = new Set(), stack = [[root, 'S']];
+      while (stack.length) {
+        const [v, path] = stack.pop();
+        if (typeof v === 'number') { if (!Number.isFinite(v)) return path + ' = ' + v; continue; }
+        if (!v || typeof v !== 'object' || seen.has(v) || ArrayBuffer.isView(v)) continue;
+        seen.add(v);
+        if (v instanceof Map) { for (const [k, x] of v) stack.push([x, `${path}.get(${k})`]); continue; }
+        if (v instanceof Set) continue;
+        for (const k of Object.keys(v)) if (k !== 'astarMs') stack.push([v[k], `${path}.${k}`]);
+      }
+      return null;
+    };
+    const lastSeen = new Map(); // cat id -> {x, y, still, wet}
+    for (let day = 1; day <= days; day++) {
+      for (let t = 0; t < c.DAY; t++) c.step();
+      const S = c.S, { W, H } = c.map;
+      const bad = nonFinite(S);
+      if (bad) flag('non-finite', bad);
+      const ids = new Set();
+      for (const cat of S.cats) {
+        if (cat.dead) continue;
+        const who = `cat ${cat.id} at (${cat.x.toFixed(0)}, ${cat.y.toFixed(0)})`;
+        if (ids.has(cat.id)) flag('duplicate-id', who);
+        ids.add(cat.id);
+        if (!(cat.x >= 0 && cat.x <= W && cat.y >= 0 && cat.y <= H)) flag('off-map', who);
+        if (!(cat.E >= -100 && cat.E <= 100)) flag('energy-range', `${who} E=${cat.E}`);
+        if (cat.hyd != null && !(cat.hyd >= 0 && cat.hyd <= 1)) flag('energy-range', `${who} hyd=${cat.hyd}`);
+        const wet = c.water(cat.x, cat.y);
+        const prev = lastSeen.get(cat.id);
+        const nursing = (cat.litter || []).some((k) => !k.dead && k.age < c.weanAge);
+        const exempt = cat.nest || cat.held || cat.inTrap || nursing;
+        const still = prev && !exempt && cat.bc < 0.8 && cat.age >= c.weanAge && Math.hypot(prev.x - cat.x, prev.y - cat.y) < 20 ? prev.still + 1 : 0;
+        if (prev && prev.wet && wet) flag('in-water', who);
+        if (still === 2) flag('stalled', `${who}, body condition ${cat.bc.toFixed(2)}`);
+        lastSeen.set(cat.id, { x: cat.x, y: cat.y, still, wet });
+      }
+    }
+    return { issues: out, cats: c.S.cats.length };
+  }, { settings, days });
+  for (const { kind, text } of found.issues) note(kind, `run ${run} (seed ${settings.seed}, ${settings.land}): ${text}`);
+  console.error(`run ${run}: ${found.cats} cats after ${days} days, ${found.issues.length} issues`);
+  await page.close();
+}
+await browser.close();
+console.log('ISSUES', JSON.stringify(issues, null, 1));
+process.exit(Object.keys(issues).length ? 1 : 0);
