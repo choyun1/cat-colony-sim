@@ -1,8 +1,19 @@
 //# Map generation, part 2: each patch built in layers (house, yard, water,
 //# woods, feeding stations, fields or lots), and buildMap.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TW, TH, RW, P, clamp, mulberry } from '../constants.js';
+import { MRES, stampSeg, R0, clearHeightField, genHeight, normHT, hAt, carve, outW, distPoly, traceStream, mkRoad, genRoads, genStream, finishRoad, roadAt, roadNear, classicTile, LANDS } from './terrain.js';
+import { tileO, mAt, crossesWater, crossesRoad, inEll } from '../routing.js';
+import { segD } from '../weather.js';
+
+// The map as built by buildMap: layers (LY), roads, streams, bridges, the
+// grids for roads (RM), meadows (MM), water (WM) and fields (FM), the
+// drinking grid (DG, DGW by DGH cells), the grid size (MW by MH), the world
+// size in pixels (W by H) and K, patches per side.
+export let LY=[],ROADS=[],STREAMS=[],BRIDGES=[],RM=null,MM=null,WM=null,FM=null,DG=null,DGW=0,DGH=0,MW=0,MH=0,W=TW,H=TH,K=1;
 
 // ---------- one patch, built in layers: house by the road, its yard, water, woods, feeding stations, then fields or lots and their edges ----------
 function genTile(rg,ti,kind){
@@ -189,12 +200,12 @@ function genTile(rg,ti,kind){
   const w=L.woods,[hx,hy]=L.house,vx=w.cx-hx,vy=w.cy-hy,vl=Math.hypot(vx,vy)||1;
   L.den=[clamp(w.cx+vx/vl*w.rx*.3,20,980),clamp(w.cy+vy/vl*w.ry*.3,15,635)];
   return L}
-function buildMap(){
+export function buildMap(){
   K=P.k;W=K*TW;H=K*TH;MW=Math.ceil(W/MRES);MH=Math.ceil(H/MRES);const rg=mulberry(P.seed*9973+17);
   // what kind of place each patch is
   const TT=[];for(let ti=0;ti<K*K;ti++){const u=rg(),l=LANDS[P.land]||'mix';TT.push(!P.rmap?'farm':l!=='mix'?l:u<.35?'farm':u<.6?'suburb':u<.8?'ind':'city')}
   // layer 1: the lie of the land; layer 2: streams run downhill and cut valleys
-  WM=new Uint8Array(MW*MH);STREAMS=[];HT=null;RM=null;
+  WM=new Uint8Array(MW*MH);STREAMS=[];clearHeightField();RM=null;
   if(P.rmap){genHeight(rg);if(rg()<.5){for(let i=0,n=K===1?1:1+Math.floor(rg()*K);i<n;i++){const pts=traceStream(rg)||genStream(rg),br=[];STREAMS.push({pts,br});carve(pts,.35,110);
       for(let j=1;j<pts.length;j++)stampSeg(WM,pts[j-1],pts[j],8,1);
       // footbridges every so often; roads cross on their own bridges
