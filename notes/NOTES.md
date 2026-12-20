@@ -133,3 +133,52 @@ each file's header for exactly what it does. No changes to
     (fights, cars and births subtract energy after a cat's own update,
     which turns any deficit into body condition next tick), and cats
     sitting still while well fed or while nursing.
+
+## 2026-12-20 — Rats stay wary of a cat they noticed (behavior change)
+
+- Bug: a rat checked for cats on 1 tick in 3 and forgot the answer on
+  the other 2. A rat within 10 px of home with any cat within 50 px,
+  asleep or awake, hid for one tick, walked out about 1.2 px for two,
+  then ran 1.8 px back. It shuffled 8 to 11 px from home, flickering,
+  until the cat left or dawn came. A rat whose next step was into water
+  also stood at the bank until something else changed its target.
+- Change (`ratStep`): a rat that notices a cat stays wary for
+  `RAT_WARY` = 30 ticks (about 72 simulated minutes) after it last
+  noticed one. While wary it runs home, and once within 10 px of home it
+  stays hidden in its burrow. A grown rat facing an adult cat decides
+  once per scare whether to stand its ground (half the time, as
+  before), not on every check. A sleeping cat counts only within
+  `RAT_SMELL` = 15 px; an awake one within 50 px, as before. A rat
+  whose step toward a foraging spot is blocked by water picks a new
+  spot.
+- Sources: rats avoid cats and spend more time in burrows when cats are
+  about, and cats killed 2 rats in 79 days at a New York site (Parsons
+  et al. 2018, Front. Ecol. Evol. 6:146, doi:10.3389/fevo.2018.00146).
+  A moving cat sets off freezing and avoidance, while a dead cat's
+  smell, sound or sight did not (Blanchard, Mast & Blanchard 1975,
+  J. Comp. Physiol. Psychol. 88:81-88, doi:10.1037/h0076213). Live-cat
+  odor alone makes rats hide and forage less (Dielenberg & McGregor
+  2001, Neurosci. Biobehav. Rev. 25:597-609,
+  doi:10.1016/s0149-7634(01)00044-6). No study found compares sleeping
+  and awake cats. `RAT_WARY` and `RAT_SMELL` are tuning guesses.
+- Test: 12 default maps (seeds 1 to 12, Mix landscape), 8 simulated
+  days each, old and new code on the same seeds. Differences are new
+  minus old, mean ± SE across the 12 paired maps. Rat time near home
+  with a cat within 50 px while visible, as a share of rats' night
+  time out of the nest: 25.1% to 1.6% (−23.5 ± 2.5 points). Share of
+  that night time spent visible (not in the burrow): 96.6% to 58.9%
+  (−37.6 ± 3.7 points). Bowl food eaten by rats per map: 194.5 to 63.4
+  units (−131.1 ± 24.4). Rats caught by cats per map: 7.9 to 0.5
+  (−7.4 ± 2.8). Rats alive at day 8: 16.3 to 22.1 (+5.8 ± 2.1). Rats
+  born: 23.2 to 20.3 (−2.8 ± 0.9). Cats at day 8: 34.3 to 34.2
+  (−0.1 ± 0.9, no detectable change). With `RAT_WARY` = 10 instead of
+  30 the results were close (bowl food −98.2 ± 23.9). Cho reviewed
+  these numbers and chose to keep the change as is (2026-12-20).
+- Golden traces re-recorded on purpose (`node tools/trace.mjs record
+  sim/colony.html tests/golden/traces.json`): before re-recording, 30
+  of 32 cases differed from the PR #5 traces, first at day 5; after,
+  all 32 match on a rerun.
+- Not run: the 32-map Default test (no baseline yet). 8 days is short
+  for population effects; rat numbers and cat body condition over a
+  year are unchecked. Scripts: project files,
+  diagnostics/rats-2026-12-20/.

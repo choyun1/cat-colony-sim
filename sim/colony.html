@@ -1006,15 +1006,29 @@ function buildRats(){S.ratHome=LY.map((L,ti)=>{const[ox,oy]=tileO(ti),h=[[ox+L.d
 function spawnRat(x,y,big){if(water(x,y)||inRoad(x,y))return null;const m=newPrey(x,y,0);m.rat=true;m.big=big;m.born=big?S.tick-Math.round(.2*YEAR):S.tick;m.rl=Math.round(rnd(.5,1.2)*YEAR);
   let h=null,hd=1e9;for(const q of S.ratHome[tileOf(x,y)]||[]){const d=Math.hypot(q[0]-x,q[1]-y);if(d<hd){hd=d;h=q}}[m.hx,m.hy]=h||[x,y];S.prey.push(m);return m}
 // a rat's night: lie up at home by day; at night forage within ~120 px of home, backing off toward home from cats (a grown rat often stands its ground);
-// raid the cat bowls; and kill a newborn kitten left alone in the nest
+// raid the cat bowls; and kill a newborn kitten left alone in the nest.
+// A rat that notices a cat stays wary for a while (RAT_WARY ticks after it last noticed one) instead of forgetting it between checks:
+// it heads home, and once there it stays in its burrow until the wariness wears off. Rats avoid cats and spend more time in
+// their burrows when cats are about (Parsons et al. 2018, Front. Ecol. Evol. 6:146). Movement is what sets off the strongest
+// defense (Blanchard, Mast & Blanchard 1975, J. Comp. Physiol. Psychol. 88:81), but live-cat smell alone makes rats hide
+// (Dielenberg & McGregor 2001, Neurosci. Biobehav. Rev. 25:597), so a sleeping cat only counts up close, where a rat would smell it.
+// RAT_WARY and RAT_SMELL are tuning guesses (NOTES.md, 2026-12-20).
+const RAT_SEE=50,RAT_SMELL=15,RAT_WARY=30
 function ratStep(m,nt){if(--m.rl<=0){m.gone=1;S.ratDied=(S.ratDied||0)+1;return}
   if(!m.big&&S.tick-m.born>.15*YEAR)m.big=true;
   const ph=(S.tick%DAY)/DAY;if(!nt&&ph>.05&&ph<nStart()-.05){m.hid=true;m.nest=true;m.x+=(m.hx-m.x)*.05;m.y+=(m.hy-m.y)*.05;return}
-  m.hid=false;m.nest=false;let th=null,td=1e9;if((S.tick+m.id)%3===0)near(gCat,m.x,m.y,50,(c,d2)=>{if(d2<td){td=d2;th=c}});if(th&&Math.hypot(m.x-m.hx,m.y-m.hy)<10){m.hid=true;return}
-  let tx=m.wx,ty=m.wy,sp=.6;
-  if(th&&!(m.big&&th.age>=ADULT&&SR()<.5)){tx=m.hx;ty=m.hy;sp=1.8;m.run=1}
+  m.nest=false;
+  // look for cats every third tick: an awake cat within RAT_SEE px, or a sleeping one within RAT_SMELL px; a newly noticed cat
+  // starts a scare, in which a grown rat facing an adult cat decides once whether to stand its ground (half the time)
+  if((S.tick+m.id)%3===0){let th=null,td=1e9;near(gCat,m.x,m.y,RAT_SEE,(c,d2)=>{if(c.sleep&&d2>RAT_SMELL*RAT_SMELL)return;if(d2<td){td=d2;th=c}});
+    if(th){if(!(m.waryT>S.tick))m.stand=m.big&&th.age>=ADULT&&SR()<.5;m.waryT=S.tick+RAT_WARY}}
+  const wary=m.waryT>S.tick;if(!wary)m.stand=false;
+  if(wary&&!m.stand&&Math.hypot(m.x-m.hx,m.y-m.hy)<10){m.hid=true;m.run=0;return}
+  m.hid=false;let tx=m.wx,ty=m.wy,sp=.6;
+  if(wary&&!m.stand){tx=m.hx;ty=m.hy;sp=1.8;m.run=1}
   else{m.run=0;if(Math.hypot(m.x-m.wx,m.y-m.wy)<3){const a=rnd(0,6.28),r=rnd(10,m.big?120:50);m.wx=m.hx+Math.cos(a)*r;m.wy=m.hy+Math.sin(a)*r;if(water(m.wx,m.wy)||inRoad(m.wx,m.wy)&&SR()<.8){m.wx=m.x;m.wy=m.y}}}
-  const d=Math.hypot(tx-m.x,ty-m.y)||1,nx=m.x+(tx-m.x)/d*Math.min(sp,d),ny=m.y+(ty-m.y)/d*Math.min(sp,d);if(!water(nx,ny)){m.x=nx;m.y=ny}if(!(m.x>-20&&m.x<W+20&&m.y>-20&&m.y<H+20)){m.gone=1;return}m.h=Math.atan2(ty-m.y,tx-m.x);
+  // a step into water is blocked; a rat walking to a foraging spot then picks a new one instead of waiting at the bank all night
+  const d=Math.hypot(tx-m.x,ty-m.y)||1,nx=m.x+(tx-m.x)/d*Math.min(sp,d),ny=m.y+(ty-m.y)/d*Math.min(sp,d);if(!water(nx,ny)){m.x=nx;m.y=ny}else if(!m.run){m.wx=m.x;m.wy=m.y}if(!(m.x>-20&&m.x<W+20&&m.y>-20&&m.y<H+20)){m.gone=1;return}m.h=Math.atan2(ty-m.y,tx-m.x);
   if(inRoad(m.x,m.y)&&S.cars.length)for(const car of S.cars)if(Math.abs(car.x-m.x)<22&&Math.abs(car.y-m.y)<22){m.gone=1;break}
   if((S.tick+m.id)%20===0){for(const b of (S.bodies||[]).concat(S.left||[]))if(b.food>0&&Math.abs(b.x-m.x)<20&&Math.abs(b.y-m.y)<20){const e=Math.min(.3,b.food);b.food-=e;S.scavRat=(S.scavRat||0)+e}
     for(const st of S.act)if(st.stock>0&&Math.abs(st.x-m.x)<25&&Math.abs(st.y-m.y)<25){const e=Math.min(st.stock,m.big?1.2:.6);st.stock-=e;S.ratAte=(S.ratAte||0)+e}
