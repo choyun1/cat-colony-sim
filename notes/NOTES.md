@@ -279,3 +279,30 @@ each file's header for exactly what it does. No changes to
   sim behavior is unchanged and the golden traces, smoke and fuzz
   results carry over without a rerun. A GitHub Actions check runs
   `--check` on every PR.
+
+
+## 2026-12-20 — first real modules; esbuild build (refactor step 2)
+
+- `node tools/build.mjs` now bundles `src/` with esbuild (dev
+  dependencies: esbuild, ESLint and its parser and scope packages,
+  `globals`; run `npm ci` first). Files with `import`/`export` lines are
+  real modules; the rest are joined in `parts.txt` order into one
+  "legacy chunk" with one shared scope, as before. `src/README.md`
+  explains both, and the checks the build runs before bundling (load
+  order, undefined names, assignments to imports, duplicate names).
+- First modules: `sim/constants.js` and `sim/spatial-grid.js`. The
+  variables several files reassign (`SEL`, `S`, map layers, `W`, `H`,
+  `K`, `run`, `spdIx`, `busy`, `floodBg`) moved unchanged to the legacy
+  piece `sim/shared-state.js`. `reset()` now seeds the generator with
+  `setSR(mulberry(...))` instead of `SR = mulberry(...)`, because a module
+  cannot assign an imported variable.
+- The built page changed form, not behavior: it is now esbuild's output
+  (its own line breaks and spacing, no comments, `"use strict"`, top-level
+  `let`/`const` as `var`), 474 KB instead of 374 KB. The test hook finds
+  its place by a marker comment; older pages such as v74 still work with
+  the test tools.
+- **Checks:** trace check on the bundled page with no modules yet (only
+  the build change and strict mode): all 32 cases identical. With the two
+  modules: trace check all 32 cases identical (same hashes and random
+  draw counts), smoke test `errors []`, fuzz (16 x 20 days, seed 1) only
+  `stalled` 20, as before. Sim behavior is unchanged.

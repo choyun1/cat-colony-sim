@@ -4,7 +4,7 @@
 //# Part of the simulator script; see src/README.md. Lines starting with
 //# "//#" are file notes and are left out of the built page.
 
-function reset(){SR=mulberry((P.seed*2654435761+12345+(P.rix||0)*7777777)>>>0);SEL=null;
+function reset(){setSR(mulberry((P.seed*2654435761+12345+(P.rix||0)*7777777)>>>0));SEL=null;
   setLifeClock();buildMap();gInit();const KK=K*K;
   S={tick:0,nid:1,cats:[],prey:[],cars:[],nextCar:ROADS.map(()=>Math.floor(rnd(5,40))),busy:ROADS.map(()=>0),coys:[],coyN:KK,coyWeek:{nights:0,fed:0},coyMice:0,kdead:0,birdsGone:0,stn:[],dumps:[],act:[],
      deaths:{Starved:0,'Hit by car':0,Coyote:0,'Killed by a raccoon':0,'Taken by a fox':0,'Taken by a hawk or owl':0,'Killed by a dog':0,'Fight injury':0,Disease:0,'Cat flu':0,FeLV:0,'Killed by a tom':0,'Old age':0},births:0,fights:0,contests:0,hawkSum:0,coalWin:0,coalLoss:0,cross:0,near:0,refuges:0,

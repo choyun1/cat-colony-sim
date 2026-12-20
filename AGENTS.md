@@ -36,9 +36,11 @@ The owner is **Cho** (Adrian Cho). He reviews and merges every change.
 ## 2. What is in the repo
 
 See `README.md` for the layout and `src/README.md` for which file holds
-what. The simulator's source is in `src/`, cut into pieces that are joined
-in order into the one self-contained page `sim/colony.html` by
-`node tools/build.mjs`. Edit `src/`, never `sim/colony.html` by hand, and
+what. The simulator's source is in `src/`: some files are real modules,
+the rest are legacy pieces that still share one scope (`src/README.md`
+explains both). `node tools/build.mjs` (after `npm ci`) checks them and
+bundles them with esbuild into the one self-contained page
+`sim/colony.html`. Edit `src/`, never `sim/colony.html` by hand, and
 commit the rebuilt page with the change (CI checks that they match).
 `docs/HANDOFF.md` section 4 describes the code as it was in one file. Several tools and analysis scripts named in the
 handoff were lost when the old session ended (see `README.md`, "Missing
