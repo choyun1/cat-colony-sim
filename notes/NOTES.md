@@ -322,3 +322,30 @@ each file's header for exactly what it does. No changes to
   real load-time read (tried: `const START_K = K * 2` in routing).
 - **Checks:** trace check all 32 cases identical, smoke `errors []`,
   fuzz only `stalled` 20 as before. Sim behavior is unchanged.
+
+## 2026-12-20 — fuzz test: "stalled" now means a continuous two-day stay
+
+- **Why:** the fuzz test's `stalled` check fired 20 times on fuzz seed 1
+  (16 runs x 20 days). Per-cat histories (every 10 ticks over the 3.3
+  days before each flag; scratch scripts in the project files,
+  `diagnostics/stalled-2026-12-20/`) showed 17 of the 20 were false
+  alarms. The check compared positions once a day, always at the same
+  tick, so a thin cat that walked 1,000 to 2,300 px a day but was back
+  in the same bed or at the same bowl at each check was flagged. Those
+  17 cats' longest unbroken stay within 20 px was 0.2 to 1.6 days. The
+  other 3 were really stuck, for 2.4 to 2.6 days: 2 cats walking to the
+  old spot of a bowl a caretaker had moved, and 1 cat at the map edge
+  with the unstick rescue switched off by a leftover road-wait count.
+  Those two sim bugs are reported to Cho and not yet fixed.
+- **Change:** `tools/fuzz.mjs` now checks every 10 ticks and flags a thin
+  weaned cat (body condition below 0.8, same exemptions as before) once
+  it has stayed within 20 px of one spot for 1,200 ticks (two days)
+  without a break. Test only; sim behavior is unchanged.
+- **Why two days, not one:** with a one-day threshold the same fuzz run
+  gives 75 flags. Thin cats often sleep or shelter from rain in one spot
+  for a day to a day and a half (the longest such stay among the 17 false
+  alarms was 1.6 days, a cat sheltering in rain). Whether thin cats
+  should rest that long is a separate question, not checked here.
+- **Checks:** fuzz (16 x 20 days, seed 1) on main 9bfc508 with this
+  change: `stalled` 3 (was 20), no other issue kinds. Traces and smoke
+  test not rerun: `colony.html` and the build are unchanged.
