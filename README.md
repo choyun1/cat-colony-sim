@@ -25,6 +25,9 @@ docs/HANDOFF.md     Handoff written 2026-12-19: how the code is organized,
 notes/NOTES.md      Lab notebook: every version, change, test and result.
 AGENTS.md           Rules for AI agents and for anyone editing the code.
 CLAUDE.md           Points Claude Code at AGENTS.md.
+results/exp5/       v74 comparison batch: 288 maps (12 scenarios x 4
+                    landscapes x seeds 2001-2006), 10 years each.
+                    comparison.txt, per_map.csv, runs.jsonl.gz, README.md.
 ```
 
 Planned folders, created when their contents exist:
@@ -32,7 +35,7 @@ Planned folders, created when their contents exist:
 ```
 tools/              Headless test and batch scripts (Node + Playwright).
 analysis/           Python scripts that summarize batch output.
-results/            Batch results (compressed JSONL + summaries).
+results/            More batch results as they are run.
 dashboard/          Page text for the dashboard artifact.
 ```
 
@@ -47,8 +50,9 @@ from guesswork:
 - `tools/`: `make_fuzz.py`, `batch_default.js`, `batch_scenarios.js`,
   `ui4.js`, `fuzz.js`, `loaderr.js`, `replay.js`, `diag/*.js`
 - `analysis/`: `cmp.py`, `msum_all.py`, `aggregate.py`, `agg3.py`
-- `results/`: `exp4/`, `exp5/`, `ftAJ/` (the baseline for the v75
-  route-fix test)
+- `results/`: `exp4/` (v73) and `ftAJ/` (the v74 32-map Default
+  baseline for the v75 route-fix test; `exp5/` is a different batch and
+  does not replace it, so a new v74 baseline must be run)
 - `dashboard/index.html` and `dashboard/experiments_data_v73/`
 - The earlier entries of `notes/NOTES.md`
 

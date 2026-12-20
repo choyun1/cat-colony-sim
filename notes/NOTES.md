@@ -27,4 +27,10 @@ summarize what they covered.
   copy (374,420 bytes, 2,478 lines). No behavior changes.
 - Added `docs/HANDOFF.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`,
   `.gitignore` and this notebook.
+- Recovered the v74 exp5 comparison batch from files Cho uploaded and
+  added it as `results/exp5/` (comparison.txt, per_map.csv, README.md,
+  and the 288-line raw output gzipped from 11.6 MB to 2.3 MB as
+  runs.jsonl.gz; `zcat` output is byte-identical to the upload). Its
+  Default means match the handoff table (e.g. farm 29.6 cats, old city
+  90.1). This is not the ftAJ 32-map baseline, which is still missing.
 - Nothing was run.
