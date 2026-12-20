@@ -52,3 +52,32 @@ summarize what they covered.
   over 6 s, and draws the map. No sim behavior changes.
 - Decisions for the module refactor are recorded in
   `docs/design/refactor-and-pages.md`.
+
+## 2026-12-20 — Death and neighbor markers; overlay renamed
+
+- Cho reported that death markers were hard to tell from neighbor
+  markers, that the "Home ranges" overlay was unclear, and that rats
+  seem to get stuck at night.
+- Markers (drawing only): the Deaths overlay now draws one cross per
+  death in the cause's color over a dark outline (smaller for kittens),
+  instead of a filled circle. Neighbors are drawn as a small house
+  badge instead of a filled circle, and are hidden while any overlay is
+  on. Before, both were dark-outlined filled circles of about the same
+  size (radius 5.5 for adult deaths, 4.6 for neighbors) with
+  overlapping green, orange and red colors.
+- Overlay (text only): "Home ranges" is renamed "Time by type", and
+  its note now says what it shows. Every 120 ticks (about 5 simulated
+  hours) each living cat adds one to the 20 px square it is in, in a
+  separate grid per type. The grids add up from the start of the run
+  and never fade, and each square takes the color of the type with
+  the most marks there. It is not any one cat's home range.
+- Check: seed 4, default Mix, 6 days, stepping and drawing every
+  overlay every 300 ticks. The new page has no page errors, and the cat
+  positions, energy, tick, death list and next random number match the
+  old page exactly. No sim behavior changes.
+- Rats (not changed yet): a rat checks for cats 1 tick in 3 and forgets
+  in between, so a rat near home with any cat within 50 px, asleep or
+  awake, shuffles back and forth 8 to 11 px from home and flickers all
+  night. On 12 default maps over 8 days, rats spent 28.5% ± 2.8% (mean
+  ± SE across maps) of their night out of the nest pinned this way. A
+  fix changes sim numbers and waits for Cho's go.
