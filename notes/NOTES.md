@@ -133,3 +133,38 @@ each file's header for exactly what it does. No changes to
     (fights, cars and births subtract energy after a cat's own update,
     which turns any deficit into body condition next tick), and cats
     sitting still while well fed or while nursing.
+
+## 2026-12-20 — fix: hunting spot and harassment score shared `c.hs`
+
+- **Change:** the hunting spot (where a cat last caught a mouse or rat,
+  `[x, y, strength]`) now lives in `c.huntSpot`. `c.hs` is only the
+  harassment score that drives the v74 range shift (Bradshaw 2012 ch. 8;
+  Devillard et al. 2003). Before, both used `c.hs`: a catch overwrote the
+  harassment score with an array, and a lost contest by a cat holding a
+  hunting spot turned its score into NaN, so it could never be pushed
+  out. Three lines change, plus a comment. Cho said go ("fix the bug").
+- **Paired comparison** (scratch script, not kept): Default settings, 4
+  landscapes x seeds 1001 to 1008 = 32 maps, 80 days (2 years) each,
+  before (PR 5 base, v75 candidate) vs after, same seed. Mean per map,
+  difference after minus before ± SE across the 32 pairs:
+  - range-shift moves (`S.pushMoves`): 5.8 -> 19.3, +13.5 ± 1.6. The
+    v74 behavior now works as written.
+  - cat-days with a NaN harassment score: 319 -> 0.
+  - living cats at day 80: 50.4 -> 48.0, -2.4 ± 1.7 (not distinguishable
+    from zero). By landscape: farm +1.0 ± 2.4, suburb -4.6 ± 3.3,
+    industrial -6.9 ± 3.6, old city +1.0 ± 3.9 (8 pairs each).
+  - births over 2 years: 96.8 -> 89.1, -7.7 ± 2.7. Deaths (excluding
+    exits): 81.6 -> 76.8, -4.8 ± 2.5. Mice and rats caught: no clear
+    change (+23 ± 46 and -0.9 ± 2.4).
+  - Why births drop is not checked; a guess is that more cats now move
+    to the colony's edge, farther from mates and food.
+  - Limits: 2 years, not the 6-year 32-map test (batch tools not
+    rebuilt), and run before the rat fix (PR 6) was on main.
+- **Checks:** trace check failed at day 5 in all 32 cases, as expected,
+  and traces were re-recorded. Smoke test: `errors []`. Fuzz test
+  (16 x 20 days, seed 1): the `c.hs` NaN is gone. `non-finite` still
+  fires 87 times for a different, older bug: `S.hum[i].age` is NaN for
+  some people because the step code does `++h.age` on a person created
+  without an `age` field, so that person's visit time-out
+  (`h.age > ADULT` or `> 2400`) never triggers. Not fixed; it needs
+  Cho's go. `stalled`: 42 (24 before), still undiagnosed.

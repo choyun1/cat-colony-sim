@@ -1191,8 +1191,10 @@ function choose(c,nt){
     let rivals=0;near(gCat,p.x,p.y,60,o=>{if(o!==c&&o.tgt&&o.tgt.p===p)rivals++});
     const v=gross/(1+rivals*1.5)-dc-hv;
     if(v>bv){bv=v;best={k:'prey',p,x:p.x,y:p.y}}});
-  if(!best&&c.hs&&c.E<80&&hm>=1&&c.hs[2]>.3&&Math.hypot(c.hs[0]-c.x,c.hs[1]-c.y)>25&&!hz(c.hs[0],c.hs[1])){c.tgt={k:'patrol',x:c.hs[0]+rnd(-30,30),y:c.hs[1]+rnd(-30,30)};return}
-  if(c.hs&&Math.hypot(c.hs[0]-c.x,c.hs[1]-c.y)<35&&!best)c.hs[2]*=.6;
+  // hunting spot: where this cat last caught a mouse or rat, as [x, y, strength]; with no prey in sight it goes back to patrol there.
+  // Kept in c.huntSpot; it used to share the name c.hs with the harassment score, which broke both (NOTES.md, 2026-12-20).
+  if(!best&&c.huntSpot&&c.E<80&&hm>=1&&c.huntSpot[2]>.3&&Math.hypot(c.huntSpot[0]-c.x,c.huntSpot[1]-c.y)>25&&!hz(c.huntSpot[0],c.huntSpot[1])){c.tgt={k:'patrol',x:c.huntSpot[0]+rnd(-30,30),y:c.huntSpot[1]+rnd(-30,30)};return}
+  if(c.huntSpot&&Math.hypot(c.huntSpot[0]-c.x,c.huntSpot[1]-c.y)<35&&!best)c.huntSpot[2]*=.6;
   if(!best&&c.sp>.9&&c.E>15&&c.age>=WEAN_A&&!nm&&(c.hyd??1)>=.3&&SR()<.5+.5*debtOf(c)&&napTry(c))return;
   if(!best&&c.E>=15&&c.E<50&&c.age>=WEAN_A*1.5&&!nm&&!c.nestPos&&SR()<.5){const e=exploreTo(c);if(e){c.tgt=e;return}}
   if(!best&&c.bc<.9&&c.E<15){c.tgt={k:'rest',x:c.x,y:c.y};return}
@@ -1742,7 +1744,7 @@ function step(){
       if(p.bird&&SR()>pc){p.gone=1;S.birdsGone++;c.amb=null;c.tgt=null;ev(c,'dodge',null,'missed')}
       else if(!p.bird&&SR()>pc){if(p.rat&&p.big&&SR()<.15){c.wound=Math.min(1,(c.wound||0)+rnd(.1,.3));S.ratBites=(S.ratBites||0)+1;ev(c,'ratbite','Bitten by a rat it tried to take')}p.run=1;p.stam=Math.min(60,p.stam+20);if(!p.bird)p.fear=Math.min(1,(p.fear||0)+.25);p.wx=clamp(p.x+rnd(-60,60),5,W-5);p.wy=clamp(p.y+rnd(-60,60),5,H-5);const ed=Math.hypot(p.x-c.x,p.y-c.y)||1,jx=clamp(p.x+(p.x-c.x)/ed*Math.min(18,2.5*ed),5,W-5),jy=clamp(p.y+(p.y-c.y)/ed*Math.min(18,2.5*ed),5,H-5);if(!water(jx,jy)&&!inRoad(jx,jy)){p.x=jx;p.y=jy}c.amb=null;S.dodges++;ev(c,'dodge',null,'missed');c.chase+=25;c.sk+=.015*(1-c.sk)}
       else{c.amb=null;const grp=[c];near(gCat,p.x,p.y,22,o=>{if(o!==c&&o.tgt&&o.tgt.p===p)grp.push(o)});
-        p.gone=1;c.chase=0;const pv=p.bird?14:p.rat?(p.big?25:15):PREY_V;S.kills[p.bird?'bird':p.rat?'rat':'mouse']++;if(P.heat)c.hyd=Math.min(1,(c.hyd??1)+(p.bird?.2:p.rat?.3:.15));DG[dgI(p.x,p.y)]+=1;if(!p.bird)c.hs=[p.x,p.y,Math.min(3,(c.hs&&Math.hypot(c.hs[0]-p.x,c.hs[1]-p.y)<60?c.hs[2]:0)+1)];if(!p.bird)near(gPrey,p.x,p.y,50,o=>{if(!o.bird)o.fear=Math.min(1,(o.fear||0)+.12)});
+        p.gone=1;c.chase=0;const pv=p.bird?14:p.rat?(p.big?25:15):PREY_V;S.kills[p.bird?'bird':p.rat?'rat':'mouse']++;if(P.heat)c.hyd=Math.min(1,(c.hyd??1)+(p.bird?.2:p.rat?.3:.15));DG[dgI(p.x,p.y)]+=1;if(!p.bird)c.huntSpot=[p.x,p.y,Math.min(3,(c.huntSpot&&Math.hypot(c.huntSpot[0]-p.x,c.huntSpot[1]-p.y)<60?c.huntSpot[2]:0)+1)];if(!p.bird)near(gPrey,p.x,p.y,50,o=>{if(!o.bird)o.fear=Math.min(1,(o.fear||0)+.12)});
         c.sk+=.03*(1-c.sk);let kk=null;if(grp.length===1&&!p.bird&&SR()<(litterOf(c).some(k=>!k.nest&&k.age<WEAN_A&&k.E<60)?.85:.5)){let hd=1e9;for(const k of litterOf(c))if(!k.nest&&k.age<WEAN_A&&Math.hypot(k.x-c.x,k.y-c.y)<350&&k.E<hd){hd=k.E;kk=k}}
         FP=p.bird?PAL.bird:p.rat?PAL.rat:PAL.mouse;if(kk){c.carryK=kk;c.carryV=pv;c.carryP=FP;c.carryT=0;ev(c,'catch',null,'caught')}else if(grp.length===1){const pre=c.E;gain(c,pv);const over=Math.max(0,pv-Math.max(0,100-pre)),left=over*(1-appetite(c,FP));if(left>=2){S.left.push({x:p.x,y:p.y,ti:tileOf(p.x,p.y),t:S.tick,food:left,prey:p.bird?'bird':p.rat?'rat':'mouse'});S.leftN=(S.leftN||0)+1;if(pre>=90)ev(c,'leftkill','Caught a '+(p.bird?'bird':p.rat?'rat':'mouse')+' when already full and left most of it')}}else resolve(grp,pv);FP=PAL.kibble;S.eaten++;
         for(const g of grp)g.tgt=null}}
