@@ -63,9 +63,9 @@ own checks.
   The trace check is the replay determinism check and the proof that a
   refactor changed nothing. A behavior change is expected to fail it;
   say so, then record new traces (`record` instead of `check`) in the
-  same PR. The fuzz test's baseline is not yet `ISSUES {}`: on the v75
-  candidate it reports `non-finite` (the `c.hs` name clash, NOTES.md
-  2026-12-20) and `stalled` (not yet diagnosed). Report any new kind of
+  same PR. The fuzz test's baseline is not yet `ISSUES {}`: it reports
+  `non-finite` (a person's `age` is NaN, NOTES.md 2026-12-20) and
+  `stalled` (not yet diagnosed). Report any new kind of
   issue. For behavior changes, also run the 32-map Default test against
   the last baseline and report differences ± SE (the batch tools are not
   rebuilt yet; until they are, say so).
