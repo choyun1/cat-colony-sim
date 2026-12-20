@@ -187,7 +187,9 @@ export function checkSource(parts, chunk) {
     };
     const readsOf = new Map([[null, new Set()]]);
     for (const scope of manager.scopes) for (const ref of scope.references) {
-      if (!ref.resolved || ref.resolved.scope !== moduleScope) continue;
+      // only reads count: a declaration's own name (const f = () => ...) is
+      // written while loading, which runs nothing
+      if (!ref.resolved || ref.resolved.scope !== moduleScope || !ref.isRead()) continue;
       const key = ownerOf(scope);
       if (!readsOf.has(key)) readsOf.set(key, new Set());
       readsOf.get(key).add(ref.identifier.name);

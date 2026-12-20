@@ -340,3 +340,9 @@ Today 7 papers are cited in the code and most rates have no source.
   the random generator) and `sim/spatial-grid.js`; the shared variables
   that several files reassign moved to the legacy piece
   `sim/shared-state.js` until their owners become modules (PR 11).
+- 2026-12-20: PR 11 merged. Next modules: `sim/map/terrain.js`,
+  `sim/map/tiles.js` and `sim/routing.js`. The map variables moved from
+  `sim/shared-state.js` into `sim/map/tiles.js`, their only writer;
+  `buildMap` clears the height field with `clearHeightField()` from
+  terrain. The load-order check now counts only reads (it had counted a
+  declaration's own name, which runs nothing) (PR 12).

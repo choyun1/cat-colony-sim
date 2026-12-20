@@ -1,21 +1,26 @@
 //# Geometry helpers and routing around water: map lookups, crossesWater, the
 //# A* route grid and the route cache.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TW, TH, P, clamp } from './constants.js';
+import { S } from './shared-state.js';
+import { MRES } from './map/terrain.js';
+import { LY, RM, MM, WM, FM, MW, MH, W, H, K } from './map/tiles.js';
 
 // ---------- geometry ----------
 const rowOfY=y=>clamp(Math.floor(y/TH),0,K-1);
-const tileOf=(x,y)=>rowOfY(y)*K+clamp(Math.floor(x/TW),0,K-1);
-const tileO=ti=>[(ti%K)*TW,Math.floor(ti/K)*TH];
-const ly=y=>y-rowOfY(y)*TH, lxx=x=>x-clamp(Math.floor(x/TW),0,K-1)*TW;
-const mAt=(M,x,y)=>{const X=Math.floor(x/MRES),Y=Math.floor(y/MRES);return X>=0&&Y>=0&&X<MW&&Y<MH?M[Y*MW+X]:0};
-const roadIdx=(x,y)=>P.road?mAt(RM,x,y):0;
-const inRoad=(x,y)=>roadIdx(x,y)>0;
-const inMeadow=(x,y)=>mAt(MM,x,y)===1&&!inRoad(x,y);
+export const tileOf=(x,y)=>rowOfY(y)*K+clamp(Math.floor(x/TW),0,K-1);
+export const tileO=ti=>[(ti%K)*TW,Math.floor(ti/K)*TH];
+export const ly=y=>y-rowOfY(y)*TH, lxx=x=>x-clamp(Math.floor(x/TW),0,K-1)*TW;
+export const mAt=(M,x,y)=>{const X=Math.floor(x/MRES),Y=Math.floor(y/MRES);return X>=0&&Y>=0&&X<MW&&Y<MH?M[Y*MW+X]:0};
+export const roadIdx=(x,y)=>P.road?mAt(RM,x,y):0;
+export const inRoad=(x,y)=>roadIdx(x,y)>0;
+export const inMeadow=(x,y)=>mAt(MM,x,y)===1&&!inRoad(x,y);
 // which road (1-based) a straight walk from a to b would cross, or 0
 // does a straight walk from a to b run into water?
-function crossesWater(x1,y1,x2,y2){if(!WM)return false;const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(let i=1;i<n;i++)if(mAt(WM,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n)===1)return true;return false}
+export function crossesWater(x1,y1,x2,y2){if(!WM)return false;const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/8);for(let i=1;i<n;i++)if(mAt(WM,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n)===1)return true;return false}
 // shared routes around water: cats know the way to places they know, so when water lies on the straight line the way round is planned once
 // (A* on a 16 px grid of dry ground, then pulled tight) and every cat going between the same spots uses it
 const RG=16;let RGW=0,RGH=0,RGRID=null,RCACHE=new Map(),RGS=null,RPAR=null,RSTAMP=null,RCL=null,RGEN=0;
@@ -48,15 +53,15 @@ function astar0(x1,y1,x2,y2){const g=routeGrid(),w=RGW,h=RGH;S.astarN=(S.astarN|
   while(k<cells.length){let j=k;while(j+1<cells.length&&!crossesWater(cx,cy,cells[j+1][0],cells[j+1][1]))j++;pts.push(cells[j]);len+=Math.hypot(cells[j][0]-cx,cells[j][1]-cy);cx=cells[j][0];cy=cells[j][1];k=j+1}
   return{pts,len}}
 // a route between two spots (null if water cuts them off); sres is how close two starting points must be to share one
-function route(x1,y1,x2,y2,sres=48){routeGrid();const key=((x2/32)|0)+','+((y2/32)|0)+'|'+sres+':'+((x1/sres)|0)+','+((y1/sres)|0);
+export function route(x1,y1,x2,y2,sres=48){routeGrid();const key=((x2/32)|0)+','+((y2/32)|0)+'|'+sres+':'+((x1/sres)|0)+','+((y1/sres)|0);
   if(RCACHE.size>8000)RCACHE.clear();let r=RCACHE.get(key);if(r===undefined){r=astar(x1,y1,x2,y2);RCACHE.set(key,r);return r}
   // a shared route is only good if its first leg is reachable from here (a nearby start can be on the far bank of a stream)
   if(!r||!crossesWater(x1,y1,r.pts[0][0],r.pts[0][1]))return r;
   const k2=key+'f'+((x1/16)|0)+','+((y1/16)|0);if(RCACHE.has(k2))return RCACHE.get(k2);r=astar(x1,y1,x2,y2);RCACHE.set(k2,r);return r}
-const routeLen=(x1,y1,x2,y2)=>{const r=route(x1,y1,x2,y2,96);return r?r.len:Infinity};
-function crossesRoad(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/12);for(let i=1;i<n;i++){const r=mAt(RM,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n);if(r)return r}return 0}
-function inEll(e,x,y){return ((x-e.cx)/e.rx)**2+((y-e.cy)/e.ry)**2<1}
+export const routeLen=(x1,y1,x2,y2)=>{const r=route(x1,y1,x2,y2,96);return r?r.len:Infinity};
+export function crossesRoad(x1,y1,x2,y2){const d=Math.hypot(x2-x1,y2-y1),n=Math.ceil(d/12);for(let i=1;i<n;i++){const r=mAt(RM,x1+(x2-x1)*i/n,y1+(y2-y1)*i/n);if(r)return r}return 0}
+export function inEll(e,x,y){return ((x-e.cx)/e.rx)**2+((y-e.cy)/e.ry)**2<1}
 const _unused=(e,x,y)=>((x-e.cx)/e.rx)**2+((y-e.cy)/e.ry)**2<1;
-const LT=(x,y)=>LY[tileOf(x,y)];
-const inWoods=(x,y)=>inEll(LT(x,y).woods,lxx(x),ly(y));
-const water=(x,y)=>mAt(S&&S.flood?FM:WM,x,y)===1;
+export const LT=(x,y)=>LY[tileOf(x,y)];
+export const inWoods=(x,y)=>inEll(LT(x,y).woods,lxx(x),ly(y));
+export const water=(x,y)=>mAt(S&&S.flood?FM:WM,x,y)===1;

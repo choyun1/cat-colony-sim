@@ -306,3 +306,19 @@ each file's header for exactly what it does. No changes to
   modules: trace check all 32 cases identical (same hashes and random
   draw counts), smoke test `errors []`, fuzz (16 x 20 days, seed 1) only
   `stalled` 20, as before. Sim behavior is unchanged.
+
+
+## 2026-12-20 — map and routing files become modules (refactor step 2)
+
+- `sim/map/terrain.js`, `sim/map/tiles.js` and `sim/routing.js` are now
+  modules with import and export lines. The map variables (`LY`, `ROADS`,
+  `STREAMS`, `BRIDGES`, `RM`, `MM`, `WM`, `FM`, `DG`, `DGW`, `DGH`, `MW`,
+  `MH`, `W`, `H`, `K`) moved unchanged from `sim/shared-state.js` into
+  `sim/map/tiles.js`, the only file that assigns them. `buildMap` clears
+  the height field with `clearHeightField()` instead of `HT = null`.
+- Build check fix: the load-order check counted a declaration's own name
+  (`const f = () => ...`) as a read while loading, so it flagged files
+  that run nothing at load. It now counts only reads; it still catches a
+  real load-time read (tried: `const START_K = K * 2` in routing).
+- **Checks:** trace check all 32 cases identical, smoke `errors []`,
+  fuzz only `stalled` 20 as before. Sim behavior is unchanged.

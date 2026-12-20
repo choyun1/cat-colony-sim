@@ -4,7 +4,8 @@
 //# notes and are left out of the built page.
 
 import { CELL, clamp } from './constants.js';
-import { S, W, H } from './shared-state.js';
+import { S } from './shared-state.js';
+import { W, H } from './map/tiles.js';
 
 // ---------- spatial grid ----------
 let GC,GR;export let gCat,gPrey,gWild,gHum,gWalk,gCoy;
