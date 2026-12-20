@@ -1,0 +1,22 @@
+//# Caretakers' lives: trips, illness, moving away, replacements (lifeDay,
+//# vacate).
+//#
+//# Part of the simulator script; see src/README.md. Lines starting with
+//# "//#" are file notes and are left out of the built page.
+
+// caretakers' lives: a few days away now and then (a trip, a cold), and over the years some move away or stop
+// (failing health, death), more often the older they are; an empty house may get someone new who starts feeding
+function lifeDay(cr){const day=dayN(),yd=1/(4*P.slen);cr.yrs=(cr.yrs??cr.age0)+yd;
+  if(cr.vacant&&!cr.noRepl&&!cr.nbFeed&&S.nbrs){const fr=S.nbrs.filter(n=>n.ti===cr.ti&&n.tol*(1-n.grudge)>=1.6);if(fr.length&&SR()<.35){const n=fr[Math.floor(SR()*fr.length)];cr.nbFeed=n.name;S.nbFeeds=(S.nbFeeds||0)+1;clog(cr,'Neighbor '+n.name+' started putting some food out')}}
+  if(cr.vacant){if(!cr.noRepl&&SR()<2*yd){const n=makeCarer(cr.ti,(cr.gnum||0)+1);n.today=day;S.carers[cr.ti]=n;S.crNew=(S.crNew||0)+1;clog(n,'Moved into the house and started putting food out')}return}
+  if(cr.away>=day)return;
+  const pStop=cr.yrs<60?.01:cr.yrs<75?.05:.15;
+  if(SR()<.08*yd){vacate(cr,'Moved away');S.crMoved=(S.crMoved||0)+1}
+  else if(SR()<pStop*yd){vacate(cr,cr.yrs>70&&SR()<.5?'Died':'Stopped feeding (failing health)');S.crStopped=(S.crStopped||0)+1}
+  else if(SR()<1.5*yd){const n=Math.round(rnd(1,4)),trip=SR()<.6;cr.away=day+n-1;S.crAway=(S.crAway||0)+n;
+    cr.sub=SR()<(trip?.7:.3)*cr.rel;let extra=false;
+    if(trip&&!cr.sub&&SR()<cr.rel){extra=true;for(const s of S.act)if(s.ti===cr.ti&&s.q<P.st)s.stock=Math.max(s.stock,Math.min(STOCKCAP*1.6,s.stock+Math.min(n,2)*.8*7*P.food*P.share/P.st*DAY*cr.gen))}
+    if(cr.sub)S.crSub=(S.crSub||0)+1;else if(extra)S.crExtra=(S.crExtra||0)+1;
+    clog(cr,(trip?'Away on a trip':'Laid up sick')+' for '+n+' day'+(n>1?'s':'')+(cr.sub?'; a friend is feeding the cats':extra?'; left extra food out':'; nobody fed the cats'))}}
+function vacate(cr,why){clog(cr,why);cr.vacant=true;cr.why=why;cr.inside=true;for(const[id,m]of cr.mem)if(m.name){const c=S.cats.find(k=>k.id===id);if(c&&c.nick===m.name)c.nick=null}}
+function clog(cr,text){cr.log.unshift({d:dayN(),text});if(cr.log.length>7)cr.log.pop()}

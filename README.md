@@ -6,8 +6,9 @@ trap-neuter-return (TNR), prey, predators, traffic, disease, seasons and
 weather, kittens, and an in-page batch runner. It began as a hawk–dove game
 theory toy and grew into a colony model grounded in the literature.
 
-The whole simulator is one self-contained HTML file, `sim/colony.html`.
-Open it in a browser to run it. The Google Fonts request may fail offline,
+The simulator is one self-contained HTML page, `sim/colony.html`, built
+from the source files in `src/` with `node tools/build.mjs`. Open the page
+in a browser to run it, or use the GitHub Pages link below. The Google Fonts request may fail offline,
 which is harmless.
 
 - On GitHub Pages (version 74): https://choyun1.github.io/cat-colony-sim/
@@ -19,8 +20,10 @@ which is harmless.
 ## Layout
 
 ```
-sim/colony.html     The simulator. Currently the v75 candidate (v74 plus
-                    three routing fixes), not yet published. See NOTES.md.
+src/                The simulator's source, in pieces joined in order
+                    (see src/README.md).
+sim/colony.html     The built simulator page (do not edit by hand). The
+                    v75 candidate plus later fixes, not yet published.
 docs/HANDOFF.md     Handoff written 2026-12-19: how the code is organized,
                     current state, open work, literature used.
 notes/NOTES.md      Lab notebook: every version, change, test and result.
