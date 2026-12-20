@@ -1,0 +1,2073 @@
+{
+ "recordedFrom": "sim/colony.html at commit 4678bdc",
+ "recordedAt": "2026-12-20T11:23:57.066Z",
+ "checkpointEvery": 5,
+ "cases": [
+  {
+   "name": "farm",
+   "settings": {
+    "land": "Farmstead",
+    "seed": 1001
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "6509814f5fbe473dfd1308642a9c8025b877ea2ee202c49d854e3bf04abbe1ee",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "e762514105180f652332e4ab3f7fce8a6abf31573de1ee50be6f2f7e68ba435b",
+     "draws": 1479707,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "48aa8a0ed127d86f72b31be134dbd6eb48431e021dc81e728c6082cb6cabe18a",
+     "draws": 2950743,
+     "cats": 37
+    },
+    {
+     "day": 15,
+     "hash": "a50ff5aff49ea1c39ee5b6cb7307246a8518658207325830050514c0dea621ce",
+     "draws": 4431503,
+     "cats": 42
+    },
+    {
+     "day": 20,
+     "hash": "6a6af3beab65d6ec53285916e707789c5a2ad6827872d3d86b7179a26cb16e1e",
+     "draws": 5992320,
+     "cats": 72
+    },
+    {
+     "day": 25,
+     "hash": "8fdd3bd6e1091de38811e4b02721c4eda1ab0d1fe408bffc93df17a8e18b7d56",
+     "draws": 7607059,
+     "cats": 53
+    },
+    {
+     "day": 30,
+     "hash": "89a5b3baa26aabd3c32a7a3b054572a25787ad3f46c75ca6359eeabd2e9acb5c",
+     "draws": 9310328,
+     "cats": 48
+    },
+    {
+     "day": 35,
+     "hash": "7912ed4412304e6a2c48c82af22bcf72fa2ec5adb092ad74e312b451b8c23128",
+     "draws": 10768508,
+     "cats": 42
+    },
+    {
+     "day": 40,
+     "hash": "01072b2232d84385b8d18c76422dce67497f5d8344033ef6fe1e9038fb7889fb",
+     "draws": 11685846,
+     "cats": 45
+    }
+   ]
+  },
+  {
+   "name": "suburb",
+   "settings": {
+    "land": "Suburban edge",
+    "seed": 1001
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "b017740ada173481bb0a1323a1bbd824595722d428c3fd4bbb92bc2f57e14e98",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "66f5633e7217d92e6aa09e47096a40fa2964aaf31134faf710210d8a3d7f37cf",
+     "draws": 1665696,
+     "cats": 35
+    },
+    {
+     "day": 10,
+     "hash": "4531f8b5c25f5b28608f13dadcb1fbb39fd4b9c7134fbc60f3bcf26eea722b1f",
+     "draws": 3405959,
+     "cats": 36
+    },
+    {
+     "day": 15,
+     "hash": "2b1c335db2c11d7603884ddc3360117450c5d3457306dce7e2c1a7886c43f977",
+     "draws": 5173855,
+     "cats": 49
+    },
+    {
+     "day": 20,
+     "hash": "08667818954b220c39d12e92c861362f538567fa1b06f0e4bc260d84d4cdd358",
+     "draws": 7009281,
+     "cats": 63
+    },
+    {
+     "day": 25,
+     "hash": "fdd5479b3c063f9433c4b1ac1244373c98802f8ca4c6f5a6e18ce7b500c9f228",
+     "draws": 8815301,
+     "cats": 55
+    },
+    {
+     "day": 30,
+     "hash": "5a3e0acb1e7a7dd4a827a47e19b8304688dfe0d180fee7b524f6e7c9715d7a22",
+     "draws": 10553898,
+     "cats": 43
+    },
+    {
+     "day": 35,
+     "hash": "71018cd310db0677239ebaa2f2ac18574bf2c094c702ba916270bfed30b41bb8",
+     "draws": 11584485,
+     "cats": 44
+    },
+    {
+     "day": 40,
+     "hash": "ca7d05f4bae1c6be05aac30ce8239e2770bd41b205356a4883d5475a61521311",
+     "draws": 12320549,
+     "cats": 45
+    }
+   ]
+  },
+  {
+   "name": "industrial",
+   "settings": {
+    "land": "Industrial lot",
+    "seed": 1001
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "f22b83a57949859781dee8090ea899b8c91c1fbe8501e3a6cd3dd07d6129763d",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "c2921c7d83fefbe08fa41e58628fd3c333d2dc5b754ec237a44fefa305fe2fe3",
+     "draws": 1403405,
+     "cats": 38
+    },
+    {
+     "day": 10,
+     "hash": "cf4dd2fc4139027f69e3740fc32012e3b95092755dac0a17f0dff33eb8843d51",
+     "draws": 2875010,
+     "cats": 39
+    },
+    {
+     "day": 15,
+     "hash": "e556f963fb6a77284705f3fb64fc93e0be57b6fdfcb78e6106785e1acbecfc57",
+     "draws": 4317105,
+     "cats": 51
+    },
+    {
+     "day": 20,
+     "hash": "3b20e0cc41a887cc89381005d47e0208fb4af6c65b101379f55f4c20a4a56843",
+     "draws": 5922194,
+     "cats": 91
+    },
+    {
+     "day": 25,
+     "hash": "7d348a9f650d050fed8c93c093ffd05528dfbfbf1f38219fe6154c6bf3f2f598",
+     "draws": 7520144,
+     "cats": 67
+    },
+    {
+     "day": 30,
+     "hash": "90ef491d871d8c0e2d790bae3d9fb9c589e2bf1f2926dde6d4887c9cc8f1695a",
+     "draws": 9021213,
+     "cats": 62
+    },
+    {
+     "day": 35,
+     "hash": "c304790091e2aa55f9719463335753bd9bb8c8daead68d50628eb3f3096a5656",
+     "draws": 10389430,
+     "cats": 63
+    },
+    {
+     "day": 40,
+     "hash": "ba273b85ff3edd934c86253140a71450467a710d42262680dc93752213a59b16",
+     "draws": 11686099,
+     "cats": 62
+    }
+   ]
+  },
+  {
+   "name": "city",
+   "settings": {
+    "land": "Old city",
+    "seed": 1001
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "c6604eb87cba9dbe8b331e8e42cad8eeab26ce0f254361a81b5e210ac442529f",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "4837a26d201f106adcad75bdff57be67e9cc363bbe7b1574aa47199c90cbd070",
+     "draws": 306867,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "f81633a400ffb2d0b1baa6cff79103a0a83488d89773bee66552101209b81652",
+     "draws": 616040,
+     "cats": 35
+    },
+    {
+     "day": 15,
+     "hash": "3a3d6bf08fbf884b83d7e1924caa0a103e9a431d55a2e443ee548de34764abed",
+     "draws": 916235,
+     "cats": 41
+    },
+    {
+     "day": 20,
+     "hash": "82c04e8a5beb99960e7e670924aa3e6123a72823ffc97b8138100426c3c9e9fe",
+     "draws": 1301154,
+     "cats": 70
+    },
+    {
+     "day": 25,
+     "hash": "192c4fd0395d1c2e745b4913f47f8f3c8c35399bd72695813cdc3dc598362e29",
+     "draws": 1672780,
+     "cats": 69
+    },
+    {
+     "day": 30,
+     "hash": "2ee5e2e5af7105687b0881d4ffd0f6150bd0038a1ec5ed3ea3b033cb495212b6",
+     "draws": 2050456,
+     "cats": 59
+    },
+    {
+     "day": 35,
+     "hash": "438ebc3cf2620a3f4850803c16dc7ae1d77eab0a3040745e264e4d56d4013791",
+     "draws": 2472978,
+     "cats": 53
+    },
+    {
+     "day": 40,
+     "hash": "4acf360584902119d760110828df0a0a0a7de979e865a251e0c4dbba6ec5b97c",
+     "draws": 2768664,
+     "cats": 69
+    }
+   ]
+  },
+  {
+   "name": "mix",
+   "settings": {
+    "land": "Mix",
+    "seed": 1001
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "6523c1047fc7368485097aa2e11982c11d98b446cc17c378d3c0c1ac101065da",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "2b73864c2bfd6ec31b6b1cf36eaa9e0d26305ed312bef9181a3f88292a91ed4e",
+     "draws": 1479707,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "2853fe573d9f7ee3f45ff609188924b7c6e3434250dac80b4c4d104a3c0cd8cd",
+     "draws": 2950743,
+     "cats": 37
+    },
+    {
+     "day": 15,
+     "hash": "51adddbc3da90736cd0418afe99a14193ca04ceebb4b092baa2f4a3e4bd1c639",
+     "draws": 4431503,
+     "cats": 42
+    },
+    {
+     "day": 20,
+     "hash": "71288d4cf6f78ee3197320564dc93f4bfb1780888f13ef79dae7253a8735b2ef",
+     "draws": 5992320,
+     "cats": 72
+    },
+    {
+     "day": 25,
+     "hash": "376f843ee6336d007c8a0cebe9ba150fdfd103cda50152738644092159c4379b",
+     "draws": 7607059,
+     "cats": 53
+    },
+    {
+     "day": 30,
+     "hash": "4165be332ef867e8bc08646148f79d553c49098584ee37b39140511a1b1ee242",
+     "draws": 9310328,
+     "cats": 48
+    },
+    {
+     "day": 35,
+     "hash": "e38a9c88ac664d572a6b4c9db2a43d530a984824085089a3514f61a81032806b",
+     "draws": 10768508,
+     "cats": 42
+    },
+    {
+     "day": 40,
+     "hash": "3c83d9afe860e39e2385f12ddef808ae336f4ac31ca72487aa882b704da21303",
+     "draws": 11685846,
+     "cats": 45
+    }
+   ]
+  },
+  {
+   "name": "classic",
+   "settings": {
+    "land": "Classic",
+    "seed": 1001
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "7fa4131b7aada3087a5c8fe2d4c8f3fbffb152f20241ef0d0bbff2c2433719f8",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "139bab737baf288bf0d2b94b974ddff657ba1f04b2a6e1f35a06340acba50bb7",
+     "draws": 1489221,
+     "cats": 34
+    },
+    {
+     "day": 10,
+     "hash": "848ae900d1dd66e69ef47bea3fea9e2e009b60690618a36257a51f64d9f420d5",
+     "draws": 2970082,
+     "cats": 33
+    },
+    {
+     "day": 15,
+     "hash": "0cc2ee9880f334eaf4cb07d2ed65dc45ce5057fbb134508f15fc94cd857551ef",
+     "draws": 4472981,
+     "cats": 40
+    },
+    {
+     "day": 20,
+     "hash": "2e75f43185f3a9354ac3d379304e7a25dbc50425c8ac1cb4558bb7cb879ce896",
+     "draws": 6052415,
+     "cats": 62
+    },
+    {
+     "day": 25,
+     "hash": "0f7ea3f5719bf83ed1241b07d5198c27a4ec73aa47d1416ff54263b0e258530b",
+     "draws": 7552409,
+     "cats": 54
+    },
+    {
+     "day": 30,
+     "hash": "262eb0893d481c80d84dd1b84af02d9ede9b83c6412f62ae0a0330c68931a5e4",
+     "draws": 9007815,
+     "cats": 51
+    },
+    {
+     "day": 35,
+     "hash": "dc4940c01b23dd2dab4360833ff958396886893cb5ae1041039f5c11c4fa4ebc",
+     "draws": 10403061,
+     "cats": 54
+    },
+    {
+     "day": 40,
+     "hash": "ce947c9e8b37fe4a8e7288e0fa681abd63e306726c6875ddcd2aeb3eda4fbca7",
+     "draws": 11295427,
+     "cats": 50
+    }
+   ]
+  },
+  {
+   "name": "fixed-map",
+   "settings": {
+    "land": "Mix",
+    "seed": 1002,
+    "rmap": false
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "51585aa2035bb76e210f9c529cfe2933bba7698213560e4d7253ef4bae484362",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "6c3fa1f2308cd45b5f47ec1a0bcfbd355e67ec56b89b5827a3962b3e2a061d79",
+     "draws": 2060075,
+     "cats": 35
+    },
+    {
+     "day": 10,
+     "hash": "e8d9d3d782dea54b862437f12dd3ffe927772090ca40926f578edb8b829a48f9",
+     "draws": 4512884,
+     "cats": 32
+    },
+    {
+     "day": 15,
+     "hash": "3b62a89e7c98582f2518a3ed9004cb15fa767f9c1d8a2ac9d3cd068ff9a6c1bb",
+     "draws": 6863760,
+     "cats": 49
+    },
+    {
+     "day": 20,
+     "hash": "abee3b18a04f9a86fd9512b6d02eb05f73fd817af80ab269aac9d98e0399d331",
+     "draws": 9088191,
+     "cats": 49
+    },
+    {
+     "day": 25,
+     "hash": "58add25126d83036c6d4392f0ebed8ad36a41158bb5b281a4ccc1a3dcd540e95",
+     "draws": 11255616,
+     "cats": 45
+    },
+    {
+     "day": 30,
+     "hash": "5b30597a28d0747a7861f56a7ec640ce81aaa7829b3cd562eadf0fd304810b07",
+     "draws": 13438760,
+     "cats": 46
+    },
+    {
+     "day": 35,
+     "hash": "fb6534506f6918a2c0c8945ddcb1abf7e0c2159767ae4f8f25aca867554edef8",
+     "draws": 14840393,
+     "cats": 38
+    },
+    {
+     "day": 40,
+     "hash": "e15fa896cc7754167b1c75ace62cadf024a27e4fe18bc7bbbc69f66dcdc08e91",
+     "draws": 15892240,
+     "cats": 37
+    }
+   ]
+  },
+  {
+   "name": "suburb-2004",
+   "settings": {
+    "land": "Suburban edge",
+    "seed": 2004
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "355ce07eefe1404a63b76405c93960ceb7586a48b8af5fb4c42f9cd146377919",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "9c7ecd49038fd8400cac7a291a169577e8d93bd1318647ac7d1c8be6e119bf6c",
+     "draws": 1372633,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "07d732f3d36c099441ff1036f59f995c06277eaa1c26cc8ff3134de6dccab454",
+     "draws": 2827351,
+     "cats": 36
+    },
+    {
+     "day": 15,
+     "hash": "7511b8018ee2feb40b90d27c28910030a9a5e941a9697c45398069beb46510f1",
+     "draws": 4302655,
+     "cats": 45
+    },
+    {
+     "day": 20,
+     "hash": "f6fbad099c7256cdaeb5bc49edc4ffeb9a8f1cd75022f67788b791ed4b8cb565",
+     "draws": 5834025,
+     "cats": 62
+    },
+    {
+     "day": 25,
+     "hash": "e2c9b29bcb8cf170faafb39ecbbb81aac8b838aaf7cd9cf86ef840ff0a6afc0c",
+     "draws": 7357521,
+     "cats": 69
+    },
+    {
+     "day": 30,
+     "hash": "d7a28bcf03bd9bab8d1f6a8bf3772bfaac06495c29d6c108a2723acff8c05a76",
+     "draws": 8929314,
+     "cats": 57
+    },
+    {
+     "day": 35,
+     "hash": "ac49984cd8b3e3873ea0017d37301a3d3ac5facf4897df59c990843a2e8d5f1f",
+     "draws": 9665310,
+     "cats": 55
+    },
+    {
+     "day": 40,
+     "hash": "1f0fbeadfee1d63cdd9bd2876c909bd11154de408301ac3b7c8ff8894466e86a",
+     "draws": 9986204,
+     "cats": 50
+    }
+   ]
+  },
+  {
+   "name": "climate-new-england",
+   "settings": {
+    "land": "Mix",
+    "seed": 1101,
+    "climate": "New England"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "35b47db101d69f90435f0c9db52d335ab4e8e18190135994592b985e2afbff9c",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "072900761234c37c36ce911e319b8955df855a976f46c8396e63b35e3f6df050",
+     "draws": 261325,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "a7b55dad877acda78445f04f26c74ca587655be15f68ad7b5b1d4b8ad4c8367b",
+     "draws": 492577,
+     "cats": 33
+    },
+    {
+     "day": 15,
+     "hash": "6fdea45fdf272b32256db41b67d67d19547e51a9e174dd1387fcd53fa77fca5d",
+     "draws": 728047,
+     "cats": 48
+    },
+    {
+     "day": 20,
+     "hash": "218a936d722d6d71d586cca7bc78355b9087030d31e79ae0dbeee3be6a5b93f5",
+     "draws": 1101915,
+     "cats": 62
+    },
+    {
+     "day": 25,
+     "hash": "7a26c7c29f6392b884c4d54eef200e836d5f77c81bb2712c799c3d959a2f64dc",
+     "draws": 1409844,
+     "cats": 59
+    },
+    {
+     "day": 30,
+     "hash": "6e866028efe7fb60f2565d53ff9179869a670b1319dc9f1c9970d3e90f0f0827",
+     "draws": 1732853,
+     "cats": 56
+    },
+    {
+     "day": 35,
+     "hash": "7a143933f96d1b2e82f1ec28f71b647c74d9449dbd6eec012d47d0dd57054783",
+     "draws": 1974169,
+     "cats": 48
+    },
+    {
+     "day": 40,
+     "hash": "b52e59a9edb513f6e73e7a66c2d6c91b6e12b1ef6288fafc2d03c2e41355040f",
+     "draws": 2208454,
+     "cats": 52
+    }
+   ]
+  },
+  {
+   "name": "climate-midwest",
+   "settings": {
+    "land": "Mix",
+    "seed": 1102,
+    "climate": "Midwest"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "131b515ee55154dbcc78fe18c35c2c20e27dfdc1dd26fad2162d339ca8c6d835",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "c9e35dca26be79b9be1077b5903fa656122032e35596edd4c214b53af89b8c8c",
+     "draws": 2474307,
+     "cats": 34
+    },
+    {
+     "day": 10,
+     "hash": "e4e27a6ff8b83f0a3bb7047a3113505577000eb121cf656839a85c0852d3a9a1",
+     "draws": 4868475,
+     "cats": 34
+    },
+    {
+     "day": 15,
+     "hash": "8ae37c1211b62bb1c92befdc440f365c212af7743d4a8cf4a011f52d4d0a3368",
+     "draws": 7308344,
+     "cats": 41
+    },
+    {
+     "day": 20,
+     "hash": "8439051ea2194a18e55400cca684d8bc23cdf402a464c1a934894ac42825993c",
+     "draws": 9794351,
+     "cats": 54
+    },
+    {
+     "day": 25,
+     "hash": "dbf78ee269e00679448b40c558820b94e36901b7d957be038feac539feacf6e4",
+     "draws": 12206805,
+     "cats": 47
+    },
+    {
+     "day": 30,
+     "hash": "b4dbb554e96e90abf5fc34415de732fc356553b52b4ec9d76e55b4a88b4b0e96",
+     "draws": 14599990,
+     "cats": 47
+    },
+    {
+     "day": 35,
+     "hash": "79be77de73e99e70c2ed226691d96047ae0cb1b92acb1cffeb6739de083c4ab0",
+     "draws": 15712244,
+     "cats": 38
+    },
+    {
+     "day": 40,
+     "hash": "3f7b4193fc61facb42028c516550a178782c59e903f0de832790d4c93b53e0bd",
+     "draws": 16257895,
+     "cats": 37
+    }
+   ]
+  },
+  {
+   "name": "climate-mid-atlantic",
+   "settings": {
+    "land": "Mix",
+    "seed": 1103,
+    "climate": "Mid-Atlantic"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "dd367c30923cf4afc337be724588da1a97a2b1ffb55de52b917011d7282c7766",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "24092cfc8b3687316d72447e6e5a43d05aecf01fda1111996e3aba3312ccb467",
+     "draws": 1475739,
+     "cats": 34
+    },
+    {
+     "day": 10,
+     "hash": "258408f335fb7f1fedd73574303d1a49757249236c412e647e4c8c9e85d3c79f",
+     "draws": 2817181,
+     "cats": 32
+    },
+    {
+     "day": 15,
+     "hash": "dcbe38d8e633eb0abb6fc4735cdfe8b6d3a3c87a46790156117f079361de69ed",
+     "draws": 4349337,
+     "cats": 40
+    },
+    {
+     "day": 20,
+     "hash": "a959ad50e223eb3ffe9ca82439addb0b751d63be4107f8b220567ad31262bc65",
+     "draws": 5842494,
+     "cats": 54
+    },
+    {
+     "day": 25,
+     "hash": "5059d0597df14e694d38152ff54d50ca3eb9ee4d0e05c6736dd5e7126543233a",
+     "draws": 7303848,
+     "cats": 64
+    },
+    {
+     "day": 30,
+     "hash": "cdc75b293af83a04dc32fed865358eaa836919e42d7cf4206fb233d2e921b6aa",
+     "draws": 8775896,
+     "cats": 50
+    },
+    {
+     "day": 35,
+     "hash": "5ee020e798dc0dc18e2cab6c04ca7329c8440986b6cd31e3ad84b7bb93cd40b7",
+     "draws": 10161668,
+     "cats": 46
+    },
+    {
+     "day": 40,
+     "hash": "ae876f2ff975d16e3afcc32978107ee80c487e221c5a279bc1c5bc041052cc57",
+     "draws": 11274351,
+     "cats": 51
+    }
+   ]
+  },
+  {
+   "name": "climate-mediterranean",
+   "settings": {
+    "land": "Mix",
+    "seed": 1104,
+    "climate": "Mediterranean"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "c29b106d06bd28fe1c5b2ecef63b136c98e32d04775e2a10b0c49c2d85b0e777",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "07aefe502394712079f6cfa09f42777a3db502b4aa349b76313233dfdebffaf2",
+     "draws": 258074,
+     "cats": 34
+    },
+    {
+     "day": 10,
+     "hash": "9d59c79ae822d487da9762967b65b17fea719c55e79e590f6b4c9c771c40e03e",
+     "draws": 512771,
+     "cats": 34
+    },
+    {
+     "day": 15,
+     "hash": "60bfac4a021d02501698a797c265c06e3be5ed60c996c4b5425addc219085bb3",
+     "draws": 776168,
+     "cats": 56
+    },
+    {
+     "day": 20,
+     "hash": "df8d7c5e957cf5919fda9078ad58988749658cff372ba5e485cb5b55730c5118",
+     "draws": 1169311,
+     "cats": 57
+    },
+    {
+     "day": 25,
+     "hash": "0f6a044eddafaffdf6c1cfc957c55ff88ff3637dfeef80f9cc2decb74e00c250",
+     "draws": 1505392,
+     "cats": 58
+    },
+    {
+     "day": 30,
+     "hash": "26341a918cda16fe9bd701ed16b60c2ecde1f8d60924df32b52b6cd784939de6",
+     "draws": 1870994,
+     "cats": 62
+    },
+    {
+     "day": 35,
+     "hash": "f26ed7b85a8b41c4700fd09341330314f047c8c780a264397538a78b0dac2aae",
+     "draws": 2186393,
+     "cats": 64
+    },
+    {
+     "day": 40,
+     "hash": "93055dfa479504be294e43ded167ebe678b38ec74d8c31af11f53f77d715394b",
+     "draws": 2494909,
+     "cats": 64
+    }
+   ]
+  },
+  {
+   "name": "climate-pacific-northwest",
+   "settings": {
+    "land": "Mix",
+    "seed": 1105,
+    "climate": "Pacific Northwest"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "b1c7fcb8ee814b380fd223897848e91800777f5b1ce573bf389bce085ed6bd33",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "14ac505f6900dfcc4a4eda23099e6470cf009671498fa3571a2148f3ebe57832",
+     "draws": 265793,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "0a74d2fcb20d4dc5af2c526fbd89a491f0450a141c4605edf29cbcd5935a9510",
+     "draws": 513342,
+     "cats": 34
+    },
+    {
+     "day": 15,
+     "hash": "e514d77580e54e9f8ddccf19375de9ee5e87009d810842d5f525895a838f563d",
+     "draws": 726410,
+     "cats": 33
+    },
+    {
+     "day": 20,
+     "hash": "42fbebab80b193d645986c2efb888db27bbaf85806ad1d65a86270c5aa4b7fe0",
+     "draws": 945703,
+     "cats": 52
+    },
+    {
+     "day": 25,
+     "hash": "2f7185a86cb170db622875d124b86bffff92988d6f2a18ea278e7d951254fdb2",
+     "draws": 1283689,
+     "cats": 66
+    },
+    {
+     "day": 30,
+     "hash": "f765e206e5dd304ad3587bff46bf914c5d1dc1c0480a2a67c87017ece5b33558",
+     "draws": 1576085,
+     "cats": 66
+    },
+    {
+     "day": 35,
+     "hash": "58b56b0793d28b1ce939c37ce6578e9c5e2d4c2a8d2fed42d507ee941e4ec33b",
+     "draws": 1865737,
+     "cats": 61
+    },
+    {
+     "day": 40,
+     "hash": "cf27fecf74eb84a960ce33b6bbce24a1cb4ca040ca80b3bc50cab270091eff89",
+     "draws": 2176292,
+     "cats": 59
+    }
+   ]
+  },
+  {
+   "name": "climate-gulf-south",
+   "settings": {
+    "land": "Mix",
+    "seed": 1106,
+    "climate": "Gulf South"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "f6b37c4fa93cd544618067ae4cadacdda04b273c7a21b5aa7eccad7fff3b9c44",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "471f01266c8b4adb23f1a1d165e6230c3e9d5bc01bd8ae3513539931a4cbab4e",
+     "draws": 1313000,
+     "cats": 37
+    },
+    {
+     "day": 10,
+     "hash": "16bf95f239527289bdf6fbe7a145f7ee597ad65ea73c2bd9fbd9aa04ba271e93",
+     "draws": 2638230,
+     "cats": 34
+    },
+    {
+     "day": 15,
+     "hash": "fd25270d93b8d3aa6521afd2f386c50514ca7e502ee1cd4d38d7a371fcd1cba4",
+     "draws": 3929888,
+     "cats": 42
+    },
+    {
+     "day": 20,
+     "hash": "0f1b0d098371769d6fb2a68f61c1e623f7f1645d038f37152b3156bb7c692290",
+     "draws": 5395792,
+     "cats": 58
+    },
+    {
+     "day": 25,
+     "hash": "0da609f788ff7fcc552099cefc458df476a547affc8ad9230a351db147e37b4a",
+     "draws": 6849294,
+     "cats": 58
+    },
+    {
+     "day": 30,
+     "hash": "26ea52c3454b542e64b27ae583ac6dd0a07a7ab9ed76cbac8fb91e9c47e071ee",
+     "draws": 8251732,
+     "cats": 54
+    },
+    {
+     "day": 35,
+     "hash": "ad57e49390bde5b959a07176164fc01cfd9ceaa77af60beeac9d48d1673f5e5a",
+     "draws": 10145749,
+     "cats": 42
+    },
+    {
+     "day": 40,
+     "hash": "9846e9476bb77750169ca044240f0e86598c47334b51facab0a8190697dd6f2c",
+     "draws": 12064090,
+     "cats": 54
+    }
+   ]
+  },
+  {
+   "name": "climate-desert-southwest",
+   "settings": {
+    "land": "Mix",
+    "seed": 1107,
+    "climate": "Desert Southwest"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "f15e47969c9b769739d102e57bd902c48fc7b82808462311947cdc1f43811b1c",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "3533e8a5e8873829f8dadc1bcdd059b8a76787a0ee234a9817c5910ccdc8f004",
+     "draws": 1550893,
+     "cats": 37
+    },
+    {
+     "day": 10,
+     "hash": "1d471850758cbf249ae64d5dd7a9990413ff0d57d27dd2cc4c365ce908694b13",
+     "draws": 3165960,
+     "cats": 42
+    },
+    {
+     "day": 15,
+     "hash": "55349240774b229188f6c0ccdd70648cbbb24f64719e1ab1952de46a07f975ee",
+     "draws": 4851122,
+     "cats": 36
+    },
+    {
+     "day": 20,
+     "hash": "7990981c976e80709077ca5234cdf2ccbfb427dcf179d0840e5eea4b5cdf3ce7",
+     "draws": 6462348,
+     "cats": 75
+    },
+    {
+     "day": 25,
+     "hash": "5cf36a578059316825e0208a9c8310bed7cc804d85613d24fc40b77392655c01",
+     "draws": 8075165,
+     "cats": 64
+    },
+    {
+     "day": 30,
+     "hash": "316cd27181a9c8f21d100c686406a74ef0611e0997dca724a15e6f4e8f29a222",
+     "draws": 9521847,
+     "cats": 39
+    },
+    {
+     "day": 35,
+     "hash": "5293a2d41fcdd9e34ba9d6da90e2e0801613c10f03c5f045af428042abf77ade",
+     "draws": 11378550,
+     "cats": 33
+    },
+    {
+     "day": 40,
+     "hash": "0e0b725b88b18c6d703240c28a434e994ecab2013422f79517252b2a9d2c7f68",
+     "draws": 13200958,
+     "cats": 33
+    }
+   ]
+  },
+  {
+   "name": "peaceful-start",
+   "settings": {
+    "land": "Farmstead",
+    "seed": 1201,
+    "preset": "Peaceful + 1 bully"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "c4dfd6bbc9fe97f37edbebeb9e84ec06ab36ce4f08946c9f250c2a3b4e613e4f",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "d70a027fc6b5183741c2f92dfce687a25934370ae33ee46736ced8224548a0ac",
+     "draws": 1908588,
+     "cats": 33
+    },
+    {
+     "day": 10,
+     "hash": "b55930d7883e16d331b79da1ab05546ea933ce9d753b5cc81b4fd6cbbbcd7650",
+     "draws": 4285494,
+     "cats": 32
+    },
+    {
+     "day": 15,
+     "hash": "ef4115fc928ef6c32f61cc074c777dd724ea60141b4ad05582e6281dfae75ccb",
+     "draws": 6428982,
+     "cats": 50
+    },
+    {
+     "day": 20,
+     "hash": "0a08d30c3ff720842170e576f05fb10dae8636bf2dcaa71314a0297892dc46bd",
+     "draws": 8620055,
+     "cats": 57
+    },
+    {
+     "day": 25,
+     "hash": "10bfe01241d6f059d43f0d1a680501a229bf31b023cebfd6033e6b0301f7fc10",
+     "draws": 10455047,
+     "cats": 45
+    },
+    {
+     "day": 30,
+     "hash": "4f69487d678112dda6483e7a9d09bb898050c483114b6a06797d81d097259dc2",
+     "draws": 12075370,
+     "cats": 38
+    },
+    {
+     "day": 35,
+     "hash": "7887c695a2cf659e6627689c093816dcc36e1cb0dc51ecadafc06a3a8e479a92",
+     "draws": 13111498,
+     "cats": 34
+    },
+    {
+     "day": 40,
+     "hash": "113aaccd12d6c0072469db6c6c2d03d18ee735401da967b4773d8da9f2089414",
+     "draws": 13985361,
+     "cats": 37
+    }
+   ]
+  },
+  {
+   "name": "bully-heavy",
+   "settings": {
+    "land": "Suburban edge",
+    "seed": 1202,
+    "preset": "Bully-heavy",
+    "prior": "Roaming toms"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "334f93507ba092f6e1f0307e86889792c7bcd76e13d26e0a2dced7532416075f",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "defe1b777a1d7b5a3cd7e18cedd952173bccc7e423e3c22e610c455ec055eee3",
+     "draws": 1439302,
+     "cats": 32
+    },
+    {
+     "day": 10,
+     "hash": "ab82593743429f6dc5facaa5885aad14df53048ee50abbf639115c917c7c6fdf",
+     "draws": 2921727,
+     "cats": 33
+    },
+    {
+     "day": 15,
+     "hash": "03a695f3b2bbf569e318d2cf08a0fd818304017b7b3caed60063bccfbd54690b",
+     "draws": 4375130,
+     "cats": 47
+    },
+    {
+     "day": 20,
+     "hash": "0a8d12787c9793ef9e6be573d820808532268568f4967809078e0149537aca8f",
+     "draws": 5933093,
+     "cats": 55
+    },
+    {
+     "day": 25,
+     "hash": "6d144cb40a16b74c0ed0719a192cb4c9185e971d5d38bd89158d93a37fa782bb",
+     "draws": 7447316,
+     "cats": 45
+    },
+    {
+     "day": 30,
+     "hash": "de4c47d8e0f98a502d6f8aed7214861e540a78e45b6bc420763099aaaaed8b43",
+     "draws": 8916098,
+     "cats": 36
+    },
+    {
+     "day": 35,
+     "hash": "b4a322f795b31bd8463b252dd3c04e49830490680904f3fc9301626c5d006978",
+     "draws": 10088062,
+     "cats": 32
+    },
+    {
+     "day": 40,
+     "hash": "23bf3c525d2ac0370d58ea93ab5b019a199b5270da1fa73f7ccf867963669db9",
+     "draws": 10871228,
+     "cats": 31
+    }
+   ]
+  },
+  {
+   "name": "shy-favored",
+   "settings": {
+    "land": "Industrial lot",
+    "seed": 1203,
+    "pref": "Soft spot for shy cats",
+    "prior": "Feral-born"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "93dfb898e127b0b332354b1305f7e16cb42846ea0bc1c75fe2ab821e16a704e3",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "2009c91083abd630de0d51faa06ec07b62c9cab480a2659b69d3db81049be4cb",
+     "draws": 1430444,
+     "cats": 38
+    },
+    {
+     "day": 10,
+     "hash": "d5f5bc3ab45a757ef92ddc8d4db8e2f4a55f9f257b23695dbdd2c2370be79a93",
+     "draws": 2733278,
+     "cats": 36
+    },
+    {
+     "day": 15,
+     "hash": "c9ca4b3907e8442984dbbaf7af263197ba4af2749c31a8831e7462554001fdb1",
+     "draws": 4101529,
+     "cats": 45
+    },
+    {
+     "day": 20,
+     "hash": "90c08a50457008dbd7490b029d947d146078b81ec7a3ba7132455c56cda856ea",
+     "draws": 5498929,
+     "cats": 67
+    },
+    {
+     "day": 25,
+     "hash": "035638a0ee2e710ec16bbe6ceec7e9b7d6b75f7db84379301c5de5e7a0706f06",
+     "draws": 6803679,
+     "cats": 66
+    },
+    {
+     "day": 30,
+     "hash": "e6db364ba8b7c570310e2ae1313059e85634fd616fe16e01fec102002104f317",
+     "draws": 8057438,
+     "cats": 60
+    },
+    {
+     "day": 35,
+     "hash": "d07e7658e2a46c2a629774c46877c695fafc7b8427ad88c673b5201ba7ac9b47",
+     "draws": 9179773,
+     "cats": 54
+    },
+    {
+     "day": 40,
+     "hash": "89c8096a69a8012a86f02976bfa3028bec7c3e64a3a6f9a3db6f5fabaeeaaacd",
+     "draws": 10210829,
+     "cats": 51
+    }
+   ]
+  },
+  {
+   "name": "winter-start",
+   "settings": {
+    "land": "Farmstead",
+    "seed": 1204,
+    "season0": "Winter"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "255ccafcbecde9a76a763f213b5f7f530c7c02e137e76dc66b4590844e95673a",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "cf59294f84c7b212ee5430ef732f23f53320b139c869dc2c5e445f5f92a4dda0",
+     "draws": 897077,
+     "cats": 37
+    },
+    {
+     "day": 10,
+     "hash": "e95787e53ae0122a64686d374873fa703d7c6bddd3ddda652bac1ceba325e765",
+     "draws": 1640791,
+     "cats": 38
+    },
+    {
+     "day": 15,
+     "hash": "ac96e29520e90d291c591bb0bfa26d74205629b30459962c66ca74e656288e8e",
+     "draws": 3015104,
+     "cats": 38
+    },
+    {
+     "day": 20,
+     "hash": "39fde9d83c118375fb8f604d04c118cde205efbbdfe83a0b03f5342e4a97ad13",
+     "draws": 4425552,
+     "cats": 41
+    },
+    {
+     "day": 25,
+     "hash": "311c0d6854fac43656e12d3072938e3c9d9fe0e5064f45f091466a8ef8d910eb",
+     "draws": 5913241,
+     "cats": 46
+    },
+    {
+     "day": 30,
+     "hash": "2fcd75b3f9f8c36b9cf4ab0d5a2cabbe60e5348c22ad6f5f049a09be0f23b62f",
+     "draws": 7437845,
+     "cats": 77
+    },
+    {
+     "day": 35,
+     "hash": "370f6f32a3ad187852be4eac828bdb23d19958ee72d3fa6b363b9935aaa76fa7",
+     "draws": 9001813,
+     "cats": 71
+    },
+    {
+     "day": 40,
+     "hash": "cde764a938119ee92bad67fcfaeeb2d500e35d07f71db790aeeced059688ec6b",
+     "draws": 10497551,
+     "cats": 59
+    }
+   ]
+  },
+  {
+   "name": "tnr-off",
+   "settings": {
+    "land": "Old city",
+    "seed": 1301,
+    "tnrMode": "Off"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "c402526192e1fab50fd1abe854b4b98cd8d0890dc711f50cae6e8b20c414cc17",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "08e0796fc5407d3dba080743be78c56e263b7fb4cd5e7a64e8b707b167cf253f",
+     "draws": 224747,
+     "cats": 33
+    },
+    {
+     "day": 10,
+     "hash": "a410298c4489361ebfe87e0a65e87068c499209fbeb211a11f19dd6e3d06f016",
+     "draws": 426863,
+     "cats": 35
+    },
+    {
+     "day": 15,
+     "hash": "35f4ec018d58ceb18382ca6c84c69f963314059f81e9f9a149fa2ea107a3579f",
+     "draws": 633205,
+     "cats": 49
+    },
+    {
+     "day": 20,
+     "hash": "e0c2a5ea2723f218cfe12d12aa9f5d48f3bb51bd8b40a3bc01b83b96bc326995",
+     "draws": 970765,
+     "cats": 65
+    },
+    {
+     "day": 25,
+     "hash": "b55084572f58dee0459e3c9f4d9886b220fb43f1b172b9a714cd7fb98a210839",
+     "draws": 1293565,
+     "cats": 58
+    },
+    {
+     "day": 30,
+     "hash": "788a470594950c5764203e249dbb97d0d236e4eb4a1ff3bf0a240f7c02e58159",
+     "draws": 1584362,
+     "cats": 55
+    },
+    {
+     "day": 35,
+     "hash": "8777344029597cea5f10708051710db26be5e0a9daa85cb59e43dab0526762a6",
+     "draws": 1930116,
+     "cats": 55
+    },
+    {
+     "day": 40,
+     "hash": "dd1d734ea8ff746744575f83246aff233b03b6dca7487c755f2051e6fb81eedb",
+     "draws": 2251204,
+     "cats": 62
+    }
+   ]
+  },
+  {
+   "name": "tnr-campaign",
+   "settings": {
+    "land": "Suburban edge",
+    "seed": 1302,
+    "tnrMode": "Campaign"
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "1aaac2d72a2564c515f50e7c1d2496f0ac22a5e2a762c354d1ae0cac90333f78",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "19f2e1709a0251c9c86f2ba9925a773051a478a7aa28341856700b50db761aee",
+     "draws": 1548093,
+     "cats": 37
+    },
+    {
+     "day": 10,
+     "hash": "663467e4aafa3e1c98bc0cb9b04ad706dd30c13b022754acaa263a9dc213bb01",
+     "draws": 3123315,
+     "cats": 38
+    },
+    {
+     "day": 15,
+     "hash": "74d0645a32c22e2bedbb423c084ae1926b4ba5e49fc5a9ff4cee24e3fff59a58",
+     "draws": 4739550,
+     "cats": 62
+    },
+    {
+     "day": 20,
+     "hash": "5b2677d522b9576413d5f3487792570ee4e9fbe936cb923711d9f57eb281ceee",
+     "draws": 6430196,
+     "cats": 67
+    },
+    {
+     "day": 25,
+     "hash": "bb95e261bd15e1ca2b9d821e2b4cfe665a81cb0cb7f8d0acd8afcf65eecc1c04",
+     "draws": 8090278,
+     "cats": 56
+    },
+    {
+     "day": 30,
+     "hash": "84d6cd20bf4f47b44d8cf1d40a650c14e0a155148252663b90ecf9b84c1e2ee0",
+     "draws": 9734450,
+     "cats": 43
+    },
+    {
+     "day": 35,
+     "hash": "11f668997ac8cf6b9b8705e2a3e61da356ad110bd282927d249e969df4748d92",
+     "draws": 10868370,
+     "cats": 40
+    },
+    {
+     "day": 40,
+     "hash": "c7b3c296a3a37e523940aeb42b33090368c1d4703ecc75541e5cf46e2086454c",
+     "draws": 11316046,
+     "cats": 38
+    }
+   ]
+  },
+  {
+   "name": "caretaker-quits",
+   "settings": {
+    "land": "Farmstead",
+    "seed": 1303,
+    "crQuit": 0.25
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "7c047d6dedfe0bcb58854297d87c0dcc50fbfc540e0830f683a7f1e4a23b14a3",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "ccf5628ebc44413e3499b05827474578d77126dd82d14e8b6f3aded3a082924e",
+     "draws": 1604133,
+     "cats": 35
+    },
+    {
+     "day": 10,
+     "hash": "8531f0cb515db35d19a6f8fce978f26e42d386bcbf9922b927df4ba63eb43654",
+     "draws": 3218820,
+     "cats": 39
+    },
+    {
+     "day": 15,
+     "hash": "dccf4a974df771673e52bd915be5c90bece22ded429709ba86ab11fe2725cb1f",
+     "draws": 4866221,
+     "cats": 46
+    },
+    {
+     "day": 20,
+     "hash": "2009375c816406edf9fd99a613374fdb0cc5585cdd0e44f3705f1b0e3ce97f28",
+     "draws": 6467670,
+     "cats": 26
+    },
+    {
+     "day": 25,
+     "hash": "28329966f178fa96e6f9a05d086700f1d67be63690f694c9489b8f5e4bce577f",
+     "draws": 7869810,
+     "cats": 17
+    },
+    {
+     "day": 30,
+     "hash": "50a91f087d04f98b6050bea8d768ed34d92605899490f4cad0c21c8f2d14b477",
+     "draws": 9177598,
+     "cats": 22
+    },
+    {
+     "day": 35,
+     "hash": "2b62a5e34b772363213b89efaded7f05f2383a49a8076c921146b47652b55679",
+     "draws": 10152585,
+     "cats": 13
+    },
+    {
+     "day": 40,
+     "hash": "05d264409bae1ef6d91a07227835074eef0990f23fe089c13e610b5b0306debb",
+     "draws": 10934632,
+     "cats": 10
+    }
+   ]
+  },
+  {
+   "name": "unreliable-caretaker",
+   "settings": {
+    "land": "Industrial lot",
+    "seed": 1304,
+    "crRel": 0.55
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "150ed895830926674755566985b0c02e2f27500fc13d8cf3cf31eee869812b07",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "0efd1bfa06d1163c01eb632751efe519260a02b0288dc44ef8b354f8711a4d9a",
+     "draws": 1295221,
+     "cats": 39
+    },
+    {
+     "day": 10,
+     "hash": "82645628d805eecc7247cdcac9b3bc9e26aa9163c322fcd20f46747e114e8268",
+     "draws": 2649435,
+     "cats": 37
+    },
+    {
+     "day": 15,
+     "hash": "5d282ecbf693d5a6b3ef0946ccb5238db4b006d146fc926679093396095bcda9",
+     "draws": 4068053,
+     "cats": 60
+    },
+    {
+     "day": 20,
+     "hash": "29c096b47994d32f5518a1b44395b04fe94c1175b4ab0f23db0e76cac8352df4",
+     "draws": 5682075,
+     "cats": 76
+    },
+    {
+     "day": 25,
+     "hash": "f002e786a474536f7b609ed110235df45a74f7da659fbc01487f519889f725ba",
+     "draws": 7165931,
+     "cats": 57
+    },
+    {
+     "day": 30,
+     "hash": "d7c306c806c6f5b95e1ca7d4c2b65a06cd6300f41f5d3501276395d3bcd8ec38",
+     "draws": 8515863,
+     "cats": 42
+    },
+    {
+     "day": 35,
+     "hash": "b90fe89b3e36afd5b8ddb33471fa79e4784f3898c7a8bf5ff615039a979252e2",
+     "draws": 9716320,
+     "cats": 33
+    },
+    {
+     "day": 40,
+     "hash": "b3af3ece36405d547817a304f563e10c19bf86d85bd40a4408a9b92ad03e341f",
+     "draws": 10848299,
+     "cats": 33
+    }
+   ]
+  },
+  {
+   "name": "lean-food",
+   "settings": {
+    "land": "Mix",
+    "seed": 1305,
+    "food": 0.5,
+    "st": 1,
+    "share": 0.3
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "3dc324c17c93b38a4b4b909247ffd1eacc4b38636d1ac8c8882fad660a1731c6",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "f96e53909484cb3afd3b9735e1d14f3cf62a44b638ab259ee21ff65a01204031",
+     "draws": 1255121,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "da3553ff0d1c34ee47d220f4869e317f9204c1463c45307c0c3ceffa663a38a4",
+     "draws": 2576588,
+     "cats": 34
+    },
+    {
+     "day": 15,
+     "hash": "df908416cd8dde121741247d82514d9c8a9b63153fbf6a0dd528ff017e259424",
+     "draws": 3900654,
+     "cats": 56
+    },
+    {
+     "day": 20,
+     "hash": "67c2675a56b79a650fbea4d20f8d10631a304520856a8cd896efed2a59d9212b",
+     "draws": 5286653,
+     "cats": 45
+    },
+    {
+     "day": 25,
+     "hash": "667ebc6b3b06bc4179e4e049208dd008544307551d87a51bad69046ecaf1390e",
+     "draws": 6556066,
+     "cats": 29
+    },
+    {
+     "day": 30,
+     "hash": "118472b06c7e3132b5251fe9dc8eb610f4a8834fd2e3aa0f9c3395a3bcb6b9c1",
+     "draws": 7786684,
+     "cats": 27
+    },
+    {
+     "day": 35,
+     "hash": "23c79c5ea864abecbafec26a56c5d00626c45a02e557675d1fc0827c74e42a37",
+     "draws": 8748922,
+     "cats": 23
+    },
+    {
+     "day": 40,
+     "hash": "6884d10e4f2c75cfd398c3499b88e51895a5510779089d25355b259e43ba9d2b",
+     "draws": 9703506,
+     "cats": 23
+    }
+   ]
+  },
+  {
+   "name": "noki-meko",
+   "settings": {
+    "land": "Farmstead",
+    "seed": 1401,
+    "mc": true
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "30899c51b1824f6489281eeb590e4675a7df479906a6ba1cc906bd7d391f9395",
+     "draws": 0,
+     "cats": 38
+    },
+    {
+     "day": 5,
+     "hash": "84b2912125fc078537f52a88e2ba5e5e451c084f0516cdf6861ec35324561a2b",
+     "draws": 2228019,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "8b333ee2f422e7c2d287d492ce09470add28b5c353817d8f2eb04100e835df01",
+     "draws": 4552758,
+     "cats": 35
+    },
+    {
+     "day": 15,
+     "hash": "f13c4cc80c108b8bd7e956f910001435282437499946905441fc7f21841da2dc",
+     "draws": 6861275,
+     "cats": 38
+    },
+    {
+     "day": 20,
+     "hash": "fef35e7f3973ff27bc226e7464c10370decc51912a3a9ac45be2187c669bb6b6",
+     "draws": 9311106,
+     "cats": 62
+    },
+    {
+     "day": 25,
+     "hash": "a523c98ba89698b4952e1113d6b864452c3bdfc8b1f2bedcd23627f62f7a563f",
+     "draws": 11493745,
+     "cats": 50
+    },
+    {
+     "day": 30,
+     "hash": "38c47b7a8f3cfb81f783a7f847727c27a784ead4ec36966369c957a0df359d85",
+     "draws": 13521299,
+     "cats": 48
+    },
+    {
+     "day": 35,
+     "hash": "a4c55dc284457bf48da063c1c484594b5e5db1cad4f6a5b8131f992b63a83132",
+     "draws": 14648463,
+     "cats": 45
+    },
+    {
+     "day": 40,
+     "hash": "4170a55e676a1d3c169606de8ff62faadad6f0b58d3f020998cc0f791a569ddb",
+     "draws": 15485478,
+     "cats": 38
+    }
+   ]
+  },
+  {
+   "name": "noki-meko-no-armor",
+   "settings": {
+    "land": "Suburban edge",
+    "seed": 1402,
+    "mc": true,
+    "armor": false
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "0f4d33052888da79cf374af84e5b34ee2d266123f750e5f4f0ed1ebe0897dcab",
+     "draws": 0,
+     "cats": 38
+    },
+    {
+     "day": 5,
+     "hash": "a2664d75f37b33913c6a5ac4560108bfc79899dcddcadd1c106129a238c351ff",
+     "draws": 1422992,
+     "cats": 38
+    },
+    {
+     "day": 10,
+     "hash": "8df2c9416147e662974d076c525656cfdfc1392f25536c3fd9cb23c900c6c07b",
+     "draws": 2948181,
+     "cats": 39
+    },
+    {
+     "day": 15,
+     "hash": "bdfe1698fc1cb6267da52e191386b132c3560636572a5cf3a54acc4e1ce3e93c",
+     "draws": 4448399,
+     "cats": 53
+    },
+    {
+     "day": 20,
+     "hash": "85e74415bc5a823012798d275733f8332a8784b5a44f543dcbb62c64337fdd30",
+     "draws": 6008483,
+     "cats": 77
+    },
+    {
+     "day": 25,
+     "hash": "658cbe4d27479473da726fe7648f90050edc45de291b5c84a84e59e837685d92",
+     "draws": 7475655,
+     "cats": 68
+    },
+    {
+     "day": 30,
+     "hash": "00dfeb5680085936231695969417022a2e178ad81bc6a4f4d8863f79bf8c7ea9",
+     "draws": 8966871,
+     "cats": 55
+    },
+    {
+     "day": 35,
+     "hash": "eb4bc510d5dcfd08006ec9f4f7e4fd5e388649443d360154f8013ef12d995177",
+     "draws": 9655512,
+     "cats": 59
+    },
+    {
+     "day": 40,
+     "hash": "dd4be27c6bbb986141cc292ab5f8ed54ce64623c8ec62551868025ca0f7d4cb3",
+     "draws": 10031949,
+     "cats": 60
+    }
+   ]
+  },
+  {
+   "name": "small-colony",
+   "settings": {
+    "land": "Farmstead",
+    "seed": 1403,
+    "n0": 6
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "bf0dfa0942613831a98c3b555e9ef0bfc8480f4a7acd830ccf87ec87c8eb3ffb",
+     "draws": 0,
+     "cats": 6
+    },
+    {
+     "day": 5,
+     "hash": "58e8b2ba232527cd97e22567d3225e4c0d1d08cfa0f9e58418e13e51207780dd",
+     "draws": 2024752,
+     "cats": 6
+    },
+    {
+     "day": 10,
+     "hash": "ec697c2892c13022fbbbd1a7cdd321366be312b8e7eb45fc9c83d9d52d670029",
+     "draws": 4141978,
+     "cats": 8
+    },
+    {
+     "day": 15,
+     "hash": "2c894d8c2db591bb701c8e22bc5b0a88c7bf26c26a5bad896c8451e2038d5660",
+     "draws": 6290604,
+     "cats": 7
+    },
+    {
+     "day": 20,
+     "hash": "dca7b01db8a9beb56129525dda44fb6c22f62d066675f40ff563de06c31badef",
+     "draws": 8522940,
+     "cats": 11
+    },
+    {
+     "day": 25,
+     "hash": "04aa0608bfefa2d2033c8b8b3d0a6171aa78109940c1e15a4b3796b1db23870d",
+     "draws": 10715675,
+     "cats": 18
+    },
+    {
+     "day": 30,
+     "hash": "f52a4aed80a40f9cb250314e9577be890c707493d133da3f6d29fe2f14acfe08",
+     "draws": 12847439,
+     "cats": 19
+    },
+    {
+     "day": 35,
+     "hash": "36c9398c912eadaf811ffed773bde0254ae1a11b5b5aad9729ab80925c5141b4",
+     "draws": 14301450,
+     "cats": 14
+    },
+    {
+     "day": 40,
+     "hash": "749f9e5fb384e1c4ac7d1832cc2279e9bcbd304f7520e111c7bae0d654a1eb4a",
+     "draws": 15517438,
+     "cats": 14
+    }
+   ]
+  },
+  {
+   "name": "large-colony",
+   "settings": {
+    "land": "Old city",
+    "seed": 1404,
+    "n0": 90
+   },
+   "days": 20,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "fd3fab6686fb924c95dd559328d67d28e90c64eebe517d7555f2b8751a2da057",
+     "draws": 0,
+     "cats": 90
+    },
+    {
+     "day": 5,
+     "hash": "66b7bd9ff017a4673fa7cf01d3417d4c383d98022a06593c0bbc2683dc5289a1",
+     "draws": 432766,
+     "cats": 90
+    },
+    {
+     "day": 10,
+     "hash": "d25704602cf49f02610bb49c297aea3eab7826f0f71b288218d523e1211a441f",
+     "draws": 833101,
+     "cats": 84
+    },
+    {
+     "day": 15,
+     "hash": "d41ad9fd513490470e9165ef5fae60ba14f3e033c5c83c82fa212db5201a9b10",
+     "draws": 1232746,
+     "cats": 119
+    },
+    {
+     "day": 20,
+     "hash": "36976f010908d5de5f43a58bb69a063e869fe40e33af06f2a303403c8006140c",
+     "draws": 1750619,
+     "cats": 131
+    }
+   ]
+  },
+  {
+   "name": "grid-2x2",
+   "settings": {
+    "land": "Mix",
+    "seed": 1405,
+    "k": 2
+   },
+   "days": 10,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "eafaf66ac034233e398d613a1fd5b6b2b0a6e302533a20aa0a3cd1eb8ea82100",
+     "draws": 0,
+     "cats": 144
+    },
+    {
+     "day": 5,
+     "hash": "c71b24264607b9bc43275af5a9e00de28cf11ba7838d80503a8dbf70cc26051c",
+     "draws": 3763868,
+     "cats": 143
+    },
+    {
+     "day": 10,
+     "hash": "7c69e133df0591a983bbb64eb1f0342de4b2ec682189b3eaf203ec594316bbd5",
+     "draws": 7729243,
+     "cats": 138
+    }
+   ]
+  },
+  {
+   "name": "world-off",
+   "settings": {
+    "land": "Mix",
+    "seed": 1501,
+    "wx": false,
+    "raid": false,
+    "pred": false,
+    "seasons": false,
+    "road": false,
+    "coyote": false,
+    "heat": false,
+    "rats": false,
+    "birds": false
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "f12012c6d0e5138961188f64276c4a8a3d093d6cd194c16584dee9143cf42422",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "2f2a4633e189f3becca4fba4527aa6aa7f5441272de1fcb55288c3e942bcfcc4",
+     "draws": 1481526,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "12feca791a5c14bce61818f7f7d2eff158b38f143783b66467552dce5da9af46",
+     "draws": 2973880,
+     "cats": 36
+    },
+    {
+     "day": 15,
+     "hash": "897c4fa4dc5ad8fc6063c5dac21ab576da796ff725ed53f668b4ef6fe9ec9797",
+     "draws": 4478841,
+     "cats": 36
+    },
+    {
+     "day": 20,
+     "hash": "3d1d3dbd89c74873ba3728fdba1fc473be0167dd940559b214f7e05998942a1e",
+     "draws": 6052218,
+     "cats": 81
+    },
+    {
+     "day": 25,
+     "hash": "cd671f65c6ee825a4c71a071435c30615149a752f0540d5313d6c7531a59d616",
+     "draws": 7775853,
+     "cats": 100
+    },
+    {
+     "day": 30,
+     "hash": "9e6aef8661977e2c11418083cbefab54f7f82fd44e243027538c34c56def030b",
+     "draws": 9419653,
+     "cats": 86
+    },
+    {
+     "day": 35,
+     "hash": "95861eb3609e001f45ce551f39f2ff128fcf97fcc3909e05f869315acb1aa220",
+     "draws": 10998744,
+     "cats": 81
+    },
+    {
+     "day": 40,
+     "hash": "b73717738894135aed49947a1c0ba38069285ae2e7e9e18c016adbeae902d69a",
+     "draws": 12627065,
+     "cats": 98
+    }
+   ]
+  },
+  {
+   "name": "cats-off",
+   "settings": {
+    "land": "Mix",
+    "seed": 1502,
+    "hier": false,
+    "ally": false,
+    "gens": false,
+    "dis": false,
+    "scraps": false
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "f44137d57bb75d29b0205497866a1e7a1fba453359575586bc720e8faade3df6",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "9e5b67a9288dcaf37a8f19efd7c269ef33bd54a9d6d5f0e7e148a7e7a3e83ce2",
+     "draws": 2324376,
+     "cats": 38
+    },
+    {
+     "day": 10,
+     "hash": "bbe0d7953b9aeec1f6bb28fda07adfcbe3fd5aebf739b6fc45f72b780327834d",
+     "draws": 4791243,
+     "cats": 36
+    },
+    {
+     "day": 15,
+     "hash": "eef03f3e466f2368642c5ab4a2df502c47ebda244bec9ddc5dd62386c40c8463",
+     "draws": 7279258,
+     "cats": 36
+    },
+    {
+     "day": 20,
+     "hash": "bf5e1ac11322487e8aee26b69905b97a895927bae470caa7b6c01cf2ba2ccfc7",
+     "draws": 9793054,
+     "cats": 36
+    },
+    {
+     "day": 25,
+     "hash": "d24a050a91117a62ab4cc241b641cba304f52d47ce8d00623178056c6785e049",
+     "draws": 11966599,
+     "cats": 36
+    },
+    {
+     "day": 30,
+     "hash": "b3cd0e93ccedaa02433f38ccb7b3039214675ae71076e0695a06a88b7370c116",
+     "draws": 14060681,
+     "cats": 36
+    },
+    {
+     "day": 35,
+     "hash": "36d47d46e906f26a2843f8015819af5105e8f55c94fa70e5480eb085097af118",
+     "draws": 15397561,
+     "cats": 39
+    },
+    {
+     "day": 40,
+     "hash": "ef131af27a1afaca9cf490fb901ea2023eb4803bfe2548bcbdd5d11544012c37",
+     "draws": 16369264,
+     "cats": 38
+    }
+   ]
+  },
+  {
+   "name": "people-off",
+   "settings": {
+    "land": "Mix",
+    "seed": 1503,
+    "care": false,
+    "life": false,
+    "adopt": false,
+    "ac": false,
+    "kitadopt": false
+   },
+   "days": 40,
+   "pageErrors": [],
+   "checkpoints": [
+    {
+     "day": 0,
+     "hash": "8e6e716f6b004ad3a601ca7fbd6c4d2f09fdce976c5269ef9f794b82832231bc",
+     "draws": 0,
+     "cats": 36
+    },
+    {
+     "day": 5,
+     "hash": "57de895c92fd11a8d3f5c3a506a539af40e7d9837296ad6222f02ce113652150",
+     "draws": 1606384,
+     "cats": 36
+    },
+    {
+     "day": 10,
+     "hash": "3209a0092f1ece4b9d17432d6c66a8c6c5b879bffe316fbfce46d75b6d9d2431",
+     "draws": 3190585,
+     "cats": 33
+    },
+    {
+     "day": 15,
+     "hash": "baf0b4c72eaccfcbeafbdbd4a722fac6e4eca184ea08a786f19113a0182765b0",
+     "draws": 4801341,
+     "cats": 34
+    },
+    {
+     "day": 20,
+     "hash": "fad00632dc3eed58f58f4f70a0162c46e6246c0a577e1f07d09e6789c7589866",
+     "draws": 6492660,
+     "cats": 68
+    },
+    {
+     "day": 25,
+     "hash": "140da2edb0f008b1377f8acd2a65289707d2f1e03f9280e2579bf0249c6c98ce",
+     "draws": 8158179,
+     "cats": 63
+    },
+    {
+     "day": 30,
+     "hash": "6f5ab4f2bcf831a68420a0ac7a6dc56536a45a3f76aad0fcdf985986752aed88",
+     "draws": 9765495,
+     "cats": 53
+    },
+    {
+     "day": 35,
+     "hash": "0cceadc395a5471ff208b9ea8520ce91ebe9a9e8c29da69a6a96cb6e230d8253",
+     "draws": 10642458,
+     "cats": 49
+    },
+    {
+     "day": 40,
+     "hash": "6aaefea4d5b4a819db28503cec9a197079779d62c8986373d29da19f7e422444",
+     "draws": 11020770,
+     "cats": 48
+    }
+   ]
+  }
+ ]
+}

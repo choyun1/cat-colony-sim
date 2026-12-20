@@ -49,12 +49,26 @@ own checks.
   (and `rnd()`, `gauss()`), set in `reset()` from `P.seed` and `P.rix`.
   Never use `Math.random` in sim code. The only allowed uses are the default
   seed, the dice button and the scuffle dust (visual only).
-- **After every edit to `sim/colony.html`:** build the fuzz page, run the UI
-  smoke test (expect `errors []`), the fuzz test (expect `ISSUES {}`) and
-  the replay determinism check. For behavior changes, also run the 32-map
-  Default test against the last baseline and report differences ± SE.
-  (These tools are currently missing; until they are rebuilt, say plainly
-  that a change is unchecked.)
+- **After every edit to `sim/colony.html`:** run these (setup: `npm ci`;
+  Chromium comes from Playwright):
+
+  ```
+  node tools/trace.mjs check sim/colony.html tests/golden/traces.json
+                                         # about 3 min; "traces match" for
+                                         # a change that must not move the sim
+  node tools/smoke.mjs                   # a few minutes; expect errors []
+  node tools/fuzz.mjs                    # a few minutes; see below
+  ```
+
+  The trace check is the replay determinism check and the proof that a
+  refactor changed nothing. A behavior change is expected to fail it;
+  say so, then record new traces (`record` instead of `check`) in the
+  same PR. The fuzz test's baseline is not yet `ISSUES {}`: on the v75
+  candidate it reports `non-finite` (the `c.hs` name clash, NOTES.md
+  2026-12-20) and `stalled` (not yet diagnosed). Report any new kind of
+  issue. For behavior changes, also run the 32-map Default test against
+  the last baseline and report differences ± SE (the batch tools are not
+  rebuilt yet; until they are, say so).
 - **No silent behavior changes.** Every change that can move a number gets
   an entry in `notes/NOTES.md`: what changed, why, the source, the test run
   and its result.

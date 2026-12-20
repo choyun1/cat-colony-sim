@@ -82,6 +82,58 @@ summarize what they covered.
   ± SE across maps) of their night out of the nest pinned this way. A
   fix changes sim numbers and waits for Cho's go.
 
+## 2026-12-20 — test harness: golden traces, smoke test, fuzz test
+
+New scripts, written from scratch (not recreations of the lost ones); see
+each file's header for exactly what it does. No changes to
+`sim/colony.html`.
+
+- **Golden traces** (`tools/trace.mjs`, cases in `tools/trace-cases.mjs`,
+  traces in `tests/golden/traces.json`). 32 cases: every landscape and
+  climate, the starting mixes, TNR modes, caretaker experiments, Noki and
+  Meko, small and large colonies, a 2 x 2 map, toggle groups off; most run
+  40 days (1 year). At day 0 and every 5 days each records a SHA-256 hash
+  of the full state (S, the map globals, P) and the count of random draws.
+  Recorded from the v75 candidate (commit 064a96b) in 157 s with 4
+  workers.
+  - Rerun on the same file: all 32 cases identical (178 s). This is the
+    replay determinism check.
+  - After the drawing-only PR 4: all 32 identical.
+  - Sensitivity: changing one coefficient by one bit (the 0.01 in the
+    wetness update, to 0.010000000000000002) fails all 32 cases at day
+    5. v74 fails 20 of 32 at day 5 (its routing differs); the other 12
+    maps never hit the routing cases the fixes changed within the year.
+    Changing BREED by one bit failed none: it only enters a comparison
+    with a random draw, which one bit did not flip in 40 days. So the
+    traces catch any change to a stored value, not every change to code.
+- **Smoke test** (`tools/smoke.mjs`): every landscape with drawing on,
+  every toggle, climate, TNR mode, mix and overlay button, Skip 10 days.
+  Result: `errors []`. It also runs 3 days twice on two maps, once paused
+  and once drawing the map, panels and charts after every tick: the state
+  hashes are equal, so drawing does not change the simulation.
+- **Fuzz test** (`tools/fuzz.mjs`, 16 random-settings runs of 20 days,
+  fuzz seed 1). Result on the v75 candidate:
+  - `non-finite`, 313 daily checks: a cat's `hs` becomes NaN. **Bug,
+    not fixed:** `c.hs` holds two different things. `noteWin` uses it as
+    the harassment score, a number (v74 range shift), and a cat that
+    catches a mouse or rat stores its hunting spot there as an array
+    `[x, y, strength]`, overwriting any harassment score. A cat with a
+    hunting spot that then loses a
+    contest gets `array * number = NaN`, so its harassment score (and
+    `hsM`) is NaN from then on and it can never be pushed out; a
+    harassed cat whose `hs` is a number has no hunting spot (`c.hs[2]`
+    is undefined). Also `c.hs *= .3` at a move-off turns an array into
+    NaN. How often this changes outcomes is not measured. A fix (two
+    names) changes sim numbers and waits for Cho's go.
+  - `stalled`, 24 daily checks: a thin cat (body condition below 0.8)
+    stays within 20 px of one spot for 3 days in a row. Not yet
+    diagnosed; it may be real (stuck cats) or a check that is too
+    strict (thin cats resting).
+  - Removed as false alarms while writing the checks: energy below 0
+    (fights, cars and births subtract energy after a cat's own update,
+    which turns any deficit into body condition next tick), and cats
+    sitting still while well fed or while nursing.
+
 ## 2026-12-20 — Rats stay wary of a cat they noticed (behavior change)
 
 - Bug: a rat checked for cats on 1 tick in 3 and forgot the answer on
@@ -122,6 +174,10 @@ summarize what they covered.
   (−0.1 ± 0.9, no detectable change). With `RAT_WARY` = 10 instead of
   30 the results were close (bowl food −98.2 ± 23.9). Cho reviewed
   these numbers and chose to keep the change as is (2026-12-20).
+- Golden traces re-recorded on purpose (`node tools/trace.mjs record
+  sim/colony.html tests/golden/traces.json`): before re-recording, 30
+  of 32 cases differed from the PR #5 traces, first at day 5; after,
+  all 32 match on a rerun.
 - Not run: the 32-map Default test (no baseline yet). 8 days is short
   for population effects; rat numbers and cat body condition over a
   year are unchecked. Scripts: project files,

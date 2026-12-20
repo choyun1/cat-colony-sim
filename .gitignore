@@ -1,6 +1,5 @@
 # Node / Playwright (headless tools)
 node_modules/
-package-lock.json
 playwright-report/
 test-results/
 
