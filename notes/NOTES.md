@@ -217,3 +217,31 @@ each file's header for exactly what it does. No changes to
   field, so that person's visit time-out (`h.age > ADULT` or `> 2400`)
   never triggers. Not fixed; it needs Cho's go. `stalled`: 20, still
   undiagnosed.
+
+## 2026-12-20 — fix: adopters had no `age`
+
+- **Change:** an adopter (a person who comes by to adopt a cat) is now
+  created with `age: 0`. Before, the object had no `age` field, so the
+  step code's `++h.age` made it NaN, and `h.age > 2400` (give up after
+  2,400 ticks, 4 days) was never true. An adopter who found no cat would
+  have stayed forever, and since only one adopter per patch is allowed
+  at a time, it would also have blocked new adopters there. One field
+  added. Cho said go ("yes fix the age bug").
+- **Effect:** none measurable so far. Paired comparison (scratch script),
+  32 Default maps (4 landscapes x seeds 1001 to 1008), 80 days each,
+  before vs after: every measure identical on every map (cats 49.3,
+  adoptions 17.2, adopter time-outs 0 per map). The 32 trace cases: the
+  state hashes differ, only because the stored `age` is now a number,
+  while the random-draw counts match at every checkpoint, so no case
+  behaves differently within its run. In these runs no adopter stays 4
+  days, so the time-out never triggers; it may matter with low adoption
+  appeal or few cats. Traces re-recorded.
+- **Checks:** smoke test `errors []`. Fuzz (16 x 20 days, seed 1): the
+  person `age` NaN is gone (95 -> 0). `stalled` 20, unchanged. A new
+  `non-finite` example surfaced (2 checks, one Classic map): wild
+  animals' `avN` (the water-detour step counter) is NaN. Same kind of
+  bug: wildlife objects are created without `avN`, and the detour code
+  does `++a.avN`, so `a.avN > a.avL` is never true and an animal never
+  turns back to search the other way round a stream. Not fixed; it
+  needs Cho's go.
+

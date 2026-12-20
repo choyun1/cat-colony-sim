@@ -1508,7 +1508,7 @@ function step(){
         cr.seenToday=new Set();cr.seen2=new Set();S.hum.push(cr)}
       else{cr.missed++;clog(cr,'Skipped the rounds today');for(const s of S.act)if(s.ti===cr.ti)s.skip=day}}}
   if(P.adopt&&ph<.5&&S.hum.filter(h=>h.kind==='adopt').length<KK&&SR()<P.rate*KK/(7*DAY*.5)){const ti=Math.floor(rnd(0,KK)),[ox,oy]=tileO(ti),[sx,sy]=fieldSpot(ti),[wx,wy]=fieldSpot(ti);
-    S.hum.push({kind:'adopt',ox,oy,sx,sy,x:sx,y:sy,look:420,wx,wy})}
+    S.hum.push({kind:'adopt',ox,oy,sx,sy,x:sx,y:sy,look:420,wx,wy,age:0})}
   for(const h of S.hum){let tx,ty_,sp=h.kind==='care'?2.4:1.5;if(h.kind==='adopt'&&++h.age>2400){h.done=true;S.hTimeout=(S.hTimeout||0)+1;continue}if(h.kind==='care'&&++h.age>ADULT){h.inside=true;h.done=true;S.cTimeout=(S.cTimeout||0)+1;continue}
     if(h.kind==='care'){
       if(h.wait>0){h.wait--;tx=h.x;ty_=h.y;
