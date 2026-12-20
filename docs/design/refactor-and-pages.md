@@ -330,3 +330,13 @@ Today 7 papers are cited in the code and most rates have no source.
   change), then real modules one area at a time. Step 1: `src/`,
   `tools/build.mjs` and a CI check that the built page matches (PR 10).
 
+- 2026-12-20: step 2 begun. `tools/build.mjs` now bundles `src/` with
+  esbuild: files with `import`/`export` are real modules, and the files
+  not yet converted are joined into one "legacy chunk" that keeps the
+  shared scope. Before bundling, the build checks load order (no file
+  reads, while it loads, a name from a file that loads later), undefined
+  names, assignments to imports and duplicate top-level names. First
+  modules: `sim/constants.js` (with `setSR()`, since `reset()` replaces
+  the random generator) and `sim/spatial-grid.js`; the shared variables
+  that several files reassign moved to the legacy piece
+  `sim/shared-state.js` until their owners become modules (PR 11).

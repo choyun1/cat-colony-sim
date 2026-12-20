@@ -1,8 +1,11 @@
 // Shared by make-test-page.mjs and the test scripts: turns the simulator
 // page into a test page. See make-test-page.mjs for what the hook offers.
 
-// The block that holds all the simulator code ends with these lines.
-const blockEnd = 'ui();drawCharts();requestAnimationFrame(loop);\n}\n</script>';
+// Where the hook goes. Pages built by tools/build.mjs (esbuild) mark the
+// spot with a comment at the end of the bundle's one scope; older pages,
+// such as v74, kept all the code in one block that ends with these lines.
+const hookMarker = '/*! test hook point: tools/lib/test-page.mjs adds its hook here; the page does not use it */\n';
+const oldBlockEnd = 'ui();drawCharts();requestAnimationFrame(loop);\n}\n</script>';
 
 const hook = `
 // ---------- test hook (added by tools/make-test-page.mjs; not part of the simulator) ----------
@@ -27,8 +30,12 @@ window.__colony={
 `;
 
 export function buildTestPage(simulatorHtml) {
-  const at = simulatorHtml.lastIndexOf(blockEnd);
-  if (at < 0) throw new Error('could not find the end of the simulator block; has the page layout changed?');
-  const insertAt = at + 'ui();drawCharts();requestAnimationFrame(loop);\n'.length;
+  let insertAt;
+  if (simulatorHtml.split(hookMarker).length === 2) insertAt = simulatorHtml.indexOf(hookMarker) + hookMarker.length;
+  else {
+    const at = simulatorHtml.lastIndexOf(oldBlockEnd);
+    if (at < 0) throw new Error('could not find where the test hook goes; has the page layout changed?');
+    insertAt = at + 'ui();drawCharts();requestAnimationFrame(loop);\n'.length;
+  }
   return simulatorHtml.slice(0, insertAt) + hook + simulatorHtml.slice(insertAt);
 }

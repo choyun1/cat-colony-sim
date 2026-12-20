@@ -7,7 +7,7 @@ weather, kittens, and an in-page batch runner. It began as a hawk–dove game
 theory toy and grew into a colony model grounded in the literature.
 
 The simulator is one self-contained HTML page, `sim/colony.html`, built
-from the source files in `src/` with `node tools/build.mjs`. Open the page
+from the source files in `src/` with `npm ci` (once) and `node tools/build.mjs`. Open the page
 in a browser to run it, or use the GitHub Pages link below. The Google Fonts request may fail offline,
 which is harmless.
 

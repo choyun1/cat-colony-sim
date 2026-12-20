@@ -1,4 +1,5 @@
 sim/constants.js
+sim/shared-state.js
 sim/map/terrain.js
 sim/map/tiles.js
 sim/routing.js
