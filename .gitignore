@@ -1,0 +1,32 @@
+# Node / Playwright (headless tools)
+node_modules/
+package-lock.json
+playwright-report/
+test-results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Scratch run folders and generated test pages
+run/
+run-*/
+fuzz.html
+*.log
+
+# Raw batch output; commit compressed results under results/ instead
+out_*.jsonl
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local secrets and agent settings
+.env
+.env.*
+.claude/settings.local.json
