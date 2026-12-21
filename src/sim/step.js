@@ -447,7 +447,8 @@ export function step(){
       near(gCat,c.x,c.y,35,o=>{if(o===c||o.sleep||o.gr||o.nest||o.sprayed>S.tick||c.sprayed>S.tick||!idleT(o)&&!(o.tgt&&(o.tgt.k==='follow'||o.tgt.k==='bed')))return;const f=friend(c,o)+(o.mom===c||c.mom===o?.6:0);if(f>ps){ps=f;pick=o}});
       if(pick){const o=pick,cGives=o.mom===c?true:c.mom===o?false:SR()<(P.hier?(c.dom>=o.dom?.7:.3):.5),g_=cGives?c:o,r_=cGives?o:c,n=Math.round(rnd(40,90));
         g_.gr=r_.gr=n;g_.grO=r_;r_.grO=g_;g_.grRole='give';r_.grRole='get';S.alloGr=(S.alloGr||0)+1;ev(g_,'groom','Groomed '+nm(r_),'groomed');ev(r_,'groomed','Was groomed by '+nm(g_),'groomedBy')}}
-    const commit=(c.tgt&&c.tgt.k==='drink'&&c.tgt.urgent&&(c.drinkT=(c.drinkT||0)+1)<500)||c.tgt&&c.tgt.k==='stn'&&c.tgt.s&&(c.hyd??1)>=.3&&Math.hypot(c.tgt.s.x-c.x,c.tgt.s.y-c.y)>32&&c.E<(c.fem&&c.litter&&litterOf(c).some(k=>k.age<WEAN_A)?60:40)&&c.tgt.s.stock>3*BOUT&&(S.act.includes(c.tgt.s)||(P.scraps&&S.dumps.includes(c.tgt.s)))&&!(c.tgt.s.raid&&S.tick-c.tgt.s.raid<12)&&(c.commitT=(c.commitT||0)+1)<600;if(!commit){c.commitT=0;c.drinkT=0}
+    // when a committed trip times out, choose again now: the cat only chooses when c.dec runs out, and 600 is a multiple of its 15-tick cycle, so the time-out never met it (NOTES.md, 2026-12-21)
+    const commit=(c.tgt&&c.tgt.k==='drink'&&c.tgt.urgent&&(c.drinkT=(c.drinkT||0)+1)<500)||c.tgt&&c.tgt.k==='stn'&&c.tgt.s&&(c.hyd??1)>=.3&&Math.hypot(c.tgt.s.x-c.x,c.tgt.s.y-c.y)>32&&c.E<(c.fem&&c.litter&&litterOf(c).some(k=>k.age<WEAN_A)?60:40)&&c.tgt.s.stock>3*BOUT&&(S.act.includes(c.tgt.s)||(P.scraps&&S.dumps.includes(c.tgt.s)))&&!(c.tgt.s.raid&&S.tick-c.tgt.s.raid<12)&&(c.commitT=(c.commitT||0)+1)<600;if(!commit){if(c.commitT>=600||c.drinkT>=500)c.dec=0;c.commitT=0;c.drinkT=0}
     if(c.perchOn&&!(c.tgt&&c.tgt.k==='perch'))c.perchOn=0;
     const onTask=c.tgt&&((c.tgt.k==='defend'||c.tgt.k==='fetch'||c.tgt.k==='den')&&(c.carryKit||!((c.hyd??1)<.3||c.E<12))||(c.tgt.k==='perch'&&c.perchT>0&&(c.tgt.wait?c.E>8:c.E>35)&&(c.hyd??1)>.3));
     if((--c.dec<=0||!c.tgt)&&!(c.tgt&&c.tgt.k==='play')&&!c.gr&&!c.nurseT){if((commit||onTask)&&c.tgt)c.dec=15;else{choose(c,nt);c.dec=15}}
@@ -529,7 +530,8 @@ export function step(){
         if(c.margin==null)c.margin=rnd(.4,2.6)*(1+c.rf);const tc=44/(ty.spd*1.6);
         if(c.looked&&S.cars.some(car=>{const ex=c.x-car.x,ey=c.y-car.y,dist=Math.hypot(ex,ey);return dist<det&&ex*car.hx+ey*car.hy>-30&&Math.abs(-ex*car.hy+ey*car.hx)<80&&dist/22<tc*c.margin+2})){nx=c.x;ny=c.y;c.moving=false;c.fl='road';if(++c.wait>240){c.tgt=null;c.dec=0;c.wait=0}}
         else if(nx!==c.x||ny!==c.y){S.cross++;c.crossFrom=[c.x,c.y]}
-      }else if(!inRoad(nx,ny)){if(c.crossFrom&&onR&&c.mc&&Math.hypot(nx-c.crossFrom[0],ny-c.crossFrom[1])>30)ev(c,'cross','Crossed the road');if(!inRoad(nx,ny))c.crossFrom=null;c.looked=null;c.margin=null}
+      // off the road, clear the curb-wait count: a leftover count kept the unstick rescue (which skips cats waiting at a curb) off for good (NOTES.md, 2026-12-21)
+      }else if(!inRoad(nx,ny)){if(c.crossFrom&&onR&&c.mc&&Math.hypot(nx-c.crossFrom[0],ny-c.crossFrom[1])>30)ev(c,'cross','Crossed the road');if(!inRoad(nx,ny))c.crossFrom=null;c.looked=null;c.margin=null;c.wait=0}
       c.head=Math.atan2(ny-c.y,nx-c.x)||c.head;c.x=clamp(nx,6,W-6);c.y=clamp(ny,6,H-6)}
     if(inRoad(c.x,c.y))for(const car of S.cars){const ex=c.x-car.x,ey=c.y-car.y,al=Math.abs(ex*car.hx+ey*car.hy),pp=Math.abs(-ex*car.hy+ey*car.hx);
       if(al<22&&pp<12&&SR()<.55+.35*ty.cau+.1*c.rf-.3*fatOf(c)-.2*tiredOf(c)&&!c.inTrap){const ex_=c.x-car.x,ey_=c.y-car.y,el_=Math.hypot(ex_,ey_)||1;const jx=c.x+(-car.hy*Math.sign(-ex_*car.hy+ey_*car.hx||1))*18,jy=c.y+(car.hx*Math.sign(-ex_*car.hy+ey_*car.hx||1))*18;if(!water(jx,jy)){c.x=jx;c.y=jy}c.nm=S.tick;c.rf=Math.min(1,c.rf+.2);S.near++;S.dodged=(S.dodged||0)+1;ev(c,'dodge','Leapt clear of a car at the last moment')}

@@ -45,7 +45,8 @@ export function nbComplain(n){const ti=n.ti,kind=LY[ti].kind,day=dayN();let caus
   // the caretaker's response: move a bowl away from that house, and clean up and trap more cats for neutering for a while
   const R=NB_R[kind],near_=S.act.filter(s=>s.ti===ti&&Math.hypot(s.x-n.x,s.y-n.y)<R*1.4);
   if(near_.length){const s0=near_[0];let best=null,bd=-1;for(let i=0;i<12;i++){const p=fieldSpot(ti);if(Math.hypot(p[0]-cr.home[0],p[1]-cr.home[1])>420)continue;const d=Math.min(...S.nbrs.filter(o=>o.ti===ti).map(o=>Math.hypot(o.x-p[0],o.y-p[1])));if(d>bd){bd=d;best=p}}
-    if(best&&bd>R*1.2){s0.x=best[0];s0.y=best[1];for(const k of S.cats){k.kn.delete(s0);k.mem.delete(s0)}S.bowlsMoved=(S.bowlsMoved||0)+1;clog(cr,'Moved a feeding station away from '+n.name+"'s")}}
+    // cats already on their way to the bowl drop that trip too: their target point was the old spot, where they waited and starved (NOTES.md, 2026-12-21)
+    if(best&&bd>R*1.2){s0.x=best[0];s0.y=best[1];for(const k of S.cats){k.kn.delete(s0);k.mem.delete(s0);if(k.tgt&&k.tgt.s===s0){k.tgt=null;k.dec=0}}S.bowlsMoved=(S.bowlsMoved||0)+1;clog(cr,'Moved a feeding station away from '+n.name+"'s")}}
   cr.clean=day+5;S.tnrPush[ti]+=3}
 export function makeCarer(ti,gnum=0){const rg=mulberry(P.seed*131+ti*977+5+gnum*7919),[ox,oy]=tileO(ti),L=LY[ti],R=(a,b)=>a+rg()*(b-a);
   let home=[ox+L.house[0]+33,oy+L.house[1]+52];if(water(...home)||inRoad(...home))home=nearestDry(...home);

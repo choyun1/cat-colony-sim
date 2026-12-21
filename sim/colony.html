@@ -779,6 +779,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         for (const k of S.cats) {
           k.kn.delete(s0);
           k.mem.delete(s0);
+          if (k.tgt && k.tgt.s === s0) {
+            k.tgt = null;
+            k.dec = 0;
+          }
         }
         S.bowlsMoved = (S.bowlsMoved || 0) + 1;
         clog(cr, "Moved a feeding station away from " + n.name + "'s");
@@ -6063,6 +6067,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= 0.3 && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((k) => k.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
       if (!commit) {
+        if (c.commitT >= 600 || c.drinkT >= 500) c.dec = 0;
         c.commitT = 0;
         c.drinkT = 0;
       }
@@ -6538,6 +6543,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (!inRoad(nx, ny)) c.crossFrom = null;
           c.looked = null;
           c.margin = null;
+          c.wait = 0;
         }
         c.head = Math.atan2(ny - c.y, nx - c.x) || c.head;
         c.x = clamp(nx, 6, W - 6);
