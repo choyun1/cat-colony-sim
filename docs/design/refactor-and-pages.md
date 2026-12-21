@@ -410,3 +410,6 @@ Today 7 papers are cited in the code and most rates have no source.
   x2 to x1.2 (PR 33); cat flu's length tied to YEAR, no change at
   default (PR 34). Area 2, life cycle and breeding, added to
   `docs/SOURCES.md` (this PR); no rate changed.
+- 2026-12-21: PR 35 merged (area 2, and `BREED` 1.95 to 6.0, Cho's
+  choice). Area 3, food, hunting and body condition, added to
+  `docs/SOURCES.md`; no rate changed.

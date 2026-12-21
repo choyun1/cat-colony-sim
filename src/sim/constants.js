@@ -77,6 +77,8 @@ export const TW = 1000,
   TH = 650,
   RW = 40,
   DAY = 600,
+  // energy from one mouse: about a third of a resting adult's daily use, more than a real mouse gives
+  // (docs/SOURCES.md, area 3)
   PREY_V = 10,
   BOUT = 8,
   CELL = 100,

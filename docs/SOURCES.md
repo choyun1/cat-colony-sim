@@ -38,7 +38,7 @@ out.
 |---|---|---|
 | 1. Disease: cat flu, FeLV, FIV, wounds | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/cats.js` | done (this page) |
 | 2. Life cycle and breeding | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/toms-and-queens.js` | done (this page) |
-| 3. Food, hunting and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | not yet |
+| 3. Food, hunting and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | done (this page) |
 | 4. Deaths from cars, predators, weather | `sim/step.js`, `sim/wildlife.js`, `sim/weather.js` | not yet |
 | 5. People: caretakers, neighbors, TNR, adoption | `sim/people.js`, `sim/trust.js`, `sim/caretaker-lives.js`, `sim/step.js` | not yet |
 | 6. Behavior: senses, fights, movement, rats | `sim/cats.js`, `sim/contests.js`, `sim/movement.js`, `sim/rats.js` | not yet |
@@ -258,3 +258,73 @@ gives 0.27 (results/fiv-illness-2026-12-21) against about 25% in Nutter
 - Breeding season by climate: no source per region was looked for.
 - Dispersal of thin or hungry cats (`step`, 0.12 and 0.5 per DAY): left
   for area 6 (behavior).
+
+## Area 3: food, hunting and body condition
+
+Energy (`c.E`, 0 to 100) is the sim's own unit, not kilocalories. Eating
+and hunting are daily behavior, so they are compared per `DAY` (600
+ticks), not per YEAR. The caretakers' bowls are area 5.
+
+### Sources read
+
+- **[Bermingham 2010]** Bermingham EN, Thomas DG, Morris PJ, Hawthorne AJ.
+  Energy requirements of adult cats. *Br J Nutr* 103(8):1083–1093.
+  Read: abstract. Meta-analysis of 115 groups of healthy adult cats:
+  maintenance energy 55.1 ± 1.2 kcal per kg body weight per day, so
+  about 220 to 275 kcal a day for a 4 to 5 kg cat; the authors note
+  that age, sex, neutering and body composition change it.
+- **[McGregor 2015]** McGregor H, Legge S, Jones ME, Johnson CN. Feral
+  cats are better killers in open habitats, revealed by animal-borne
+  video. *PLOS ONE* 10(8):e0133915.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC4545751/ . Read: abstract.
+  Collar cameras on feral cats in northern Australia: 32 of 101 hunts
+  ended in a kill (32%); 70% in open ground, 17% near dense grass or
+  rocks; 28% of kills were not eaten.
+- **Mouse energy:** about 30 to 35 kcal per mouse is the figure commonly
+  quoted (for example in a Canadian Veterinary Medical Association talk
+  on multi-cat feeding, 2021). No primary measurement was read, so this
+  is a soft figure.
+- Prey killed per cat per year is already checked by the reality-check
+  panel against Loss et al. 2013 (139 to 329 mammals a year for unowned
+  cats).
+
+### Rates
+
+| Rate | Code | Value | What it means per DAY | Status and source |
+|---|---|---|---|---|
+| Energy use at rest | `step` | 0.05 per tick, x0.7 kittens, x0.8 neutered, x0.75 to 1.5 with body condition, x0.75 resting | about 30 energy a day for an intact adult at normal condition | direction cited: neutered cats need less (Bermingham 2010 lists neutering among the factors). The values are a tuning guess. |
+| Energy use moving | `step` | + 0.012 x type speed per tick | | uncited: tuning guess. |
+| Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
+| Mouse | `PREY_V` (`sim/constants.js`) | 10 energy | a third of a resting adult's daily use | see difference 1. |
+| Bird, rat | `step` | 14; 15 (25 for a big rat) | | uncited: tuning guess. |
+| Pounce success | `step` | 1 - `P.dodge` (0.5 by default) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 47% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/breed-6-2026-12-21) | cited range: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). The code is inside the range, above the overall figure. The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
+| Hunting skill | `step`, `newCat` | adults start clumsy to expert; +3% of the gap per catch, +1.5% per miss, kittens learn near a mother who hunts well and in play | up to about 20 points on pounce success | uncited: tuning guess. |
+| Mammals killed | outcome | | 203 per adult cat per year in the 32-map test (range 19 to 343 across maps) | cited: 139 to 329 for unowned cats (Loss et al. 2013, reality-check panel). Inside the range. |
+| Body reserve | `BODY_RESERVE` (`sim/genetics.js`) | 180 energy (kittens 50) | about 6 days of resting use for an adult, under 2 for a kitten | uncited: tuning guess (no source read on how long a free-roaming cat survives without food). |
+| Rebuilding reserves | `step` | up to 0.06 energy a tick moves into reserve above 55 energy, at 80% efficiency; fat (condition above 1) is used up over 14 DAY | | uncited: tuning guess. |
+| Fat from overeating | `gain`, `FAT_CONVERSION` | 0.6 of what is eaten past full, x appetite | | uncited: tuning guess. |
+| Palatability | `PALATABILITY` | kibble 0.7, treats 0.8, mouse 0.15, bird 0.2, rat 0.3 | how readily a full cat keeps eating | uncited: tuning guess. |
+| Thirst | `step` | water lasts about 1.6 DAY, faster in heat, moving or nursing; death after 2.5 DAY without water | | uncited: tuning guess. |
+
+### Differences to decide
+
+1. **A mouse feeds a sim cat about three times as long as a real one.**
+   A resting adult uses about 30 energy a day and a mouse gives 10, so a
+   mouse is about a third of a day's food. A real adult needs about 220 to
+   275 kcal a day (Bermingham 2010) and a mouse gives about 30 to 35
+   kcal, about an eighth to a ninth. Kills per cat per year still fall
+   in the Loss 2013 range (203 a year), because most food comes from the
+   bowls: cats ate about 0.54 mice per adult-day in the 32-map test.
+   Halving `PREY_V` would push hunting cats toward starvation unless the
+   map held about twice the mice. Recommendation: leave it, and say in
+   the code that a sim mouse stands for more food than a real one. The
+   mouse figure itself is soft (see Sources read).
+2. **Pounce success, 47%, is above the 32% overall figure** but inside
+   the 17% to 70% range by habitat (McGregor 2015). It depends on the
+   Prey dodging slider (`P.dodge`, default 0.5). Recommendation: leave it.
+
+### Not yet checked
+
+- A primary source for mouse energy content, and one for how long a
+  free-roaming cat survives without food or water.
+- Hunting success by prey type (birds, rats).
