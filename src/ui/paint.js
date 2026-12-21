@@ -8,8 +8,8 @@ import { TW, TH, RW, P, clamp, mulberry } from '../sim/constants.js';
 import { view } from '../sim/view-hooks.js';
 import { S, busy } from '../sim/shared-state.js';
 import { LY, ROADS, STREAMS, W, K } from '../sim/map/tiles.js';
-import { tileOf, tileO } from '../sim/routing.js';
-import { climName, yearPh } from '../sim/weather.js';
+import { tileOf, tileOrigin } from '../sim/routing.js';
+import { climName, yearPhase } from '../sim/weather.js';
 import { mixC } from '../sim/season-looks.js';
 import {
   map,
@@ -26,7 +26,7 @@ import {
 } from './looks.js';
 
 function paintGround(g, ti, small) {
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti],
     r = mulberry(ti * 31 + P.seed * 7 + 1),
     SL = seasonLook();
@@ -481,7 +481,7 @@ function paintRoads(g) {
   g.setLineDash([]);
 }
 function paintStructures(g, ti, small) {
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   g.save();
   g.translate(ox, oy);
@@ -799,7 +799,7 @@ function paintStructures(g, ti, small) {
 let lastRepaintT = 0;
 export function seasonRepaint() {
   if (!S || busy) return;
-  const yp = yearPh();
+  const yp = yearPhase();
   if (yp < 0) return;
   const key =
       Math.floor(yp * 64) +

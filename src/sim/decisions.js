@@ -8,9 +8,17 @@ import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { ROADS, W, H } from './map/tiles.js';
 import { tileOf, inRoad, crossesWater, routeLen, crossesRoad, inWoods, water } from './routing.js';
-import { wetNow, heatNow, inPile, inHedge, inShed, huntMul, dayN } from './weather.js';
-import { gCat, gPrey, near } from './spatial-grid.js';
-import { sightR, hearR, stillR, debtOf, napTry, ev, friend } from './cats.js';
+import { wetNow, heatNow, inPile, inHedge, inShed, huntTimeFactor, dayNumber } from './weather.js';
+import { catGrid, preyGrid, near } from './spatial-grid.js';
+import {
+  sightRange,
+  hearingRange,
+  stillPreyRange,
+  sleepDebt,
+  napTry,
+  logEvent,
+  friend,
+} from './cats.js';
 import { isTom, sameLine } from './toms-and-queens.js';
 import {
   thinOf,
@@ -24,8 +32,8 @@ import {
   litterOf,
   playAge,
 } from './disease-and-life-cycle.js';
-import { perchNear, senseWater, exploreTo, findWater, findWater0 } from './knowledge.js';
-import { tameTo, humNear } from './trust.js';
+import { perchNear, senseWater, exploreTo, findWater, findWaterNow } from './knowledge.js';
+import { tameTo, strangerNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
 
 // ---------- decisions: only what the cat can sense, plus its memory ----------
@@ -47,12 +55,12 @@ export function choose(c, nt) {
     !c.nestPos &&
     !c.inTrap &&
     (c.hyd ?? 1) >= 0.3 &&
-    SR() < 0.2 + 0.8 * debtOf(c) &&
+    SR() < 0.2 + 0.8 * sleepDebt(c) &&
     napTry(c)
   )
     return;
   const ty = c.tr;
-  const hm = huntMul() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()),
+  const hm = huntTimeFactor() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()),
     wt = wetNow();
   if (c.leaving) {
     c.tgt = { k: 'leave', x: c.leaveX, y: c.leaveY };
@@ -67,7 +75,7 @@ export function choose(c, nt) {
     if (!(S.tick - (c._hw || -1e9) < 120)) {
       c._hw = S.tick;
       if (senseWater(c)) {
-        const w2 = findWater0(c);
+        const w2 = findWaterNow(c);
         if (w2) {
           c.tgt = { k: 'drink', x: w2[0], y: w2[1], s: w2[2], urgent: 1 };
           return;
@@ -115,7 +123,7 @@ export function choose(c, nt) {
         c.moveNest = { to, hid, why: c.moveNest.why };
         S.nestMoves = (S.nestMoves || 0) + 1;
         if (c.moveNest.why !== 'routine') S.nestMovesT = (S.nestMovesT || 0) + 1;
-        ev(
+        logEvent(
           c,
           'movenest',
           c.moveNest.why === 'routine'
@@ -280,7 +288,7 @@ export function choose(c, nt) {
   }
   // badly short of sleep: even a fairly hungry cat stops for a catnap
   if (
-    debtOf(c) > 0.5 &&
+    sleepDebt(c) > 0.5 &&
     c.E > 25 &&
     c.age >= WEAN_A &&
     !c.nestPos &&
@@ -300,7 +308,7 @@ export function choose(c, nt) {
   ) {
     let best = null,
       bs = -1;
-    near(gCat, c.x, c.y, 110, o => {
+    near(catGrid, c.x, c.y, 110, o => {
       if (
         o === c ||
         o.sleep ||
@@ -376,7 +384,7 @@ export function choose(c, nt) {
       cr.inside &&
       !cr.went &&
       !cr.vacant &&
-      !(cr.away >= dayN()) &&
+      !(cr.away >= dayNumber()) &&
       ph > cr.start - 0.05 &&
       ph < cr.start + 0.04
     ) {
@@ -418,7 +426,7 @@ export function choose(c, nt) {
     if (P.coyote && nt && inWoods(x, y)) p += ty.cau * 14;
     return p * desp * (1 - 0.5 * desperation(c)) + q;
   };
-  const sr = sightR(c, nt);
+  const sr = sightRange(c, nt);
   for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
     const ds = Math.hypot(s.x - c.x, s.y - c.y);
     if (ds > 650) continue;
@@ -433,7 +441,7 @@ export function choose(c, nt) {
       stock;
     let bully = false;
     if (ds < sr) {
-      near(gCat, s.x, s.y, 45, o => {
+      near(catGrid, s.x, s.y, 45, o => {
         if (o !== c) {
           crowd++;
           if (o.dom > mxd) mxd = o.dom;
@@ -464,7 +472,7 @@ export function choose(c, nt) {
     if (s.raid && S.tick - s.raid < 12)
       v -= (s.raidK === 'opossum' ? 3 * ty.cau : 8 * (0.3 + ty.cau)) * (1 - desperation(c));
     v -= dcost(s.x, s.y) + hz(s.x, s.y, 1);
-    if (shyDay && humNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - desperation(c));
+    if (shyDay && strangerNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - desperation(c));
     if (
       S.bodies &&
       S.bodies.some(b => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45)
@@ -491,7 +499,7 @@ export function choose(c, nt) {
         best = { k: 'trap', t, x: t.x, y: t.y };
       }
     }
-  const hr = hearR(c),
+  const hr = hearingRange(c),
     far = Math.max(sr, hr * 1.5),
     pc0 = clamp(1 - P.dodge, 0.03, 0.97),
     odds =
@@ -508,7 +516,7 @@ export function choose(c, nt) {
       ) /
         pc0) *
       (1 - 0.4 * thinOf(c));
-  near(gPrey, c.x, c.y, far, (p, d2) => {
+  near(preyGrid, c.x, c.y, far, (p, d2) => {
     if (p === c.ign || inRoad(p.x, p.y) || (p.rat && p.hid)) return;
     const d = Math.sqrt(d2);
     const gross =
@@ -524,12 +532,12 @@ export function choose(c, nt) {
         odds,
       dc = (d / 300) * 4;
     if (gross - dc <= bv) return;
-    const vis = p.bird ? (nt ? hr : sr) : p.run ? far : stillR(c, nt, p);
+    const vis = p.bird ? (nt ? hr : sr) : p.run ? far : stillPreyRange(c, nt, p);
     if (d > vis) return;
     const hv = hz(p.x, p.y);
     if (gross - dc - hv <= bv) return;
     let rivals = 0;
-    near(gCat, p.x, p.y, 60, o => {
+    near(catGrid, p.x, p.y, 60, o => {
       if (o !== c && o.tgt && o.tgt.p === p) rivals++;
     });
     const v = gross / (1 + rivals * 1.5) - dc - hv;
@@ -561,7 +569,7 @@ export function choose(c, nt) {
     c.age >= WEAN_A &&
     !nm &&
     (c.hyd ?? 1) >= 0.3 &&
-    SR() < 0.5 + 0.5 * debtOf(c) &&
+    SR() < 0.5 + 0.5 * sleepDebt(c) &&
     napTry(c)
   )
     return;

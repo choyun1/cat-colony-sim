@@ -7,7 +7,7 @@
 
 import { clamp } from './constants.js';
 import { S } from './shared-state.js';
-import { climName, yearPh } from './weather.js';
+import { climName, yearPhase } from './weather.js';
 
 // ---------- the look of the land through the year, by climate ----------
 // keyframes are [time of year, value] and wrap around the year; colors blend smoothly between them
@@ -359,7 +359,7 @@ export const lookOf = () => LOOKS[climName()] || LOOKS['New England'];
 export const woodsCover = () => {
   if (!S) return 1;
   if (S._wcT === S.tick) return S._wc;
-  const yp = yearPh(),
+  const yp = yearPhase(),
     L = lookOf();
   S._wcT = S.tick;
   return (S._wc = yp < 0 ? 1 : L.ever + (1 - L.ever) * kfAt(L.den, yp));

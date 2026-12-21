@@ -6,7 +6,7 @@
 import { TY, DAY, P, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { W, H } from './map/tiles.js';
-import { SEAS, seas, dayN } from './weather.js';
+import { SEAS, seas, dayNumber } from './weather.js';
 import { ADULT } from './disease-and-life-cycle.js';
 import { archiveAdd } from './archive.js';
 
@@ -83,7 +83,7 @@ function recordArchive() {
       ad = C.filter(c => c.age >= ADULT),
       lines = {},
       yl = 4 * P.slen,
-      d = dayN() - 1;
+      d = dayNumber() - 1;
     for (const c of C) lines[c.line] = (lines[c.line] || 0) + 1;
     const tc = TY.map(() => 0);
     for (const c of C) tc[c.t]++;
@@ -117,7 +117,7 @@ function recordArchive() {
       birds_killed_total: S.kills ? S.kills.bird : 0,
       rain: S.wet > 0.2 ? 'yes' : 'no',
       heatwave: S.hw > 0 ? 'yes' : 'no',
-      caretakers_away: (S.carers || []).filter(c => c.away >= dayN() && !c.vacant).length,
+      caretakers_away: (S.carers || []).filter(c => c.away >= dayNumber() && !c.vacant).length,
       houses_empty: (S.carers || []).filter(c => c.vacant).length,
       lines,
     });

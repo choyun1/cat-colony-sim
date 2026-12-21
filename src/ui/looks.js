@@ -6,7 +6,7 @@
 
 import { $, clamp } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
-import { yearPh } from '../sim/weather.js';
+import { yearPhase } from '../sim/weather.js';
 import { hexC, mixC, kfAt, lookOf } from '../sim/season-looks.js';
 
 // ---------- drawing ----------
@@ -43,7 +43,7 @@ export const cssColor = (c, al) => {
 const AUTUMN_LEAF_COLORS = ['#d08a2e', '#c0482b', '#e0b13a', '#b3652a'];
 // everything paintGround needs for this moment in the year (null with seasons off: the original fixed colors)
 export function seasonLook() {
-  const yp = yearPh();
+  const yp = yearPhase();
   if (yp < 0) return null;
   const L = lookOf(),
     gr = kfAt(L.grass, yp),

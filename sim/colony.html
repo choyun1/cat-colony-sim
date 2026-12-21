@@ -508,21 +508,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:sim/routing.js
   var rowOfY = (y) => clamp(Math.floor(y / TH), 0, K - 1);
   var tileOf = (x, y) => rowOfY(y) * K + clamp(Math.floor(x / TW), 0, K - 1);
-  var tileO = (ti) => [ti % K * TW, Math.floor(ti / K) * TH];
-  var ly = (y) => y - rowOfY(y) * TH;
-  var lxx = (x) => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
-  var mAt = (M, x, y) => {
+  var tileOrigin = (ti) => [ti % K * TW, Math.floor(ti / K) * TH];
+  var localY = (y) => y - rowOfY(y) * TH;
+  var localX = (x) => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
+  var gridAt = (M, x, y) => {
     const X = Math.floor(x / MRES), Y = Math.floor(y / MRES);
     return X >= 0 && Y >= 0 && X < MW && Y < MH ? M[Y * MW + X] : 0;
   };
-  var roadIdx = (x, y) => P.road ? mAt(RM, x, y) : 0;
+  var roadIdx = (x, y) => P.road ? gridAt(RM, x, y) : 0;
   var inRoad = (x, y) => roadIdx(x, y) > 0;
-  var inMeadow = (x, y) => mAt(MM, x, y) === 1 && !inRoad(x, y);
+  var inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
   function crossesWater(x1, y1, x2, y2) {
     if (!WM) return false;
     const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 8);
     for (let i = 1; i < n; i++)
-      if (mAt(WM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) === 1) return true;
+      if (gridAt(WM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) === 1) return true;
     return false;
   }
   var ROUTE_CELL = 16;
@@ -542,7 +542,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const n = routeGridW * routeGridH, g = new Uint8Array(n);
     for (let y = 0; y < routeGridH; y++)
       for (let x = 0; x < routeGridW; x++)
-        g[y * routeGridW + x] = mAt(
+        g[y * routeGridW + x] = gridAt(
           WM,
           Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
           Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2)
@@ -550,7 +550,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const eb = new Uint8Array(n * 9), hit = (x1, y1, x2, y2) => {
       const d = Math.hypot(x2 - x1, y2 - y1), k = Math.ceil(d / 3);
       for (let i = 1; i < k; i++)
-        if (mAt(
+        if (gridAt(
           WM,
           Math.min(W - 1, x1 + (x2 - x1) * i / k),
           Math.min(H - 1, y1 + (y2 - y1) * i / k)
@@ -737,7 +737,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function crossesRoad(x1, y1, x2, y2) {
     const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 12);
     for (let i = 1; i < n; i++) {
-      const r = mAt(RM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n);
+      const r = gridAt(RM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n);
       if (r) return r;
     }
     return 0;
@@ -745,9 +745,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function inEllipse(e, x, y) {
     return ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
   }
-  var LT = (x, y) => LY[tileOf(x, y)];
-  var inWoods = (x, y) => inEllipse(LT(x, y).woods, lxx(x), ly(y));
-  var water = (x, y) => mAt(S && S.flood ? FM : WM, x, y) === 1;
+  var patchAt = (x, y) => LY[tileOf(x, y)];
+  var inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), localY(y));
+  var water = (x, y) => gridAt(S && S.flood ? FM : WM, x, y) === 1;
 
   // colony:sim/genetics.js
   var TRAITS = {
@@ -761,14 +761,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     play: [0.08, 0, 1.3],
     ab: [0.12, 0.45, 1.7]
   };
-  var H2 = 0.45;
-  var ENV = Math.sqrt((1 - H2) / H2);
-  var typeMean = (t, k) => k === "play" ? PLAYF[t] : k === "ab" ? 1 : TY[t][k];
+  var HERITABILITY = 0.45;
+  var ENV_NOISE = Math.sqrt((1 - HERITABILITY) / HERITABILITY);
+  var typeMean = (t, k) => k === "play" ? TYPE_PLAYFULNESS[t] : k === "ab" ? 1 : TY[t][k];
   function express(c) {
     const tr = {};
     for (const k in TRAITS) {
       const [sd2, lo, hi] = TRAITS[k];
-      tr[k] = clamp(c.G[k] + gauss() * sd2 * ENV, lo, hi);
+      tr[k] = clamp(c.G[k] + gauss() * sd2 * ENV_NOISE, lo, hi);
     }
     return tr;
   }
@@ -795,20 +795,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (const k in TRAITS) G[k] = (m.G[k] + f.G[k]) / 2 + gauss() * TRAITS[k][0] / Math.SQRT2;
     return G;
   };
-  var AF = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 };
-  var al = (f) => SR() < f ? 1 : 0;
-  var pickA = (p) => p[SR() < 0.5 ? 0 : p.length - 1];
+  var ALLELE_FREQ = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 };
+  var randomAllele = (f) => SR() < f ? 1 : 0;
+  var pickAllele = (p) => p[SR() < 0.5 ? 0 : p.length - 1];
   var founderCoat = (fem) => ({
-    O: fem ? [al(AF.O), al(AF.O)] : [al(AF.O)],
-    A: [al(AF.A), al(AF.A)],
-    D: [al(AF.D), al(AF.D)],
-    S: [al(AF.S), al(AF.S)],
-    T: [al(AF.T), al(AF.T)]
+    O: fem ? [randomAllele(ALLELE_FREQ.O), randomAllele(ALLELE_FREQ.O)] : [randomAllele(ALLELE_FREQ.O)],
+    A: [randomAllele(ALLELE_FREQ.A), randomAllele(ALLELE_FREQ.A)],
+    D: [randomAllele(ALLELE_FREQ.D), randomAllele(ALLELE_FREQ.D)],
+    S: [randomAllele(ALLELE_FREQ.S), randomAllele(ALLELE_FREQ.S)],
+    T: [randomAllele(ALLELE_FREQ.T), randomAllele(ALLELE_FREQ.T)]
   });
   var kidCoat = (m, f, fem) => {
-    const g = (k) => [pickA(m[k]), pickA(f[k])];
+    const g = (k) => [pickAllele(m[k]), pickAllele(f[k])];
     return {
-      O: fem ? [pickA(m.O), f.O[0]] : [pickA(m.O)],
+      O: fem ? [pickAllele(m.O), f.O[0]] : [pickAllele(m.O)],
       A: g("A"),
       D: g("D"),
       S: g("S"),
@@ -840,28 +840,28 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     else if (white === 1 && !(tort && !tabby)) name += " and white";
     return { base, stripe, patch, white, mack, name };
   }
-  var RES = 180;
-  var KRES = 50;
+  var BODY_RESERVE = 180;
+  var KITTEN_BODY_RESERVE = 50;
 
   // colony:sim/spatial-grid.js
-  var GC;
-  var GR;
-  var gCat;
-  var gPrey;
-  var gWild;
-  var gHum;
-  var gWalk;
-  var gCoy;
-  var mkGrid = () => Array.from({ length: GC * GR }, () => []);
-  function gInit() {
-    GC = Math.ceil(W / CELL);
-    GR = Math.ceil(H / CELL);
-    gCat = mkGrid();
-    gPrey = mkGrid();
-    gWild = mkGrid();
-    gHum = mkGrid();
-    gWalk = mkGrid();
-    gCoy = mkGrid();
+  var gridCols;
+  var gridRows;
+  var catGrid;
+  var preyGrid;
+  var wildGrid;
+  var peopleGrid;
+  var walkerGrid;
+  var coyoteGrid;
+  var makeGrid = () => Array.from({ length: gridCols * gridRows }, () => []);
+  function initGrids() {
+    gridCols = Math.ceil(W / CELL);
+    gridRows = Math.ceil(H / CELL);
+    catGrid = makeGrid();
+    preyGrid = makeGrid();
+    wildGrid = makeGrid();
+    peopleGrid = makeGrid();
+    walkerGrid = makeGrid();
+    coyoteGrid = makeGrid();
   }
   function nearList(g, x, y, r) {
     const out = [];
@@ -871,23 +871,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return out;
   }
   function fillAgents() {
-    gFill(gWild, S.wild || []);
-    gFill(gHum, S.hum || []);
-    gFill(gWalk, S.walk || []);
-    gFill(gCoy, S.coys || []);
+    fillGrid(wildGrid, S.wild || []);
+    fillGrid(peopleGrid, S.hum || []);
+    fillGrid(walkerGrid, S.walk || []);
+    fillGrid(coyoteGrid, S.coys || []);
   }
-  function gFill(g, list) {
+  function fillGrid(g, list) {
     for (const a of g) if (a.length) a.length = 0;
     for (const o of list) {
       if (o.dead || o.gone) continue;
-      g[clamp(o.y / CELL | 0, 0, GR - 1) * GC + clamp(o.x / CELL | 0, 0, GC - 1)].push(o);
+      g[clamp(o.y / CELL | 0, 0, gridRows - 1) * gridCols + clamp(o.x / CELL | 0, 0, gridCols - 1)].push(o);
     }
   }
   function near(g, x, y, r, fn) {
-    const x0 = clamp((x - r) / CELL | 0, 0, GC - 1), x1 = clamp((x + r) / CELL | 0, 0, GC - 1), y0 = clamp((y - r) / CELL | 0, 0, GR - 1), y1 = clamp((y + r) / CELL | 0, 0, GR - 1), r2 = r * r;
+    const x0 = clamp((x - r) / CELL | 0, 0, gridCols - 1), x1 = clamp((x + r) / CELL | 0, 0, gridCols - 1), y0 = clamp((y - r) / CELL | 0, 0, gridRows - 1), y1 = clamp((y + r) / CELL | 0, 0, gridRows - 1), r2 = r * r;
     for (let cy = y0; cy <= y1; cy++)
       for (let cx = x0; cx <= x1; cx++) {
-        const a = g[cy * GC + cx];
+        const a = g[cy * gridCols + cx];
         for (let i = 0; i < a.length; i++) {
           const o = a[i];
           if (o.dead || o.gone) continue;
@@ -912,7 +912,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.nbrs = [];
     S.tnrPush = LY.map(() => 0);
     for (let ti = 0; ti < K * K; ti++) {
-      const rg = mulberry(P.seed * 313 + ti * 71 + 9), L = LY[ti], [ox, oy] = tileO(ti), homes = [];
+      const rg = mulberry(P.seed * 313 + ti * 71 + 9), L = LY[ti], [ox, oy] = tileOrigin(ti), homes = [];
       const ctr = (b) => [ox + b.x + b.w / 2, oy + b.y + b.h];
       if (L.kind === "suburb") {
         for (const b of L.sheds) if (b.k === "house") homes.push(ctr(b));
@@ -964,7 +964,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
   var addNoise = (x, y, v) => addAnnoyance(x, y, tileOf(x, y), "noise", v * (night() ? 1 : 0.35));
   function neighborComplains(n) {
-    const ti = n.ti, kind = LY[ti].kind, day = dayN();
+    const ti = n.ti, kind = LY[ti].kind, day = dayNumber();
     let cause = "crowd", m = -1;
     for (const k in n.c)
       if (n.c[k] > m) {
@@ -1034,7 +1034,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.tnrPush[ti] += 3;
   }
   function makeCarer(ti, gnum = 0) {
-    const rg = mulberry(P.seed * 131 + ti * 977 + 5 + gnum * 7919), [ox, oy] = tileO(ti), L = LY[ti], R = (a, b) => a + rg() * (b - a);
+    const rg = mulberry(P.seed * 131 + ti * 977 + 5 + gnum * 7919), [ox, oy] = tileOrigin(ti), L = LY[ti], R = (a, b) => a + rg() * (b - a);
     let home = [ox + L.house[0] + 33, oy + L.house[1] + 52];
     if (water(...home) || inRoad(...home)) home = nearestDry(...home);
     return {
@@ -1071,7 +1071,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:sim/caretaker-lives.js
   function caretakerLifeDay(cr) {
-    const day = dayN(), yd = 1 / (4 * P.slen);
+    const day = dayNumber(), yd = 1 / (4 * P.slen);
     cr.yrs = (cr.yrs ?? cr.age0) + yd;
     if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
       const fr = S.nbrs.filter((n) => n.ti === cr.ti && n.tol * (1 - n.grudge) >= 1.6);
@@ -1138,7 +1138,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
   }
   function caretakerLog(cr, text) {
-    cr.log.unshift({ d: dayN(), text });
+    cr.log.unshift({ d: dayNumber(), text });
     if (cr.log.length > 7) cr.log.pop();
   }
 
@@ -1162,7 +1162,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const cap = trustCap(c);
     if ((m.tr || 0) < cap) m.tr = (m.tr || 0) + k * (cap - (m.tr || 0));
   };
-  var humNear = (c, x, y) => {
+  var strangerNear = (c, x, y) => {
     for (const h of S.hum) {
       if (h.inside || Math.abs(h.x - x) > 100 || Math.abs(h.y - y) > 100) continue;
       if (h.kind === "care" && tameTo(c, h) >= 0.5) continue;
@@ -1172,8 +1172,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return false;
   };
   function carerHands(h) {
-    const day = dayN();
-    near(gCat, h.x, h.y, 40, (c) => {
+    const day = dayNumber();
+    near(catGrid, h.x, h.y, 40, (c) => {
       if (c.nest || c.held || c.dead || c.inTrap || c.age < WEAN_A) return;
       const m = h.mem.get(c.id);
       if (!m || (m.tr || 0) < 0.65) return;
@@ -1196,8 +1196,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         S.held.push({ c, until: S.tick + Math.floor(rnd(1.5, 3) * DAY), x: h.x, y: h.y, why: "vet" });
         c.held = true;
-        ev(c, "vet", h.name + " took " + (c.fem ? "her" : "him") + " to the vet");
-        caretakerLog(h, "Took " + nm(c) + " to the vet");
+        logEvent(c, "vet", h.name + " took " + (c.fem ? "her" : "him") + " to the vet");
+        caretakerLog(h, "Took " + catName(c) + " to the vet");
         return false;
       }
       if (P.tnrMode !== "Off" && !c.neut && c.age >= ADULT * 0.8 && !nursing && SR() < 0.5) {
@@ -1212,7 +1212,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.neutered[c.t]++;
         S.held.push({ c, until: S.tick + Math.floor(DAY * 0.6), x: h.x, y: h.y, why: "hand" });
         c.held = true;
-        ev(
+        logEvent(
           c,
           "handtnr",
           h.name + " picked " + (c.fem ? "her" : "him") + " up and took " + (c.fem ? "her" : "him") + " to be neutered"
@@ -1223,8 +1223,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         h.rehomeT = S.tick + Math.floor(rnd(16, 40) * DAY);
         S.rehomed = (S.rehomed || 0) + 1;
         c.dead = "Adopted";
-        ev(c, "rehomed", h.name + " found " + (c.fem ? "her" : "him") + " a home");
-        caretakerLog(h, "Found a home for " + nm(c));
+        logEvent(c, "rehomed", h.name + " found " + (c.fem ? "her" : "him") + " a home");
+        caretakerLog(h, "Found a home for " + catName(c));
         return false;
       }
     });
@@ -1234,7 +1234,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function buildPerches() {
     S.perch = LY.map(() => []);
     for (let ti = 0; ti < K * K; ti++) {
-      const [ox, oy] = tileO(ti), L = LY[ti], P_ = S.perch[ti], rg = mulberry(P.seed * 97 + ti * 13 + 5);
+      const [ox, oy] = tileOrigin(ti), L = LY[ti], P_ = S.perch[ti], rg = mulberry(P.seed * 97 + ti * 13 + 5);
       for (const w of L.walls)
         for (let i = 1; i < w.length; i++) {
           const [x0, y0] = w[i - 1], [x1, y1] = w[i], n = Math.max(1, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 30));
@@ -1332,7 +1332,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var wallBetween = (x0, y0, x1, y1) => {
     const ti = tileOf(x0, y0);
     if (tileOf(x1, y1) !== ti) return false;
-    const [ox, oy] = tileO(ti);
+    const [ox, oy] = tileOrigin(ti);
     const ax = x0 - ox, ay = y0 - oy, bx = x1 - ox, by = y1 - oy;
     for (const w of LY[ti].walls)
       for (let i = 1; i < w.length; i++) {
@@ -1347,7 +1347,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.wpts = LY.map(() => []);
     S.drips = [];
     for (let ti = 0; ti < K * K; ti++) {
-      const [ox, oy] = tileO(ti), pts = [];
+      const [ox, oy] = tileOrigin(ti), pts = [];
       for (let y2 = oy + 6; y2 < oy + TH; y2 += 16)
         for (let x2 = ox + 6; x2 < ox + TW; x2 += 16) {
           if (water(x2, y2) || inRoad(x2, y2)) continue;
@@ -1406,7 +1406,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (k === ti || (p[0] - hx) ** 2 + (p[1] - hy) ** 2 < R2) c.kn.set(p, t);
   }
   function look(c, nt) {
-    const r = Math.min(320, sightR(c, nt)), r2 = r * r, t = S.tick, x = c.x, y = c.y, ad = c.age >= ADULT;
+    const r = Math.min(320, sightRange(c, nt)), r2 = r * r, t = S.tick, x = c.x, y = c.y, ad = c.age >= ADULT;
     const see = (s) => {
       const dx = s.x - x, dy = s.y - y;
       if (dx * dx + dy * dy < r2) {
@@ -1488,11 +1488,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const m = c._wf;
     if (m && S.tick - m.t < 120 && Math.abs(c.x - m.x) + Math.abs(c.y - m.y) < 40 && (!m.r || !m.r[2] || (m.r[2].water || 0) > 0.05))
       return m.r;
-    const r = findWater0(c);
+    const r = findWaterNow(c);
     c._wf = { t: S.tick, x: c.x, y: c.y, r };
     return r;
   }
-  function findWater0(c) {
+  function findWaterNow(c) {
     const ti = tileOf(c.x, c.y), tm = tameTo(c, null), shyDay = tm < 0.5 && !night();
     let best = null, bd = 650, nr = 0;
     const tr = (x, y, s) => {
@@ -1501,7 +1501,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (d >= bd) return;
       if (c.badW && (c.badW.get(Math.round(x / 8) + "," + Math.round(y / 8)) || 0) > S.tick) return;
       if (crossesRoad(c.x, c.y, x, y)) d += 50 + 150 * c.tr.cau;
-      if (shyDay && d < bd && humNear(c, x, y)) d += 150 * (1 - tm);
+      if (shyDay && d < bd && strangerNear(c, x, y)) d += 150 * (1 - tm);
       if (d < bd && crossesWater(c.x, c.y, x, y)) {
         if (nr >= 3) d += 500;
         else {
@@ -1526,7 +1526,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function findBed(c) {
     const ty = c.tr;
     let best = [c.hx, c.hy, null], bs = 0.25 - Math.hypot(c.hx - c.x, c.hy - c.y) / 600;
-    near(gCat, c.x, c.y, 250, (o) => {
+    near(catGrid, c.x, c.y, 250, (o) => {
       if (o === c || !o.sleep || o.pile >= 4 || o.sprayed > S.tick || c.sprayed > S.tick) return;
       const f = friend(c, o);
       if (f < 0.15 || ty.soc <= 0) return;
@@ -1572,7 +1572,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function shelterFor(c) {
     const r = refuge(c, 300);
     if (r) return r;
-    const L = LT(c.x, c.y), [ox, oy] = tileO(tileOf(c.x, c.y)), w = L.woods;
+    const L = patchAt(c.x, c.y), [ox, oy] = tileOrigin(tileOf(c.x, c.y)), w = L.woods;
     const wx = ox + w.cx, wy = oy + w.cy, d = Math.hypot(wx - c.x, wy - c.y);
     if (d < 450) {
       const k = Math.max(0, 1 - w.rx * 0.6 / d);
@@ -1635,15 +1635,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/cats.js
-  var sightR = (c, nt) => 220 * c.tr.sen * (nt ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (c._pe && !c.moving ? 1.3 : 1);
-  var hearR = (c) => 70 * c.tr.sen * (1 - 0.5 * wetNow());
-  var stillR = (c, nt, p) => Math.max(
-    (110 + 70 * c.tr.cau) * c.tr.sen * (nt ? 0.75 : 1) * (inMeadow(p.x, p.y) ? sv([0.7, 0.65, 0.85, 1], 0.7) : inCrop(p.x, p.y) ? S.harvested ? 1 : 0.55 : 1) * (1 - 0.5 * S.snow) * (p.hid ? 0.2 : 1) * (p.nest ? 0.4 : 1),
+  var sightRange = (c, nt) => 220 * c.tr.sen * (nt ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (c._pe && !c.moving ? 1.3 : 1);
+  var hearingRange = (c) => 70 * c.tr.sen * (1 - 0.5 * wetNow());
+  var stillPreyRange = (c, nt, p) => Math.max(
+    (110 + 70 * c.tr.cau) * c.tr.sen * (nt ? 0.75 : 1) * (inMeadow(p.x, p.y) ? seasonValue([0.7, 0.65, 0.85, 1], 0.7) : inCrop(p.x, p.y) ? S.harvested ? 1 : 0.55 : 1) * (1 - 0.5 * S.snow) * (p.hid ? 0.2 : 1) * (p.nest ? 0.4 : 1),
     45 * c.tr.sen * (p.hid ? 0.2 : 1) * (p.nest ? 0.5 : 1)
   );
-  var tiredOf = (c) => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1);
-  var debtOf = (c) => Math.min(1, c.sd || 0);
-  var threatR = (c, nt) => Math.max(sightR(c, nt) * 0.6, hearR(c)) * (0.5 + c.tr.cau) * (PA(c) ? 1.4 : 1) * (1 - 0.3 * tiredOf(c));
+  var tiredness = (c) => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1);
+  var sleepDebt = (c) => Math.min(1, c.sd || 0);
+  var threatRange = (c, nt) => Math.max(sightRange(c, nt) * 0.6, hearingRange(c)) * (0.5 + c.tr.cau) * (hasPlotArmor(c) ? 1.4 : 1) * (1 - 0.3 * tiredness(c));
   var napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
   function napTry(c) {
     if (safeSpot(c) || c.perchOn || !night() && underCover(c)) {
@@ -1855,7 +1855,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function homeSpot(t, ti) {
     ti = ti ?? Math.floor(rnd(0, K * K));
-    const [ox, oy] = tileO(ti), L = LY[ti];
+    const [ox, oy] = tileOrigin(ti), L = LY[ti];
     if (TY[t].soc > 0.3 && L.sheds.length && SR() < 0.4) {
       const s = L.sheds[Math.floor(rnd(0, L.sheds.length))];
       return [ox + s.x + s.w / 2 + rnd(-50, 50), oy + s.y + s.h / 2 + rnd(-40, 40)];
@@ -1868,12 +1868,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return fieldSpot(ti);
   }
   function sheltered(c) {
-    const L = LT(c.hx, c.hy), [ox, oy] = tileO(tileOf(c.hx, c.hy));
+    const L = patchAt(c.hx, c.hy), [ox, oy] = tileOrigin(tileOf(c.hx, c.hy));
     return L.sheds.some((s) => Math.hypot(ox + s.x + s.w / 2 - c.hx, oy + s.y + s.h / 2 - c.hy) < 120);
   }
   function spawnPrey(ti) {
     ti = ti ?? Math.floor(rnd(0, K * K));
-    const [ox, oy] = tileO(ti), L = LY[ti];
+    const [ox, oy] = tileOrigin(ti), L = LY[ti];
     let x, y, r = SR();
     if (L.crop && r < 0.25) {
       x = ox + L.crop.x + rnd(4, L.crop.w - 4);
@@ -1919,10 +1919,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       life: 0
     };
   }
-  var nm = (o) => o.mc ? o.mc.name : TY[o.t].k + " #" + o.id;
-  function ev(c, key, text, stat) {
+  var catName = (o) => o.mc ? o.mc.name : TY[o.t].k + " #" + o.id;
+  function logEvent(c, key, text, stat) {
     if (text) {
-      const d2 = dayN(), l = c.lg || (c.lg = []);
+      const d2 = dayNumber(), l = c.lg || (c.lg = []);
       if (!(l[0] && l[0].d === d2 && l[0].k === key)) {
         l.unshift({ d: d2, k: key, text });
         if (l.length > 3) l.pop();
@@ -1931,7 +1931,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!c.mc) return;
     if (stat) c.mc.st[stat] = (c.mc.st[stat] || 0) + 1;
     if (!text) return;
-    const d = dayN();
+    const d = dayNumber();
     if (c.mc.last[key] === d) return;
     c.mc.last[key] = d;
     c.mc.log.unshift({ d, text });
@@ -1940,10 +1940,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function makeMC(c, name, coat) {
     c.mc = { name, coat, st: {}, last: {}, log: [], end: null };
   }
-  var PA = (c) => P.armor && c.hero;
-  var abOf = (c) => c.ab * (0.75 + 0.25 * c.bc) * (c.age < 2 * ADULT ? 0.7 + 0.3 * Math.max(0, c.age - WEAN_A) / (2 * ADULT - WEAN_A) : 1) * (1 - 0.3 * (c.wound || 0)) * (1 - 0.35 * (c.old || 0)) + (PA(c) ? 0.35 : 0);
+  var hasPlotArmor = (c) => P.armor && c.hero;
+  var fightAbility = (c) => c.ab * (0.75 + 0.25 * c.bc) * (c.age < 2 * ADULT ? 0.7 + 0.3 * Math.max(0, c.age - WEAN_A) / (2 * ADULT - WEAN_A) : 1) * (1 - 0.3 * (c.wound || 0)) * (1 - 0.35 * (c.old || 0)) + (hasPlotArmor(c) ? 0.35 : 0);
   var friend = (a, b) => a.fr.get(b.id) || 0;
-  var PLAYF = [0.25, 1, 0.6, 0.45, 0.2, 0.15];
+  var TYPE_PLAYFULNESS = [0.25, 1, 0.6, 0.45, 0.2, 0.15];
 
   // colony:sim/contests.js
   var standing = (a, b) => {
@@ -2013,7 +2013,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         p *= 1 - 0.55 * fam;
         if (strange) p = Math.min(1, p * 1.4);
       }
-      p = Math.min(1, p * (1 + 0.3 * tiredOf(c)));
+      p = Math.min(1, p * (1 + 0.3 * tiredness(c)));
       (SR() < p ? hawks : doves).push(c);
     }
     S.hawkSum += hawks.length;
@@ -2024,7 +2024,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!hawks.length) {
       for (const c of group) {
         gain(c, prize / group.length);
-        ev(c, "share", null, "shared");
+        logEvent(c, "share", null, "shared");
       }
       for (let i = 0; i < group.length; i++)
         for (let j = i + 1; j < group.length; j++) bump(group[i], group[j], 0.12);
@@ -2038,7 +2038,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           for (const o of doves) if (o !== d) m = Math.max(m, friend(d, o));
           return m > 0.2 && SR() < (0.25 + 0.75 * m) * (1 - d.tr.cau * 0.4);
         });
-        const Sc = coal.reduce((a, c) => a + abOf(c), 0), w = Sc / (Sc + abOf(h) * 1.4);
+        const Sc = coal.reduce((a, c) => a + fightAbility(c), 0), w = Sc / (Sc + fightAbility(h) * 1.4);
         if (coal.length >= 2 && w > 0.5) {
           S.fights++;
           addNoise(h.x, h.y, 6);
@@ -2046,14 +2046,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (SR() < w) {
             S.coalWin++;
             coal.forEach(
-              (c) => ev(
+              (c) => logEvent(
                 c,
                 "ally",
-                "Stood up to " + nm(h) + " with " + coal.filter((o) => o !== c).map(nm).join(", ") + ", and won",
+                "Stood up to " + catName(h) + " with " + coal.filter((o) => o !== c).map(catName).join(", ") + ", and won",
                 "allyWin"
               )
             );
-            ev(h, "ganged", "Got driven off by " + coal.length + " cats ganging up", "lost");
+            logEvent(h, "ganged", "Got driven off by " + coal.length + " cats ganging up", "lost");
             coal.forEach((c) => {
               gain(c, prize / coal.length);
               c.dom += 0.5;
@@ -2066,14 +2066,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           } else {
             S.coalLoss++;
             coal.forEach(
-              (c) => ev(
+              (c) => logEvent(
                 c,
                 "ally",
-                "Stood up to " + nm(h) + " with " + coal.filter((o) => o !== c).map(nm).join(", ") + ", and lost",
+                "Stood up to " + catName(h) + " with " + coal.filter((o) => o !== c).map(catName).join(", ") + ", and lost",
                 "allyLoss"
               )
             );
-            ev(h, "ganged", "Beat off " + coal.length + " cats ganging up on him", "won");
+            logEvent(h, "ganged", "Beat off " + coal.length + " cats ganging up on him", "won");
             gain(h, prize);
             h.dom += 1;
             coal.forEach((c) => {
@@ -2090,9 +2090,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       doves.forEach((d) => {
         d.dom -= 0.15;
         noteWin(h, d, 0.5);
-        ev(d, "backed", "Backed down and let " + nm(h) + " take a meal", "backed");
+        logEvent(d, "backed", "Backed down and let " + catName(h) + " take a meal", "backed");
       });
-      ev(
+      logEvent(
         h,
         "took",
         "Took a meal by pushing " + doves.length + (doves.length > 1 ? " cats" : " cat") + " aside",
@@ -2106,7 +2106,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     view.scuffle(hawks);
     let tot = 0;
     const wts = hawks.map((h) => {
-      const v = Math.exp(2.2 * abOf(h) + 0.15 * h.dom);
+      const v = Math.exp(2.2 * fightAbility(h) + 0.15 * h.dom);
       tot += v;
       return v;
     });
@@ -2121,8 +2121,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     gain(win, prize);
     win.dom += 1;
     const ls = hawks.filter((h) => h !== win);
-    ev(win, "fw", "Won a fight against " + ls.map(nm).join(", "), "won");
-    ls.forEach((l) => ev(l, "fl", "Lost a fight to " + nm(win), "lost"));
+    logEvent(win, "fw", "Won a fight against " + ls.map(catName).join(", "), "won");
+    ls.forEach((l) => logEvent(l, "fl", "Lost a fight to " + catName(win), "lost"));
     for (const h of ls) {
       hurt(h, C, prize);
       bite(win, h);
@@ -2163,7 +2163,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (o !== h) {
             o.court = null;
             o.courtCool = S.tick + 200;
-            ev(o, "tomback", "Backed off from another tom over a queen");
+            logEvent(o, "tomback", "Backed off from another tom over a queen");
           }
       }
       return;
@@ -2171,7 +2171,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     view.scuffle(hawks);
     let tot = 0;
     const w = hawks.map((h) => {
-      const v = Math.exp(2.2 * abOf(h) + 0.15 * h.dom);
+      const v = Math.exp(2.2 * fightAbility(h) + 0.15 * h.dom);
       tot += v;
       return v;
     });
@@ -2185,7 +2185,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     q.suitors.set(win, (q.suitors.get(win) || 0) + 4);
     win.dom += 0.5;
-    ev(win, "tomwin", "Won a fight with another tom over " + nm(q), "won");
+    logEvent(win, "tomwin", "Won a fight with another tom over " + catName(q), "won");
     for (const l of hawks)
       if (l !== win) {
         hurt(l, 2 * BOUT, BOUT);
@@ -2194,7 +2194,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         noteWin(win, l, 1);
         l.court = null;
         l.courtCool = S.tick + 300;
-        ev(l, "tomloss", "Lost a fight with " + nm(win) + " over a queen", "lost");
+        logEvent(l, "tomloss", "Lost a fight with " + catName(win) + " over a queen", "lost");
       }
   }
 
@@ -2246,7 +2246,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         y = r[1];
       }
     }
-    const ti = tileOf(x, y), L = LY[ti], [ox, oy] = tileO(ti), road = inRoad(x, y), nearB = Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) < 170 || L.sheds.some((b) => Math.hypot(x - ox - b.x - b.w / 2, y - oy - b.y - b.h / 2) < 110);
+    const ti = tileOf(x, y), L = LY[ti], [ox, oy] = tileOrigin(ti), road = inRoad(x, y), nearB = Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) < 170 || L.sheds.some((b) => Math.hypot(x - ox - b.x - b.w / 2, y - oy - b.y - b.h / 2) < 110);
     const spot = road ? "road" : !hide && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearB && !hide ? "yard" : "cover";
     S.bodies.push({
       x,
@@ -2376,7 +2376,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
     if (S.tick % DAY === 0) {
-      const C = S.cats, ad = C.filter((c) => c.age >= ADULT), lines = {}, yl = 4 * P.slen, d = dayN() - 1;
+      const C = S.cats, ad = C.filter((c) => c.age >= ADULT), lines = {}, yl = 4 * P.slen, d = dayNumber() - 1;
       for (const c of C) lines[c.line] = (lines[c.line] || 0) + 1;
       const tc = TY.map(() => 0);
       for (const c of C) tc[c.t]++;
@@ -2408,7 +2408,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         birds_killed_total: S.kills ? S.kills.bird : 0,
         rain: S.wet > 0.2 ? "yes" : "no",
         heatwave: S.hw > 0 ? "yes" : "no",
-        caretakers_away: (S.carers || []).filter((c) => c.away >= dayN() && !c.vacant).length,
+        caretakers_away: (S.carers || []).filter((c) => c.away >= dayNumber() && !c.vacant).length,
         houses_empty: (S.carers || []).filter((c) => c.vacant).length,
         lines
       });
@@ -2460,7 +2460,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
     c.uri = Math.round(rnd(500, 1200));
     S.uriCases = (S.uriCases || 0) + 1;
-    ev(c, "uri", "Caught cat flu" + (src ? " from " + nm(src) : ""));
+    logEvent(c, "uri", "Caught cat flu" + (src ? " from " + catName(src) : ""));
   }
   function infectFeLV(c) {
     if (c.felv || c.vacc || c.felvImm || c.dead) return;
@@ -2468,14 +2468,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.felv = S.tick || 1;
       c.felvEnd = S.tick + (c.age < WEAN_A && SR() < 0.75 ? rnd(0.04, 0.3) : c.age < ADULT ? rnd(0.5, 2.5) : rnd(1, 3)) * YEAR;
       S.felvCases = (S.felvCases || 0) + 1;
-      ev(c, "felv", "Infected with FeLV");
+      logEvent(c, "felv", "Infected with FeLV");
     } else c.felvImm = true;
   }
   function infectFIV(c) {
     if (c.fiv || c.dead) return;
     c.fiv = S.tick || 1;
     S.fivCases = (S.fivCases || 0) + 1;
-    ev(c, "fiv", "Infected with FIV from a bite");
+    logEvent(c, "fiv", "Infected with FIV from a bite");
   }
   var immunityFactor = (c) => (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
   function contact(a, b, w) {
@@ -2494,7 +2494,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     c.cool = 500;
     c.dads = null;
     S.felvLost = (S.felvLost || 0) + 1;
-    ev(c, "kit", "Lost her litter (FeLV)");
+    logEvent(c, "kit", "Lost her litter (FeLV)");
     return true;
   }
   function bite(win, los) {
@@ -2561,8 +2561,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
         S.momHurt = (S.momHurt || 0) + 1;
       }
-      ev(c, "defend", "Drove " + nm(tom) + " away from her kittens");
-      ev(tom, "chased", "Driven off by " + nm(c) + ", guarding her kittens");
+      logEvent(c, "defend", "Drove " + catName(tom) + " away from her kittens");
+      logEvent(tom, "chased", "Driven off by " + catName(c) + ", guarding her kittens");
       return;
     }
     const a = o;
@@ -2571,23 +2571,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     a.wx = clamp(a.x + ux * 220, a.ox + 20, a.ox + TW - 20);
     a.wy = clamp(a.y + uy * 220, a.oy + 20, a.oy + TH - 20);
     const risk = { fox: [0.15, 0], dog: [0.35, 0.04], raccoon: [0.3, 0] }[a.kind] || [0.2, 0];
-    if (!PA(c) && SR() < risk[1]) {
+    if (!hasPlotArmor(c) && SR() < risk[1]) {
       c.dead = "Killed by a dog";
-      ev(c, "defend", "Killed defending her kittens from a dog");
+      logEvent(c, "defend", "Killed defending her kittens from a dog");
       return;
     }
     if (SR() < risk[0]) {
       c.wound = Math.min(1, (c.wound || 0) + rnd(0.15, 0.45));
       S.momHurt = (S.momHurt || 0) + 1;
     }
-    ev(
+    logEvent(
       c,
       "defend",
       "Drove a " + (a.kind === "raccoon" ? "raccoon" : a.kind) + " away from her kittens"
     );
   }
   function findNest(c, avoid) {
-    const ti = tileOf(c.x, c.y), [ox, oy] = tileO(ti), L = LY[ti];
+    const ti = tileOf(c.x, c.y), [ox, oy] = tileOrigin(ti), L = LY[ti];
     let best = [c.hx, c.hy], bs = -0.1 - Math.hypot(c.hx - c.x, c.hy - c.y) / 900;
     if (avoid && Math.hypot(best[0] - avoid[0], best[1] - avoid[1]) < 70) {
       best = null;
@@ -2630,7 +2630,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var playAge = (c) => c.age < ADULT ? 4 : c.age < ADULT * 2 ? 1.5 : 1;
   function poseFor(c, post) {
     const ph = S.tick % DAY / DAY;
-    let w = sv([0.45, 0.68, 0.3, 0.05], 0.5) - 0.45 * wetNow() + (inShed(c.x, c.y) ? 0.15 : 0) + (ph > 0.3 && ph < 0.6 ? 0.18 : 0) - (night() ? 0.2 : 0) + (post ? 0.25 : 0) - (c.pile ? 0.2 : 0);
+    let w = seasonValue([0.45, 0.68, 0.3, 0.05], 0.5) - 0.45 * wetNow() + (inShed(c.x, c.y) ? 0.15 : 0) + (ph > 0.3 && ph < 0.6 ? 0.18 : 0) - (night() ? 0.2 : 0) + (post ? 0.25 : 0) - (c.pile ? 0.2 : 0);
     return w > 0.62 ? "sprawl" : w > 0.38 ? "loaf" : "curl";
   }
   function bump(a, b, v) {
@@ -2648,7 +2648,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const over = c.E + e - 100;
     if (over > 0) {
       const ate = Math.min(over, e) * appetite(c, pal);
-      if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + ate * FAT_CONVERSION / RES);
+      if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + ate * FAT_CONVERSION / BODY_RESERVE);
     }
     c.E = Math.min(100, c.E + e);
     if (e >= 5) {
@@ -2657,7 +2657,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   };
   function hurt(c, C, prize) {
-    const pa = PA(c);
+    const pa = hasPlotArmor(c);
     c.grq = "tense";
     c.E -= C * (pa ? 0.5 : 1);
     c.wound = Math.min(
@@ -2728,8 +2728,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var STOCK_CAP = 1500;
 
   // colony:sim/weather.js
-  function wxStep() {
-    const r = clamp(P.rain + sv(CL().rain, 0), 0, 1);
+  function weatherStep() {
+    const r = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
     if (!S.sp || --S.sp.left <= 0) {
       const wet = S.sp ? !S.sp.wet : false, mean2 = DAY * (wet ? 0.25 + 0.75 * r : 3 - 2.6 * r);
       const len = Math.max(90, Math.round(-Math.log(1 - SR()) * mean2));
@@ -2746,8 +2746,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     } else
       S.wxs = sp.left < DAY * 0.25 || el < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * r ? 1 : 0;
   }
-  var WXN = ["Clear", "Overcast", "Drizzle", "Rain", "Storm"];
-  var WXI = [0, 0, 0.3, 0.65, 1];
+  var WEATHER_NAMES = ["Clear", "Overcast", "Drizzle", "Rain", "Storm"];
+  var WEATHER_WETNESS = [0, 0, 0.3, 0.65, 1];
   var wetNow = () => P.wx && S ? S.wet : 0;
   var CLIMS = {
     "New England": {
@@ -2887,11 +2887,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return m;
   };
   var climName = () => climMemoNow().name;
-  var CL = () => climMemoNow().profile;
-  var coldNow = () => sv(CL().cold, 0);
+  var climateProfile = () => climMemoNow().profile;
+  var coldNow = () => seasonValue(climateProfile().cold, 0);
   var heatNow = () => {
     if (!P.heat || !S || !P.seasons) return 0;
-    const base = CL().heat[seas()];
+    const base = climateProfile().heat[seas()];
     if (!base) return 0;
     const ph = S.tick % DAY / DAY;
     if (ph < 0.05 || ph > 0.65) return 0;
@@ -2901,27 +2901,27 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       1
     );
   };
-  var RATK = { farm: 20, suburb: 8, ind: 30, city: 45 };
-  var inCrop = (x, y) => mAt(MM, x, y) === 2 && !inRoad(x, y);
+  var RAT_CAPACITY = { farm: 20, suburb: 8, ind: 30, city: 45 };
+  var inCrop = (x, y) => gridAt(MM, x, y) === 2 && !inRoad(x, y);
   var inPile = (x, y) => {
-    const u = lxx(x), v = ly(y);
-    return LT(x, y).piles.some((p) => Math.hypot(p[0] - u, p[1] - v) < p[2]);
+    const u = localX(x), v = localY(y);
+    return patchAt(x, y).piles.some((p) => Math.hypot(p[0] - u, p[1] - v) < p[2]);
   };
-  var dgI = (x, y) => clamp(y / 50 | 0, 0, DGH - 1) * DGW + clamp(x / 50 | 0, 0, DGW - 1);
-  function segD(px, py, a, b) {
+  var drinkGridIndex = (x, y) => clamp(y / 50 | 0, 0, DGH - 1) * DGW + clamp(x / 50 | 0, 0, DGW - 1);
+  function distToSegment(px, py, a, b) {
     const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
     return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
   }
   var inHedge = (x, y) => {
-    const L = LT(x, y), u = lxx(x), v = ly(y);
+    const L = patchAt(x, y), u = localX(x), v = localY(y);
     for (const h of L.hedges)
-      for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 10) return true;
+      for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 10) return true;
     for (const h of L.walls)
-      for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 7) return true;
+      for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 7) return true;
     return false;
   };
   var nearBuilt = (x, y, R) => {
-    const L = LT(x, y), u = lxx(x), v = ly(y);
+    const L = patchAt(x, y), u = localX(x), v = localY(y);
     if (L.house && Math.hypot(u - L.house[0], v - L.house[1]) < R + 60) return true;
     for (const s of L.sheds)
       if (u > s.x - R && u < s.x + s.w + R && v > s.y - R && v < s.y + s.h + R) return true;
@@ -2930,7 +2930,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return false;
   };
   var wildGround = (x, y) => !inRoad(x, y) && !water(x, y) && (inWoods(x, y) || inMeadow(x, y) || inCrop(x, y) || !nearBuilt(x, y, 90));
-  var coyWp = (k) => {
+  var coyoteWaypoint = (k) => {
     let x, y;
     for (let i = 0; i < 14; i++) {
       x = k.ox + rnd(150, 950);
@@ -2941,12 +2941,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     k.wy = y;
   };
   var inShed = (x, y) => {
-    const u = lxx(x), v = ly(y);
-    return LT(x, y).sheds.some((s) => u > s.x && u < s.x + s.w && v > s.y && v < s.y + s.h);
+    const u = localX(x), v = localY(y);
+    return patchAt(x, y).sheds.some((s) => u > s.x && u < s.x + s.w && v > s.y && v < s.y + s.h);
   };
   var atTree = (x, y) => {
-    const u = lxx(x), v = ly(y);
-    return LT(x, y).trees.some((t) => Math.abs(t[0] - u) < 9 && Math.abs(t[1] - v) < 9);
+    const u = localX(x), v = localY(y);
+    return patchAt(x, y).trees.some((t) => Math.abs(t[0] - u) < 9 && Math.abs(t[1] - v) < 9);
   };
   var safeSpot = (c) => {
     if (c.inTrap) return true;
@@ -2955,7 +2955,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return c._sh || c._tr || c._pe && c.age >= WEAN_A;
   };
   function refuge(c, maxd) {
-    const ti = tileOf(c.x, c.y), [ox, oy] = tileO(ti), L = LY[ti];
+    const ti = tileOf(c.x, c.y), [ox, oy] = tileOrigin(ti), L = LY[ti];
     let best = null, bd = maxd;
     if (c.age >= WEAN_A) {
       const p = perchNear(c.x, c.y, maxd);
@@ -3002,15 +3002,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     return m.season;
   };
-  var sv = (a, none) => {
+  var seasonValue = (a, none) => {
     const i = seas();
     return i < 0 ? none : a[i];
   };
-  var yearPh = () => {
+  var yearPhase = () => {
     if (!P.seasons || !S) return -1;
     return (S.tick / (P.slen * DAY) + Math.max(0, SEAS.indexOf(P.season0))) / 4 % 1;
   };
-  var CLAT = {
+  var CLIMATE_LATITUDE = {
     "New England": 42.4,
     "Midwest": 41.9,
     "Mid-Atlantic": 39.9,
@@ -3020,31 +3020,31 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     "Desert Southwest": 33.4
   };
   var dayLenH = (yp) => {
-    const lat = (CLAT[climName()] || 42) * Math.PI / 180, dec = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * yp);
+    const lat = (CLIMATE_LATITUDE[climName()] || 42) * Math.PI / 180, dec = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * yp);
     return 24 / Math.PI * Math.acos(clamp(-Math.tan(lat) * Math.tan(dec), -1, 1)) + 1;
   };
-  var nStart = () => {
+  var nightStart = () => {
     if (!S) return 0.62;
     if (S._nsT === S.tick) return S._ns;
-    const yp = yearPh();
+    const yp = yearPhase();
     S._nsT = S.tick;
     return S._ns = yp < 0 ? 0.62 : 0.97 - clamp(1 - dayLenH(yp) / 24, 0.2, 0.65);
   };
   var night = () => {
     const ph = S.tick % DAY / DAY;
-    return ph > nStart() && ph < 0.97;
+    return ph > nightStart() && ph < 0.97;
   };
-  var huntMul = () => {
-    const ph = S.tick % DAY / DAY, n = nStart();
+  var huntTimeFactor = () => {
+    const ph = S.tick % DAY / DAY, n = nightStart();
     return ph > n - 0.09 && ph < n + 0.06 || ph > 0.95 || ph < 0.08 ? 1.6 : ph > n + 0.06 && ph < 0.95 ? 1.15 : Math.abs(ph - n / 2) < 0.115 ? 0.65 : 1;
   };
-  var trafNow = () => {
+  var trafficNow = () => {
     const ph = S.tick % DAY / DAY;
     return ph > 0.62 && ph < 0.97 ? 0.15 : ph > 0.08 && ph < 0.2 || ph > 0.45 && ph < 0.57 ? 1.7 : 1;
   };
-  var dayN = () => Math.floor(S.tick / DAY) + 1;
+  var dayNumber = () => Math.floor(S.tick / DAY) + 1;
   function fieldSpot(ti, rg = SR, meadowOk = false) {
-    const [ox, oy] = tileO(ti);
+    const [ox, oy] = tileOrigin(ti);
     for (let i = 0; i < 60; i++) {
       const x = ox + 20 + rg() * 960, y = oy + 20 + rg() * 610;
       if (!water(x, y) && !roadNear(x, y, RW / 2 + 6) && (meadowOk || i > 40 || !inMeadow(x, y)))
@@ -3071,7 +3071,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var H = TH;
   var K = 1;
   function genTile(rg, ti, kind) {
-    const [ox, oy] = tileO(ti), R = (a, b) => a + rg() * (b - a), obs = [];
+    const [ox, oy] = tileOrigin(ti), R = (a, b) => a + rg() * (b - a), obs = [];
     const L = {
       kind,
       woods: null,
@@ -3091,7 +3091,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       lawns: [],
       drives: []
     };
-    const wet = (x, y) => mAt(RM, ox + x, oy + y) || mAt(WM, ox + x, oy + y), grow = (e, d) => ({ cx: e.cx, cy: e.cy, rx: e.rx + d, ry: e.ry + d });
+    const wet = (x, y) => gridAt(RM, ox + x, oy + y) || gridAt(WM, ox + x, oy + y), grow = (e, d) => ({ cx: e.cx, cy: e.cy, rx: e.rx + d, ry: e.ry + d });
     const free = (x, y, r) => !roadNear(ox + x, oy + y, r + RW / 2) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > r + o[2]) && !(L.woods && inEllipse(grow(L.woods, r * 0.6), x, y));
     const place = (r, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
       for (let i = 0; i < tries; i++) {
@@ -3254,7 +3254,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       { cx: L.woods.cx, cy: L.woods.cy, rx: L.woods.rx * 0.92, ry: L.woods.ry * 0.92 },
       x,
       y
-    )) && Math.hypot(x - L.house[0], y - L.house[1]) > 95 && L.sheds.every((s) => !inRect(s, x, y, 10)) && L.lots.every((b) => !inRect(b, x, y, 6)) && L.stn.every((s) => Math.hypot(x - s[0], y - s[1]) > 32) && L.drives.every((d) => segD(x, y, d[0], d[1]) > 14);
+    )) && Math.hypot(x - L.house[0], y - L.house[1]) > 95 && L.sheds.every((s) => !inRect(s, x, y, 10)) && L.lots.every((b) => !inRect(b, x, y, 6)) && L.stn.every((s) => Math.hypot(x - s[0], y - s[1]) > 32) && L.drives.every((d) => distToSegment(x, y, d[0], d[1]) > 14);
     const runs = (a, b, ok = lineOK, minL = 60) => {
       const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 10)), out = [];
       let cur = null;
@@ -3602,7 +3602,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           for (const side of [1, -1]) {
             if (rg() > 0.5) continue;
             const [x, y] = off(p, side, rw(p) / 2 + 16);
-            if (x > 8 && x < TW - 8 && y > 8 && y < TH - 8 && !wet(x, y) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) && L.drives.every((d) => segD(x, y, d[0], d[1]) > 18)) {
+            if (x > 8 && x < TW - 8 && y > 8 && y < TH - 8 && !wet(x, y) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) && L.drives.every((d) => distToSegment(x, y, d[0], d[1]) > 18)) {
               L.trees.push([x, y]);
               obs.push([x, y, 14]);
             }
@@ -3751,7 +3751,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (let i = 0; i < 160 && whs.length < nW; i++) {
         const p = pickRP((q2) => q2.x > 90 && q2.x < 910 && q2.y > 70 && q2.y < 580);
         if (!p) break;
-        const side = rg() < 0.5 ? 1 : -1, horiz = Math.abs(Math.cos(p.a)) > 0.7, al2 = R(170, 240), dp = R(100, 135), w2 = horiz ? al2 : dp, h = horiz ? dp : al2;
+        const side = rg() < 0.5 ? 1 : -1, horiz = Math.abs(Math.cos(p.a)) > 0.7, al = R(170, 240), dp = R(100, 135), w2 = horiz ? al : dp, h = horiz ? dp : al;
         const [cx, cy] = off(p, side, rw(p) / 2 + R(70, 110) + dp / 2), q = { x: cx - w2 / 2, y: cy - h / 2, w: w2, h };
         if (!rectOK(q, 10)) continue;
         let lot = null;
@@ -3954,7 +3954,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (let ti = 0; ti < K * K; ti++) {
       const p = LY[ti].pond;
       if (!p) continue;
-      const [ox, oy] = tileO(ti);
+      const [ox, oy] = tileOrigin(ti);
       for (let Y = Math.max(0, Math.floor((oy + p.cy - p.ry) / MRES)); Y < Math.min(MH, Math.ceil((oy + p.cy + p.ry) / MRES)); Y++)
         for (let X = Math.max(0, Math.floor((ox + p.cx - p.rx) / MRES)); X < Math.min(MW, Math.ceil((ox + p.cx + p.rx) / MRES)); X++)
           if (inEllipse(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
@@ -3980,7 +3980,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (let i = 0; i < FM.length; i++) if (RM[i]) FM[i] = 0;
     MM = new Uint8Array(MW * MH);
     for (let ti = 0; ti < K * K; ti++) {
-      const [ox, oy] = tileO(ti);
+      const [ox, oy] = tileOrigin(ti);
       for (const m of LY[ti].meadows) {
         const x0 = m.rect ? m.x : m.cx - m.rx, x1 = m.rect ? m.x + m.w : m.cx + m.rx, y0 = m.rect ? m.y : m.cy - m.ry, y1 = m.rect ? m.y + m.h : m.cy + m.ry;
         for (let Y = Math.max(0, Math.floor((oy + y0) / MRES)); Y < Math.min(MH, Math.ceil((oy + y1) / MRES)); Y++)
@@ -4092,7 +4092,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   ];
   function distToPolyline(pts, x, y) {
     let d = 1e9;
-    for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i]));
+    for (let i = 1; i < pts.length; i++) d = Math.min(d, distToSegment(x, y, pts[i - 1], pts[i]));
     return d;
   }
   function traceStream(rg) {
@@ -4144,7 +4144,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       for (const s of [-1, 1]) {
         const c = Math.cos(0.8 * s), sn = Math.sin(0.8 * s), px = x + (dx * c - dy * sn) * 80, py = y + (dx * sn + dy * c) * 80;
-        if (mAt(WM, px, py)) {
+        if (gridAt(WM, px, py)) {
           nx += s * dy * 0.5;
           ny -= s * dx * 0.5;
         }
@@ -4197,7 +4197,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       );
     }
     for (let ti = 0; ti < K * K; ti++) {
-      const kd = TT[ti], [ox, oy] = tileO(ti);
+      const kd = TT[ti], [ox, oy] = tileOrigin(ti);
       const through = raw.some((r) => {
         for (let i = 1; i < r.pts.length; i++) {
           const [a2, b2] = [r.pts[i - 1], r.pts[i]];
@@ -4316,13 +4316,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
 
   // colony:sim/wildlife.js
-  var WPOP = {
+  var WILD_START_COUNTS = {
     farm: [2, 1, 1, 1, 0],
     suburb: [2, 1, 1, 1, 0],
     ind: [2, 1, 0, 1, 0],
     city: [0, 0, 0, 0, 3]
   };
-  var WK = ["raccoon", "opossum", "skunk", "fox", "dog"];
+  var WILD_KINDS = ["raccoon", "opossum", "skunk", "fox", "dog"];
   var WILD = {
     raccoon: { sp: 1.5, eat: 0.3, need: 22, r: 45, col: "#7d7a76" },
     opossum: { sp: 1.1, eat: 0.15, need: 14, r: 0, col: "#d9d4cc" },
@@ -4344,8 +4344,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     return best;
   };
-  function denPt(ti, kind) {
-    const [ox, oy] = tileO(ti), L = LY[ti];
+  function denSpot(ti, kind) {
+    const [ox, oy] = tileOrigin(ti), L = LY[ti];
     if (kind !== "fox" && SR() < 0.6) {
       const f = S.act.concat(P.scraps ? S.dumps : []).filter((s) => s.ti === ti);
       if (f.length) {
@@ -4363,7 +4363,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return [x, y];
   }
   function spawnWild(kind, ti, x, y, life) {
-    const [ox, oy] = tileO(ti);
+    const [ox, oy] = tileOrigin(ti);
     S.wild.push({
       kind,
       ti,
@@ -4391,7 +4391,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:sim/rats.js
   function buildRats() {
     S.ratHome = LY.map((L, ti) => {
-      const [ox, oy] = tileO(ti), h = [
+      const [ox, oy] = tileOrigin(ti), h = [
         [ox + L.dump[0], oy + L.dump[1]],
         [ox + L.house[0] + 20, oy + L.house[1] + 40]
       ];
@@ -4402,7 +4402,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     });
     if (P.rats)
       for (let ti = 0; ti < K * K; ti++) {
-        const n = Math.round((RATK[LY[ti].kind] || 0) * 0.6), hs = S.ratHome[ti];
+        const n = Math.round((RAT_CAPACITY[LY[ti].kind] || 0) * 0.6), hs = S.ratHome[ti];
         for (let i = 0; i < n; i++) {
           const h = hs[Math.floor(rnd(0, hs.length))];
           spawnRat(h[0] + rnd(-10, 10), h[1] + rnd(-10, 10), SR() < 0.6);
@@ -4441,7 +4441,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (!m.big && S.tick - m.born > 0.15 * YEAR) m.big = true;
     const ph = S.tick % DAY / DAY;
-    if (!nt && ph > 0.05 && ph < nStart() - 0.05) {
+    if (!nt && ph > 0.05 && ph < nightStart() - 0.05) {
       m.hid = true;
       m.nest = true;
       m.x += (m.hx - m.x) * 0.05;
@@ -4451,7 +4451,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     m.nest = false;
     if ((S.tick + m.id) % 3 === 0) {
       let th = null, td = 1e9;
-      near(gCat, m.x, m.y, RAT_SEE, (c, d2) => {
+      near(catGrid, m.x, m.y, RAT_SEE, (c, d2) => {
         if (c.sleep && d2 > RAT_SMELL * RAT_SMELL) return;
         if (d2 < td) {
           td = d2;
@@ -4522,8 +4522,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           st.stock -= e;
           S.ratAte = (S.ratAte || 0) + e;
         }
-      near(gCat, m.x, m.y, 18, (k) => {
-        if (k.nest && k.age < NEST_A * 0.6 && !k.dead && !PA(k) && (!k.mom || k.mom.dead || Math.hypot(k.mom.x - k.x, k.mom.y - k.y) > 60) && SR() < (m.big ? 0.01 : 3e-3)) {
+      near(catGrid, m.x, m.y, 18, (k) => {
+        if (k.nest && k.age < NEST_A * 0.6 && !k.dead && !hasPlotArmor(k) && (!k.mom || k.mom.dead || Math.hypot(k.mom.x - k.x, k.mom.y - k.y) > 60) && SR() < (m.big ? 0.01 : 3e-3)) {
           k.dead = "Killed by a rat";
           S.ratKits = (S.ratKits || 0) + 1;
           return false;
@@ -4877,7 +4877,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var woodsCover = () => {
     if (!S) return 1;
     if (S._wcT === S.tick) return S._wc;
-    const yp = yearPh(), L = lookOf();
+    const yp = yearPhase(), L = lookOf();
     S._wcT = S.tick;
     return S._wc = yp < 0 ? 1 : L.ever + (1 - L.ever) * kfAt(L.den, yp);
   };
@@ -4888,7 +4888,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     setSEL(null);
     setLifeClock();
     buildMap();
-    gInit();
+    initGrids();
     const KK = K * K;
     setS({
       tick: 0,
@@ -4968,7 +4968,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       extra: null
     });
     for (let ti = 0; ti < KK; ti++) {
-      const [ox, oy] = tileO(ti), L = LY[ti];
+      const [ox, oy] = tileOrigin(ti), L = LY[ti];
       L.stn.forEach(([x, y], q) => S.stn.push({ x: ox + x, y: oy + y, q, ti, stock: 30, clk: 0 }));
       if (L.kind === "city")
         for (const [x, y, k] of L.scraps || [])
@@ -5027,8 +5027,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       me.kin = no.id;
       no.fr.set(me.id, 1);
       me.fr.set(no.id, 1);
-      ev(no, "start", "Arrived with his brother Meko");
-      ev(me, "start", "Arrived with his brother Noki");
+      logEvent(no, "start", "Arrived with his brother Meko");
+      logEvent(me, "start", "Arrived with his brother Noki");
       S.cats.push(no, me);
       S.mcs.push(no, me);
     }
@@ -5037,7 +5037,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     makeNeighbors();
     S.wild = [];
     S.swoops = [];
-    S.wpop = LY.map((L) => [...WPOP[L.kind] || WPOP.farm]);
+    S.wpop = LY.map((L) => [...WILD_START_COUNTS[L.kind] || WILD_START_COUNTS.farm]);
     S.wweek = LY.map(() => ({ nights: 0, fed: 0, raids: 0 }));
     S.raided = 0;
     S.sprayed = 0;
@@ -5084,10 +5084,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function choose(c, nt) {
     if (c.tgt && c.tgt.k === "bed" && S.tick - (c.tgt.t0 || 0) < 240 && (c.hyd ?? 1) >= 0.3 && c.E > 25 && !(c.tgt.with && !c.tgt.with.sleep) && !c.inTrap)
       return;
-    if (c.sd > 0.08 && c.E > 15 && c.age >= WEAN_A && !c.nestPos && !c.inTrap && (c.hyd ?? 1) >= 0.3 && SR() < 0.2 + 0.8 * debtOf(c) && napTry(c))
+    if (c.sd > 0.08 && c.E > 15 && c.age >= WEAN_A && !c.nestPos && !c.inTrap && (c.hyd ?? 1) >= 0.3 && SR() < 0.2 + 0.8 * sleepDebt(c) && napTry(c))
       return;
     const ty = c.tr;
-    const hm = huntMul() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()), wt = wetNow();
+    const hm = huntTimeFactor() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()), wt = wetNow();
     if (c.leaving) {
       c.tgt = { k: "leave", x: c.leaveX, y: c.leaveY };
       return;
@@ -5101,7 +5101,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (!(S.tick - (c._hw || -1e9) < 120)) {
         c._hw = S.tick;
         if (senseWater(c)) {
-          const w2 = findWater0(c);
+          const w2 = findWaterNow(c);
           if (w2) {
             c.tgt = { k: "drink", x: w2[0], y: w2[1], s: w2[2], urgent: 1 };
             return;
@@ -5136,7 +5136,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.moveNest = { to, hid, why: c.moveNest.why };
           S.nestMoves = (S.nestMoves || 0) + 1;
           if (c.moveNest.why !== "routine") S.nestMovesT = (S.nestMovesT || 0) + 1;
-          ev(
+          logEvent(
             c,
             "movenest",
             c.moveNest.why === "routine" ? "Moved her kittens to a new nest" : "Moved her kittens to a new nest after " + c.moveNest.why
@@ -5264,11 +5264,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         return;
       }
     }
-    if (debtOf(c) > 0.5 && c.E > 25 && c.age >= WEAN_A && !c.nestPos && (c.hyd ?? 1) >= 0.3 && napTry(c))
+    if (sleepDebt(c) > 0.5 && c.E > 25 && c.age >= WEAN_A && !c.nestPos && (c.hyd ?? 1) >= 0.3 && napTry(c))
       return;
     if (c.E > 40 && c.bc > 0.85 && c.sp < 0.92 && wt < 0.2 && hm < 1.3 && c.pcool <= 0 && SR() < 0.15 * c.tr.play * playAge(c)) {
       let best2 = null, bs = -1;
-      near(gCat, c.x, c.y, 110, (o) => {
+      near(catGrid, c.x, c.y, 110, (o) => {
         if (o === c || o.sleep || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
           return;
         const f = friend(c, o) + (o.mom === c || c.mom === o || o.mom && o.mom === c.mom ? 0.5 : 0) + (o.age < ADULT * 2 && c.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
@@ -5313,7 +5313,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (P.care && c.E < 85 && S.carers && tameTo(c, S.carers[tileOf(c.x, c.y)]) >= 0.5) {
       const cr = S.carers[tileOf(c.x, c.y)], ph = S.tick % DAY / DAY;
-      if (cr && cr.inside && !cr.went && !cr.vacant && !(cr.away >= dayN()) && ph > cr.start - 0.05 && ph < cr.start + 0.04) {
+      if (cr && cr.inside && !cr.went && !cr.vacant && !(cr.away >= dayNumber()) && ph > cr.start - 0.05 && ph < cr.start + 0.04) {
         const st = S.act.find((s) => s.ti === cr.ti && c.kn.has(s));
         if (st && Math.hypot(st.x - c.x, st.y - c.y) < 500 && (!crossesWater(c.x, c.y, st.x, st.y) || routeLen(c.x, c.y, st.x, st.y) < 700)) {
           c.tgt = { k: "breakfast", x: st.x + rnd(-24, 24), y: st.y + rnd(-24, 24) };
@@ -5322,7 +5322,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
     let best = null, bv = 0.4;
-    const nm2 = c.nestPos && litterOf(c).some((k) => k.nest && k.age < NEST_A), dcost = (x, y) => Math.hypot(x - c.x, y - c.y) / 300 * 4 + (nm2 ? Math.max(0, Math.hypot(x - c.nestPos[0], y - c.nestPos[1]) - 150) / 40 : 0);
+    const nm = c.nestPos && litterOf(c).some((k) => k.nest && k.age < NEST_A), dcost = (x, y) => Math.hypot(x - c.x, y - c.y) / 300 * 4 + (nm ? Math.max(0, Math.hypot(x - c.nestPos[0], y - c.nestPos[1]) - 150) / 40 : 0);
     const desp = 0.3 + 0.7 * Math.min(1, c.E / 70), shyDay = !nt && tameTo(c, null) < 0.5;
     const hz = (x, y, rt) => {
       let p = 0, q = 0;
@@ -5340,7 +5340,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (P.coyote && nt && inWoods(x, y)) p += ty.cau * 14;
       return p * desp * (1 - 0.5 * desperation(c)) + q;
     };
-    const sr = sightR(c, nt);
+    const sr = sightRange(c, nt);
     for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
       const ds = Math.hypot(s.x - c.x, s.y - c.y);
       if (ds > 650) continue;
@@ -5353,7 +5353,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       let crowd = 0, mxd = -1e9, stock;
       let bully = false;
       if (ds < sr) {
-        near(gCat, s.x, s.y, 45, (o) => {
+        near(catGrid, s.x, s.y, 45, (o) => {
           if (o !== c) {
             crowd++;
             if (o.dom > mxd) mxd = o.dom;
@@ -5383,7 +5383,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (s.raid && S.tick - s.raid < 12)
         v -= (s.raidK === "opossum" ? 3 * ty.cau : 8 * (0.3 + ty.cau)) * (1 - desperation(c));
       v -= dcost(s.x, s.y) + hz(s.x, s.y, 1);
-      if (shyDay && humNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - desperation(c));
+      if (shyDay && strangerNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - desperation(c));
       if (S.bodies && S.bodies.some((b) => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45))
         v -= 3 + 5 * ty.cau;
       if (v > bv) {
@@ -5402,22 +5402,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           best = { k: "trap", t, x: t.x, y: t.y };
         }
       }
-    const hr = hearR(c), far = Math.max(sr, hr * 1.5), pc0 = clamp(1 - P.dodge, 0.03, 0.97), odds = clamp(
+    const hr = hearingRange(c), far = Math.max(sr, hr * 1.5), pc0 = clamp(1 - P.dodge, 0.03, 0.97), odds = clamp(
       1 - P.dodge + (c.sk - 0.55) * 0.5 - 0.25 * thinOf(c) - 0.4 * fatOf(c) - 0.2 * c.wound - 0.15 * (c.old || 0),
       0.03,
       0.97
     ) / pc0 * (1 - 0.4 * thinOf(c));
-    near(gPrey, c.x, c.y, far, (p, d2) => {
+    near(preyGrid, c.x, c.y, far, (p, d2) => {
       if (p === c.ign || inRoad(p.x, p.y) || p.rat && p.hid) return;
       const d = Math.sqrt(d2);
       const gross = (p.bird ? 14 : p.rat ? p.big ? 25 * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 8 : PREY_V) * hm * (1 + 0.3 * desperation(c)) * odds, dc = d / 300 * 4;
       if (gross - dc <= bv) return;
-      const vis = p.bird ? nt ? hr : sr : p.run ? far : stillR(c, nt, p);
+      const vis = p.bird ? nt ? hr : sr : p.run ? far : stillPreyRange(c, nt, p);
       if (d > vis) return;
       const hv = hz(p.x, p.y);
       if (gross - dc - hv <= bv) return;
       let rivals = 0;
-      near(gCat, p.x, p.y, 60, (o) => {
+      near(catGrid, p.x, p.y, 60, (o) => {
         if (o !== c && o.tgt && o.tgt.p === p) rivals++;
       });
       const v = gross / (1 + rivals * 1.5) - dc - hv;
@@ -5432,9 +5432,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (c.huntSpot && Math.hypot(c.huntSpot[0] - c.x, c.huntSpot[1] - c.y) < 35 && !best)
       c.huntSpot[2] *= 0.6;
-    if (!best && c.sp > 0.9 && c.E > 15 && c.age >= WEAN_A && !nm2 && (c.hyd ?? 1) >= 0.3 && SR() < 0.5 + 0.5 * debtOf(c) && napTry(c))
+    if (!best && c.sp > 0.9 && c.E > 15 && c.age >= WEAN_A && !nm && (c.hyd ?? 1) >= 0.3 && SR() < 0.5 + 0.5 * sleepDebt(c) && napTry(c))
       return;
-    if (!best && c.E >= 15 && c.E < 50 && c.age >= WEAN_A * 1.5 && !nm2 && !c.nestPos && SR() < 0.5) {
+    if (!best && c.E >= 15 && c.E < 50 && c.age >= WEAN_A * 1.5 && !nm && !c.nestPos && SR() < 0.5) {
       const e = exploreTo(c);
       if (e) {
         c.tgt = e;
@@ -5475,11 +5475,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (const c of S.cats) learnAll(c, 500);
     }
     if (S.tick % DAY === 7) dailyPrune();
-    if (P.wx) wxStep();
+    if (P.wx) weatherStep();
     else S.wxs = 0;
-    S.wet += (WXI[S.wxs] - S.wet) * 0.01;
-    const winter = seas() === 3, ypN = yearPh(), shoulder = CL().snow >= 0.5 && ypN >= 0 && (ypN > 0.69 || ypN < 0.05);
-    if (S.tick % DAY === 0) S.snowDay = SR() < CL().snow * (winter ? 1 : shoulder ? 0.4 : 0);
+    S.wet += (WEATHER_WETNESS[S.wxs] - S.wet) * 0.01;
+    const winter = seas() === 3, ypN = yearPhase(), shoulder = climateProfile().snow >= 0.5 && ypN >= 0 && (ypN > 0.69 || ypN < 0.05);
+    if (S.tick % DAY === 0)
+      S.snowDay = SR() < climateProfile().snow * (winter ? 1 : shoulder ? 0.4 : 0);
     const snowing = (winter || shoulder) && S.wet > 0.25 && !!S.snowDay;
     S.snowing = snowing;
     if (snowing) S.snow = Math.min(1, S.snow + 2e-3 * S.wet);
@@ -5511,8 +5512,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.seasonLog = si;
       }
     }
-    if (S.wet > 0.3 && S.lastRainDay !== dayN()) {
-      S.lastRainDay = dayN();
+    if (S.wet > 0.3 && S.lastRainDay !== dayNumber()) {
+      S.lastRainDay = dayNumber();
       S.rainDays++;
     }
     {
@@ -5538,8 +5539,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         st.stock -= lost;
         S.spoiled += lost;
       }
-    gFill(gCat, S.cats);
-    gFill(gPrey, S.prey);
+    fillGrid(catGrid, S.cats);
+    fillGrid(preyGrid, S.prey);
     fillAgents();
     if (!P.care)
       for (const s of S.act) {
@@ -5553,11 +5554,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.KZ = new Float32Array(KK * 4);
         const dens = [3, 2, 0.8, 3.5];
         for (let ti = 0; ti < KK; ti++) {
-          const [ox, oy] = tileO(ti);
+          const [ox, oy] = tileOrigin(ti);
           for (let y = 5; y < TH; y += 10)
             for (let x = 5; x < TW; x += 10) {
               const X = ox + x, Y = oy + y;
-              if (inRoad(X, Y) || water(X, Y) || mAt(MM, X, Y) === 3) continue;
+              if (inRoad(X, Y) || water(X, Y) || gridAt(MM, X, Y) === 3) continue;
               const z = inCrop(X, Y) ? 3 : inMeadow(X, Y) ? 0 : inWoods(X, Y) || inHedge(X, Y) ? 1 : 2;
               S.KZ[ti * 4 + z] += dens[z] * 100;
             }
@@ -5572,7 +5573,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (m.bird) {
           m.life--;
           let th2 = false;
-          near(gCat, m.x, m.y, 60, (c, d2) => {
+          near(catGrid, m.x, m.y, 60, (c, d2) => {
             const fast = (c.v || 0) > 1.3 && !c.inH;
             if (fast ? d2 > 256 && d2 < 3600 : d2 < 256 && SR() < 0.08) {
               th2 = true;
@@ -5615,18 +5616,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         if (S.wet > 0.5 && !m.run && SR() < 0.02 * S.wet) m.nest = true;
         const kz = Kc * S.KZ[ti * 4 + z] * (z === 3 && S.harvested ? 0.4 : 1) * (seas() === 3 ? z === 1 || z === 2 ? 1.5 : 0.7 : 1) + 1e-9;
-        if (SR() < sv(CL().mD, 1) / (8 * DAY) + (nz[ti * 4 + z] > kz ? 0.01 * (nz[ti * 4 + z] / kz - 1) : 0)) {
+        if (SR() < seasonValue(climateProfile().mD, 1) / (8 * DAY) + (nz[ti * 4 + z] > kz ? 0.01 * (nz[ti * 4 + z] / kz - 1) : 0)) {
           m.gone = 1;
           S.mDied = (S.mDied || 0) + 1;
           nz[ti * 4 + z]--;
           continue;
         }
-        if (SR() < 6e-3 * sv(CL().mB, 1) * (1 - nz[ti * 4 + z] / kz))
+        if (SR() < 6e-3 * seasonValue(climateProfile().mB, 1) * (1 - nz[ti * 4 + z] / kz))
           born.push([m.x + rnd(-10, 10), m.y + rnd(-10, 10), m.fear * 0.5]);
         let th = null, td = 1e9;
         const look2 = m.run || (S.tick + m.id) % 2 === 0;
         if (look2)
-          near(gCat, m.x, m.y, 45, (c, d2) => {
+          near(catGrid, m.x, m.y, 45, (c, d2) => {
             if (d2 < td) {
               td = d2;
               th = c;
@@ -5634,7 +5635,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           });
         m.fear = (m.fear || 0) * 0.998;
         const dayPh = S.tick % DAY / DAY;
-        if (nt || dayPh < 0.08 || dayPh > nStart() - 0.09) m.nest = false;
+        if (nt || dayPh < 0.08 || dayPh > nightStart() - 0.09) m.nest = false;
         else if (!m.run && !m.nest && zone(m) !== 2 && SR() < 0.01) m.nest = true;
         let sp = m.nest ? 0 : nt ? 0.55 : 0.3, tx = m.wx, ty_ = m.wy, thx = null, thy = null;
         const fm = 1 + m.fear;
@@ -5643,7 +5644,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           thy = th.y;
         }
         if (look2 && nt && S.wild.length)
-          for (const k of nearList(gWild, m.x, m.y, 50 * fm)) {
+          for (const k of nearList(wildGrid, m.x, m.y, 50 * fm)) {
             if (k.kind === "fox" && Math.abs(k.x - m.x) < 50 * fm && Math.abs(k.y - m.y) < 50 * fm) {
               thx = k.x;
               thy = k.y;
@@ -5651,7 +5652,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             }
           }
         if (look2 && nt && S.coys.length)
-          for (const k of nearList(gCoy, m.x, m.y, 60 * fm)) {
+          for (const k of nearList(coyoteGrid, m.x, m.y, 60 * fm)) {
             if (Math.abs(k.x - m.x) < 60 * fm && Math.abs(k.y - m.y) < 60 * fm) {
               thx = k.x;
               thy = k.y;
@@ -5664,7 +5665,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           tx = m.x + (m.x - thx) / d2 * 40;
           ty_ = m.y + (m.y - thy) / d2 * 40;
           {
-            const L = LT(m.x, m.y), [ox, oy] = tileO(tileOf(m.x, m.y));
+            const L = patchAt(m.x, m.y), [ox, oy] = tileOrigin(tileOf(m.x, m.y));
             for (const p of L.piles) {
               const px = ox + p[0], py = oy + p[1];
               if (Math.hypot(px - m.x, py - m.y) < 55 && Math.hypot(px - thx, py - thy) > Math.hypot(px - m.x, py - m.y)) {
@@ -5692,7 +5693,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               if (inMeadow(wx, wy) || inCrop(wx, wy) || inWoods(wx, wy) || inHedge(wx, wy))
                 sc += coverW;
               if (inPile(wx, wy)) sc += coverW * 1.5;
-              sc -= Math.min(3, DG[dgI(wx, wy)]) * (0.4 + m.fear);
+              sc -= Math.min(3, DG[drinkGridIndex(wx, wy)]) * (0.4 + m.fear);
               if (sc > bs) {
                 bs = sc;
                 best = [wx, wy];
@@ -5706,7 +5707,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               m.wy = m.y;
             }
             if (seas() === 3 && !nt && SR() < 0.35) {
-              const L = LT(m.x, m.y), [ox, oy] = tileO(tileOf(m.x, m.y)), bs2 = [
+              const L = patchAt(m.x, m.y), [ox, oy] = tileOrigin(tileOf(m.x, m.y)), bs2 = [
                 ...L.sheds.map((b2) => [
                   ox + b2.x + b2.w / 2,
                   oy + b2.y + b2.h / 2,
@@ -5766,9 +5767,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       for (let n = 0.03 * KK * Kc / MK; n > 0; n--) if (SR() < Math.min(1, n)) spawnPrey();
       if (P.birds && !nt) {
-        for (let n = 0.08 * KK * (1 - wetNow()) * sv(CL().birds, 1); n > 0; n--)
+        for (let n = 0.08 * KK * (1 - wetNow()) * seasonValue(climateProfile().birds, 1); n > 0; n--)
           if (SR() < Math.min(1, n)) {
-            const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileO(ti), pd = LY[ti].pond;
+            const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileOrigin(ti), pd = LY[ti].pond;
             let x, y;
             if (pd && SR() < 0.45) {
               const a = rnd(0, 6.28);
@@ -5794,7 +5795,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             col: ["#c8d3da", "#3b6fd8", "#b33b3b", "#eaeaea", "#2c2c2c"][Math.floor(rnd(0, 5))]
           });
           S.nextCar[i] = Math.ceil(
-            rnd(25, 80) * Math.min(1, 1100 / rd.len + 0.3) / (P.traf * trafNow() * (1 - 0.2 * wetNow()) * (rd.tm || 1))
+            rnd(25, 80) * Math.min(1, 1100 / rd.len + 0.3) / (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (rd.tm || 1))
           );
         }
       });
@@ -5820,10 +5821,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
       S.coyWeek = { nights: 0, fed: 0 };
     }
-    if (P.coyote && nt && !S.coyOut && ph < nStart() + 0.02) {
+    if (P.coyote && nt && !S.coyOut && ph < nightStart() + 0.02) {
       S.coyOut = true;
       for (let i = 0, nOut = S.wildT.length ? Math.max(0, Math.round(S.coyN * (1 - 0.6 * wetNow())) - S.coys.length) : 0; i < nOut; i++) {
-        const ti = S.wildT[Math.floor(rnd(0, S.wildT.length))], [ox, oy] = tileO(ti), L = LY[ti], fb = 620;
+        const ti = S.wildT[Math.floor(rnd(0, S.wildT.length))], [ox, oy] = tileOrigin(ti), L = LY[ti], fb = 620;
         S.coys.push({
           x: ox + L.den[0] + rnd(-30, 30),
           y: oy + L.den[1] + rnd(-20, 20),
@@ -5832,11 +5833,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           ox,
           oy,
           fb,
-          need: Math.round(6 * sv(CL().pred, 1)),
+          need: Math.round(6 * seasonValue(climateProfile().pred, 1)),
           wx: ox + rnd(150, 950),
           wy: oy + rnd(60, fb)
         });
-        coyWp(S.coys[S.coys.length - 1]);
+        coyoteWaypoint(S.coys[S.coys.length - 1]);
       }
       S.coyWeek.nights += S.coyN;
     }
@@ -5869,7 +5870,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       } else {
         let tgt = null, nd = 170, isCat = false;
-        near(gCat, k.x, k.y, 170, (c, d2) => {
+        near(catGrid, k.x, k.y, 170, (c, d2) => {
           const d = Math.sqrt(d2) * 1.5;
           if (d < nd && (wildK || d < 50) && !(c._wd && d > 170 * (1 - 0.45 * woodsCover())) && !nearBuilt(c.x, c.y, 45) && !inRoad(c.x, c.y) && !safeSpot(c) && (!c.inH || d < 30) && !crossesRoad(k.x, k.y, c.x, c.y) && !crossesWater(k.x, k.y, c.x, c.y) && !wallBetween(k.x, k.y, c.x, c.y)) {
             nd = d;
@@ -5877,7 +5878,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             isCat = true;
           }
         });
-        near(gPrey, k.x, k.y, 170, (m, d2) => {
+        near(preyGrid, k.x, k.y, 170, (m, d2) => {
           if (m.bird) return;
           const d = Math.sqrt(d2) * 0.6;
           if (d < nd) {
@@ -5893,8 +5894,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           const real = isCat ? nd / 1.5 : nd / 0.6;
           if (real < 7) {
             if (isCat) {
-              if (PA(tgt) && SR() < 0.85) {
-                ev(tgt, "coyx", "Cornered by a coyote, but slipped away");
+              if (hasPlotArmor(tgt) && SR() < 0.85) {
+                logEvent(tgt, "coyx", "Cornered by a coyote, but slipped away");
                 k.need = 0;
               } else {
                 tgt.dead = "Coyote";
@@ -5904,7 +5905,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               tgt.gone = 1;
               k.need -= 1;
               S.coyMice++;
-              near(gPrey, tgt.x, tgt.y, 50, (o) => {
+              near(preyGrid, tgt.x, tgt.y, 50, (o) => {
                 if (!o.bird) o.fear = Math.min(1, (o.fear || 0) + 0.12);
               });
             } else {
@@ -5915,7 +5916,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               }
             }
           }
-        } else if (Math.hypot(k.x - k.wx, k.y - k.wy) < 12) coyWp(k);
+        } else if (Math.hypot(k.x - k.wx, k.y - k.wy) < 12) coyoteWaypoint(k);
       }
       if (!k.gone) {
         const d = Math.hypot(tx - k.x, ty_ - k.y) || 1;
@@ -5936,7 +5937,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (let ti = 0; ti < KK; ti++) {
         const w = S.wweek[ti], fr = w.nights ? w.fed / w.nights : 0;
         for (const k of [0, 1, 2]) {
-          if (!(WPOP[LY[ti].kind] || WPOP.farm)[k]) continue;
+          if (!(WILD_START_COUNTS[LY[ti].kind] || WILD_START_COUNTS.farm)[k]) continue;
           if (fr > 0.6 && SR() < 0.5) S.wpop[ti][k] = Math.min(k === 0 ? 4 : 3, S.wpop[ti][k] + 1);
           else if (fr < 0.3 && S.wpop[ti][k] > 0) S.wpop[ti][k]--;
           else if (!S.wpop[ti][k] && SR() < 0.25) S.wpop[ti][k] = 1;
@@ -5948,7 +5949,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         S.wweek[ti] = { nights: 0, fed: 0, raids: 0 };
       }
-    if (nt && !S.wildOut && ph < nStart() + 0.02) {
+    if (nt && !S.wildOut && ph < nightStart() + 0.02) {
       S.wildOut = true;
       for (let ti = 0; ti < KK; ti++) {
         if (S.carers && S.carers[ti] && S.carers[ti].pickup) {
@@ -5960,17 +5961,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         for (const k of [0, 1, 2, 3]) {
           if (k < 3 && !P.raid || k === 3 && !P.pred) continue;
-          const torp = k === 0 || k === 2 ? Math.min(1, sv(CL().torpor, 0) * (k === 2 ? 1.1 : 1)) : k === 1 ? sv(CL().torpor, 0) * 0.5 : 0, pr2 = k === 3 ? sv(CL().pred, 1) : 1;
+          const torp = k === 0 || k === 2 ? Math.min(1, seasonValue(climateProfile().torpor, 0) * (k === 2 ? 1.1 : 1)) : k === 1 ? seasonValue(climateProfile().torpor, 0) * 0.5 : 0, pr2 = k === 3 ? seasonValue(climateProfile().pred, 1) : 1;
           let out = 0;
           for (let i = 0; i < S.wpop[ti][k]; i++)
             if (SR() < (1 - 0.5 * wetNow()) * (1 - torp)) {
-              const [x, y] = denPt(ti, WK[k]);
-              spawnWild(WK[k], ti, x, y);
+              const [x, y] = denSpot(ti, WILD_KINDS[k]);
+              spawnWild(WILD_KINDS[k], ti, x, y);
               out++;
               if (k === 0 && seas() === 2) S.wild[S.wild.length - 1].full = -WILD.raccoon.need * 0.4;
             }
           if (k === 3 && pr2 > 1 && SR() < pr2 - 1) {
-            const [x, y] = denPt(ti, "fox");
+            const [x, y] = denSpot(ti, "fox");
             spawnWild("fox", ti, x, y);
           }
           if (k < 3) S.wweek[ti].nights += out;
@@ -5989,7 +5990,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (let ti = 0; ti < KK; ti++) {
         const kd = LY[ti].kind;
         if ((kd === "suburb" || kd === "ind") && SR() < 0.3 / DAY) {
-          const [ox, oy] = tileO(ti), e = Math.floor(rnd(0, 4)), x = e === 0 ? ox + 5 : e === 1 ? ox + TW - 5 : ox + rnd(50, 950), y = e === 2 ? oy + 5 : e === 3 ? oy + TH - 5 : oy + rnd(50, 600);
+          const [ox, oy] = tileOrigin(ti), e = Math.floor(rnd(0, 4)), x = e === 0 ? ox + 5 : e === 1 ? ox + TW - 5 : ox + rnd(50, 950), y = e === 2 ? oy + 5 : e === 3 ? oy + TH - 5 : oy + rnd(50, 600);
           if (!water(x, y) && !inRoad(x, y)) spawnWild("dog", ti, x, y, rnd(300, 700));
         }
       }
@@ -6070,22 +6071,26 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         if (sp > 0 && Math.hypot(tx - a.x, ty_ - a.y) > 150) sp *= 1.5;
         if ((S.tick + a.id) % 6 === 0)
-          near(gCat, a.x, a.y, 11, (c) => {
+          near(catGrid, a.x, a.y, 11, (c) => {
             if (c.dead || c.nest) return;
             if (a.kind === "raccoon") {
-              if (c.age < WEAN_A * 1.5 && SR() < 0.25 && !PA(c)) {
+              if (c.age < WEAN_A * 1.5 && SR() < 0.25 && !hasPlotArmor(c)) {
                 c.dead = "Killed by a raccoon";
                 return false;
               }
               hurt(c, BOUT * 1.5, BOUT);
-              ev(c, "raccoon", "Fought a raccoon at the bowl and came off worse");
+              logEvent(c, "raccoon", "Fought a raccoon at the bowl and came off worse");
               return false;
             }
             if (a.kind === "skunk" && !(c.sprayed > S.tick)) {
               c.sprayed = S.tick + 1500;
               S.sprayed++;
               c.E -= 5;
-              ev(c, "skunk", "Got sprayed by a skunk; nobody wants to sleep next to him for a while");
+              logEvent(
+                c,
+                "skunk",
+                "Got sprayed by a skunk; nobody wants to sleep next to him for a while"
+              );
               return false;
             }
           });
@@ -6111,12 +6116,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       } else if (a.kind === "fox") {
         let tgt = null, td = 150;
-        near(gCat, a.x, a.y, 150, (c, d2) => {
+        near(catGrid, a.x, a.y, 150, (c, d2) => {
           if (c.dead || c.age >= WEAN_A * 1.5 || safeSpot(c) || a.scared > S.tick) return;
           if (c.nest && c.nestHid) return;
           {
             let g_ = false;
-            near(gCat, c.x, c.y, c.nest ? 40 : 30, (o) => {
+            near(catGrid, c.x, c.y, c.nest ? 40 : 30, (o) => {
               if (o.age >= ADULT && !o.dead && !o.sleep) {
                 g_ = true;
                 return false;
@@ -6131,7 +6136,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         });
         if (!tgt)
-          near(gPrey, a.x, a.y, 90, (m, d2) => {
+          near(preyGrid, a.x, a.y, 90, (m, d2) => {
             if (m.bird || m.gone || m.hid) return;
             const d3 = Math.sqrt(d2);
             if (d3 < td) {
@@ -6140,7 +6145,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             }
           });
         let bold = null;
-        near(gCat, a.x, a.y, 30, (c) => {
+        near(catGrid, a.x, a.y, 30, (c) => {
           if (c.age >= ADULT && !c.sleep && c.tr.esc > 0.5 && !c.dead) {
             bold = c;
             return false;
@@ -6151,19 +6156,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           const d2 = Math.hypot(a.x - bold.x, a.y - bold.y) || 1;
           tx = a.x + (a.x - bold.x) / d2 * 60;
           ty_ = a.y + (a.y - bold.y) / d2 * 60;
-          ev(bold, "foxoff", "Saw off a fox");
+          logEvent(bold, "foxoff", "Saw off a fox");
         } else if (tgt) {
           tx = tgt.x;
           ty_ = tgt.y;
           sp = A.sp * 1.1;
           if (td < 7) {
             if (tgt.t != null) {
-              if (!PA(tgt) && SR() < 0.5) {
+              if (!hasPlotArmor(tgt) && SR() < 0.5) {
                 tgt.dead = "Taken by a fox";
-                if (tgt.mom) ev(tgt.mom, "foxkit", "Lost a kitten to a fox");
+                if (tgt.mom) logEvent(tgt.mom, "foxkit", "Lost a kitten to a fox");
               } else {
                 tgt.wound = Math.min(1, (tgt.wound || 0) + 0.4);
-                ev(tgt, "foxesc", "Escaped a fox, bitten");
+                logEvent(tgt, "foxesc", "Escaped a fox, bitten");
               }
             } else {
               tgt.gone = 1;
@@ -6195,10 +6200,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (Math.hypot(c.x - a.x, c.y - a.y) < 8) {
               a.chase = null;
               a.rest = 120;
-              if (!PA(c) && SR() < (c.age < WEAN_A * 1.5 ? 0.6 : 0.04)) c.dead = "Killed by a dog";
+              if (!hasPlotArmor(c) && SR() < (c.age < WEAN_A * 1.5 ? 0.6 : 0.04))
+                c.dead = "Killed by a dog";
               else {
                 hurt(c, BOUT * 2, BOUT);
-                ev(c, "dog", "Caught by a dog and bitten, but got away");
+                logEvent(c, "dog", "Caught by a dog and bitten, but got away");
               }
             }
           }
@@ -6210,7 +6216,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (!a.known) a.known = /* @__PURE__ */ new Map();
           if (a.drive == null) a.drive = 0.3;
           if ((S.tick + a.id) % 30 === 0) {
-            near(gCat, a.x, a.y, 120, (c) => {
+            near(catGrid, a.x, a.y, 120, (c) => {
               if (!c.dead) a.known.set(c.id, Math.min(1, (a.known.get(c.id) || 0) + 0.02));
             });
             if (a.known.size > 120)
@@ -6223,7 +6229,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             const pack = S.wild.some(
               (o) => o !== a && o.kind === "dog" && Math.abs(o.x - a.x) < 80 && Math.abs(o.y - a.y) < 80
             ), guard = a.food && a.rest > 0;
-            near(gCat, a.x, a.y, 110, (c, d2) => {
+            near(catGrid, a.x, a.y, 110, (c, d2) => {
               if (c.dead || c.nest || safeSpot(c) || crossesWater(a.x, a.y, c.x, c.y) || wallBetween(a.x, a.y, c.x, c.y) || a.scared > S.tick && c.age < WEAN_A * 1.5)
                 return;
               const d3 = Math.sqrt(d2), run2 = c.fl || c.v > c.tr.spd * 1.2, trig = run2 ? 1 : c.sleep ? 0.03 : c.moving ? d3 < 50 ? 0.5 : 0.12 : 0.05;
@@ -6234,7 +6240,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 a.ct = 0;
                 a.rest = 0;
                 (c.dogFear || (c.dogFear = /* @__PURE__ */ new Map())).set(a.id, S.tick + 10 * DAY);
-                ev(c, "dogchase", "Chased by a dog");
+                logEvent(c, "dogchase", "Chased by a dog");
                 return false;
               }
             });
@@ -6281,7 +6287,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (let ti = 0; ti < KK; ti++) {
         if (LY[ti].kind !== "city") continue;
         if (wk) S.dogT[ti] = clamp(0.7 * S.dogT[ti] + 0.3 * 1.3 + rnd(-0.6, 0.6), 0, 3);
-        const [ox, oy] = tileO(ti), here = S.wild.filter((a) => a.kind === "dog" && a.res && a.ti === ti && !a.leave);
+        const [ox, oy] = tileOrigin(ti), here = S.wild.filter((a) => a.kind === "dog" && a.res && a.ti === ti && !a.leave);
         for (const a of here) {
           if (SR() < 8e-3) {
             a.gone = 1;
@@ -6312,24 +6318,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (P.pred) {
       for (let ti = 0; ti < KK; ti++)
-        if (SR() < (nt ? 1 / (7 * DAY) : 1 / (5 * DAY)) * sv(CL().pred, 1) * (LY[ti].kind === "city" ? 0.4 : 1)) {
-          const [ox, oy] = tileO(ti);
+        if (SR() < (nt ? 1 / (7 * DAY) : 1 / (5 * DAY)) * seasonValue(climateProfile().pred, 1) * (LY[ti].kind === "city" ? 0.4 : 1)) {
+          const [ox, oy] = tileOrigin(ti);
           const open = S.cats.filter(
             (c) => !c.dead && c.age < WEAN_A * 1.5 && !c.sleep && tileOf(c.x, c.y) === ti && !c.inH && !safeSpot(c) && !c._sh && !c._tr && !(inWoods(c.x, c.y) && SR() < woodsCover())
           );
           if (open.length) {
             const v = open[Math.floor(rnd(0, open.length))];
             S.swoops.push({ x: v.x, y: v.y, t: S.tick, owl: nt });
-            if (SR() < 0.55 && !PA(v)) {
+            if (SR() < 0.55 && !hasPlotArmor(v)) {
               v.dead = "Taken by a hawk or owl";
-              if (v.mom) ev(v.mom, "raptor", "Lost a kitten to " + (nt ? "an owl" : "a hawk"));
-            } else ev(v, "raptor", "Dodged a swooping " + (nt ? "owl" : "hawk"));
+              if (v.mom) logEvent(v.mom, "raptor", "Lost a kitten to " + (nt ? "an owl" : "a hawk"));
+            } else logEvent(v, "raptor", "Dodged a swooping " + (nt ? "owl" : "hawk"));
           }
         }
     }
     if (P.pred) {
       for (let ti = 0; ti < KK; ti++)
-        if (SR() < (nt ? 1 / 60 : 1 / 180) * sv(CL().pred, 1) * (LY[ti].kind === "city" ? 0.3 : 1)) {
+        if (SR() < (nt ? 1 / 60 : 1 / 180) * seasonValue(climateProfile().pred, 1) * (LY[ti].kind === "city" ? 0.3 : 1)) {
           const pool = [];
           for (const m of S.prey) {
             if (m.gone || m.hid || m.nest || m.rat && m.big || m.bird && nt || tileOf(m.x, m.y) !== ti)
@@ -6403,7 +6409,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (const n of S.nbrs) {
         const R = NEIGHBOR_RANGE[LY[n.ti].kind];
         for (const k in n.c) n.c[k] *= f;
-        near(gCat, n.x, n.y, R, (c) => {
+        near(catGrid, n.x, n.y, R, (c) => {
           if (c.dead || c.held) return;
           if (c.age >= ADULT) n.c.mess += isTom(c) ? 0.4 : 0.12;
           if (c.nest) n.c.mess += 0.6;
@@ -6418,12 +6424,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (c.age >= ADULT && c.hx != null && Math.hypot(c.hx - n.x, c.hy - n.y) < R * 1.6) k++;
           n.c.crowd += clamp(k / (6 * n.tol) - 1, 0, 2) * 4;
         }
-        if (!nt2 && annoyanceTotal(n) > complaintThreshold(n) && dayN() - n.lastC >= 5)
+        if (!nt2 && annoyanceTotal(n) > complaintThreshold(n) && dayNumber() - n.lastC >= 5)
           neighborComplains(n);
       }
       if (S.bodies && S.carers && !nt2) {
         for (const cr of S.carers)
-          if (cr.clean >= dayN() && !cr.vacant) {
+          if (cr.clean >= dayNumber() && !cr.vacant) {
             for (const b of S.bodies)
               if (!b.gone && b.ti === cr.ti && SR() < 0.3) {
                 b.gone = 1;
@@ -6452,7 +6458,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         if (c.neut) {
           S.acReleased++;
-          ev(c, "acrel", "Caught by animal control but released: ear-tipped");
+          logEvent(c, "acrel", "Caught by animal control but released: ear-tipped");
           continue;
         }
         if (t.pol === "rtf") {
@@ -6483,11 +6489,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       S.trapCaught++;
       if (c.neut) {
-        ev(c, "retrap", "Walked into a trap again; let go");
+        logEvent(c, "retrap", "Walked into a trap again; let go");
         continue;
       }
       if (litterOf(c).some((k) => k.age < WEAN_A)) {
-        ev(c, "trapnurse", "Trapped, but let go unspayed to get back to her kittens");
+        logEvent(c, "trapnurse", "Trapped, but let go unspayed to get back to her kittens");
         continue;
       }
       if (c.age < ADULT && P.kitadopt && (c.tr.tame > 0.45 || c.age < WEAN_A * 1.5) && !c.hero) {
@@ -6520,9 +6526,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.sleep = false;
           S.cats.push(c);
           h.done = 1;
-          if (h.why === "vet") ev(c, "vetback", "Back from the vet, mended");
+          if (h.why === "vet") logEvent(c, "vetback", "Back from the vet, mended");
           else
-            ev(
+            logEvent(
               c,
               "tnr",
               (h.why === "hand" ? "Neutered" : "Trapped, neutered") + ", vaccinated, ear-tipped and returned"
@@ -6532,7 +6538,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     S.vac *= 0.99985;
     if (P.dump > 0 && SR() < P.dump * KK / (P.slen * DAY)) {
-      const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileO(ti);
+      const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileOrigin(ti);
       let x, y;
       const rs = ROADS.filter(
         (r) => r.pts.some((p) => p[0] > ox && p[0] < ox + TW && p[1] > oy && p[1] < oy + TH)
@@ -6612,7 +6618,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         r -= pr2[t];
         t++;
       }
-      const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileO(ti), L = LY[ti];
+      const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileOrigin(ti), L = LY[ti];
       let x, y;
       if (SR() < 0.35) {
         x = ox + L.den[0];
@@ -6647,7 +6653,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (n[t]) S.crowd[t] = S.crowd[t] * 0.96 + 0.04 * clamp((70 - sum[t] / n[t]) / 30, 0, 1);
     }
     if (S.left && S.left.length && S.tick % 150 === 0) {
-      const hot = sv([0.9, 1.6, 1, 0.6], 1);
+      const hot = seasonValue([0.9, 1.6, 1, 0.6], 1);
       S.left = S.left.filter((b) => {
         if (b.food <= 0) {
           S.leftEaten = (S.leftEaten || 0) + 1;
@@ -6657,7 +6663,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       });
     }
     if (S.bodies && S.bodies.length) {
-      const hot = sv([0.9, 1.6, 1, 0.6], 1);
+      const hot = seasonValue([0.9, 1.6, 1, 0.6], 1);
       for (const b of S.bodies) {
         if (b.gone) continue;
         b.fresh = S.tick - b.t < DAY;
@@ -6693,10 +6699,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const n = new Array(KK).fill(0);
         for (const m of S.prey) if (m.rat && !m.gone) n[tileOf(m.x, m.y)]++;
         for (let ti = 0; ti < KK; ti++) {
-          const k = RATK[LY[ti].kind] || 0;
+          const k = RAT_CAPACITY[LY[ti].kind] || 0;
           if (!k) continue;
           const hs = S.ratHome[ti];
-          for (let b = 0.4 * n[ti] * (1 - n[ti] / k) * sv(CL().rats, 1) + (n[ti] < 0.3 * k && SR() < 0.3 ? 2 : 0); b > 0; b--)
+          for (let b = 0.4 * n[ti] * (1 - n[ti] / k) * seasonValue(climateProfile().rats, 1) + (n[ti] < 0.3 * k && SR() < 0.3 ? 2 : 0); b > 0; b--)
             if (SR() < Math.min(1, b)) {
               const h = hs[Math.floor(rnd(0, hs.length))];
               if (spawnRat(h[0] + rnd(-8, 8), h[1] + rnd(-8, 8), n[ti] < 0.3 * k && SR() < 0.5))
@@ -6712,7 +6718,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const pr = PREF[P.pref];
     if (P.care)
       for (const cr of S.carers) {
-        const day = dayN();
+        const day = dayNumber();
         if (cr.today !== day && ph < 0.03) {
           cr.today = day;
           cr.went = false;
@@ -6745,7 +6751,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             for (const s of low)
               s.stock = Math.min(
                 STOCK_CAP * 1.4,
-                s.stock + 0.45 * 7 * P.food * P.share / P.st * DAY * cr.gen * sv([1, 1, 1.15, 1.4], 1)
+                s.stock + 0.45 * 7 * P.food * P.share / P.st * DAY * cr.gen * seasonValue([1, 1, 1.15, 1.4], 1)
               );
             S.extraFeeds = (S.extraFeeds || 0) + 1;
             caretakerLog(cr, "The bowls were nearly empty, so put out an extra evening feed");
@@ -6785,7 +6791,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
     if (P.adopt && ph < 0.5 && S.hum.filter((h) => h.kind === "adopt").length < KK && SR() < P.rate * KK / (7 * DAY * 0.5)) {
-      const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileO(ti), [sx, sy] = fieldSpot(ti), [wx, wy] = fieldSpot(ti);
+      const ti = Math.floor(rnd(0, KK)), [ox, oy] = tileOrigin(ti), [sx, sy] = fieldSpot(ti), [wx, wy] = fieldSpot(ti);
       S.hum.push({ kind: "adopt", ox, oy, sx, sy, x: sx, y: sy, look: 420, wx, wy, age: 0 });
     }
     for (const h of S.hum) {
@@ -6808,7 +6814,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           ty_ = h.y;
           if (h.clk % 8 === 4) {
             if (!h.seen2) h.seen2 = /* @__PURE__ */ new Set();
-            near(gCat, h.x, h.y, 250, (c) => {
+            near(catGrid, h.x, h.y, 250, (c) => {
               if (h.seen2.has(c.id) || c.nest) return;
               h.seen2.add(c.id);
               let m = h.mem.get(c.id);
@@ -6823,7 +6829,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (++h.clk % 8 === 0) {
             let tot = 0;
             const cand = [];
-            near(gCat, h.x, h.y, 80, (c) => {
+            near(catGrid, h.x, h.y, 80, (c) => {
               let m = h.mem.get(c.id);
               if (!m) {
                 m = { aff: 0, seen: 0, lastDay: 0, t: c.t, tr: 0 };
@@ -6833,7 +6839,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               if (!h.seenToday.has(c.id)) {
                 h.seenToday.add(c.id);
                 m.seen++;
-                m.lastDay = dayN();
+                m.lastDay = dayNumber();
                 trustAdd(c, m, 0.07);
                 m.aff = Math.min(1, m.aff + 0.04 * tm);
               }
@@ -6852,7 +6858,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                   h.treats--;
                   h.fed++;
                   S.treats++;
-                  ev(c, "treat", "Hand-fed by " + h.name, "treats");
+                  logEvent(c, "treat", "Hand-fed by " + h.name, "treats");
                   m.aff = Math.min(1, m.aff + 0.03);
                   trustAdd(c, m, 0.04);
                   if (m.aff > 0.6 && !m.name) {
@@ -6867,7 +6873,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                       h,
                       "Started calling " + TY[c.t].k.toLowerCase() + " #" + c.id + ' "' + m.name + '"'
                     );
-                    ev(c, "named", h.name + ' started calling him "' + m.name + '"');
+                    logEvent(c, "named", h.name + ' started calling him "' + m.name + '"');
                   }
                   break;
                 }
@@ -6896,8 +6902,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             const st = h.route[0][2];
             if (st && P.care && st.q < P.st) {
               st.stock = Math.min(
-                STOCK_CAP * sv([1, 1, 1.15, 1.4], 1),
-                st.stock + 7 * P.food * P.share / P.st * DAY * h.gen * sv([1, 1, 1.15, 1.4], 1)
+                STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1),
+                st.stock + 7 * P.food * P.share / P.st * DAY * h.gen * seasonValue([1, 1, 1.15, 1.4], 1)
               );
               st.water = 1;
             }
@@ -6935,7 +6941,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         } else {
           let tot = 0;
           const cand = [];
-          near(gCat, h.x, h.y, 120, (c) => {
+          near(catGrid, h.x, h.y, 120, (c) => {
             if (c.nest) return;
             const nursing = !!c.litter && litterOf(c).some((k) => k.age < WEAN_A && !k.dead), w = pr[c.t] * tameTo(c, null) ** 2 * (nursing ? 0.05 : 1);
             cand.push([c, w, nursing]);
@@ -6951,7 +6957,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 if (nursing) {
                   for (const k of litterOf(c)) if (k.age < WEAN_A && !k.dead) k.dead = "Adopted";
                   S.momsAdopted = (S.momsAdopted || 0) + 1;
-                  ev(c, "adopt", "Taken in by an adopter together with her kittens");
+                  logEvent(c, "adopt", "Taken in by an adopter together with her kittens");
                 }
                 break;
               }
@@ -6980,7 +6986,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (P.care && S.cityT.length) {
       for (const ti of S.cityT)
         if (SR() < (nt ? 1 / 200 : 1 / 18) * (1 - 0.7 * wetNow()) * (seas() === 3 ? 0.7 : 1)) {
-          const [ox, oy] = tileO(ti);
+          const [ox, oy] = tileOrigin(ti);
           const rs = ROADS.map((r, i) => i).filter((i) => ROADS[i].k === "alley");
           if (!rs.length) break;
           const ri = rs[Math.floor(rnd(0, rs.length))], rd = ROADS[ri];
@@ -7021,7 +7027,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (!w.wait) w.h = w.dir > 0 ? a : a + Math.PI;
         if (w.food > 0 && !w.wait && (S.tick + w.ri) % 6 === 0) {
           let best = null, bd = 40;
-          near(gCat, w.x, w.y, 40, (c, d2) => {
+          near(catGrid, w.x, w.y, 40, (c, d2) => {
             const d = Math.sqrt(d2);
             if (d < bd && !c.sleep) {
               bd = d;
@@ -7034,7 +7040,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             w.wait = 45;
             w.h = Math.atan2(best.y - w.y, best.x - w.x);
             S.passFed++;
-            ev(best, "pass", "Given a snack by a passer-by", "treats");
+            logEvent(best, "pass", "Given a snack by a passer-by", "treats");
           }
         }
       }
@@ -7056,7 +7062,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.tgt = null;
         c.dec = 0;
       }
-      c.E -= (0.05 + (c.moving ? 0.012 * ty.spd : 0)) * (PA(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1);
+      c.E -= (0.05 + (c.moving ? 0.012 * ty.spd : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1);
       if (S.wet > 0.25 && !underCover(c)) {
         c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1);
         c.wetT = (c.wetT || 0) + 1;
@@ -7076,7 +7082,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.hyd = 0;
             c.dryT = (c.dryT || 0) + 1;
             c.E -= 0.05;
-            if (c.dryT > (PA(c) ? 6 : 2.5) * DAY) {
+            if (c.dryT > (hasPlotArmor(c) ? 6 : 2.5) * DAY) {
               c.dead = "Dehydration";
               continue;
             }
@@ -7093,19 +7099,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.E -= 0.015;
         if (c.uri === 0) {
           c.uriImm = S.tick + Math.round(0.25 * YEAR);
-          ev(c, "uriok", "Got over cat flu");
+          logEvent(c, "uriok", "Got over cat flu");
         }
-        if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immunityFactor(c) * (1 + 2 * c.old) * (PA(c) ? 0.1 : 1)) {
+        if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immunityFactor(c) * (1 + 2 * c.old) * (hasPlotArmor(c) ? 0.1 : 1)) {
           c.dead = "Cat flu";
           continue;
         }
       }
-      if (c.felv && P.dis && S.tick > c.felvEnd && !PA(c)) {
+      if (c.felv && P.dis && S.tick > c.felvEnd && !hasPlotArmor(c)) {
         c.dead = "FeLV";
         continue;
       }
       if (P.dis && (S.tick + c.id) % 20 === 0 && (c.uri > 0 || c.felv)) {
-        near(gCat, c.x, c.y, 14, (o) => {
+        near(catGrid, c.x, c.y, 14, (o) => {
           if (o !== c && !o.dead) contact(c, o, c.sleep && o.sleep ? 0.5 : 0.2);
         });
         if (c.grO) contact(c, c.grO, 1);
@@ -7118,11 +7124,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (!c.abscess && SR() < 4e-4 * c.wound * (0.5 + c.para) * (2 - c.bc)) {
           c.abscess = true;
           S.abscesses = (S.abscesses || 0) + 1;
-          ev(c, "abscess", "A bite wound turned into an abscess");
+          logEvent(c, "abscess", "A bite wound turned into an abscess");
         }
         if (c.abscess) {
           c.E -= 0.015;
-          if (SR() < 23e-6 * (2 - c.bc) * immunityFactor(c) * (PA(c) ? 0.1 : 1)) {
+          if (SR() < 23e-6 * (2 - c.bc) * immunityFactor(c) * (hasPlotArmor(c) ? 0.1 : 1)) {
             c.dead = "Fight injury";
             continue;
           }
@@ -7137,7 +7143,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.hx = hx;
           c.hy = hy;
           S.moved = (S.moved || 0) + 1;
-          ev(c, "disperse", "Left his birth colony for another patch");
+          logEvent(c, "disperse", "Left his birth colony for another patch");
         } else {
           const ds = [c.x, W - c.x, c.y, H - c.y], e = ds.indexOf(Math.min(...ds));
           c.leaving = true;
@@ -7148,11 +7154,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
       if (isTom(c) && (S.tick + c.id) % 20 === 0 && !(c.avoidT > S.tick))
-        near(gCat, c.x, c.y, 18, (k) => {
+        near(catGrid, c.x, c.y, 18, (k) => {
           if (!k.nest || k.dead || k.dadId === c.id || sameLine(k, c) || k.mates && k.mates.has(c.id) || k.mom && friend(c, k.mom) > 0.1)
             return;
           let guard = false;
-          near(gCat, k.x, k.y, 45, (o) => {
+          near(catGrid, k.x, k.y, 45, (o) => {
             if (o.fem && o.age > ADULT && !o.dead && (o === k.mom || sameLine(o, k))) {
               guard = true;
               return false;
@@ -7160,8 +7166,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           });
           if (!guard && SR() < 15e-4) {
             k.dead = "Killed by a tom";
-            ev(c, "infant", "Killed a litter of kittens in an unguarded nest");
-            if (k.mom) ev(k.mom, "lostkits", "Lost kittens to a tom while away from the nest");
+            logEvent(c, "infant", "Killed a litter of kittens in an unguarded nest");
+            if (k.mom) logEvent(k.mom, "lostkits", "Lost kittens to a tom while away from the nest");
           }
         });
       {
@@ -7171,12 +7177,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if ((S.tick + c.id) % 10 === 0) c.inH = inHedge(c.x, c.y);
       if (c.E < 0) {
-        c.bc += c.E / (c.age < ADULT ? KRES : RES);
+        c.bc += c.E / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE);
         c.E = 0;
         if (!c.starving && c.bc < 1) {
           c.starving = true;
           S.starveEp = (S.starveEp || 0) + 1;
-          ev(c, "starve", "Ran out of energy and started living off its body reserves");
+          logEvent(c, "starve", "Ran out of energy and started living off its body reserves");
         }
       }
       if (c.bc <= 0) {
@@ -7208,10 +7214,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           const city = LY[tileOf(c.hx, c.hy)].kind === "city";
           if (moved) {
             S.pushMoves = (S.pushMoves || 0) + 1;
-            ev(
+            logEvent(
               c,
               "pushed",
-              "Kept getting chased off by " + nm(b) + " and the others and moved to the edge of the colony"
+              "Kept getting chased off by " + catName(b) + " and the others and moved to the edge of the colony"
             );
           } else if (P.gens && c.age < 2 * ADULT && !c.neut && (!c.fem && SR() < (city ? 0.2 : 0.6) || c.fem && c.bc < 0.85 && SR() < 0.25)) {
             const ds = [c.x, W - c.x, c.y, H - c.y], e = ds.indexOf(Math.min(...ds));
@@ -7222,7 +7228,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.tgt = null;
             c.dec = 0;
             S.pushLeft = (S.pushLeft || 0) + 1;
-            ev(c, "pushed", "Kept losing to " + nm(b) + ", found nowhere nearby to go, and left");
+            logEvent(
+              c,
+              "pushed",
+              "Kept losing to " + catName(b) + ", found nowhere nearby to go, and left"
+            );
           }
         }
       }
@@ -7244,7 +7254,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             S.homeMoves = (S.homeMoves || 0) + 1;
             if (!c.movedIn) {
               c.movedIn = 1;
-              ev(c, "move", "Kept going hungry and moved its haunts closer to the feeding station");
+              logEvent(
+                c,
+                "move",
+                "Kept going hungry and moved its haunts closer to the feeding station"
+              );
             }
           }
         }
@@ -7258,7 +7272,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.tgt = null;
         c.dec = 0;
         S.famLeft = (S.famLeft || 0) + 1;
-        ev(c, "disperse", "Went hungry too long with empty bowls and left to look for food");
+        logEvent(c, "disperse", "Went hungry too long with empty bowls and left to look for food");
       } else if (P.gens && c.bc < 0.6 && c.age >= ADULT && !c.hero && !c.leaving && !c.neut && !(c.fem && S.cats.some((k) => k.mom === c && k.age < WEAN_A)) && SR() < 0.12 / DAY * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)) {
         const ds = [c.x, W - c.x, c.y, H - c.y], e = ds.indexOf(Math.min(...ds));
         c.leaving = true;
@@ -7267,32 +7281,32 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.leaveY = e === 2 ? 2 : e === 3 ? H - 2 : c.y;
         c.tgt = null;
         c.dec = 0;
-        ev(c, "disperse", "Gave up on this patch and left in search of food");
+        logEvent(c, "disperse", "Gave up on this patch and left in search of food");
       }
       if (c.bc > 1) {
         c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
         if (c.E < 70) {
-          const x = Math.min(0.03, (c.bc - 1) * RES);
+          const x = Math.min(0.03, (c.bc - 1) * BODY_RESERVE);
           c.E += x;
-          c.bc -= x / RES;
+          c.bc -= x / BODY_RESERVE;
         }
       }
       if (c.bc < 1 && c.E > 55) {
         const x = Math.min(0.06, c.E - 55);
         c.E -= x;
-        c.bc = Math.min(1, c.bc + x / (c.age < ADULT ? KRES : RES) * 0.8);
+        c.bc = Math.min(1, c.bc + x / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE) * 0.8);
         if (c.starving && c.bc > 0.6) {
           c.starving = false;
           S.recovered = (S.recovered || 0) + 1;
-          ev(c, "recover", "Ate enough to recover from starvation");
+          logEvent(c, "recover", "Ate enough to recover from starvation");
         }
       }
-      if (P.gens && c.age > c.life * (PA(c) ? 1.5 : 1)) {
+      if (P.gens && c.age > c.life * (hasPlotArmor(c) ? 1.5 : 1)) {
         c.dead = "Old age";
         continue;
       }
       if (c.shel == null || (S.tick + c.id) % 600 === 0) c.shel = sheltered(c);
-      if (SR() < (c.age < ADULT ? (15e-6 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet) : 25e-7 * (1 + 0.5 * S.wet)) * immunityFactor(c) * (1 + c.old) * (c.shel ? 0.5 : 1) * (PA(c) ? 0.1 : 1) * (0.5 + c.para) * (1 + 3 * thinOf(c))) {
+      if (SR() < (c.age < ADULT ? (15e-6 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet) : 25e-7 * (1 + 0.5 * S.wet)) * immunityFactor(c) * (1 + c.old) * (c.shel ? 0.5 : 1) * (hasPlotArmor(c) ? 0.1 : 1) * (0.5 + c.para) * (1 + 3 * thinOf(c))) {
         c.dead = "Disease";
         continue;
       }
@@ -7326,7 +7340,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (Math.hypot(k.x - c.x, k.y - c.y) > 220) continue;
             kp = [k.x, k.y];
             if (k.nest && k.age < NEST_A)
-              near(gCat, k.x, k.y, 50, (o) => {
+              near(catGrid, k.x, k.y, 50, (o) => {
                 if (isTom(o) && !o.dead && o !== c && k.dadId !== o.id && !sameLine(o, k) && !(k.mates && k.mates.has(o.id)) && !(o.avoidT > S.tick)) {
                   th = o;
                   return false;
@@ -7374,8 +7388,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.fedT = S.tick;
             fo.litter.push(c);
             S.fostered = (S.fostered || 0) + 1;
-            ev(fo, "foster", "Took in an orphaned kitten");
-            ev(c, "foster", "Orphaned, and taken in by " + nm(fo));
+            logEvent(fo, "foster", "Took in an orphaned kitten");
+            logEvent(c, "foster", "Orphaned, and taken in by " + catName(fo));
           }
         }
         if (water(c.nest[0] + c.nOff[0], c.nest[1] + c.nOff[1])) {
@@ -7405,7 +7419,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.tr.tame = clamp(c.tr.tame + b, 0, 1);
         if (b > 0.05) {
           S.socialized = (S.socialized || 0) + 1;
-          ev(c, "social", "Handled by people as a kitten; grew up tamer");
+          logEvent(c, "social", "Handled by people as a kitten; grew up tamer");
         }
       }
       if (c.nest && c.age >= NEST_A) {
@@ -7414,7 +7428,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.tgt = null;
         c.dec = 0;
         if (c.mom && !c.mom.dead)
-          ev(c, "wean", "Opened its eyes on the world and started following " + nm(c.mom));
+          logEvent(c, "wean", "Opened its eyes on the world and started following " + catName(c.mom));
       }
       if (c.sleep) {
         c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1);
@@ -7424,7 +7438,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.v = 0;
         if ((S.tick + c.id) % 60 === 0) {
           c.pile = 0;
-          near(gCat, c.x, c.y, 16, (o) => {
+          near(catGrid, c.x, c.y, 16, (o) => {
             if (o !== c && o.sleep) {
               c.pile++;
               if (o.id > c.id) bump(c, o, 0.02);
@@ -7434,21 +7448,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (c.mc && c.pile && SR() < 0.15) view.say(c, "purr");
         }
         let startle = null;
-        const tr = threatR(c, nt) * 0.3;
+        const tr = threatRange(c, nt) * 0.3;
         if (S.coys.length) {
-          for (const k of nearList(gCoy, c.x, c.y, tr))
+          for (const k of nearList(coyoteGrid, c.x, c.y, tr))
             if (k.need > 0) {
               startle = "a coyote";
               break;
             }
         }
         if (!startle && c.tr.tame < 0.5 && S.hum.length)
-          for (const h of nearList(gHum, c.x, c.y, 35)) {
+          for (const h of nearList(peopleGrid, c.x, c.y, 35)) {
             startle = "a person";
             break;
           }
         if (!startle && c.pile && c.sp < 0.5 && !(c.sd > 0))
-          near(gCat, c.x, c.y, 16, (o) => {
+          near(catGrid, c.x, c.y, 16, (o) => {
             if (o !== c && !o.sleep && o.woke === S.tick - 1) {
               if (SR() < 0.35) startle = "a pile-mate waking";
               return false;
@@ -7463,7 +7477,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.dec = 0;
           c.pile = 0;
           c.grq = startle ? "tense" : c.pile && SR() < 0.6 ? "allo" : "wake";
-          if (startle && startle !== "a pile-mate waking") ev(c, "startle", "Woken by " + startle);
+          if (startle && startle !== "a pile-mate waking")
+            logEvent(c, "startle", "Woken by " + startle);
         } else continue;
       } else {
         c.sp = Math.min(1, c.sp + 1 / (0.33 * DAY) * (c.age < ADULT ? 1.5 : 1) * (1 + 0.6 * c.old));
@@ -7509,8 +7524,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (c.tgt.nap) S.catnaps = (S.catnaps || 0) + 1;
         c.pose = poseFor(c, false);
         c.naps = (c.naps || 0) + 1;
-        ev(c, "nap", null, "naps");
-        if (c.tgt.with && c.tgt.with.mc) ev(c, "pile", "Curled up with " + nm(c.tgt.with));
+        logEvent(c, "nap", null, "naps");
+        if (c.tgt.with && c.tgt.with.mc) logEvent(c, "pile", "Curled up with " + catName(c.tgt.with));
         continue;
       }
       if (c.tgt && c.tgt.k === "bed" && c.tgt.with && !c.tgt.with.sleep) c.tgt = null;
@@ -7533,7 +7548,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.pose = poseFor(c, true);
           c.naps = (c.naps || 0) + 1;
           S.flops = (S.flops || 0) + 1;
-          ev(c, "flop", "Played until worn out, then flopped down for a nap", "naps");
+          logEvent(c, "flop", "Played until worn out, then flopped down for a nap", "naps");
           continue;
         }
       }
@@ -7542,7 +7557,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (why === "allo") {
           c.grq = null;
           let pick = null, ps = -1;
-          near(gCat, c.x, c.y, 20, (o) => {
+          near(catGrid, c.x, c.y, 20, (o) => {
             if (o === c || o.gr || o.nest) return;
             const f = friend(c, o);
             if (f > ps) {
@@ -7561,8 +7576,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               pick.grRole = "get";
             }
             S.alloGr = (S.alloGr || 0) + 1;
-            ev(c, "groom", "Groomed " + nm(pick), "groomed");
-            ev(pick, "groomed", "Was groomed by " + nm(c), "groomedBy");
+            logEvent(c, "groom", "Groomed " + catName(pick), "groomed");
+            logEvent(pick, "groomed", "Was groomed by " + catName(c), "groomedBy");
           }
         } else if (why) {
           c.grq = null;
@@ -7575,7 +7590,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if (!c.gr && !c.nurseT && (S.tick + c.id) % 40 === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
         let pick = null, ps = 0.2;
-        near(gCat, c.x, c.y, 35, (o) => {
+        near(catGrid, c.x, c.y, 35, (o) => {
           if (o === c || o.sleep || o.gr || o.nest || o.sprayed > S.tick || c.sprayed > S.tick || !isIdle(o) && !(o.tgt && (o.tgt.k === "follow" || o.tgt.k === "bed")))
             return;
           const f = friend(c, o) + (o.mom === c || c.mom === o ? 0.6 : 0);
@@ -7592,8 +7607,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           g_.grRole = "give";
           r_.grRole = "get";
           S.alloGr = (S.alloGr || 0) + 1;
-          ev(g_, "groom", "Groomed " + nm(r_), "groomed");
-          ev(r_, "groomed", "Was groomed by " + nm(g_), "groomedBy");
+          logEvent(g_, "groom", "Groomed " + catName(r_), "groomed");
+          logEvent(r_, "groomed", "Was groomed by " + catName(g_), "groomedBy");
         }
       }
       const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= 0.3 && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((k) => k.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
@@ -7643,12 +7658,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         sp = 0;
         if (c.bc < 0.6 && c.E < 20) c.nurseT = 0;
         else
-          near(gCat, c.x, c.y, 22, (k) => {
+          near(catGrid, c.x, c.y, 22, (k) => {
             if (k.dead || !(k.nest && k.age < NEST_A || k.mom === c && k.age < WEAN_A)) return;
             const wean = k.age >= NEST_A ? 1 - 0.6 * (k.age - NEST_A) / (WEAN_A - NEST_A) : 1, t = Math.min(0.22 * wean * clamp((c.bc - 0.55) / 0.35, 0.25, 1), 100 - k.E), cost = t * (0.33 + 0.67 * Math.min(1, k.age / ADULT));
             k.E += t;
             if (c.E > 15) c.E -= cost;
-            else c.bc = Math.max(0.01, c.bc - cost / RES);
+            else c.bc = Math.max(0.01, c.bc - cost / BODY_RESERVE);
             k.para = Math.max(0, k.para - 6e-3);
             k.fedT = S.tick;
             if (k.mom !== c) S.communal = (S.communal || 0) + t;
@@ -7682,7 +7697,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           } else if (c.tgt.wait && (S.tick + c.id) % 10 === 0) {
             const s0 = c.tgt.wait;
             let top = false;
-            near(gCat, s0.x, s0.y, 32, (o) => {
+            near(catGrid, s0.x, s0.y, 32, (o) => {
               if (o !== c && !o.dead && (o.dom > c.dom && o.E < 90 && friend(c, o) < 0.3 || standing(c, o) <= -1)) {
                 top = true;
                 return false;
@@ -7699,7 +7714,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const s0 = c.tgt.s, d2 = Math.hypot(s0.x - c.x, s0.y - c.y);
         if (d2 < 32 || d2 > 80) return false;
         let top = false;
-        near(gCat, s0.x, s0.y, 32, (o) => {
+        near(catGrid, s0.x, s0.y, 32, (o) => {
           if (o !== c && !o.dead && (o.dom > c.dom + 0.5 && o.E < 90 && friend(c, o) < 0.3 || standing(c, o) <= -1)) {
             top = true;
             return false;
@@ -7766,7 +7781,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (Math.hypot(tx - c.x, tyy - c.y) < 12) {
           c.nurseT = 60;
           S.nursings = (S.nursings || 0) + 1;
-          ev(c, "nurse", "Nursed the kittens", "nursed");
+          logEvent(c, "nurse", "Nursed the kittens", "nursed");
         }
       } else if (c.tgt.k === "trap") {
         const t = c.tgt.t;
@@ -7777,7 +7792,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           t.caught = c;
           c.inTrap = t;
           c.tgt = null;
-          ev(c, "trapped", "Walked into a trap");
+          logEvent(c, "trapped", "Walked into a trap");
         }
       } else if (c.tgt.k === "court" && c.court) {
         tx = c.court.x + Math.cos(c.id) * 16;
@@ -7805,8 +7820,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             gain(k, (c.carryV || 10) * 0.9);
             k.sk += 0.04 * (1 - k.sk);
             S.carried = (S.carried || 0) + 1;
-            ev(c, "carry", "Brought a mouse back for the kittens");
-            ev(k, "gift", nm(c) + " brought back a mouse to practice on");
+            logEvent(c, "carry", "Brought a mouse back for the kittens");
+            logEvent(k, "gift", catName(c) + " brought back a mouse to practice on");
             c.carryK = null;
             c.tgt = null;
             c.dec = 0;
@@ -7832,7 +7847,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               bump(c, o, 0.012);
               S.plays = (S.plays || 0) + 1;
               if (c.mc || o.mc)
-                ev(c.mc ? c : o, "play", "Played chase with " + nm(c.mc ? o : c), "plays");
+                logEvent(c.mc ? c : o, "play", "Played chase with " + catName(c.mc ? o : c), "plays");
             }
           } else {
             tx = c.x + (c.x - o.x) / d2 * 40 + Math.cos(S.tick * 0.05 + c.id) * 15;
@@ -7848,10 +7863,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.tgt.x = nx;
             c.tgt.y = ny;
           }
-          if (c.mc) ev(c, "play", "Batted a leaf around", "plays");
+          if (c.mc) logEvent(c, "play", "Batted a leaf around", "plays");
         }
       }
-      if (c.tgt.k === "prey" || c.tgt.k === "patrol") DG[dgI(c.x, c.y)] += 4e-3;
+      if (c.tgt.k === "prey" || c.tgt.k === "patrol") DG[drinkGridIndex(c.x, c.y)] += 4e-3;
       if (c.tgt.k === "prey") {
         const p = c.tgt.p;
         tx = p.x;
@@ -7868,14 +7883,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.ign = p;
             c.tgt = null;
             c.chase = 0;
-            ev(c, "miss", null, "missed");
+            logEvent(c, "miss", null, "missed");
             tx = c.x;
             tyy = c.y;
           }
         }
       } else c.chase = 0;
       if (S.hum.length)
-        for (const h of nearList(gHum, c.x, c.y, 260)) {
+        for (const h of nearList(peopleGrid, c.x, c.y, 260)) {
           const d2 = Math.hypot(c.x - h.x, c.y - h.y) || 1, tm = tameTo(c, h);
           if (tm < 0.5 && d2 < (40 + (1 - tm) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)) {
             c.fl = "hum";
@@ -7894,7 +7909,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       if (!c.fl && S.walk.length && !c.sleep) {
         const tm = tameTo(c, null);
-        for (const w of nearList(gWalk, c.x, c.y, 120)) {
+        for (const w of nearList(walkerGrid, c.x, c.y, 120)) {
           const d2 = Math.hypot(c.x - w.x, c.y - w.y) || 1;
           if (tm < 0.3 && d2 < 30) {
             c.fl = "hum";
@@ -7911,8 +7926,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
       if (S.coys.length) {
-        const tr = threatR(c, nt);
-        for (const k of nearList(gCoy, c.x, c.y, tr)) {
+        const tr = threatRange(c, nt);
+        for (const k of nearList(coyoteGrid, c.x, c.y, tr)) {
           if (k.need <= 0) continue;
           const d2 = Math.hypot(c.x - k.x, c.y - k.y) || 1;
           if (d2 < tr) {
@@ -7931,7 +7946,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               if (!c.ref) {
                 c.ref = 1;
                 S.refuges++;
-                ev(
+                logEvent(
                   c,
                   "refuge",
                   "Escaped a coyote by " + (atTree(rf_[0], rf_[1]) ? "climbing a tree" : "hiding in a shed")
@@ -7940,14 +7955,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             } else {
               tx = c.x + (c.x - k.x) / d2 * 80;
               tyy = c.y + (c.y - k.y) / d2 * 80;
-              ev(c, "coy", "Spotted a coyote and ran");
+              logEvent(c, "coy", "Spotted a coyote and ran");
             }
             break;
           }
         }
       }
       if (!c.fl && S.wild.length && !c.nest)
-        for (const a of nearList(gWild, c.x, c.y, 200)) {
+        for (const a of nearList(wildGrid, c.x, c.y, 200)) {
           const d2 = Math.hypot(c.x - a.x, c.y - a.y) || 1;
           const r = a.kind === "dog" ? a.chase === c ? 200 : (a.rest > 0 && !(a.food && Math.hypot(a.x - a.food.x, a.y - a.food.y) < 50) ? 30 : c.dogFear && c.dogFear.get(a.id) > S.tick ? 100 : 50) * ((c.hyd ?? 1) < 0.2 ? 0.5 : 1) : a.kind === "fox" ? c.age < WEAN_A * 1.5 ? 90 : 0 : a.kind === "raccoon" ? WILD.raccoon.r * (1 - 0.5 * desperation(c)) : a.kind === "skunk" ? 32 : a.kind === "opossum" && ty.cau > 0.6 ? 25 : 0;
           if (d2 < r) {
@@ -7967,7 +7982,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 if (a.chase === c && !c.ref2) {
                   c.ref2 = 1;
                   S.refuges++;
-                  ev(
+                  logEvent(
                     c,
                     "refuge",
                     "Escaped a dog by " + (atTree(rf_[0], rf_[1]) ? "climbing a tree" : "ducking into shelter")
@@ -8049,7 +8064,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       } else c.froze = 0;
       if (c.inH && c.tgt && c.tgt.k === "prey" && sp < 1.5) sp *= 0.85;
-      if (c.sd > 0) sp *= 1 - 0.1 * tiredOf(c);
+      if (c.sd > 0) sp *= 1 - 0.1 * tiredness(c);
       c.v = sp;
       const dx = tx - c.x, dy = tyy - c.y, d = Math.hypot(dx, dy);
       c.moving = d > 2 && sp > 0;
@@ -8058,10 +8073,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         [nx, ny] = moveAround(c.x, c.y, nx, ny, c);
         if (!onR && inRoad(nx, ny)) {
           if (c.looked === null) {
-            c.looked = PA(c) || SR() < Math.min(1, 0.45 + 0.55 * ty.cau + c.rf);
+            c.looked = hasPlotArmor(c) || SR() < Math.min(1, 0.45 + 0.55 * ty.cau + c.rf);
             c.wait = 0;
           }
-          const det = (1 - 0.3 * wetNow()) * Math.min(600, Math.max(sightR(c, nt), hearR(c) * 4) * (0.6 + 0.4 * (ty.cau + c.rf)));
+          const det = (1 - 0.3 * wetNow()) * Math.min(
+            600,
+            Math.max(sightRange(c, nt), hearingRange(c) * 4) * (0.6 + 0.4 * (ty.cau + c.rf))
+          );
           if (c.margin == null) c.margin = rnd(0.4, 2.6) * (1 + c.rf);
           const tc = 44 / (ty.spd * 1.6);
           if (c.looked && S.cars.some((car) => {
@@ -8083,7 +8101,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         } else if (!inRoad(nx, ny)) {
           if (c.crossFrom && onR && c.mc && Math.hypot(nx - c.crossFrom[0], ny - c.crossFrom[1]) > 30)
-            ev(c, "cross", "Crossed the road");
+            logEvent(c, "cross", "Crossed the road");
           if (!inRoad(nx, ny)) c.crossFrom = null;
           c.looked = null;
           c.margin = null;
@@ -8095,8 +8113,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if (inRoad(c.x, c.y))
         for (const car of S.cars) {
-          const ex = c.x - car.x, ey = c.y - car.y, al2 = Math.abs(ex * car.hx + ey * car.hy), pp = Math.abs(-ex * car.hy + ey * car.hx);
-          if (al2 < 22 && pp < 12 && SR() < 0.55 + 0.35 * ty.cau + 0.1 * c.rf - 0.3 * fatOf(c) - 0.2 * tiredOf(c) && !c.inTrap) {
+          const ex = c.x - car.x, ey = c.y - car.y, al = Math.abs(ex * car.hx + ey * car.hy), pp = Math.abs(-ex * car.hy + ey * car.hx);
+          if (al < 22 && pp < 12 && SR() < 0.55 + 0.35 * ty.cau + 0.1 * c.rf - 0.3 * fatOf(c) - 0.2 * tiredness(c) && !c.inTrap) {
             const ex_ = c.x - car.x, ey_ = c.y - car.y, el_ = Math.hypot(ex_, ey_) || 1;
             const jx = c.x + -car.hy * Math.sign(-ex_ * car.hy + ey_ * car.hx || 1) * 18, jy = c.y + car.hx * Math.sign(-ex_ * car.hy + ey_ * car.hx || 1) * 18;
             if (!water(jx, jy)) {
@@ -8107,34 +8125,34 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.rf = Math.min(1, c.rf + 0.2);
             S.near++;
             S.dodged = (S.dodged || 0) + 1;
-            ev(c, "dodge", "Leapt clear of a car at the last moment");
-          } else if (al2 < 22 && pp < 12) {
-            if (PA(c) && SR() < 0.9) {
-              ev(c, "carx", "Clipped by a car and limped away");
+            logEvent(c, "dodge", "Leapt clear of a car at the last moment");
+          } else if (al < 22 && pp < 12) {
+            if (hasPlotArmor(c) && SR() < 0.9) {
+              logEvent(c, "carx", "Clipped by a car and limped away");
               c.E -= 15;
             } else if (SR() < Math.min(
               0.95,
-              ({ main: 0.6, access: 0.7, street: 0.75, lane: 0.85, alley: 0.85 }[(ROADS[roadIdx(c.x, c.y) - 1] || {}).k] || 0.6) + (LT(c.x, c.y).kind === "city" ? 0.25 : 0)
+              ({ main: 0.6, access: 0.7, street: 0.75, lane: 0.85, alley: 0.85 }[(ROADS[roadIdx(c.x, c.y) - 1] || {}).k] || 0.6) + (patchAt(c.x, c.y).kind === "city" ? 0.25 : 0)
             ) * (c.wound < 0.5 ? 1 : 0.5)) {
               c.wound = Math.min(1, c.wound + 0.8);
               S.carInjured = (S.carInjured || 0) + 1;
-              ev(c, "carhurt", "Hit by a car but survived, badly hurt");
+              logEvent(c, "carhurt", "Hit by a car but survived, badly hurt");
             } else {
               c.dead = "Hit by car";
-              near(gCat, c.x, c.y, 160, (o) => {
+              near(catGrid, c.x, c.y, 160, (o) => {
                 if (o !== c) o.rf = Math.min(1, o.rf + 0.25);
               });
             }
-          } else if (al2 < 70 && pp < 30 && S.tick - c.nm > 60) {
+          } else if (al < 70 && pp < 30 && S.tick - c.nm > 60) {
             c.nm = S.tick;
             c.rf = Math.min(1, c.rf + 0.35);
             S.near++;
-            ev(c, "nearmiss", "Nearly hit by a car; warier of the road now");
+            logEvent(c, "nearmiss", "Nearly hit by a car; warier of the road now");
           }
         }
       if (c.tgt && c.tgt.k === "prey" && d < 7) {
         const p = c.tgt.p, fresh = p.stam > 30, pc = p.hid ? 0 : clamp(
-          1 - P.dodge - (p.bird ? 0.2 : p.rat ? p.big ? 0.7 : 0.55 : 0) + (c.amb ? 0.25 : 0) - (fresh && !c.amb ? 0.15 : 0) + (c.sk - 0.55) * 0.5 - 0.25 * thinOf(c) - 0.4 * fatOf(c) - 0.2 * c.wound - 0.15 * (c.old || 0) - 0.15 * tiredOf(c) - (!p.bird && !p.rat ? 0.3 * (S.snow || 0) : 0) - (c._wd ? 0.12 * (1 - woodsCover()) : 0),
+          1 - P.dodge - (p.bird ? 0.2 : p.rat ? p.big ? 0.7 : 0.55 : 0) + (c.amb ? 0.25 : 0) - (fresh && !c.amb ? 0.15 : 0) + (c.sk - 0.55) * 0.5 - 0.25 * thinOf(c) - 0.4 * fatOf(c) - 0.2 * c.wound - 0.15 * (c.old || 0) - 0.15 * tiredness(c) - (!p.bird && !p.rat ? 0.3 * (S.snow || 0) : 0) - (c._wd ? 0.12 * (1 - woodsCover()) : 0),
           0.03,
           0.97
         );
@@ -8143,12 +8161,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           S.birdsGone++;
           c.amb = null;
           c.tgt = null;
-          ev(c, "dodge", null, "missed");
+          logEvent(c, "dodge", null, "missed");
         } else if (!p.bird && SR() > pc) {
           if (p.rat && p.big && SR() < 0.15) {
             c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
             S.ratBites = (S.ratBites || 0) + 1;
-            ev(c, "ratbite", "Bitten by a rat it tried to take");
+            logEvent(c, "ratbite", "Bitten by a rat it tried to take");
           }
           p.run = 1;
           p.stam = Math.min(60, p.stam + 20);
@@ -8162,13 +8180,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
           c.amb = null;
           S.dodges++;
-          ev(c, "dodge", null, "missed");
+          logEvent(c, "dodge", null, "missed");
           c.chase += 25;
           c.sk += 0.015 * (1 - c.sk);
         } else {
           c.amb = null;
           const grp = [c];
-          near(gCat, p.x, p.y, 22, (o) => {
+          near(catGrid, p.x, p.y, 22, (o) => {
             if (o !== c && o.tgt && o.tgt.p === p) grp.push(o);
           });
           p.gone = 1;
@@ -8176,7 +8194,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           const pv = p.bird ? 14 : p.rat ? p.big ? 25 : 15 : PREY_V;
           S.kills[p.bird ? "bird" : p.rat ? "rat" : "mouse"]++;
           if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : 0.15));
-          DG[dgI(p.x, p.y)] += 1;
+          DG[drinkGridIndex(p.x, p.y)] += 1;
           if (!p.bird)
             c.huntSpot = [
               p.x,
@@ -8187,7 +8205,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               )
             ];
           if (!p.bird)
-            near(gPrey, p.x, p.y, 50, (o) => {
+            near(preyGrid, p.x, p.y, 50, (o) => {
               if (!o.bird) o.fear = Math.min(1, (o.fear || 0) + 0.12);
             });
           c.sk += 0.03 * (1 - c.sk);
@@ -8208,7 +8226,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             c.carryV = pv;
             c.carryP = eatingPalatability;
             c.carryT = 0;
-            ev(c, "catch", null, "caught");
+            logEvent(c, "catch", null, "caught");
           } else if (grp.length === 1) {
             const pre = c.E;
             gain(c, pv);
@@ -8224,7 +8242,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               });
               S.leftN = (S.leftN || 0) + 1;
               if (pre >= 90)
-                ev(
+                logEvent(
                   c,
                   "leftkill",
                   "Caught a " + (p.bird ? "bird" : p.rat ? "rat" : "mouse") + " when already full and left most of it"
@@ -8241,24 +8259,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, "mew");
       }
       if (c.cool > 0) c.cool--;
-      if (P.gens && c.fem && !c.neut && !c.litter && !c.estrus && !c.preg && c.age > ADULT && c.cool <= 0 && SR() < sv(CL().breed, 1) * BREED * fertility(c) / (DAY * P.slen / 10) * (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))) {
+      if (P.gens && c.fem && !c.neut && !c.litter && !c.estrus && !c.preg && c.age > ADULT && c.cool <= 0 && SR() < seasonValue(climateProfile().breed, 1) * BREED * fertility(c) / (DAY * P.slen / 10) * (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))) {
         c.estrus = Math.round(0.02 * YEAR);
         c.suitors = /* @__PURE__ */ new Map();
         S.heats = (S.heats || 0) + 1;
-        ev(c, "heat", "Came into heat");
+        logEvent(c, "heat", "Came into heat");
         view.say(c, "yowl");
       }
       if (c.estrus > 0) {
         c.estrus--;
         if ((S.tick + c.id) % 15 === 0) {
-          near(gCat, c.x, c.y, 320, (o) => {
+          near(catGrid, c.x, c.y, 320, (o) => {
             if (isTom(o) && !o.court && !(o.courtCool > S.tick) && !o.leaving) {
               o.court = c;
               o.dec = 0;
             }
           });
           const close = [];
-          near(gCat, c.x, c.y, 30, (o) => {
+          near(catGrid, c.x, c.y, 30, (o) => {
             if (isTom(o) && o.court === c) close.push(o);
           });
           for (const o of close)
@@ -8270,7 +8288,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.suitors = null;
           if (c.dads.length || SR() < 0.5) {
             c.preg = Math.round(0.17 * YEAR);
-            ev(c, "preg", "Pregnant");
+            logEvent(c, "preg", "Pregnant");
           } else c.cool = 400;
         }
       }
@@ -8287,7 +8305,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const t = c.t;
         c.dads = null;
         S.litters = (S.litters || 0) + 1;
-        ev(c, "kit", "Had a litter of " + n + " kittens", "kits");
+        logEvent(c, "kit", "Had a litter of " + n + " kittens", "kits");
         if (c.mc) c.mc.st.kits += n - 1;
         c.litter = [];
         c.nestPos = nest;
@@ -8305,12 +8323,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             fem
           );
           k.t = classify(k.tr);
-          k.dadName = dad.outside ? "a tom from outside" : nm(dad);
-          k.momName = nm(c);
+          k.dadName = dad.outside ? "a tom from outside" : catName(dad);
+          k.momName = catName(c);
           k.dadId = dad.outside ? null : dad.id;
           k.mates = new Set((c.dads || []).map(([o]) => o.id));
           k.line = c.line;
-          if (!dad.outside && dad.mc) ev(dad, "sire", "Fathered a kitten with " + nm(c));
+          if (!dad.outside && dad.mc) logEvent(dad, "sire", "Fathered a kitten with " + catName(c));
           k.age = 0;
           if (c.felv && SR() < 0.8) infectFeLV(k);
           k.rf = c.rf * 0.5;
@@ -8351,7 +8369,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       s.clk = 0;
       if (s.stock < 1) continue;
       const grp = [];
-      near(gCat, s.x, s.y, 32, (c) => {
+      near(catGrid, s.x, s.y, 32, (c) => {
         if (c.tgt && c.tgt.s === s) {
           if (c.E < 95) grp.push(c);
           else if (s.stock > 40 && !s.dump) {
@@ -8411,7 +8429,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (S.tick % 60 === 0)
       for (const a of S.cats) {
         if (a.dead) continue;
-        near(gCat, a.x, a.y, 30, (b) => {
+        near(catGrid, a.x, a.y, 30, (b) => {
           if (b.id <= a.id) return;
           const s = (a.tr.soc + b.tr.soc) / 2;
           if (s > 0) bump(a, b, 0.03 * s);
@@ -8478,8 +8496,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               }
             }
           if (c.mc) {
-            c.mc.end = { d: dayN(), why: c.dead };
-            c.mc.log.unshift({ d: dayN(), text: T[c.dead] });
+            c.mc.end = { d: dayNumber(), why: c.dead };
+            c.mc.log.unshift({ d: dayNumber(), text: T[c.dead] });
           }
           if (c.age >= ADULT && c.dead !== "Adopted" && c.dead !== "Removed" && c.dead !== "Dispersed") {
             S.adAge += c.age;
@@ -8529,13 +8547,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function setEco(value) {
     eco = value;
   }
-  var cssColor = (c, al2) => {
+  var cssColor = (c, al) => {
     c = typeof c === "string" ? hexC(c) : c;
-    return al2 == null ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al2})`;
+    return al == null ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al})`;
   };
   var AUTUMN_LEAF_COLORS = ["#d08a2e", "#c0482b", "#e0b13a", "#b3652a"];
   function seasonLook() {
-    const yp = yearPh();
+    const yp = yearPhase();
     if (yp < 0) return null;
     const L = lookOf(), gr = kfAt(L.grass, yp), den = kfAt(L.den, yp), aut = kfAt(L.aut, yp), leaf = kfAt(L.leaf, yp), sn = Math.round((S.snow || 0) * 8) / 8;
     const green = mixC("#4a7a3a", gr, 0);
@@ -8574,7 +8592,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       )
     };
   }
-  function drawTree(g, x, y, s, u, v, SL, ev2) {
+  function drawTree(g, x, y, s, u, v, SL, ev) {
     if (!SL) {
       g.fillStyle = "rgba(0,0,0,.25)";
       g.beginPath();
@@ -8591,7 +8609,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return;
     }
     const sn = SL.snow;
-    if (ev2) {
+    if (ev) {
       g.fillStyle = "rgba(0,0,0,.25)";
       g.beginPath();
       g.arc(x + 5, y + 6, s, 0, 7);
@@ -8681,7 +8699,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:ui/paint.js
   function paintGround(g, ti, small) {
-    const [ox, oy] = tileO(ti), L = LY[ti], r = mulberry(ti * 31 + P.seed * 7 + 1), SL = seasonLook();
+    const [ox, oy] = tileOrigin(ti), L = LY[ti], r = mulberry(ti * 31 + P.seed * 7 + 1), SL = seasonLook();
     g.save();
     g.translate(ox, oy);
     g.beginPath();
@@ -9093,7 +9111,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.setLineDash([]);
   }
   function paintStructures(g, ti, small) {
-    const [ox, oy] = tileO(ti), L = LY[ti];
+    const [ox, oy] = tileOrigin(ti), L = LY[ti];
     g.save();
     g.translate(ox, oy);
     for (const q of L.blocks || []) {
@@ -9384,7 +9402,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var lastRepaintT = 0;
   function seasonRepaint() {
     if (!S || busy) return;
-    const yp = yearPh();
+    const yp = yearPhase();
     if (yp < 0) return;
     const key = Math.floor(yp * 64) + "|" + Math.round((S.snow || 0) * 8) + "|" + climName() + "|" + !!S.harvested, now = performance.now();
     if (key !== S._lk && now - lastRepaintT > 1500) {
@@ -10339,7 +10357,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const ph = S.tick % DAY / DAY;
     let a = 0;
     {
-      const n = nStart();
+      const n = nightStart();
       if (ph > n - 0.07 && ph < n + 0.03) a = (ph - (n - 0.07)) / 0.1;
       else if (ph >= n + 0.03 && ph < 0.92) a = 1;
       else if (ph >= 0.92) a = 1 - (ph - 0.92) / 0.08;
@@ -10349,7 +10367,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.fillRect(0, 0, W, H);
       if (a > 0.6 && !small)
         for (let ti = 0; ti < K * K; ti++) {
-          const [ox, oy] = tileO(ti), L = LY[ti];
+          const [ox, oy] = tileOrigin(ti), L = LY[ti];
           g.fillStyle = "rgba(255,210,120,.18)";
           g.beginPath();
           g.arc(ox + L.house[0] + 33, oy + L.house[1] + 20, 60, 0, 7);
@@ -10534,7 +10552,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     else if (c.dead)
       st = c.dead === "Adopted" ? "Adopted" : c.dead === "Dispersed" ? "Left the area" : c.dead === "Removed" ? "Removed by animal control" : "Died: " + String(c.dead).toLowerCase();
     else st = c.held ? "Trapped for neutering; back soon" : "Not on the map";
-    let h = `<h4>${escapeHtml(nm(c))}${c.nick && !nm(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escapeHtml(st)}</div>`;
+    let h = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escapeHtml(st)}</div>`;
     if (here) {
       h += bar("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + bar(
         "Body",
@@ -10588,10 +10606,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.sd > 0.5 ? "exhausted" : ""
       ].filter(Boolean).join(", ") || "healthy";
       const fam = [
-        c.mom && !c.mom.dead && S.cats.includes(c.mom) ? "mom " + nm(c.mom) : "",
+        c.mom && !c.mom.dead && S.cats.includes(c.mom) ? "mom " + catName(c.mom) : "",
         kits ? kits + " kitten" + (kits > 1 ? "s" : "") : ""
       ].filter(Boolean).join(" · ");
-      h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ""}<span>Best friend</span><span>${bf ? escapeHtml(nm(bf)) : "none"}</span><span>Rival</span><span>${rv ? escapeHtml(nm(rv)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${kb} bowl${kb === 1 ? "" : "s"} · ${kw} water spot${kw === 1 ? "" : "s"}</span></div>`;
+      h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ""}<span>Best friend</span><span>${bf ? escapeHtml(catName(bf)) : "none"}</span><span>Rival</span><span>${rv ? escapeHtml(catName(rv)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${kb} bowl${kb === 1 ? "" : "s"} · ${kw} water spot${kw === 1 ? "" : "s"}</span></div>`;
     }
     $("inspB").innerHTML = h;
     $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="cl">Lately</div><ol>' + c.lg.map((l) => `<li><span>Day ${l.d}</span>${escapeHtml(l.text)}</li>`).join("") + "</ol>" : "";
@@ -10808,7 +10826,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (!S.extra.mc.end) S.extra.mc = null;
     }
     makeMC(best, TY[best.t].k + " #" + best.id, TY[best.t].col);
-    ev(best, "start", "You started following this cat");
+    logEvent(best, "start", "You started following this cat");
     S.extra = best;
     S.mcs.push(best);
     ui();
@@ -11264,12 +11282,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (const c of S.cats) n[c.t]++;
     $("legend").innerHTML = '<span style="color:var(--mute)">Collar color = personality:</span>' + TY.map((t, i) => `<span><i style="background:${t.col}"></i>${t.k} ${n[i]}</span>`).join("");
     {
-      const yl = 4 * P.slen, d = dayN() - 1;
+      const yl = 4 * P.slen, d = dayNumber() - 1;
       $("hDay").textContent = "Year " + (Math.floor(d / yl) + 1) + " · Day " + (d % yl + 1) + (seas() >= 0 ? " · " + SEAS[seas()] : "");
     }
     $("hPop").textContent = S.cats.length + " cats";
     $("hTime").textContent = night() ? "Night" : "Day";
-    $("hWx").textContent = P.wx ? (S.snowing ? "Snow" : WXN[S.wxs]) + (S.flood ? " · flooding" : "") : "No weather";
+    $("hWx").textContent = P.wx ? (S.snowing ? "Snow" : WEATHER_NAMES[S.wxs]) + (S.flood ? " · flooding" : "") : "No weather";
     $("hMap").textContent = (K === 1 ? "1 colony" : K * K + " colonies") + (P.rmap ? " · map " + P.seed + (K === 1 ? " · " + LAND_KIND_NAMES[LY[0].kind] : "") : " · classic map") + " · " + climName();
     $("lostBig").textContent = S.lastLost == null ? "–" : Math.round(S.lastLost * 100) + "%";
     const hp = S.contests ? (S.hawkSum / S.contests).toFixed(2) : "–";
@@ -11348,7 +11366,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ["Season", seas() >= 0 ? SEAS[seas()] + (S.harvested ? " (field harvested)" : "") : "off"],
       [
         "Weather now",
-        P.wx ? (S.snowing ? "Snow" : WXN[S.wxs]) + (S.flood ? ", flooding" : "") + (S.snow > 0.05 ? ", snow on the ground" : "") : "off"
+        P.wx ? (S.snowing ? "Snow" : WEATHER_NAMES[S.wxs]) + (S.flood ? ", flooding" : "") + (S.snow > 0.05 ? ", snow on the ground" : "") : "off"
       ],
       ["Mice lost to the harvest", S.harvestKills],
       ["Rainy days so far", S.rainDays],
@@ -11492,7 +11510,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const m = c.mc, g = (k) => m.st[k] || 0;
       const status = m.end ? m.end.why === "Adopted" ? "Adopted on day " + m.end.d : "Died on day " + m.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
       return `<div class="card" data-cid="${c.id}"><header><i style="background:${m.coat}"></i><div><h3>${m.name}${c.nick && !m.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
-      <div class="st">${status}${PA(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
+      <div class="st">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
       <div class="kv"><span>Fights won / lost</span><span>${g("won")} / ${g("lost")}</span><span>Meals taken / given up</span><span>${g("took")} / ${g("backed")}</span><span>Meals shared</span><span>${g("shared")}</span><span>Alliance stands won / lost</span><span>${g("allyWin")} / ${g("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${g("caught")} / ${g("missed")}</span><span>Play sessions</span><span>${g("plays")}</span><span>Places known: bowls / water</span><span>${(() => {
         let b = 0, w = 0;
         for (const s of c.kn.keys()) Array.isArray(s) || s.kind ? w++ : b++;
@@ -11513,7 +11531,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           cr.pat > 65 ? "patient at the bowls" : cr.pat < 45 ? "brisk" : "",
           cr.fav > 0.66 ? "plays favorites" : cr.fav < 0.33 ? "treats cats evenly" : "has soft spots"
         ].filter(Boolean).join(", ");
-        const lk = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), st = cr.vacant ? "Gone: " + cr.why.toLowerCase() : cr.away >= dayN() ? "Away" : cr.inside ? cr.went ? "Home, rounds done" : "Home" : "On rounds";
+        const lk = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), st = cr.vacant ? "Gone: " + cr.why.toLowerCase() : cr.away >= dayNumber() ? "Away" : cr.inside ? cr.went ? "Home, rounds done" : "Home" : "On rounds";
         return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${st}</div></div></header>
        <div class="st">${tr}. Has a soft spot for ${TY[lk[0][1]].k.toLowerCase()}s, less taken with ${TY[lk[5][1]].k.toLowerCase()}s.</div>
        <div class="kv"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Usual start</span><span>${(() => {
@@ -11525,7 +11543,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }).join("") : "";
     }
     $("rank").innerHTML = ranked.slice(0, 6).map(
-      (c, i) => `<li><i style="background:${c.mc ? c.mc.coat : TY[c.t].col}"></i>${i + 1}. ${nm(c)}<em>${c.dom.toFixed(1)}</em></li>`
+      (c, i) => `<li><i style="background:${c.mc ? c.mc.coat : TY[c.t].col}"></i>${i + 1}. ${catName(c)}<em>${c.dom.toFixed(1)}</em></li>`
     ).join("");
   }
 
@@ -11560,7 +11578,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           step();
           if (S.tick >= target) return true;
         }
-        setBusy("Skipping… day " + dayN());
+        setBusy("Skipping… day " + dayNumber());
         return false;
       },
       () => {
@@ -11706,7 +11724,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         }
         $("bprog").firstElementChild.style.width = (100 * doneT / (jobs * D * DAY)).toFixed(1) + "%";
-        $("bstat").textContent = (cfgs.length > 1 ? (j % 2 ? "B" : "A") + ", run " + (Math.floor(j / 2) + 1) : "Run " + (j + 1)) + " of " + R + ", day " + dayN() + " of " + D;
+        $("bstat").textContent = (cfgs.length > 1 ? (j % 2 ? "B" : "A") + ", run " + (Math.floor(j / 2) + 1) : "Run " + (j + 1)) + " of " + R + ", day " + dayNumber() + " of " + D;
         return false;
       },
       () => {
@@ -12002,7 +12020,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   } catch (e) {
   }
   function saveCSV(name, text) {
-    const fn = name + "-map" + P.seed + "-day" + dayN() + ".csv", note = $("csvNote");
+    const fn = name + "-map" + P.seed + "-day" + dayNumber() + ".csv", note = $("csvNote");
     if (claudeDownloads) {
       claudeDownloads.save({ filename: fn, data: text }).then(() => {
         note.textContent = "Saved " + fn;
@@ -12077,12 +12095,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   $("csvDaily").onclick = () => {
     const D = S.daily || [];
     if (!D.length) return;
-    const H3 = Object.keys(D[0]).filter((k) => k !== "lines");
+    const H2 = Object.keys(D[0]).filter((k) => k !== "lines");
     saveCSV(
       "daily-colony",
       toCSV(
-        H3,
-        D.map((r) => H3.map((k) => r[k]))
+        H2,
+        D.map((r) => H2.map((k) => r[k]))
       )
     );
   };

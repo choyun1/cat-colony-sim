@@ -7,7 +7,7 @@
 import { DAY, P, SR, clamp } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
-import { tiredOf, nm, ev, abOf, friend } from './cats.js';
+import { tiredness, catName, logEvent, fightAbility, friend } from './cats.js';
 import { bite, desperation, WEAN_A, litterOf, bump, gain, hurt } from './disease-and-life-cycle.js';
 import { addNoise } from './people.js';
 
@@ -86,7 +86,7 @@ export function resolveContest(group, prize) {
       p *= 1 - 0.55 * fam;
       if (strange) p = Math.min(1, p * 1.4);
     }
-    p = Math.min(1, p * (1 + 0.3 * tiredOf(c)));
+    p = Math.min(1, p * (1 + 0.3 * tiredness(c)));
     (SR() < p ? hawks : doves).push(c);
   }
   S.hawkSum += hawks.length;
@@ -97,7 +97,7 @@ export function resolveContest(group, prize) {
   if (!hawks.length) {
     for (const c of group) {
       gain(c, prize / group.length);
-      ev(c, 'share', null, 'shared');
+      logEvent(c, 'share', null, 'shared');
     }
     for (let i = 0; i < group.length; i++)
       for (let j = i + 1; j < group.length; j++) bump(group[i], group[j], 0.12);
@@ -111,8 +111,8 @@ export function resolveContest(group, prize) {
         for (const o of doves) if (o !== d) m = Math.max(m, friend(d, o));
         return m > 0.2 && SR() < (0.25 + 0.75 * m) * (1 - d.tr.cau * 0.4);
       });
-      const Sc = coal.reduce((a, c) => a + abOf(c), 0),
-        w = Sc / (Sc + abOf(h) * 1.4);
+      const Sc = coal.reduce((a, c) => a + fightAbility(c), 0),
+        w = Sc / (Sc + fightAbility(h) * 1.4);
       if (coal.length >= 2 && w > 0.5) {
         S.fights++;
         addNoise(h.x, h.y, 6);
@@ -120,21 +120,21 @@ export function resolveContest(group, prize) {
         if (SR() < w) {
           S.coalWin++;
           coal.forEach(c =>
-            ev(
+            logEvent(
               c,
               'ally',
               'Stood up to ' +
-                nm(h) +
+                catName(h) +
                 ' with ' +
                 coal
                   .filter(o => o !== c)
-                  .map(nm)
+                  .map(catName)
                   .join(', ') +
                 ', and won',
               'allyWin',
             ),
           );
-          ev(h, 'ganged', 'Got driven off by ' + coal.length + ' cats ganging up', 'lost');
+          logEvent(h, 'ganged', 'Got driven off by ' + coal.length + ' cats ganging up', 'lost');
           coal.forEach(c => {
             gain(c, prize / coal.length);
             c.dom += 0.5;
@@ -147,21 +147,21 @@ export function resolveContest(group, prize) {
         } else {
           S.coalLoss++;
           coal.forEach(c =>
-            ev(
+            logEvent(
               c,
               'ally',
               'Stood up to ' +
-                nm(h) +
+                catName(h) +
                 ' with ' +
                 coal
                   .filter(o => o !== c)
-                  .map(nm)
+                  .map(catName)
                   .join(', ') +
                 ', and lost',
               'allyLoss',
             ),
           );
-          ev(h, 'ganged', 'Beat off ' + coal.length + ' cats ganging up on him', 'won');
+          logEvent(h, 'ganged', 'Beat off ' + coal.length + ' cats ganging up on him', 'won');
           gain(h, prize);
           h.dom += 1;
           coal.forEach(c => {
@@ -178,9 +178,9 @@ export function resolveContest(group, prize) {
     doves.forEach(d => {
       d.dom -= 0.15;
       noteWin(h, d, 0.5);
-      ev(d, 'backed', 'Backed down and let ' + nm(h) + ' take a meal', 'backed');
+      logEvent(d, 'backed', 'Backed down and let ' + catName(h) + ' take a meal', 'backed');
     });
-    ev(
+    logEvent(
       h,
       'took',
       'Took a meal by pushing ' + doves.length + (doves.length > 1 ? ' cats' : ' cat') + ' aside',
@@ -194,7 +194,7 @@ export function resolveContest(group, prize) {
   view.scuffle(hawks);
   let tot = 0;
   const wts = hawks.map(h => {
-    const v = Math.exp(2.2 * abOf(h) + 0.15 * h.dom);
+    const v = Math.exp(2.2 * fightAbility(h) + 0.15 * h.dom);
     tot += v;
     return v;
   });
@@ -210,8 +210,8 @@ export function resolveContest(group, prize) {
   gain(win, prize);
   win.dom += 1;
   const ls = hawks.filter(h => h !== win);
-  ev(win, 'fw', 'Won a fight against ' + ls.map(nm).join(', '), 'won');
-  ls.forEach(l => ev(l, 'fl', 'Lost a fight to ' + nm(win), 'lost'));
+  logEvent(win, 'fw', 'Won a fight against ' + ls.map(catName).join(', '), 'won');
+  ls.forEach(l => logEvent(l, 'fl', 'Lost a fight to ' + catName(win), 'lost'));
   for (const h of ls) {
     hurt(h, C, prize);
     bite(win, h);

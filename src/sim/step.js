@@ -25,77 +25,77 @@ import { roadAt } from './map/terrain.js';
 import { LY, ROADS, BRIDGES, MM, DG, W, H, K } from './map/tiles.js';
 import {
   tileOf,
-  tileO,
-  mAt,
+  tileOrigin,
+  gridAt,
   roadIdx,
   inRoad,
   inMeadow,
   crossesWater,
   route,
   crossesRoad,
-  LT,
+  patchAt,
   inWoods,
   water,
 } from './routing.js';
 import {
-  wxStep,
-  WXI,
+  weatherStep,
+  WEATHER_WETNESS,
   wetNow,
-  CL,
+  climateProfile,
   coldNow,
   heatNow,
-  RATK,
+  RAT_CAPACITY,
   inCrop,
   inPile,
-  dgI,
+  drinkGridIndex,
   inHedge,
   nearBuilt,
   wildGround,
-  coyWp,
+  coyoteWaypoint,
   inShed,
   atTree,
   safeSpot,
   refuge,
   seas,
-  sv,
-  yearPh,
-  nStart,
+  seasonValue,
+  yearPhase,
+  nightStart,
   night,
-  trafNow,
-  dayN,
+  trafficNow,
+  dayNumber,
   fieldSpot,
 } from './weather.js';
 import {
-  gCat,
-  gPrey,
-  gWild,
-  gHum,
-  gWalk,
-  gCoy,
+  catGrid,
+  preyGrid,
+  wildGrid,
+  peopleGrid,
+  walkerGrid,
+  coyoteGrid,
   nearList,
   fillAgents,
-  gFill,
+  fillGrid,
   near,
 } from './spatial-grid.js';
 import {
-  sightR,
-  hearR,
-  tiredOf,
-  threatR,
+  sightRange,
+  hearingRange,
+  tiredness,
+  threatRange,
   napLen,
   newCat,
   homeSpot,
   sheltered,
   spawnPrey,
   newPrey,
-  nm,
-  ev,
-  PA,
+  catName,
+  logEvent,
+  hasPlotArmor,
   friend,
 } from './cats.js';
-import { classify, kidGenes, kidCoat, RES, KRES } from './genetics.js';
+import { classify, kidGenes, kidCoat, BODY_RESERVE, KITTEN_BODY_RESERVE } from './genetics.js';
 import { isTom, sameLine, pickDadFrom, tomFight } from './toms-and-queens.js';
-import { WPOP, WK, WILD, coverNear, denPt, spawnWild } from './wildlife.js';
+import { WILD_START_COUNTS, WILD_KINDS, WILD, coverNear, denSpot, spawnWild } from './wildlife.js';
 import {
   infectURI,
   infectFeLV,
@@ -165,13 +165,14 @@ export function step() {
   }
   if (S.tick % DAY === 7) dailyPrune();
   // weather: a few states that persist for a while; the climate slider tilts it wetter or drier
-  if (P.wx) wxStep();
+  if (P.wx) weatherStep();
   else S.wxs = 0;
-  S.wet += (WXI[S.wxs] - S.wet) * 0.01;
+  S.wet += (WEATHER_WETNESS[S.wxs] - S.wet) * 0.01;
   const winter = seas() === 3,
-    ypN = yearPh(),
-    shoulder = CL().snow >= 0.5 && ypN >= 0 && (ypN > 0.69 || ypN < 0.05);
-  if (S.tick % DAY === 0) S.snowDay = SR() < CL().snow * (winter ? 1 : shoulder ? 0.4 : 0);
+    ypN = yearPhase(),
+    shoulder = climateProfile().snow >= 0.5 && ypN >= 0 && (ypN > 0.69 || ypN < 0.05);
+  if (S.tick % DAY === 0)
+    S.snowDay = SR() < climateProfile().snow * (winter ? 1 : shoulder ? 0.4 : 0);
   const snowing = (winter || shoulder) && S.wet > 0.25 && !!S.snowDay;
   S.snowing = snowing;
   if (snowing) S.snow = Math.min(1, S.snow + 0.002 * S.wet);
@@ -205,8 +206,8 @@ export function step() {
       S.seasonLog = si;
     }
   }
-  if (S.wet > 0.3 && S.lastRainDay !== dayN()) {
-    S.lastRainDay = dayN();
+  if (S.wet > 0.3 && S.lastRainDay !== dayNumber()) {
+    S.lastRainDay = dayNumber();
     S.rainDays++;
   }
   {
@@ -232,8 +233,8 @@ export function step() {
       st.stock -= lost;
       S.spoiled += lost;
     }
-  gFill(gCat, S.cats);
-  gFill(gPrey, S.prey);
+  fillGrid(catGrid, S.cats);
+  fillGrid(preyGrid, S.prey);
   fillAgents();
   if (!P.care)
     for (const s of S.act) {
@@ -258,12 +259,12 @@ export function step() {
       S.KZ = new Float32Array(KK * 4);
       const dens = [3, 2, 0.8, 3.5];
       for (let ti = 0; ti < KK; ti++) {
-        const [ox, oy] = tileO(ti);
+        const [ox, oy] = tileOrigin(ti);
         for (let y = 5; y < TH; y += 10)
           for (let x = 5; x < TW; x += 10) {
             const X = ox + x,
               Y = oy + y;
-            if (inRoad(X, Y) || water(X, Y) || mAt(MM, X, Y) === 3) continue;
+            if (inRoad(X, Y) || water(X, Y) || gridAt(MM, X, Y) === 3) continue;
             const z = inCrop(X, Y)
               ? 3
               : inMeadow(X, Y)
@@ -285,7 +286,7 @@ export function step() {
       if (m.bird) {
         m.life--;
         let th = false;
-        near(gCat, m.x, m.y, 60, (c, d2) => {
+        near(catGrid, m.x, m.y, 60, (c, d2) => {
           const fast = (c.v || 0) > 1.3 && !c.inH;
           if (fast ? d2 > 256 && d2 < 3600 : d2 < 256 && SR() < 0.08) {
             th = true;
@@ -336,20 +337,21 @@ export function step() {
         1e-9;
       if (
         SR() <
-        sv(CL().mD, 1) / (8 * DAY) + (nz[ti * 4 + z] > kz ? 0.01 * (nz[ti * 4 + z] / kz - 1) : 0)
+        seasonValue(climateProfile().mD, 1) / (8 * DAY) +
+          (nz[ti * 4 + z] > kz ? 0.01 * (nz[ti * 4 + z] / kz - 1) : 0)
       ) {
         m.gone = 1;
         S.mDied = (S.mDied || 0) + 1;
         nz[ti * 4 + z]--;
         continue;
       }
-      if (SR() < 0.006 * sv(CL().mB, 1) * (1 - nz[ti * 4 + z] / kz))
+      if (SR() < 0.006 * seasonValue(climateProfile().mB, 1) * (1 - nz[ti * 4 + z] / kz))
         born.push([m.x + rnd(-10, 10), m.y + rnd(-10, 10), m.fear * 0.5]);
       let th = null,
         td = 1e9;
       const look = m.run || (S.tick + m.id) % 2 === 0;
       if (look)
-        near(gCat, m.x, m.y, 45, (c, d2) => {
+        near(catGrid, m.x, m.y, 45, (c, d2) => {
           if (d2 < td) {
             td = d2;
             th = c;
@@ -357,7 +359,7 @@ export function step() {
         });
       m.fear = (m.fear || 0) * 0.998;
       const dayPh = (S.tick % DAY) / DAY;
-      if (nt || dayPh < 0.08 || dayPh > nStart() - 0.09) m.nest = false;
+      if (nt || dayPh < 0.08 || dayPh > nightStart() - 0.09) m.nest = false;
       else if (!m.run && !m.nest && zone(m) !== 2 && SR() < 0.01) m.nest = true;
       let sp = m.nest ? 0 : nt ? 0.55 : 0.3,
         tx = m.wx,
@@ -378,7 +380,7 @@ export function step() {
         thy = th.y;
       }
       if (look && nt && S.wild.length)
-        for (const k of nearList(gWild, m.x, m.y, 50 * fm)) {
+        for (const k of nearList(wildGrid, m.x, m.y, 50 * fm)) {
           if (k.kind === 'fox' && Math.abs(k.x - m.x) < 50 * fm && Math.abs(k.y - m.y) < 50 * fm) {
             thx = k.x;
             thy = k.y;
@@ -386,7 +388,7 @@ export function step() {
           }
         }
       if (look && nt && S.coys.length)
-        for (const k of nearList(gCoy, m.x, m.y, 60 * fm)) {
+        for (const k of nearList(coyoteGrid, m.x, m.y, 60 * fm)) {
           if (Math.abs(k.x - m.x) < 60 * fm && Math.abs(k.y - m.y) < 60 * fm) {
             thx = k.x;
             thy = k.y;
@@ -399,8 +401,8 @@ export function step() {
         tx = m.x + ((m.x - thx) / d) * 40;
         ty_ = m.y + ((m.y - thy) / d) * 40;
         {
-          const L = LT(m.x, m.y),
-            [ox, oy] = tileO(tileOf(m.x, m.y));
+          const L = patchAt(m.x, m.y),
+            [ox, oy] = tileOrigin(tileOf(m.x, m.y));
           for (const p of L.piles) {
             const px = ox + p[0],
               py = oy + p[1];
@@ -436,7 +438,7 @@ export function step() {
             if (inMeadow(wx, wy) || inCrop(wx, wy) || inWoods(wx, wy) || inHedge(wx, wy))
               sc += coverW;
             if (inPile(wx, wy)) sc += coverW * 1.5;
-            sc -= Math.min(3, DG[dgI(wx, wy)]) * (0.4 + m.fear);
+            sc -= Math.min(3, DG[drinkGridIndex(wx, wy)]) * (0.4 + m.fear);
             if (sc > bs) {
               bs = sc;
               best = [wx, wy];
@@ -450,8 +452,8 @@ export function step() {
             m.wy = m.y;
           }
           if (seas() === 3 && !nt && SR() < 0.35) {
-            const L = LT(m.x, m.y),
-              [ox, oy] = tileO(tileOf(m.x, m.y)),
+            const L = patchAt(m.x, m.y),
+              [ox, oy] = tileOrigin(tileOf(m.x, m.y)),
               bs = [
                 ...L.sheds.map(b => [
                   ox + b.x + b.w / 2,
@@ -527,10 +529,10 @@ export function step() {
       }
     for (let n = (0.03 * KK * Kc) / MK; n > 0; n--) if (SR() < Math.min(1, n)) spawnPrey();
     if (P.birds && !nt)
-      for (let n = 0.08 * KK * (1 - wetNow()) * sv(CL().birds, 1); n > 0; n--)
+      for (let n = 0.08 * KK * (1 - wetNow()) * seasonValue(climateProfile().birds, 1); n > 0; n--)
         if (SR() < Math.min(1, n)) {
           const ti = Math.floor(rnd(0, KK)),
-            [ox, oy] = tileO(ti),
+            [ox, oy] = tileOrigin(ti),
             pd = LY[ti].pond;
           let x, y;
           if (pd && SR() < 0.45) {
@@ -558,7 +560,7 @@ export function step() {
         });
         S.nextCar[i] = Math.ceil(
           (rnd(25, 80) * Math.min(1, 1100 / rd.len + 0.3)) /
-            (P.traf * trafNow() * (1 - 0.2 * wetNow()) * (rd.tm || 1)),
+            (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (rd.tm || 1)),
         );
       }
     });
@@ -589,7 +591,7 @@ export function step() {
     if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
     S.coyWeek = { nights: 0, fed: 0 };
   }
-  if (P.coyote && nt && !S.coyOut && ph < nStart() + 0.02) {
+  if (P.coyote && nt && !S.coyOut && ph < nightStart() + 0.02) {
     S.coyOut = true;
     for (
       let i = 0,
@@ -600,7 +602,7 @@ export function step() {
       i++
     ) {
       const ti = S.wildT[Math.floor(rnd(0, S.wildT.length))],
-        [ox, oy] = tileO(ti),
+        [ox, oy] = tileOrigin(ti),
         L = LY[ti],
         fb = 620;
       S.coys.push({
@@ -611,11 +613,11 @@ export function step() {
         ox,
         oy,
         fb,
-        need: Math.round(6 * sv(CL().pred, 1)),
+        need: Math.round(6 * seasonValue(climateProfile().pred, 1)),
         wx: ox + rnd(150, 950),
         wy: oy + rnd(60, fb),
       });
-      coyWp(S.coys[S.coys.length - 1]);
+      coyoteWaypoint(S.coys[S.coys.length - 1]);
     }
     S.coyWeek.nights += S.coyN;
   }
@@ -652,7 +654,7 @@ export function step() {
       let tgt = null,
         nd = 170,
         isCat = false;
-      near(gCat, k.x, k.y, 170, (c, d2) => {
+      near(catGrid, k.x, k.y, 170, (c, d2) => {
         const d = Math.sqrt(d2) * 1.5;
         if (
           d < nd &&
@@ -671,7 +673,7 @@ export function step() {
           isCat = true;
         }
       });
-      near(gPrey, k.x, k.y, 170, (m, d2) => {
+      near(preyGrid, k.x, k.y, 170, (m, d2) => {
         if (m.bird) return;
         const d = Math.sqrt(d2) * 0.6;
         if (d < nd) {
@@ -687,8 +689,8 @@ export function step() {
         const real = isCat ? nd / 1.5 : nd / 0.6;
         if (real < 7) {
           if (isCat) {
-            if (PA(tgt) && SR() < 0.85) {
-              ev(tgt, 'coyx', 'Cornered by a coyote, but slipped away');
+            if (hasPlotArmor(tgt) && SR() < 0.85) {
+              logEvent(tgt, 'coyx', 'Cornered by a coyote, but slipped away');
               k.need = 0;
             } else {
               tgt.dead = 'Coyote';
@@ -698,7 +700,7 @@ export function step() {
             tgt.gone = 1;
             k.need -= 1;
             S.coyMice++;
-            near(gPrey, tgt.x, tgt.y, 50, o => {
+            near(preyGrid, tgt.x, tgt.y, 50, o => {
               if (!o.bird) o.fear = Math.min(1, (o.fear || 0) + 0.12);
             });
           } else {
@@ -710,7 +712,7 @@ export function step() {
             }
           }
         }
-      } else if (Math.hypot(k.x - k.wx, k.y - k.wy) < 12) coyWp(k);
+      } else if (Math.hypot(k.x - k.wx, k.y - k.wy) < 12) coyoteWaypoint(k);
     }
     if (!k.gone) {
       const d = Math.hypot(tx - k.x, ty_ - k.y) || 1;
@@ -734,7 +736,7 @@ export function step() {
       const w = S.wweek[ti],
         fr = w.nights ? w.fed / w.nights : 0;
       for (const k of [0, 1, 2]) {
-        if (!(WPOP[LY[ti].kind] || WPOP.farm)[k]) continue;
+        if (!(WILD_START_COUNTS[LY[ti].kind] || WILD_START_COUNTS.farm)[k]) continue;
         if (fr > 0.6 && SR() < 0.5) S.wpop[ti][k] = Math.min(k === 0 ? 4 : 3, S.wpop[ti][k] + 1);
         else if (fr < 0.3 && S.wpop[ti][k] > 0) S.wpop[ti][k]--;
         else if (!S.wpop[ti][k] && SR() < 0.25) S.wpop[ti][k] = 1;
@@ -747,7 +749,7 @@ export function step() {
       }
       S.wweek[ti] = { nights: 0, fed: 0, raids: 0 };
     }
-  if (nt && !S.wildOut && ph < nStart() + 0.02) {
+  if (nt && !S.wildOut && ph < nightStart() + 0.02) {
     S.wildOut = true;
     for (let ti = 0; ti < KK; ti++) {
       if (S.carers && S.carers[ti] && S.carers[ti].pickup)
@@ -760,21 +762,21 @@ export function step() {
         if ((k < 3 && !P.raid) || (k === 3 && !P.pred)) continue;
         const torp =
             k === 0 || k === 2
-              ? Math.min(1, sv(CL().torpor, 0) * (k === 2 ? 1.1 : 1))
+              ? Math.min(1, seasonValue(climateProfile().torpor, 0) * (k === 2 ? 1.1 : 1))
               : k === 1
-                ? sv(CL().torpor, 0) * 0.5
+                ? seasonValue(climateProfile().torpor, 0) * 0.5
                 : 0,
-          pr = k === 3 ? sv(CL().pred, 1) : 1;
+          pr = k === 3 ? seasonValue(climateProfile().pred, 1) : 1;
         let out = 0;
         for (let i = 0; i < S.wpop[ti][k]; i++)
           if (SR() < (1 - 0.5 * wetNow()) * (1 - torp)) {
-            const [x, y] = denPt(ti, WK[k]);
-            spawnWild(WK[k], ti, x, y);
+            const [x, y] = denSpot(ti, WILD_KINDS[k]);
+            spawnWild(WILD_KINDS[k], ti, x, y);
             out++;
             if (k === 0 && seas() === 2) S.wild[S.wild.length - 1].full = -WILD.raccoon.need * 0.4;
           }
         if (k === 3 && pr > 1 && SR() < pr - 1) {
-          const [x, y] = denPt(ti, 'fox');
+          const [x, y] = denSpot(ti, 'fox');
           spawnWild('fox', ti, x, y);
         }
         if (k < 3) S.wweek[ti].nights += out;
@@ -794,7 +796,7 @@ export function step() {
     for (let ti = 0; ti < KK; ti++) {
       const kd = LY[ti].kind;
       if ((kd === 'suburb' || kd === 'ind') && SR() < 0.3 / DAY) {
-        const [ox, oy] = tileO(ti),
+        const [ox, oy] = tileOrigin(ti),
           e = Math.floor(rnd(0, 4)),
           x = e === 0 ? ox + 5 : e === 1 ? ox + TW - 5 : ox + rnd(50, 950),
           y = e === 2 ? oy + 5 : e === 3 ? oy + TH - 5 : oy + rnd(50, 600);
@@ -883,22 +885,26 @@ export function step() {
       if (sp > 0 && Math.hypot(tx - a.x, ty_ - a.y) > 150) sp *= 1.5;
       // a cat that won't give way: a raccoon fights (kittens can die), a skunk sprays
       if ((S.tick + a.id) % 6 === 0)
-        near(gCat, a.x, a.y, 11, c => {
+        near(catGrid, a.x, a.y, 11, c => {
           if (c.dead || c.nest) return;
           if (a.kind === 'raccoon') {
-            if (c.age < WEAN_A * 1.5 && SR() < 0.25 && !PA(c)) {
+            if (c.age < WEAN_A * 1.5 && SR() < 0.25 && !hasPlotArmor(c)) {
               c.dead = 'Killed by a raccoon';
               return false;
             }
             hurt(c, BOUT * 1.5, BOUT);
-            ev(c, 'raccoon', 'Fought a raccoon at the bowl and came off worse');
+            logEvent(c, 'raccoon', 'Fought a raccoon at the bowl and came off worse');
             return false;
           }
           if (a.kind === 'skunk' && !(c.sprayed > S.tick)) {
             c.sprayed = S.tick + 1500;
             S.sprayed++;
             c.E -= 5;
-            ev(c, 'skunk', 'Got sprayed by a skunk; nobody wants to sleep next to him for a while');
+            logEvent(
+              c,
+              'skunk',
+              'Got sprayed by a skunk; nobody wants to sleep next to him for a while',
+            );
             return false;
           }
         });
@@ -926,12 +932,12 @@ export function step() {
       // foxes hunt mice and kittens (an unguarded nest included), and back off from a bold adult cat
       let tgt = null,
         td = 150;
-      near(gCat, a.x, a.y, 150, (c, d2) => {
+      near(catGrid, a.x, a.y, 150, (c, d2) => {
         if (c.dead || c.age >= WEAN_A * 1.5 || safeSpot(c) || a.scared > S.tick) return;
         if (c.nest && c.nestHid) return;
         {
           let g_ = false;
-          near(gCat, c.x, c.y, c.nest ? 40 : 30, o => {
+          near(catGrid, c.x, c.y, c.nest ? 40 : 30, o => {
             if (o.age >= ADULT && !o.dead && !o.sleep) {
               g_ = true;
               return false;
@@ -946,7 +952,7 @@ export function step() {
         }
       });
       if (!tgt)
-        near(gPrey, a.x, a.y, 90, (m, d2) => {
+        near(preyGrid, a.x, a.y, 90, (m, d2) => {
           if (m.bird || m.gone || m.hid) return;
           const d = Math.sqrt(d2);
           if (d < td) {
@@ -955,7 +961,7 @@ export function step() {
           }
         });
       let bold = null;
-      near(gCat, a.x, a.y, 30, c => {
+      near(catGrid, a.x, a.y, 30, c => {
         if (c.age >= ADULT && !c.sleep && c.tr.esc > 0.5 && !c.dead) {
           bold = c;
           return false;
@@ -974,19 +980,19 @@ export function step() {
         const d = Math.hypot(a.x - bold.x, a.y - bold.y) || 1;
         tx = a.x + ((a.x - bold.x) / d) * 60;
         ty_ = a.y + ((a.y - bold.y) / d) * 60;
-        ev(bold, 'foxoff', 'Saw off a fox');
+        logEvent(bold, 'foxoff', 'Saw off a fox');
       } else if (tgt) {
         tx = tgt.x;
         ty_ = tgt.y;
         sp = A.sp * 1.1;
         if (td < 7) {
           if (tgt.t != null) {
-            if (!PA(tgt) && SR() < 0.5) {
+            if (!hasPlotArmor(tgt) && SR() < 0.5) {
               tgt.dead = 'Taken by a fox';
-              if (tgt.mom) ev(tgt.mom, 'foxkit', 'Lost a kitten to a fox');
+              if (tgt.mom) logEvent(tgt.mom, 'foxkit', 'Lost a kitten to a fox');
             } else {
               tgt.wound = Math.min(1, (tgt.wound || 0) + 0.4);
-              ev(tgt, 'foxesc', 'Escaped a fox, bitten');
+              logEvent(tgt, 'foxesc', 'Escaped a fox, bitten');
             }
           } else {
             tgt.gone = 1;
@@ -1027,10 +1033,11 @@ export function step() {
           if (Math.hypot(c.x - a.x, c.y - a.y) < 8) {
             a.chase = null;
             a.rest = 120;
-            if (!PA(c) && SR() < (c.age < WEAN_A * 1.5 ? 0.6 : 0.04)) c.dead = 'Killed by a dog';
+            if (!hasPlotArmor(c) && SR() < (c.age < WEAN_A * 1.5 ? 0.6 : 0.04))
+              c.dead = 'Killed by a dog';
             else {
               hurt(c, BOUT * 2, BOUT);
-              ev(c, 'dog', 'Caught by a dog and bitten, but got away');
+              logEvent(c, 'dog', 'Caught by a dog and bitten, but got away');
             }
           }
         }
@@ -1043,7 +1050,7 @@ export function step() {
         if (a.drive == null) a.drive = 0.3;
         // dogs get used to the cats they see around: a familiar cat is mostly left alone
         if ((S.tick + a.id) % 30 === 0) {
-          near(gCat, a.x, a.y, 120, c => {
+          near(catGrid, a.x, a.y, 120, c => {
             if (!c.dead) a.known.set(c.id, Math.min(1, (a.known.get(c.id) || 0) + 0.02));
           });
           if (a.known.size > 120)
@@ -1058,7 +1065,7 @@ export function step() {
                 o !== a && o.kind === 'dog' && Math.abs(o.x - a.x) < 80 && Math.abs(o.y - a.y) < 80,
             ),
             guard = a.food && a.rest > 0;
-          near(gCat, a.x, a.y, 110, (c, d2) => {
+          near(catGrid, a.x, a.y, 110, (c, d2) => {
             if (
               c.dead ||
               c.nest ||
@@ -1078,7 +1085,7 @@ export function step() {
               a.ct = 0;
               a.rest = 0;
               (c.dogFear || (c.dogFear = new Map())).set(a.id, S.tick + 10 * DAY);
-              ev(c, 'dogchase', 'Chased by a dog');
+              logEvent(c, 'dogchase', 'Chased by a dog');
               return false;
             }
           });
@@ -1127,7 +1134,7 @@ export function step() {
     for (let ti = 0; ti < KK; ti++) {
       if (LY[ti].kind !== 'city') continue;
       if (wk) S.dogT[ti] = clamp(0.7 * S.dogT[ti] + 0.3 * 1.3 + rnd(-0.6, 0.6), 0, 3);
-      const [ox, oy] = tileO(ti),
+      const [ox, oy] = tileOrigin(ti),
         here = S.wild.filter(a => a.kind === 'dog' && a.res && a.ti === ti && !a.leave);
       for (const a of here) {
         if (SR() < 0.008) {
@@ -1164,9 +1171,11 @@ export function step() {
     for (let ti = 0; ti < KK; ti++)
       if (
         SR() <
-        (nt ? 1 / (7 * DAY) : 1 / (5 * DAY)) * sv(CL().pred, 1) * (LY[ti].kind === 'city' ? 0.4 : 1)
+        (nt ? 1 / (7 * DAY) : 1 / (5 * DAY)) *
+          seasonValue(climateProfile().pred, 1) *
+          (LY[ti].kind === 'city' ? 0.4 : 1)
       ) {
-        const [ox, oy] = tileO(ti);
+        const [ox, oy] = tileOrigin(ti);
         const open = S.cats.filter(
           c =>
             !c.dead &&
@@ -1182,16 +1191,21 @@ export function step() {
         if (open.length) {
           const v = open[Math.floor(rnd(0, open.length))];
           S.swoops.push({ x: v.x, y: v.y, t: S.tick, owl: nt });
-          if (SR() < 0.55 && !PA(v)) {
+          if (SR() < 0.55 && !hasPlotArmor(v)) {
             v.dead = 'Taken by a hawk or owl';
-            if (v.mom) ev(v.mom, 'raptor', 'Lost a kitten to ' + (nt ? 'an owl' : 'a hawk'));
-          } else ev(v, 'raptor', 'Dodged a swooping ' + (nt ? 'owl' : 'hawk'));
+            if (v.mom) logEvent(v.mom, 'raptor', 'Lost a kitten to ' + (nt ? 'an owl' : 'a hawk'));
+          } else logEvent(v, 'raptor', 'Dodged a swooping ' + (nt ? 'owl' : 'hawk'));
         }
       }
   // owls by night and hawks by day mostly hunt mice and young rats in the open (a barn owl takes several a night); hawks also take the odd bird
   if (P.pred)
     for (let ti = 0; ti < KK; ti++)
-      if (SR() < (nt ? 1 / 60 : 1 / 180) * sv(CL().pred, 1) * (LY[ti].kind === 'city' ? 0.3 : 1)) {
+      if (
+        SR() <
+        (nt ? 1 / 60 : 1 / 180) *
+          seasonValue(climateProfile().pred, 1) *
+          (LY[ti].kind === 'city' ? 0.3 : 1)
+      ) {
         const pool = [];
         for (const m of S.prey) {
           if (
@@ -1289,7 +1303,7 @@ export function step() {
     for (const n of S.nbrs) {
       const R = NEIGHBOR_RANGE[LY[n.ti].kind];
       for (const k in n.c) n.c[k] *= f;
-      near(gCat, n.x, n.y, R, c => {
+      near(catGrid, n.x, n.y, R, c => {
         if (c.dead || c.held) return;
         if (c.age >= ADULT) n.c.mess += isTom(c) ? 0.4 : 0.12;
         if (c.nest) n.c.mess += 0.6;
@@ -1308,12 +1322,12 @@ export function step() {
           if (c.age >= ADULT && c.hx != null && Math.hypot(c.hx - n.x, c.hy - n.y) < R * 1.6) k++;
         n.c.crowd += clamp(k / (6 * n.tol) - 1, 0, 2) * 4;
       }
-      if (!nt && annoyanceTotal(n) > complaintThreshold(n) && dayN() - n.lastC >= 5)
+      if (!nt && annoyanceTotal(n) > complaintThreshold(n) && dayNumber() - n.lastC >= 5)
         neighborComplains(n);
     }
     if (S.bodies && S.carers && !nt)
       for (const cr of S.carers)
-        if (cr.clean >= dayN() && !cr.vacant)
+        if (cr.clean >= dayNumber() && !cr.vacant)
           for (const b of S.bodies)
             if (!b.gone && b.ti === cr.ti && SR() < 0.3) {
               b.gone = 1;
@@ -1342,7 +1356,7 @@ export function step() {
       }
       if (c.neut) {
         S.acReleased++;
-        ev(c, 'acrel', 'Caught by animal control but released: ear-tipped');
+        logEvent(c, 'acrel', 'Caught by animal control but released: ear-tipped');
         continue;
       }
       if (t.pol === 'rtf') {
@@ -1373,11 +1387,11 @@ export function step() {
     }
     S.trapCaught++;
     if (c.neut) {
-      ev(c, 'retrap', 'Walked into a trap again; let go');
+      logEvent(c, 'retrap', 'Walked into a trap again; let go');
       continue;
     }
     if (litterOf(c).some(k => k.age < WEAN_A)) {
-      ev(c, 'trapnurse', 'Trapped, but let go unspayed to get back to her kittens');
+      logEvent(c, 'trapnurse', 'Trapped, but let go unspayed to get back to her kittens');
       continue;
     }
     if (c.age < ADULT && P.kitadopt && (c.tr.tame > 0.45 || c.age < WEAN_A * 1.5) && !c.hero) {
@@ -1411,9 +1425,9 @@ export function step() {
         c.sleep = false;
         S.cats.push(c);
         h.done = 1;
-        if (h.why === 'vet') ev(c, 'vetback', 'Back from the vet, mended');
+        if (h.why === 'vet') logEvent(c, 'vetback', 'Back from the vet, mended');
         else
-          ev(
+          logEvent(
             c,
             'tnr',
             (h.why === 'hand' ? 'Neutered' : 'Trapped, neutered') +
@@ -1426,7 +1440,7 @@ export function step() {
   // abandoned pets: dropped off by the roadside, tame, road-naive and poor hunters; sometimes a whole box of kittens
   if (P.dump > 0 && SR() < (P.dump * KK) / (P.slen * DAY)) {
     const ti = Math.floor(rnd(0, KK)),
-      [ox, oy] = tileO(ti);
+      [ox, oy] = tileOrigin(ti);
     let x, y;
     const rs = ROADS.filter(r =>
       r.pts.some(p => p[0] > ox && p[0] < ox + TW && p[1] > oy && p[1] < oy + TH),
@@ -1520,7 +1534,7 @@ export function step() {
       t++;
     }
     const ti = Math.floor(rnd(0, KK)),
-      [ox, oy] = tileO(ti),
+      [ox, oy] = tileOrigin(ti),
       L = LY[ti];
     let x, y;
     if (SR() < 0.35) {
@@ -1557,7 +1571,7 @@ export function step() {
       if (n[t]) S.crowd[t] = S.crowd[t] * 0.96 + 0.04 * clamp((70 - sum[t] / n[t]) / 30, 0, 1);
   }
   if (S.left && S.left.length && S.tick % 150 === 0) {
-    const hot = sv([0.9, 1.6, 1, 0.6], 1);
+    const hot = seasonValue([0.9, 1.6, 1, 0.6], 1);
     S.left = S.left.filter(b => {
       if (b.food <= 0) {
         S.leftEaten = (S.leftEaten || 0) + 1;
@@ -1567,7 +1581,7 @@ export function step() {
     });
   }
   if (S.bodies && S.bodies.length) {
-    const hot = sv([0.9, 1.6, 1, 0.6], 1);
+    const hot = seasonValue([0.9, 1.6, 1, 0.6], 1);
     for (const b of S.bodies) {
       if (b.gone) continue;
       b.fresh = S.tick - b.t < DAY;
@@ -1630,12 +1644,12 @@ export function step() {
       const n = new Array(KK).fill(0);
       for (const m of S.prey) if (m.rat && !m.gone) n[tileOf(m.x, m.y)]++;
       for (let ti = 0; ti < KK; ti++) {
-        const k = RATK[LY[ti].kind] || 0;
+        const k = RAT_CAPACITY[LY[ti].kind] || 0;
         if (!k) continue;
         const hs = S.ratHome[ti];
         for (
           let b =
-            0.4 * n[ti] * (1 - n[ti] / k) * sv(CL().rats, 1) +
+            0.4 * n[ti] * (1 - n[ti] / k) * seasonValue(climateProfile().rats, 1) +
             (n[ti] < 0.3 * k && SR() < 0.3 ? 2 : 0);
           b > 0;
           b--
@@ -1656,7 +1670,7 @@ export function step() {
   const pr = PREF[P.pref];
   if (P.care)
     for (const cr of S.carers) {
-      const day = dayN();
+      const day = dayNumber();
       if (cr.today !== day && ph < 0.03) {
         cr.today = day;
         cr.went = false;
@@ -1707,7 +1721,10 @@ export function step() {
             s.stock = Math.min(
               STOCK_CAP * 1.4,
               s.stock +
-                ((0.45 * 7 * P.food * P.share) / P.st) * DAY * cr.gen * sv([1, 1, 1.15, 1.4], 1),
+                ((0.45 * 7 * P.food * P.share) / P.st) *
+                  DAY *
+                  cr.gen *
+                  seasonValue([1, 1, 1.15, 1.4], 1),
             );
           S.extraFeeds = (S.extraFeeds || 0) + 1;
           caretakerLog(cr, 'The bowls were nearly empty, so put out an extra evening feed');
@@ -1755,7 +1772,7 @@ export function step() {
     SR() < (P.rate * KK) / (7 * DAY * 0.5)
   ) {
     const ti = Math.floor(rnd(0, KK)),
-      [ox, oy] = tileO(ti),
+      [ox, oy] = tileOrigin(ti),
       [sx, sy] = fieldSpot(ti),
       [wx, wy] = fieldSpot(ti);
     S.hum.push({ kind: 'adopt', ox, oy, sx, sy, x: sx, y: sy, look: 420, wx, wy, age: 0 });
@@ -1782,7 +1799,7 @@ export function step() {
         ty_ = h.y;
         if (h.clk % 8 === 4) {
           if (!h.seen2) h.seen2 = new Set();
-          near(gCat, h.x, h.y, 250, c => {
+          near(catGrid, h.x, h.y, 250, c => {
             if (h.seen2.has(c.id) || c.nest) return;
             h.seen2.add(c.id);
             let m = h.mem.get(c.id);
@@ -1797,7 +1814,7 @@ export function step() {
         if (++h.clk % 8 === 0) {
           let tot = 0;
           const cand = [];
-          near(gCat, h.x, h.y, 80, c => {
+          near(catGrid, h.x, h.y, 80, c => {
             let m = h.mem.get(c.id);
             if (!m) {
               m = { aff: 0, seen: 0, lastDay: 0, t: c.t, tr: 0 };
@@ -1807,7 +1824,7 @@ export function step() {
             if (!h.seenToday.has(c.id)) {
               h.seenToday.add(c.id);
               m.seen++;
-              m.lastDay = dayN();
+              m.lastDay = dayNumber();
               trustAdd(c, m, 0.07);
               m.aff = Math.min(1, m.aff + 0.04 * tm);
             }
@@ -1827,7 +1844,7 @@ export function step() {
                 h.treats--;
                 h.fed++;
                 S.treats++;
-                ev(c, 'treat', 'Hand-fed by ' + h.name, 'treats');
+                logEvent(c, 'treat', 'Hand-fed by ' + h.name, 'treats');
                 m.aff = Math.min(1, m.aff + 0.03);
                 trustAdd(c, m, 0.04);
                 if (m.aff > 0.6 && !m.name) {
@@ -1848,7 +1865,7 @@ export function step() {
                       m.name +
                       '"',
                   );
-                  ev(c, 'named', h.name + ' started calling him "' + m.name + '"');
+                  logEvent(c, 'named', h.name + ' started calling him "' + m.name + '"');
                 }
                 break;
               }
@@ -1881,8 +1898,9 @@ export function step() {
           const st = h.route[0][2];
           if (st && P.care && st.q < P.st) {
             st.stock = Math.min(
-              STOCK_CAP * sv([1, 1, 1.15, 1.4], 1),
-              st.stock + ((7 * P.food * P.share) / P.st) * DAY * h.gen * sv([1, 1, 1.15, 1.4], 1),
+              STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1),
+              st.stock +
+                ((7 * P.food * P.share) / P.st) * DAY * h.gen * seasonValue([1, 1, 1.15, 1.4], 1),
             );
             st.water = 1;
           }
@@ -1920,7 +1938,7 @@ export function step() {
       } else {
         let tot = 0;
         const cand = [];
-        near(gCat, h.x, h.y, 120, c => {
+        near(catGrid, h.x, h.y, 120, c => {
           if (c.nest) return;
           // a mother with unweaned kittens keeps her distance and is hard to handle; on the rare day she is taken, her kittens go with her
           const nursing = !!c.litter && litterOf(c).some(k => k.age < WEAN_A && !k.dead),
@@ -1938,7 +1956,7 @@ export function step() {
               if (nursing) {
                 for (const k of litterOf(c)) if (k.age < WEAN_A && !k.dead) k.dead = 'Adopted';
                 S.momsAdopted = (S.momsAdopted || 0) + 1;
-                ev(c, 'adopt', 'Taken in by an adopter together with her kittens');
+                logEvent(c, 'adopt', 'Taken in by an adopter together with her kittens');
               }
               break;
             }
@@ -1968,7 +1986,7 @@ export function step() {
   if (P.care && S.cityT.length) {
     for (const ti of S.cityT)
       if (SR() < (nt ? 1 / 200 : 1 / 18) * (1 - 0.7 * wetNow()) * (seas() === 3 ? 0.7 : 1)) {
-        const [ox, oy] = tileO(ti);
+        const [ox, oy] = tileOrigin(ti);
         const rs = ROADS.map((r, i) => i).filter(i => ROADS[i].k === 'alley');
         if (!rs.length) break;
         const ri = rs[Math.floor(rnd(0, rs.length))],
@@ -2013,7 +2031,7 @@ export function step() {
       if (w.food > 0 && !w.wait && (S.tick + w.ri) % 6 === 0) {
         let best = null,
           bd = 40;
-        near(gCat, w.x, w.y, 40, (c, d2) => {
+        near(catGrid, w.x, w.y, 40, (c, d2) => {
           const d = Math.sqrt(d2);
           if (d < bd && !c.sleep) {
             bd = d;
@@ -2026,7 +2044,7 @@ export function step() {
           w.wait = 45;
           w.h = Math.atan2(best.y - w.y, best.x - w.x);
           S.passFed++;
-          ev(best, 'pass', 'Given a snack by a passer-by', 'treats');
+          logEvent(best, 'pass', 'Given a snack by a passer-by', 'treats');
         }
       }
     }
@@ -2058,7 +2076,7 @@ export function step() {
     }
     c.E -=
       (0.05 + (c.moving ? 0.012 * ty.spd : 0)) *
-      (PA(c) ? 0.7 : 1) *
+      (hasPlotArmor(c) ? 0.7 : 1) *
       (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) *
       (c.neut ? 0.8 : 1) *
       (c.age < ADULT ? 0.7 : 1) *
@@ -2086,7 +2104,7 @@ export function step() {
           c.hyd = 0;
           c.dryT = (c.dryT || 0) + 1;
           c.E -= 0.05;
-          if (c.dryT > (PA(c) ? 6 : 2.5) * DAY) {
+          if (c.dryT > (hasPlotArmor(c) ? 6 : 2.5) * DAY) {
             c.dead = 'Dehydration';
             continue;
           }
@@ -2104,7 +2122,7 @@ export function step() {
       c.E -= 0.015;
       if (c.uri === 0) {
         c.uriImm = S.tick + Math.round(0.25 * YEAR);
-        ev(c, 'uriok', 'Got over cat flu');
+        logEvent(c, 'uriok', 'Got over cat flu');
       }
       if (
         SR() <
@@ -2114,18 +2132,18 @@ export function step() {
           (1 + 2 * thinOf(c)) *
           immunityFactor(c) *
           (1 + 2 * c.old) *
-          (PA(c) ? 0.1 : 1)
+          (hasPlotArmor(c) ? 0.1 : 1)
       ) {
         c.dead = 'Cat flu';
         continue;
       }
     }
-    if (c.felv && P.dis && S.tick > c.felvEnd && !PA(c)) {
+    if (c.felv && P.dis && S.tick > c.felvEnd && !hasPlotArmor(c)) {
       c.dead = 'FeLV';
       continue;
     }
     if (P.dis && (S.tick + c.id) % 20 === 0 && (c.uri > 0 || c.felv)) {
-      near(gCat, c.x, c.y, 14, o => {
+      near(catGrid, c.x, c.y, 14, o => {
         if (o !== c && !o.dead) contact(c, o, c.sleep && o.sleep ? 0.5 : 0.2);
       });
       if (c.grO) contact(c, c.grO, 1);
@@ -2140,11 +2158,11 @@ export function step() {
       if (!c.abscess && SR() < 0.0004 * c.wound * (0.5 + c.para) * (2 - c.bc)) {
         c.abscess = true;
         S.abscesses = (S.abscesses || 0) + 1;
-        ev(c, 'abscess', 'A bite wound turned into an abscess');
+        logEvent(c, 'abscess', 'A bite wound turned into an abscess');
       }
       if (c.abscess) {
         c.E -= 0.015;
-        if (SR() < 2.3e-5 * (2 - c.bc) * immunityFactor(c) * (PA(c) ? 0.1 : 1)) {
+        if (SR() < 2.3e-5 * (2 - c.bc) * immunityFactor(c) * (hasPlotArmor(c) ? 0.1 : 1)) {
           c.dead = 'Fight injury';
           continue;
         }
@@ -2167,7 +2185,7 @@ export function step() {
         c.hx = hx;
         c.hy = hy;
         S.moved = (S.moved || 0) + 1;
-        ev(c, 'disperse', 'Left his birth colony for another patch');
+        logEvent(c, 'disperse', 'Left his birth colony for another patch');
       } else {
         const ds = [c.x, W - c.x, c.y, H - c.y],
           e = ds.indexOf(Math.min(...ds));
@@ -2180,7 +2198,7 @@ export function step() {
     }
     // an unrelated tom that comes across an unguarded nest may kill the kittens
     if (isTom(c) && (S.tick + c.id) % 20 === 0 && !(c.avoidT > S.tick))
-      near(gCat, c.x, c.y, 18, k => {
+      near(catGrid, c.x, c.y, 18, k => {
         if (
           !k.nest ||
           k.dead ||
@@ -2191,7 +2209,7 @@ export function step() {
         )
           return;
         let guard = false;
-        near(gCat, k.x, k.y, 45, o => {
+        near(catGrid, k.x, k.y, 45, o => {
           if (o.fem && o.age > ADULT && !o.dead && (o === k.mom || sameLine(o, k))) {
             guard = true;
             return false;
@@ -2199,8 +2217,8 @@ export function step() {
         });
         if (!guard && SR() < 0.0015) {
           k.dead = 'Killed by a tom';
-          ev(c, 'infant', 'Killed a litter of kittens in an unguarded nest');
-          if (k.mom) ev(k.mom, 'lostkits', 'Lost kittens to a tom while away from the nest');
+          logEvent(c, 'infant', 'Killed a litter of kittens in an unguarded nest');
+          if (k.mom) logEvent(k.mom, 'lostkits', 'Lost kittens to a tom while away from the nest');
         }
       });
     {
@@ -2216,12 +2234,12 @@ export function step() {
     }
     if ((S.tick + c.id) % 10 === 0) c.inH = inHedge(c.x, c.y);
     if (c.E < 0) {
-      c.bc += c.E / (c.age < ADULT ? KRES : RES);
+      c.bc += c.E / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE);
       c.E = 0;
       if (!c.starving && c.bc < 1) {
         c.starving = true;
         S.starveEp = (S.starveEp || 0) + 1;
-        ev(c, 'starve', 'Ran out of energy and started living off its body reserves');
+        logEvent(c, 'starve', 'Ran out of energy and started living off its body reserves');
       }
     }
     if (c.bc <= 0) {
@@ -2276,11 +2294,11 @@ export function step() {
         const city = LY[tileOf(c.hx, c.hy)].kind === 'city';
         if (moved) {
           S.pushMoves = (S.pushMoves || 0) + 1;
-          ev(
+          logEvent(
             c,
             'pushed',
             'Kept getting chased off by ' +
-              nm(b) +
+              catName(b) +
               ' and the others and moved to the edge of the colony',
           );
         }
@@ -2300,7 +2318,11 @@ export function step() {
           c.tgt = null;
           c.dec = 0;
           S.pushLeft = (S.pushLeft || 0) + 1;
-          ev(c, 'pushed', 'Kept losing to ' + nm(b) + ', found nowhere nearby to go, and left');
+          logEvent(
+            c,
+            'pushed',
+            'Kept losing to ' + catName(b) + ', found nowhere nearby to go, and left',
+          );
         }
       }
     }
@@ -2329,7 +2351,11 @@ export function step() {
           S.homeMoves = (S.homeMoves || 0) + 1;
           if (!c.movedIn) {
             c.movedIn = 1;
-            ev(c, 'move', 'Kept going hungry and moved its haunts closer to the feeding station');
+            logEvent(
+              c,
+              'move',
+              'Kept going hungry and moved its haunts closer to the feeding station',
+            );
           }
         }
       }
@@ -2353,7 +2379,7 @@ export function step() {
       c.tgt = null;
       c.dec = 0;
       S.famLeft = (S.famLeft || 0) + 1;
-      ev(c, 'disperse', 'Went hungry too long with empty bowls and left to look for food');
+      logEvent(c, 'disperse', 'Went hungry too long with empty bowls and left to look for food');
     } else if (
       P.gens &&
       c.bc < 0.6 &&
@@ -2372,28 +2398,28 @@ export function step() {
       c.leaveY = e === 2 ? 2 : e === 3 ? H - 2 : c.y;
       c.tgt = null;
       c.dec = 0;
-      ev(c, 'disperse', 'Gave up on this patch and left in search of food');
+      logEvent(c, 'disperse', 'Gave up on this patch and left in search of food');
     }
     // eating well rebuilds reserves (which costs energy, so a recovering cat has to eat more)
     if (c.bc > 1) {
       c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
       if (c.E < 70) {
-        const x = Math.min(0.03, (c.bc - 1) * RES);
+        const x = Math.min(0.03, (c.bc - 1) * BODY_RESERVE);
         c.E += x;
-        c.bc -= x / RES;
+        c.bc -= x / BODY_RESERVE;
       }
     }
     if (c.bc < 1 && c.E > 55) {
       const x = Math.min(0.06, c.E - 55);
       c.E -= x;
-      c.bc = Math.min(1, c.bc + (x / (c.age < ADULT ? KRES : RES)) * 0.8);
+      c.bc = Math.min(1, c.bc + (x / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE)) * 0.8);
       if (c.starving && c.bc > 0.6) {
         c.starving = false;
         S.recovered = (S.recovered || 0) + 1;
-        ev(c, 'recover', 'Ate enough to recover from starvation');
+        logEvent(c, 'recover', 'Ate enough to recover from starvation');
       }
     }
-    if (P.gens && c.age > c.life * (PA(c) ? 1.5 : 1)) {
+    if (P.gens && c.age > c.life * (hasPlotArmor(c) ? 1.5 : 1)) {
       c.dead = 'Old age';
       continue;
     }
@@ -2406,7 +2432,7 @@ export function step() {
         immunityFactor(c) *
         (1 + c.old) *
         (c.shel ? 0.5 : 1) *
-        (PA(c) ? 0.1 : 1) *
+        (hasPlotArmor(c) ? 0.1 : 1) *
         (0.5 + c.para) *
         (1 + 3 * thinOf(c))
     ) {
@@ -2456,7 +2482,7 @@ export function step() {
           if (Math.hypot(k.x - c.x, k.y - c.y) > 220) continue;
           kp = [k.x, k.y];
           if (k.nest && k.age < NEST_A)
-            near(gCat, k.x, k.y, 50, o => {
+            near(catGrid, k.x, k.y, 50, o => {
               if (
                 isTom(o) &&
                 !o.dead &&
@@ -2524,8 +2550,8 @@ export function step() {
           c.fedT = S.tick;
           fo.litter.push(c);
           S.fostered = (S.fostered || 0) + 1;
-          ev(fo, 'foster', 'Took in an orphaned kitten');
-          ev(c, 'foster', 'Orphaned, and taken in by ' + nm(fo));
+          logEvent(fo, 'foster', 'Took in an orphaned kitten');
+          logEvent(c, 'foster', 'Orphaned, and taken in by ' + catName(fo));
         }
       }
       if (water(c.nest[0] + c.nOff[0], c.nest[1] + c.nOff[1])) {
@@ -2561,7 +2587,7 @@ export function step() {
       c.tr.tame = clamp(c.tr.tame + b, 0, 1);
       if (b > 0.05) {
         S.socialized = (S.socialized || 0) + 1;
-        ev(c, 'social', 'Handled by people as a kitten; grew up tamer');
+        logEvent(c, 'social', 'Handled by people as a kitten; grew up tamer');
       }
     }
     if (c.nest && c.age >= NEST_A) {
@@ -2570,7 +2596,7 @@ export function step() {
       c.tgt = null;
       c.dec = 0;
       if (c.mom && !c.mom.dead)
-        ev(c, 'wean', 'Opened its eyes on the world and started following ' + nm(c.mom));
+        logEvent(c, 'wean', 'Opened its eyes on the world and started following ' + catName(c.mom));
     }
     if (c.sleep) {
       // asleep: slower metabolism, sleep pressure drains, senses dulled; hunger or a close threat wakes the cat
@@ -2581,7 +2607,7 @@ export function step() {
       c.v = 0;
       if ((S.tick + c.id) % 60 === 0) {
         c.pile = 0;
-        near(gCat, c.x, c.y, 16, o => {
+        near(catGrid, c.x, c.y, 16, o => {
           if (o !== c && o.sleep) {
             c.pile++;
             if (o.id > c.id) bump(c, o, 0.02);
@@ -2591,21 +2617,21 @@ export function step() {
         if (c.mc && c.pile && SR() < 0.15) view.say(c, 'purr');
       }
       let startle = null;
-      const tr = threatR(c, nt) * 0.3;
+      const tr = threatRange(c, nt) * 0.3;
       if (S.coys.length)
-        for (const k of nearList(gCoy, c.x, c.y, tr))
+        for (const k of nearList(coyoteGrid, c.x, c.y, tr))
           if (k.need > 0) {
             startle = 'a coyote';
             break;
           }
       if (!startle && c.tr.tame < 0.5 && S.hum.length)
-        for (const h of nearList(gHum, c.x, c.y, 35)) {
+        for (const h of nearList(peopleGrid, c.x, c.y, 35)) {
           startle = 'a person';
           break;
         }
       // a pile-mate getting up mostly just makes the others shift and settle again; only a cat that's nearly rested gets up too
       if (!startle && c.pile && c.sp < 0.5 && !(c.sd > 0))
-        near(gCat, c.x, c.y, 16, o => {
+        near(catGrid, c.x, c.y, 16, o => {
           if (o !== c && !o.sleep && o.woke === S.tick - 1) {
             if (SR() < 0.35) startle = 'a pile-mate waking';
             return false;
@@ -2626,7 +2652,8 @@ export function step() {
         c.dec = 0;
         c.pile = 0;
         c.grq = startle ? 'tense' : c.pile && SR() < 0.6 ? 'allo' : 'wake';
-        if (startle && startle !== 'a pile-mate waking') ev(c, 'startle', 'Woken by ' + startle);
+        if (startle && startle !== 'a pile-mate waking')
+          logEvent(c, 'startle', 'Woken by ' + startle);
       } else continue;
     } else {
       c.sp = Math.min(1, c.sp + (1 / (0.33 * DAY)) * (c.age < ADULT ? 1.5 : 1) * (1 + 0.6 * c.old));
@@ -2687,8 +2714,8 @@ export function step() {
       if (c.tgt.nap) S.catnaps = (S.catnaps || 0) + 1;
       c.pose = poseFor(c, false);
       c.naps = (c.naps || 0) + 1;
-      ev(c, 'nap', null, 'naps');
-      if (c.tgt.with && c.tgt.with.mc) ev(c, 'pile', 'Curled up with ' + nm(c.tgt.with));
+      logEvent(c, 'nap', null, 'naps');
+      if (c.tgt.with && c.tgt.with.mc) logEvent(c, 'pile', 'Curled up with ' + catName(c.tgt.with));
       continue;
     }
     if (c.tgt && c.tgt.k === 'bed' && c.tgt.with && !c.tgt.with.sleep) c.tgt = null;
@@ -2730,7 +2757,7 @@ export function step() {
         c.pose = poseFor(c, true);
         c.naps = (c.naps || 0) + 1;
         S.flops = (S.flops || 0) + 1;
-        ev(c, 'flop', 'Played until worn out, then flopped down for a nap', 'naps');
+        logEvent(c, 'flop', 'Played until worn out, then flopped down for a nap', 'naps');
         continue;
       }
     }
@@ -2752,7 +2779,7 @@ export function step() {
         c.grq = null;
         let pick = null,
           ps = -1;
-        near(gCat, c.x, c.y, 20, o => {
+        near(catGrid, c.x, c.y, 20, o => {
           if (o === c || o.gr || o.nest) return;
           const f = friend(c, o);
           if (f > ps) {
@@ -2771,8 +2798,8 @@ export function step() {
             pick.grRole = 'get';
           }
           S.alloGr = (S.alloGr || 0) + 1;
-          ev(c, 'groom', 'Groomed ' + nm(pick), 'groomed');
-          ev(pick, 'groomed', 'Was groomed by ' + nm(c), 'groomedBy');
+          logEvent(c, 'groom', 'Groomed ' + catName(pick), 'groomed');
+          logEvent(pick, 'groomed', 'Was groomed by ' + catName(c), 'groomedBy');
         }
       } else if (why) {
         c.grq = null;
@@ -2794,7 +2821,7 @@ export function step() {
     ) {
       let pick = null,
         ps = 0.2;
-      near(gCat, c.x, c.y, 35, o => {
+      near(catGrid, c.x, c.y, 35, o => {
         if (
           o === c ||
           o.sleep ||
@@ -2828,8 +2855,8 @@ export function step() {
         g_.grRole = 'give';
         r_.grRole = 'get';
         S.alloGr = (S.alloGr || 0) + 1;
-        ev(g_, 'groom', 'Groomed ' + nm(r_), 'groomed');
-        ev(r_, 'groomed', 'Was groomed by ' + nm(g_), 'groomedBy');
+        logEvent(g_, 'groom', 'Groomed ' + catName(r_), 'groomed');
+        logEvent(r_, 'groomed', 'Was groomed by ' + catName(g_), 'groomedBy');
       }
     }
     // when a committed trip times out, choose again now: the cat only chooses when c.dec runs out, and 600 is a multiple of its 15-tick cycle, so the time-out never met it (NOTES.md, 2026-12-21)
@@ -2907,14 +2934,14 @@ export function step() {
       // nursing: milk passes from mother to kittens (costing her what they gain), and she grooms them as they feed
       if (c.bc < 0.6 && c.E < 20) c.nurseT = 0;
       else
-        near(gCat, c.x, c.y, 22, k => {
+        near(catGrid, c.x, c.y, 22, k => {
           if (k.dead || !((k.nest && k.age < NEST_A) || (k.mom === c && k.age < WEAN_A))) return;
           const wean = k.age >= NEST_A ? 1 - (0.6 * (k.age - NEST_A)) / (WEAN_A - NEST_A) : 1,
             t = Math.min(0.22 * wean * clamp((c.bc - 0.55) / 0.35, 0.25, 1), 100 - k.E),
             cost = t * (0.33 + 0.67 * Math.min(1, k.age / ADULT));
           k.E += t;
           if (c.E > 15) c.E -= cost;
-          else c.bc = Math.max(0.01, c.bc - cost / RES);
+          else c.bc = Math.max(0.01, c.bc - cost / BODY_RESERVE);
           k.para = Math.max(0, k.para - 0.006);
           k.fedT = S.tick;
           if (k.mom !== c) S.communal = (S.communal || 0) + t;
@@ -2948,7 +2975,7 @@ export function step() {
         } else if (c.tgt.wait && (S.tick + c.id) % 10 === 0) {
           const s0 = c.tgt.wait;
           let top = false;
-          near(gCat, s0.x, s0.y, 32, o => {
+          near(catGrid, s0.x, s0.y, 32, o => {
             if (
               o !== c &&
               !o.dead &&
@@ -2979,7 +3006,7 @@ export function step() {
           d = Math.hypot(s0.x - c.x, s0.y - c.y);
         if (d < 32 || d > 80) return false;
         let top = false;
-        near(gCat, s0.x, s0.y, 32, o => {
+        near(catGrid, s0.x, s0.y, 32, o => {
           if (
             o !== c &&
             !o.dead &&
@@ -3062,7 +3089,7 @@ export function step() {
       if (Math.hypot(tx - c.x, tyy - c.y) < 12) {
         c.nurseT = 60;
         S.nursings = (S.nursings || 0) + 1;
-        ev(c, 'nurse', 'Nursed the kittens', 'nursed');
+        logEvent(c, 'nurse', 'Nursed the kittens', 'nursed');
       }
     } else if (c.tgt.k === 'trap') {
       const t = c.tgt.t;
@@ -3073,7 +3100,7 @@ export function step() {
         t.caught = c;
         c.inTrap = t;
         c.tgt = null;
-        ev(c, 'trapped', 'Walked into a trap');
+        logEvent(c, 'trapped', 'Walked into a trap');
       }
     } else if (c.tgt.k === 'court' && c.court) {
       tx = c.court.x + Math.cos(c.id) * 16;
@@ -3101,8 +3128,8 @@ export function step() {
           gain(k, (c.carryV || 10) * 0.9);
           k.sk += 0.04 * (1 - k.sk);
           S.carried = (S.carried || 0) + 1;
-          ev(c, 'carry', 'Brought a mouse back for the kittens');
-          ev(k, 'gift', nm(c) + ' brought back a mouse to practice on');
+          logEvent(c, 'carry', 'Brought a mouse back for the kittens');
+          logEvent(k, 'gift', catName(c) + ' brought back a mouse to practice on');
           c.carryK = null;
           c.tgt = null;
           c.dec = 0;
@@ -3128,7 +3155,7 @@ export function step() {
             bump(c, o, 0.012);
             S.plays = (S.plays || 0) + 1;
             if (c.mc || o.mc)
-              ev(c.mc ? c : o, 'play', 'Played chase with ' + nm(c.mc ? o : c), 'plays');
+              logEvent(c.mc ? c : o, 'play', 'Played chase with ' + catName(c.mc ? o : c), 'plays');
           }
         } else {
           tx = c.x + ((c.x - o.x) / d) * 40 + Math.cos(S.tick * 0.05 + c.id) * 15;
@@ -3147,10 +3174,10 @@ export function step() {
           c.tgt.x = nx;
           c.tgt.y = ny;
         }
-        if (c.mc) ev(c, 'play', 'Batted a leaf around', 'plays');
+        if (c.mc) logEvent(c, 'play', 'Batted a leaf around', 'plays');
       }
     }
-    if (c.tgt.k === 'prey' || c.tgt.k === 'patrol') DG[dgI(c.x, c.y)] += 0.004;
+    if (c.tgt.k === 'prey' || c.tgt.k === 'patrol') DG[drinkGridIndex(c.x, c.y)] += 0.004;
     if (c.tgt.k === 'prey') {
       const p = c.tgt.p;
       tx = p.x;
@@ -3167,14 +3194,14 @@ export function step() {
           c.ign = p;
           c.tgt = null;
           c.chase = 0;
-          ev(c, 'miss', null, 'missed');
+          logEvent(c, 'miss', null, 'missed');
           tx = c.x;
           tyy = c.y;
         }
       }
     } else c.chase = 0;
     if (S.hum.length)
-      for (const h of nearList(gHum, c.x, c.y, 260)) {
+      for (const h of nearList(peopleGrid, c.x, c.y, 260)) {
         const d = Math.hypot(c.x - h.x, c.y - h.y) || 1,
           tm = tameTo(c, h);
         if (
@@ -3204,7 +3231,7 @@ export function step() {
       }
     if (!c.fl && S.walk.length && !c.sleep) {
       const tm = tameTo(c, null);
-      for (const w of nearList(gWalk, c.x, c.y, 120)) {
+      for (const w of nearList(walkerGrid, c.x, c.y, 120)) {
         const d = Math.hypot(c.x - w.x, c.y - w.y) || 1;
         if (tm < 0.3 && d < 30) {
           c.fl = 'hum';
@@ -3221,8 +3248,8 @@ export function step() {
       }
     }
     if (S.coys.length) {
-      const tr = threatR(c, nt);
-      for (const k of nearList(gCoy, c.x, c.y, tr)) {
+      const tr = threatRange(c, nt);
+      for (const k of nearList(coyoteGrid, c.x, c.y, tr)) {
         if (k.need <= 0) continue;
         const d = Math.hypot(c.x - k.x, c.y - k.y) || 1;
         if (d < tr) {
@@ -3241,7 +3268,7 @@ export function step() {
             if (!c.ref) {
               c.ref = 1;
               S.refuges++;
-              ev(
+              logEvent(
                 c,
                 'refuge',
                 'Escaped a coyote by ' +
@@ -3251,14 +3278,14 @@ export function step() {
           } else {
             tx = c.x + ((c.x - k.x) / d) * 80;
             tyy = c.y + ((c.y - k.y) / d) * 80;
-            ev(c, 'coy', 'Spotted a coyote and ran');
+            logEvent(c, 'coy', 'Spotted a coyote and ran');
           }
           break;
         }
       }
     }
     if (!c.fl && S.wild.length && !c.nest)
-      for (const a of nearList(gWild, c.x, c.y, 200)) {
+      for (const a of nearList(wildGrid, c.x, c.y, 200)) {
         const d = Math.hypot(c.x - a.x, c.y - a.y) || 1;
         // a dog chasing the cat sends it running; one just passing gets a wide berth, one lying down resting only a small one, and a badly thirsty cat cuts it finer
         const r =
@@ -3298,7 +3325,7 @@ export function step() {
               if (a.chase === c && !c.ref2) {
                 c.ref2 = 1;
                 S.refuges++;
-                ev(
+                logEvent(
                   c,
                   'refuge',
                   'Escaped a dog by ' +
@@ -3382,7 +3409,7 @@ export function step() {
       }
     } else c.froze = 0;
     if (c.inH && c.tgt && c.tgt.k === 'prey' && sp < 1.5) sp *= 0.85;
-    if (c.sd > 0) sp *= 1 - 0.1 * tiredOf(c);
+    if (c.sd > 0) sp *= 1 - 0.1 * tiredness(c);
     c.v = sp;
     const dx = tx - c.x,
       dy = tyy - c.y,
@@ -3394,12 +3421,15 @@ export function step() {
       [nx, ny] = moveAround(c.x, c.y, nx, ny, c);
       if (!onR && inRoad(nx, ny)) {
         if (c.looked === null) {
-          c.looked = PA(c) || SR() < Math.min(1, 0.45 + 0.55 * ty.cau + c.rf);
+          c.looked = hasPlotArmor(c) || SR() < Math.min(1, 0.45 + 0.55 * ty.cau + c.rf);
           c.wait = 0;
         }
         const det =
           (1 - 0.3 * wetNow()) *
-          Math.min(600, Math.max(sightR(c, nt), hearR(c) * 4) * (0.6 + 0.4 * (ty.cau + c.rf)));
+          Math.min(
+            600,
+            Math.max(sightRange(c, nt), hearingRange(c) * 4) * (0.6 + 0.4 * (ty.cau + c.rf)),
+          );
         if (c.margin == null) c.margin = rnd(0.4, 2.6) * (1 + c.rf);
         const tc = 44 / (ty.spd * 1.6);
         if (
@@ -3432,7 +3462,7 @@ export function step() {
         // off the road, clear the curb-wait count: a leftover count kept the unstick rescue (which skips cats waiting at a curb) off for good (NOTES.md, 2026-12-21)
       } else if (!inRoad(nx, ny)) {
         if (c.crossFrom && onR && c.mc && Math.hypot(nx - c.crossFrom[0], ny - c.crossFrom[1]) > 30)
-          ev(c, 'cross', 'Crossed the road');
+          logEvent(c, 'cross', 'Crossed the road');
         if (!inRoad(nx, ny)) c.crossFrom = null;
         c.looked = null;
         c.margin = null;
@@ -3451,7 +3481,7 @@ export function step() {
         if (
           al < 22 &&
           pp < 12 &&
-          SR() < 0.55 + 0.35 * ty.cau + 0.1 * c.rf - 0.3 * fatOf(c) - 0.2 * tiredOf(c) &&
+          SR() < 0.55 + 0.35 * ty.cau + 0.1 * c.rf - 0.3 * fatOf(c) - 0.2 * tiredness(c) &&
           !c.inTrap
         ) {
           const ex_ = c.x - car.x,
@@ -3467,10 +3497,10 @@ export function step() {
           c.rf = Math.min(1, c.rf + 0.2);
           S.near++;
           S.dodged = (S.dodged || 0) + 1;
-          ev(c, 'dodge', 'Leapt clear of a car at the last moment');
+          logEvent(c, 'dodge', 'Leapt clear of a car at the last moment');
         } else if (al < 22 && pp < 12) {
-          if (PA(c) && SR() < 0.9) {
-            ev(c, 'carx', 'Clipped by a car and limped away');
+          if (hasPlotArmor(c) && SR() < 0.9) {
+            logEvent(c, 'carx', 'Clipped by a car and limped away');
             c.E -= 15;
           } else if (
             SR() <
@@ -3478,16 +3508,16 @@ export function step() {
               0.95,
               ({ main: 0.6, access: 0.7, street: 0.75, lane: 0.85, alley: 0.85 }[
                 (ROADS[roadIdx(c.x, c.y) - 1] || {}).k
-              ] || 0.6) + (LT(c.x, c.y).kind === 'city' ? 0.25 : 0),
+              ] || 0.6) + (patchAt(c.x, c.y).kind === 'city' ? 0.25 : 0),
             ) *
               (c.wound < 0.5 ? 1 : 0.5)
           ) {
             c.wound = Math.min(1, c.wound + 0.8);
             S.carInjured = (S.carInjured || 0) + 1;
-            ev(c, 'carhurt', 'Hit by a car but survived, badly hurt');
+            logEvent(c, 'carhurt', 'Hit by a car but survived, badly hurt');
           } else {
             c.dead = 'Hit by car';
-            near(gCat, c.x, c.y, 160, o => {
+            near(catGrid, c.x, c.y, 160, o => {
               if (o !== c) o.rf = Math.min(1, o.rf + 0.25);
             });
           }
@@ -3495,7 +3525,7 @@ export function step() {
           c.nm = S.tick;
           c.rf = Math.min(1, c.rf + 0.35);
           S.near++;
-          ev(c, 'nearmiss', 'Nearly hit by a car; warier of the road now');
+          logEvent(c, 'nearmiss', 'Nearly hit by a car; warier of the road now');
         }
       }
     // the pounce
@@ -3515,7 +3545,7 @@ export function step() {
                 0.4 * fatOf(c) -
                 0.2 * c.wound -
                 0.15 * (c.old || 0) -
-                0.15 * tiredOf(c) -
+                0.15 * tiredness(c) -
                 (!p.bird && !p.rat ? 0.3 * (S.snow || 0) : 0) -
                 (c._wd ? 0.12 * (1 - woodsCover()) : 0),
               0.03,
@@ -3526,12 +3556,12 @@ export function step() {
         S.birdsGone++;
         c.amb = null;
         c.tgt = null;
-        ev(c, 'dodge', null, 'missed');
+        logEvent(c, 'dodge', null, 'missed');
       } else if (!p.bird && SR() > pc) {
         if (p.rat && p.big && SR() < 0.15) {
           c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
           S.ratBites = (S.ratBites || 0) + 1;
-          ev(c, 'ratbite', 'Bitten by a rat it tried to take');
+          logEvent(c, 'ratbite', 'Bitten by a rat it tried to take');
         }
         p.run = 1;
         p.stam = Math.min(60, p.stam + 20);
@@ -3547,13 +3577,13 @@ export function step() {
         }
         c.amb = null;
         S.dodges++;
-        ev(c, 'dodge', null, 'missed');
+        logEvent(c, 'dodge', null, 'missed');
         c.chase += 25;
         c.sk += 0.015 * (1 - c.sk);
       } else {
         c.amb = null;
         const grp = [c];
-        near(gCat, p.x, p.y, 22, o => {
+        near(catGrid, p.x, p.y, 22, o => {
           if (o !== c && o.tgt && o.tgt.p === p) grp.push(o);
         });
         p.gone = 1;
@@ -3561,7 +3591,7 @@ export function step() {
         const pv = p.bird ? 14 : p.rat ? (p.big ? 25 : 15) : PREY_V;
         S.kills[p.bird ? 'bird' : p.rat ? 'rat' : 'mouse']++;
         if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : 0.15));
-        DG[dgI(p.x, p.y)] += 1;
+        DG[drinkGridIndex(p.x, p.y)] += 1;
         if (!p.bird)
           c.huntSpot = [
             p.x,
@@ -3574,7 +3604,7 @@ export function step() {
             ),
           ];
         if (!p.bird)
-          near(gPrey, p.x, p.y, 50, o => {
+          near(preyGrid, p.x, p.y, 50, o => {
             if (!o.bird) o.fear = Math.min(1, (o.fear || 0) + 0.12);
           });
         c.sk += 0.03 * (1 - c.sk);
@@ -3599,7 +3629,7 @@ export function step() {
           c.carryV = pv;
           c.carryP = eatingPalatability;
           c.carryT = 0;
-          ev(c, 'catch', null, 'caught');
+          logEvent(c, 'catch', null, 'caught');
         } else if (grp.length === 1) {
           const pre = c.E;
           gain(c, pv);
@@ -3616,7 +3646,7 @@ export function step() {
             });
             S.leftN = (S.leftN || 0) + 1;
             if (pre >= 90)
-              ev(
+              logEvent(
                 c,
                 'leftkill',
                 'Caught a ' +
@@ -3645,27 +3675,27 @@ export function step() {
       c.age > ADULT &&
       c.cool <= 0 &&
       SR() <
-        ((sv(CL().breed, 1) * BREED * fertility(c)) / ((DAY * P.slen) / 10)) *
+        ((seasonValue(climateProfile().breed, 1) * BREED * fertility(c)) / ((DAY * P.slen) / 10)) *
           (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))
     ) {
       c.estrus = Math.round(0.02 * YEAR);
       c.suitors = new Map();
       S.heats = (S.heats || 0) + 1;
-      ev(c, 'heat', 'Came into heat');
+      logEvent(c, 'heat', 'Came into heat');
       view.say(c, 'yowl');
     }
     if (c.estrus > 0) {
       c.estrus--;
       // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
       if ((S.tick + c.id) % 15 === 0) {
-        near(gCat, c.x, c.y, 320, o => {
+        near(catGrid, c.x, c.y, 320, o => {
           if (isTom(o) && !o.court && !(o.courtCool > S.tick) && !o.leaving) {
             o.court = c;
             o.dec = 0;
           }
         });
         const close = [];
-        near(gCat, c.x, c.y, 30, o => {
+        near(catGrid, c.x, c.y, 30, o => {
           if (isTom(o) && o.court === c) close.push(o);
         });
         for (const o of close)
@@ -3677,7 +3707,7 @@ export function step() {
         c.suitors = null;
         if (c.dads.length || SR() < 0.5) {
           c.preg = Math.round(0.17 * YEAR);
-          ev(c, 'preg', 'Pregnant');
+          logEvent(c, 'preg', 'Pregnant');
         } else c.cool = 400;
       }
     }
@@ -3701,7 +3731,7 @@ export function step() {
       const t = c.t;
       c.dads = null;
       S.litters = (S.litters || 0) + 1;
-      ev(c, 'kit', 'Had a litter of ' + n + ' kittens', 'kits');
+      logEvent(c, 'kit', 'Had a litter of ' + n + ' kittens', 'kits');
       if (c.mc) c.mc.st.kits += n - 1;
       c.litter = [];
       c.nestPos = nest;
@@ -3726,12 +3756,12 @@ export function step() {
             fem,
           );
         k.t = classify(k.tr);
-        k.dadName = dad.outside ? 'a tom from outside' : nm(dad);
-        k.momName = nm(c);
+        k.dadName = dad.outside ? 'a tom from outside' : catName(dad);
+        k.momName = catName(c);
         k.dadId = dad.outside ? null : dad.id;
         k.mates = new Set((c.dads || []).map(([o]) => o.id));
         k.line = c.line;
-        if (!dad.outside && dad.mc) ev(dad, 'sire', 'Fathered a kitten with ' + nm(c));
+        if (!dad.outside && dad.mc) logEvent(dad, 'sire', 'Fathered a kitten with ' + catName(c));
         k.age = 0;
         if (c.felv && SR() < 0.8) infectFeLV(k);
         k.rf = c.rf * 0.5;
@@ -3780,7 +3810,7 @@ export function step() {
     s.clk = 0;
     if (s.stock < 1) continue;
     const grp = [];
-    near(gCat, s.x, s.y, 32, c => {
+    near(catGrid, s.x, s.y, 32, c => {
       if (c.tgt && c.tgt.s === s) {
         if (c.E < 95) grp.push(c);
         else if (s.stock > 40 && !s.dump) {
@@ -3840,7 +3870,7 @@ export function step() {
   if (S.tick % 60 === 0)
     for (const a of S.cats) {
       if (a.dead) continue;
-      near(gCat, a.x, a.y, 30, b => {
+      near(catGrid, a.x, a.y, 30, b => {
         if (b.id <= a.id) return;
         const s = (a.tr.soc + b.tr.soc) / 2;
         if (s > 0) bump(a, b, 0.03 * s);
@@ -3916,8 +3946,8 @@ export function step() {
             }
           }
         if (c.mc) {
-          c.mc.end = { d: dayN(), why: c.dead };
-          c.mc.log.unshift({ d: dayN(), text: T[c.dead] });
+          c.mc.end = { d: dayNumber(), why: c.dead };
+          c.mc.log.unshift({ d: dayNumber(), text: T[c.dead] });
         }
         if (
           c.age >= ADULT &&

@@ -8,7 +8,18 @@ import { RW, DAY, P, SR, rnd, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { roadNear, LANDS } from './map/terrain.js';
 import { LY, MM, DGW, DGH } from './map/tiles.js';
-import { tileOf, tileO, ly, lxx, mAt, inRoad, inMeadow, LT, inWoods, water } from './routing.js';
+import {
+  tileOf,
+  tileOrigin,
+  localY,
+  localX,
+  gridAt,
+  inRoad,
+  inMeadow,
+  patchAt,
+  inWoods,
+  water,
+} from './routing.js';
 import { WEAN_A } from './disease-and-life-cycle.js';
 import { perchNear } from './knowledge.js';
 import { envOf } from './movement.js';
@@ -16,8 +27,8 @@ import { envOf } from './movement.js';
 // Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain or storm), then dry again.
 // Each spell's length is random (exponential), with a mean set by the Wetness slider and the season.
 // Default climate: wet spells average about half a day, dry spells about two days.
-export function wxStep() {
-  const r = clamp(P.rain + sv(CL().rain, 0), 0, 1);
+export function weatherStep() {
+  const r = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
   if (!S.sp || --S.sp.left <= 0) {
     const wet = S.sp ? !S.sp.wet : false,
       mean = DAY * (wet ? 0.25 + 0.75 * r : 3 - 2.6 * r);
@@ -43,8 +54,8 @@ export function wxStep() {
             ? 1
             : 0; // clouds build before rain
 }
-export const WXN = ['Clear', 'Overcast', 'Drizzle', 'Rain', 'Storm'],
-  WXI = [0, 0, 0.3, 0.65, 1];
+export const WEATHER_NAMES = ['Clear', 'Overcast', 'Drizzle', 'Rain', 'Storm'],
+  WEATHER_WETNESS = [0, 0, 0.3, 0.65, 1];
 export const wetNow = () => (P.wx && S ? S.wet : 0);
 // climate: one per map (a region), with a default per landscape. Each profile sets the seasonal values the rest of the model reads.
 // cold: extra energy cats burn per tick from cold; heat: how hot afternoons get; rain: tilt toward wet (+) or dry (-);
@@ -171,7 +182,7 @@ const climNameNow = () =>
   P.climate && P.climate !== 'Match landscape'
     ? P.climate
     : CLIMDEF[LANDS[P.land]] || CLIMDEF[climMain()] || 'New England';
-// climName() and CL() are called thousands of times a tick, so they keep
+// climName() and climateProfile() are called thousands of times a tick, so they keep
 // their last answer and work it out again only when something it depends on
 // has changed: the climate and landscape settings, or the map (LY, a new
 // array for each map, and its length). The answer is always the same as
@@ -198,12 +209,12 @@ const climMemoNow = () => {
   return m;
 };
 export const climName = () => climMemoNow().name;
-export const CL = () => climMemoNow().profile;
-export const coldNow = () => sv(CL().cold, 0);
+export const climateProfile = () => climMemoNow().profile;
+export const coldNow = () => seasonValue(climateProfile().cold, 0);
 // summer heat: zero at night and in winter, peaking mid-afternoon, strongest in summer; heatwaves push it higher, cloud and rain pull it down
 export const heatNow = () => {
   if (!P.heat || !S || !P.seasons) return 0;
-  const base = CL().heat[seas()];
+  const base = climateProfile().heat[seas()];
   if (!base) return 0;
   const ph = (S.tick % DAY) / DAY;
   if (ph < 0.05 || ph > 0.65) return 0;
@@ -213,36 +224,36 @@ export const heatNow = () => {
     1,
   );
 };
-export const RATK = { farm: 20, suburb: 8, ind: 30, city: 45 };
-export const inCrop = (x, y) => mAt(MM, x, y) === 2 && !inRoad(x, y);
+export const RAT_CAPACITY = { farm: 20, suburb: 8, ind: 30, city: 45 };
+export const inCrop = (x, y) => gridAt(MM, x, y) === 2 && !inRoad(x, y);
 export const inPile = (x, y) => {
-  const u = lxx(x),
-    v = ly(y);
-  return LT(x, y).piles.some(p => Math.hypot(p[0] - u, p[1] - v) < p[2]);
+  const u = localX(x),
+    v = localY(y);
+  return patchAt(x, y).piles.some(p => Math.hypot(p[0] - u, p[1] - v) < p[2]);
 };
-export const dgI = (x, y) =>
+export const drinkGridIndex = (x, y) =>
   clamp((y / 50) | 0, 0, DGH - 1) * DGW + clamp((x / 50) | 0, 0, DGW - 1);
-export function segD(px, py, a, b) {
+export function distToSegment(px, py, a, b) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     t = clamp(((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
   return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
 }
 export const inHedge = (x, y) => {
-  const L = LT(x, y),
-    u = lxx(x),
-    v = ly(y);
+  const L = patchAt(x, y),
+    u = localX(x),
+    v = localY(y);
   for (const h of L.hedges)
-    for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 10) return true;
+    for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 10) return true;
   for (const h of L.walls)
-    for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 7) return true;
+    for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 7) return true;
   return false;
 };
 // coyotes keep to wild ground (woods, meadows, fields, open ground away from buildings) and cross yards and streets quickly
 export const nearBuilt = (x, y, R) => {
-  const L = LT(x, y),
-    u = lxx(x),
-    v = ly(y);
+  const L = patchAt(x, y),
+    u = localX(x),
+    v = localY(y);
   if (L.house && Math.hypot(u - L.house[0], v - L.house[1]) < R + 60) return true;
   for (const s of L.sheds)
     if (u > s.x - R && u < s.x + s.w + R && v > s.y - R && v < s.y + s.h + R) return true;
@@ -254,7 +265,7 @@ export const wildGround = (x, y) =>
   !inRoad(x, y) &&
   !water(x, y) &&
   (inWoods(x, y) || inMeadow(x, y) || inCrop(x, y) || !nearBuilt(x, y, 90));
-export const coyWp = k => {
+export const coyoteWaypoint = k => {
   let x, y;
   for (let i = 0; i < 14; i++) {
     x = k.ox + rnd(150, 950);
@@ -265,14 +276,14 @@ export const coyWp = k => {
   k.wy = y;
 };
 export const inShed = (x, y) => {
-  const u = lxx(x),
-    v = ly(y);
-  return LT(x, y).sheds.some(s => u > s.x && u < s.x + s.w && v > s.y && v < s.y + s.h);
+  const u = localX(x),
+    v = localY(y);
+  return patchAt(x, y).sheds.some(s => u > s.x && u < s.x + s.w && v > s.y && v < s.y + s.h);
 };
 export const atTree = (x, y) => {
-  const u = lxx(x),
-    v = ly(y);
-  return LT(x, y).trees.some(t => Math.abs(t[0] - u) < 9 && Math.abs(t[1] - v) < 9);
+  const u = localX(x),
+    v = localY(y);
+  return patchAt(x, y).trees.some(t => Math.abs(t[0] - u) < 9 && Math.abs(t[1] - v) < 9);
 };
 export const safeSpot = c => {
   if (c.inTrap) return true;
@@ -282,7 +293,7 @@ export const safeSpot = c => {
 };
 export function refuge(c, maxd) {
   const ti = tileOf(c.x, c.y),
-    [ox, oy] = tileO(ti),
+    [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   let best = null,
     bd = maxd;
@@ -345,17 +356,17 @@ export const seas = () => {
   }
   return m.season;
 };
-export const sv = (a, none) => {
+export const seasonValue = (a, none) => {
   const i = seas();
   return i < 0 ? none : a[i];
 };
 // where we are in the year, smoothly: 0 = the spring equinox, .25 = midsummer's day, .5 = the autumn equinox, .75 = midwinter's day
-export const yearPh = () => {
+export const yearPhase = () => {
   if (!P.seasons || !S) return -1;
   return ((S.tick / (P.slen * DAY) + Math.max(0, SEAS.indexOf(P.season0))) / 4) % 1;
 };
 // each climate's latitude sets how long the days are through the year (sunrise to sunset, plus an hour of twilight)
-const CLAT = {
+const CLIMATE_LATITUDE = {
   'New England': 42.4,
   'Midwest': 41.9,
   'Mid-Atlantic': 39.9,
@@ -365,24 +376,24 @@ const CLAT = {
   'Desert Southwest': 33.4,
 };
 const dayLenH = yp => {
-  const lat = ((CLAT[climName()] || 42) * Math.PI) / 180,
+  const lat = ((CLIMATE_LATITUDE[climName()] || 42) * Math.PI) / 180,
     dec = ((23.44 * Math.PI) / 180) * Math.sin(2 * Math.PI * yp);
   return (24 / Math.PI) * Math.acos(clamp(-Math.tan(lat) * Math.tan(dec), -1, 1)) + 1;
 };
-export const nStart = () => {
+export const nightStart = () => {
   if (!S) return 0.62;
   if (S._nsT === S.tick) return S._ns;
-  const yp = yearPh();
+  const yp = yearPhase();
   S._nsT = S.tick;
   return (S._ns = yp < 0 ? 0.62 : 0.97 - clamp(1 - dayLenH(yp) / 24, 0.2, 0.65));
 };
 export const night = () => {
   const ph = (S.tick % DAY) / DAY;
-  return ph > nStart() && ph < 0.97;
+  return ph > nightStart() && ph < 0.97;
 };
-export const huntMul = () => {
+export const huntTimeFactor = () => {
   const ph = (S.tick % DAY) / DAY,
-    n = nStart();
+    n = nightStart();
   return (ph > n - 0.09 && ph < n + 0.06) || ph > 0.95 || ph < 0.08
     ? 1.6
     : ph > n + 0.06 && ph < 0.95
@@ -391,7 +402,7 @@ export const huntMul = () => {
         ? 0.65
         : 1;
 };
-export const trafNow = () => {
+export const trafficNow = () => {
   const ph = (S.tick % DAY) / DAY;
   return ph > 0.62 && ph < 0.97
     ? 0.15
@@ -399,9 +410,9 @@ export const trafNow = () => {
       ? 1.7
       : 1;
 };
-export const dayN = () => Math.floor(S.tick / DAY) + 1;
+export const dayNumber = () => Math.floor(S.tick / DAY) + 1;
 export function fieldSpot(ti, rg = SR, meadowOk = false) {
-  const [ox, oy] = tileO(ti);
+  const [ox, oy] = tileOrigin(ti);
   for (let i = 0; i < 60; i++) {
     const x = ox + 20 + rg() * 960,
       y = oy + 20 + rg() * 610;

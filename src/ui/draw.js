@@ -9,8 +9,8 @@ import { view } from '../sim/view-hooks.js';
 import { SEL, S, floodBg, spdIx, busy, setFloodBg } from '../sim/shared-state.js';
 import { MRES } from '../sim/map/terrain.js';
 import { LY, WM, FM, MW, MH, W, H, K } from '../sim/map/tiles.js';
-import { tileO } from '../sim/routing.js';
-import { seas, nStart, night } from '../sim/weather.js';
+import { tileOrigin } from '../sim/routing.js';
+import { seas, nightStart, night } from '../sim/weather.js';
 import { WILD } from '../sim/wildlife.js';
 import { ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
 import { complaintThreshold, annoyanceTotal } from '../sim/people.js';
@@ -1001,7 +1001,7 @@ export function draw() {
   const ph = (S.tick % DAY) / DAY;
   let a = 0;
   {
-    const n = nStart();
+    const n = nightStart();
     if (ph > n - 0.07 && ph < n + 0.03) a = (ph - (n - 0.07)) / 0.1;
     else if (ph >= n + 0.03 && ph < 0.92) a = 1;
     else if (ph >= 0.92) a = 1 - (ph - 0.92) / 0.08;
@@ -1011,7 +1011,7 @@ export function draw() {
     g.fillRect(0, 0, W, H);
     if (a > 0.6 && !small)
       for (let ti = 0; ti < K * K; ti++) {
-        const [ox, oy] = tileO(ti),
+        const [ox, oy] = tileOrigin(ti),
           L = LY[ti];
         g.fillStyle = 'rgba(255,210,120,.18)';
         g.beginPath();

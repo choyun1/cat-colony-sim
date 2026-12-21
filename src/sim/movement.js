@@ -8,9 +8,9 @@ import { SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { MRES } from './map/terrain.js';
 import { W, H } from './map/tiles.js';
-import { tileOf, tileO, inRoad, LT, inWoods, water } from './routing.js';
+import { tileOf, tileOrigin, inRoad, patchAt, inWoods, water } from './routing.js';
 import { inShed, atTree, refuge } from './weather.js';
-import { gCat, near } from './spatial-grid.js';
+import { catGrid, near } from './spatial-grid.js';
 import { friend } from './cats.js';
 import { perchNear } from './knowledge.js';
 
@@ -20,7 +20,7 @@ export function findBed(c) {
   const ty = c.tr;
   let best = [c.hx, c.hy, null],
     bs = 0.25 - Math.hypot(c.hx - c.x, c.hy - c.y) / 600;
-  near(gCat, c.x, c.y, 250, o => {
+  near(catGrid, c.x, c.y, 250, o => {
     if (o === c || !o.sleep || o.pile >= 4 || o.sprayed > S.tick || c.sprayed > S.tick) return;
     const f = friend(c, o);
     if (f < 0.15 || ty.soc <= 0) return;
@@ -70,8 +70,8 @@ export const underCover = c => {
 export function shelterFor(c) {
   const r = refuge(c, 300);
   if (r) return r;
-  const L = LT(c.x, c.y),
-    [ox, oy] = tileO(tileOf(c.x, c.y)),
+  const L = patchAt(c.x, c.y),
+    [ox, oy] = tileOrigin(tileOf(c.x, c.y)),
     w = L.woods;
   const wx = ox + w.cx,
     wy = oy + w.cy,

@@ -6,7 +6,7 @@
 import { TY, DAY, $, clamp } from '../sim/constants.js';
 import { SEL, S, setSEL } from '../sim/shared-state.js';
 import { night } from '../sim/weather.js';
-import { nm, ev, makeMC } from '../sim/cats.js';
+import { catName, logEvent, makeMC } from '../sim/cats.js';
 import { WILD } from '../sim/wildlife.js';
 import { WEAN_A, litterOf } from '../sim/disease-and-life-cycle.js';
 import { COMPLAINT_CAUSES, complaintThreshold, annoyanceTotal } from '../sim/people.js';
@@ -52,7 +52,7 @@ export function updateInsp() {
             ? 'Removed by animal control'
             : 'Died: ' + String(c.dead).toLowerCase();
   else st = c.held ? 'Trapped for neutering; back soon' : 'Not on the map';
-  let h = `<h4>${escapeHtml(nm(c))}${c.nick && !nm(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(st)}</div>`;
+  let h = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(st)}</div>`;
   if (here) {
     h +=
       bar('Energy', c.E / 100, '#ffd84d', Math.round(c.E)) +
@@ -115,12 +115,12 @@ export function updateInsp() {
         .filter(Boolean)
         .join(', ') || 'healthy';
     const fam = [
-      c.mom && !c.mom.dead && S.cats.includes(c.mom) ? 'mom ' + nm(c.mom) : '',
+      c.mom && !c.mom.dead && S.cats.includes(c.mom) ? 'mom ' + catName(c.mom) : '',
       kits ? kits + ' kitten' + (kits > 1 ? 's' : '') : '',
     ]
       .filter(Boolean)
       .join(' · ');
-    h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ''}<span>Best friend</span><span>${bf ? escapeHtml(nm(bf)) : 'none'}</span><span>Rival</span><span>${rv ? escapeHtml(nm(rv)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${kb} bowl${kb === 1 ? '' : 's'} · ${kw} water spot${kw === 1 ? '' : 's'}</span></div>`;
+    h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ''}<span>Best friend</span><span>${bf ? escapeHtml(catName(bf)) : 'none'}</span><span>Rival</span><span>${rv ? escapeHtml(catName(rv)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${kb} bowl${kb === 1 ? '' : 's'} · ${kw} water spot${kw === 1 ? '' : 's'}</span></div>`;
   }
   $('inspB').innerHTML = h;
   $('inspL').innerHTML =
@@ -436,7 +436,7 @@ export function followCat(best) {
     if (!S.extra.mc.end) S.extra.mc = null;
   }
   makeMC(best, TY[best.t].k + ' #' + best.id, TY[best.t].col);
-  ev(best, 'start', 'You started following this cat');
+  logEvent(best, 'start', 'You started following this cat');
   S.extra = best;
   S.mcs.push(best);
   ui();

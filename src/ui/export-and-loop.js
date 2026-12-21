@@ -5,7 +5,7 @@
 
 import { TY, DAY, P, $, SPEEDS } from '../sim/constants.js';
 import { S, run, spdIx, busy, setRun, setSpdIx } from '../sim/shared-state.js';
-import { dayN } from '../sim/weather.js';
+import { dayNumber } from '../sim/weather.js';
 import { TRAITS } from '../sim/genetics.js';
 import { reset } from '../sim/reset.js';
 import { step } from '../sim/step.js';
@@ -36,7 +36,7 @@ try {
       .catch(() => {});
 } catch (e) {}
 function saveCSV(name, text) {
-  const fn = name + '-map' + P.seed + '-day' + dayN() + '.csv',
+  const fn = name + '-map' + P.seed + '-day' + dayNumber() + '.csv',
     note = $('csvNote');
   if (claudeDownloads) {
     claudeDownloads

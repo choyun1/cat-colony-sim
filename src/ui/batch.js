@@ -6,7 +6,7 @@
 import { TY, DAY, P, TOG, $, clamp } from '../sim/constants.js';
 import { S, busy, setBusyFlag } from '../sim/shared-state.js';
 import { K } from '../sim/map/tiles.js';
-import { dayN } from '../sim/weather.js';
+import { dayNumber } from '../sim/weather.js';
 import { ADULT } from '../sim/disease-and-life-cycle.js';
 import { reset } from '../sim/reset.js';
 import { step } from '../sim/step.js';
@@ -43,7 +43,7 @@ $('ff').onclick = () => {
         step();
         if (S.tick >= target) return true;
       }
-      setBusy('Skipping… day ' + dayN());
+      setBusy('Skipping… day ' + dayNumber());
       return false;
     },
     () => {
@@ -235,7 +235,7 @@ function runBatch(cfgs) {
         ' of ' +
         R +
         ', day ' +
-        dayN() +
+        dayNumber() +
         ' of ' +
         D;
       return false;
