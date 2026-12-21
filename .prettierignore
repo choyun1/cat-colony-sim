@@ -1,14 +1,5 @@
-# Files not yet reformatted with Prettier. The refactor reformats one area
-# per PR and removes its lines here (docs/design/refactor-and-pages.md).
+# The page template and style sheet are left as written: Prettier changes
+# the page's own text there (spaces between HTML tags, spaces in CSS custom
+# property values), which tools/same-code.mjs cannot prove harmless.
 src/index.template.html
 src/styles.css
-src/ui/batch.js
-src/ui/charts-and-panels.js
-src/ui/controls.js
-src/ui/draw.js
-src/ui/export-and-loop.js
-src/ui/family.js
-src/ui/inspect.js
-src/ui/looks.js
-src/ui/overlay-controls.js
-src/ui/paint.js

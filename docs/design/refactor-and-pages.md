@@ -392,3 +392,10 @@ Today 7 papers are cited in the code and most rates have no source.
 - 2026-12-21: PR 24 merged. Fourth area (PR 25): contests, decisions,
   movement, step, archive, overlays and records; every file in `sim/` is
   now reformatted.
+- 2026-12-21: PR 25 merged. Fifth and last area (PR 26): the ten files in
+  `ui/`. Every JavaScript file in `src/` is now reformatted. The page
+  template and style sheet stay as written: Prettier changes the page's
+  own text there (spaces between HTML tags, spaces in CSS custom property
+  values), which `tools/same-code.mjs` cannot prove harmless.
+  `.prettierignore` now lists only those two. Traces, smoke and fuzz run
+  once on the result.
