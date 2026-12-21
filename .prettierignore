@@ -2,18 +2,11 @@
 # per PR and removes its lines here (docs/design/refactor-and-pages.md).
 src/index.template.html
 src/sim/archive.js
-src/sim/caretaker-lives.js
 src/sim/contests.js
 src/sim/decisions.js
-src/sim/knowledge.js
 src/sim/movement.js
 src/sim/overlays-and-records.js
-src/sim/people.js
-src/sim/rats.js
-src/sim/reset.js
-src/sim/season-looks.js
 src/sim/step.js
-src/sim/trust.js
 src/styles.css
 src/ui/batch.js
 src/ui/charts-and-panels.js

@@ -384,3 +384,8 @@ Today 7 papers are cited in the code and most rates have no source.
   view hooks, shared state, weather, spatial grid, cats, genetics, toms
   and queens, wildlife, disease and life cycle. Same code token for
   token.
+- 2026-12-21: PR 23 merged. Third area (PR 24): people, knowledge, rats,
+  caretaker lives, trust, season looks, reset. Cho judged the trace and
+  smoke runs on each reformat PR overkill: from PR 25 on, reformat PRs
+  get only the same-code and format checks, and traces and smoke run
+  once after the last file.
