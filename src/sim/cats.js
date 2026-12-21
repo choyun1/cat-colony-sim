@@ -192,6 +192,46 @@ export function newCat(t, x, y, E, ab, G, cg, fem) {
     cg: null,
     coat: null,
     tame0: 0,
+    // Fields that other code creates on first use. They start here as
+    // undefined, which reads exactly like a missing field (no code checks
+    // whether a cat has a field, lists a cat's fields or copies a whole
+    // cat), so behavior is unchanged. Creating every field up front gives
+    // all cats the same layout in memory, which lets the browser's
+    // compiler keep step() and choose() optimized (NOTES.md, 2026-12-21).
+    eh: undefined,
+    hyd: undefined,
+    hungT: undefined,
+    _pe: undefined,
+    _wf: undefined,
+    _hw: undefined,
+    commitT: undefined,
+    drinkT: undefined,
+    rt: undefined,
+    lg: undefined,
+    napT: undefined,
+    dryT: undefined,
+    sd: undefined,
+    huntSpot: undefined,
+    perchT: undefined,
+    perchOn: undefined,
+    hsT: undefined,
+    hsM: undefined,
+    hwx: undefined,
+    hwy: undefined,
+    avoid: undefined,
+    avoidT: undefined,
+    movedIn: undefined,
+    carriedBy: undefined,
+    onGuard: undefined,
+    pushedOut: undefined,
+    dogFear: undefined,
+    moveOffT: undefined,
+    lastMove: undefined,
+    moveNest: undefined,
+    carryKit: undefined,
+    carryP: undefined,
+    badW: undefined,
+    vocT: undefined,
   };
   c.G = G || founderGenes(t);
   c.tr = express(c);

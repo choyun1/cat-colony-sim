@@ -36,7 +36,8 @@ export function fillAgents() {
   gFill(gCoy, S.coys || []);
 }
 export function gFill(g, list) {
-  for (const a of g) a.length = 0;
+  // emptying only the cells that hold something is faster and leaves the grid the same (NOTES.md, 2026-12-21)
+  for (const a of g) if (a.length) a.length = 0;
   for (const o of list) {
     if (o.dead || o.gone) continue;
     g[clamp((o.y / CELL) | 0, 0, GR - 1) * GC + clamp((o.x / CELL) | 0, 0, GC - 1)].push(o);

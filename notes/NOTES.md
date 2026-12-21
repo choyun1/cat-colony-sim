@@ -517,3 +517,52 @@ each file's header for exactly what it does. No changes to
   left (run 5, cat 140) is not stuck: it rests in a shelter about 15 px
   from a bowl it eats from, with energy 55 to 92 while its body
   condition (0.33) recovers.
+
+## 2026-12-21 — speed: four changes that leave results identical
+
+- **Why:** a CPU profile of 4 Default maps x 6 years (project files,
+  `diagnostics/profile-2026-12-21/profile-report.md`) found most time in
+  step(), and V8 (the browser's JavaScript engine) repeatedly throwing out
+  its optimized code for step() and choose() because cats have objects of
+  many different layouts: 30-odd fields were created on first use, in
+  different orders, giving 1,720 distinct field orders among cats in four
+  40-day runs. Cho chose items 2 to 5 of that report.
+- **Changes** (no rates or rules change, so there is nothing to cite):
+  - `src/sim/cats.js`: newCat() creates the 34 cat fields that other code
+    used to create on first use, set to `undefined`. Reading a field set
+    to undefined gives the same value as reading a missing field, and no
+    code checks whether a cat has a field (`in`, `hasOwnProperty`),
+    lists a cat's fields or copies a whole cat (checked by search).
+    `src/sim/rats.js`: the same for the two rat fields `waryT`, `stand`.
+  - `src/sim/spatial-grid.js`: gFill empties only grid cells that hold
+    something.
+  - `src/sim/knowledge.js`: the perch lookup tables use a number key
+    (column x 65,536 + row) instead of the text "column,row"; same cells,
+    same perches, same order.
+  - `src/sim/weather.js`: seas(), climName() and CL() keep their last
+    answer and work it out again whenever anything it depends on has
+    changed (seas: the colony, its tick and the three season settings;
+    climate: the climate and landscape settings, the map array and its
+    length), so they always return what a fresh calculation would.
+- **Proof that results are identical:** the trace hash covers the whole
+  state, so it changes with the new undefined fields and number keys even
+  though nothing behaves differently. With a copy of
+  `tools/lib/fingerprint.js` that skips fields holding undefined and
+  writes perch keys the old way (patch in
+  `diagnostics/profile-2026-12-21/proof/`), traces recorded on the page
+  before the change (PR 25 head, c1ad56c) and checked on the page after
+  it matched: 32 cases, every checkpoint and random-draw count identical.
+  The golden traces were then re-recorded with the unchanged tool.
+- **Checks:** smoke test `errors []`. Fuzz (16 x 20 days, seed 1): the
+  same single `stalled` flag as before (run 5, cat 140), no other issue.
+- **Speed** (32-map Default test, `tools/batch.mjs`, 4 landscapes x
+  seeds 1001 to 1008, 6 years, 4 maps at once; before = c1ad56c, after =
+  this change): wall-clock seconds per map 106.8 before, 86.1 after,
+  -20.7 ± 1.4 (mean ± SE of paired differences). Speed ratio before/after,
+  geometric mean 1.24 (range 1.03 to 1.45; by landscape: Farmstead 1.20,
+  Suburban edge 1.20, Industrial lot 1.23, Old city 1.34). The whole test
+  took about 11.5 minutes instead of 14.2. All 32 maps gave identical
+  output (summary, yearly counters, season counts), a second check that
+  results did not change. Cats now have one field layout per map (4 in
+  the four 40-day probe runs, was 1,720).
+- Results are under review (produced with AI help).

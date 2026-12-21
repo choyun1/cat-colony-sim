@@ -43,6 +43,9 @@ export function spawnRat(x, y, big) {
   m.big = big;
   m.born = big ? S.tick - Math.round(0.2 * YEAR) : S.tick;
   m.rl = Math.round(rnd(0.5, 1.2) * YEAR);
+  // created on first use otherwise; undefined reads the same, and every rat gets the same layout (NOTES.md, 2026-12-21)
+  m.waryT = undefined;
+  m.stand = undefined;
   let h = null,
     hd = 1e9;
   for (const q of S.ratHome[tileOf(x, y)] || []) {

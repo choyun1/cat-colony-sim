@@ -861,7 +861,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     gFill(gCoy, S.coys || []);
   }
   function gFill(g, list) {
-    for (const a of g) a.length = 0;
+    for (const a of g) if (a.length) a.length = 0;
     for (const o of list) {
       if (o.dead || o.gone) continue;
       g[clamp(o.y / CELL | 0, 0, GR - 1) * GC + clamp(o.x / CELL | 0, 0, GC - 1)].push(o);
@@ -1255,21 +1255,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.perchG2 = /* @__PURE__ */ new Map();
     for (const L_ of S.perch)
       for (const p of L_) {
-        const k = Math.floor(p.x / 32) + "," + Math.floor(p.y / 32);
+        const k = perchKey(Math.floor(p.x / 32), Math.floor(p.y / 32));
         if (!S.perchG.has(k)) S.perchG.set(k, []);
         S.perchG.get(k).push(p);
-        const k2 = Math.floor(p.x / 128) + "," + Math.floor(p.y / 128);
+        const k2 = perchKey(Math.floor(p.x / 128), Math.floor(p.y / 128));
         if (!S.perchG2.has(k2)) S.perchG2.set(k2, []);
         S.perchG2.get(k2).push(p);
       }
   }
+  var perchKey = (column, row) => column * 65536 + row;
   var perchNear = (x, y, r) => {
     if (r <= 32 && S.perchG) {
       const cx = Math.floor(x / 32), cy = Math.floor(y / 32);
       let best2 = null, bd2 = r;
       for (let i = -1; i <= 1; i++)
         for (let j = -1; j <= 1; j++) {
-          const L_ = S.perchG.get(cx + i + "," + (cy + j));
+          const L_ = S.perchG.get(perchKey(cx + i, cy + j));
           if (L_)
             for (const p of L_) {
               const d = Math.hypot(p.x - x, p.y - y);
@@ -1286,7 +1287,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       let best2 = null, bd2 = r;
       for (let i = -n; i <= n; i++)
         for (let j = -n; j <= n; j++) {
-          const L_ = S.perchG2.get(cx + i + "," + (cy + j));
+          const L_ = S.perchG2.get(perchKey(cx + i, cy + j));
           if (L_)
             for (const p of L_) {
               const d = Math.hypot(p.x - x, p.y - y);
@@ -1770,7 +1771,47 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       tr: null,
       cg: null,
       coat: null,
-      tame0: 0
+      tame0: 0,
+      // Fields that other code creates on first use. They start here as
+      // undefined, which reads exactly like a missing field (no code checks
+      // whether a cat has a field, lists a cat's fields or copies a whole
+      // cat), so behavior is unchanged. Creating every field up front gives
+      // all cats the same layout in memory, which lets the browser's
+      // compiler keep step() and choose() optimized (NOTES.md, 2026-12-21).
+      eh: void 0,
+      hyd: void 0,
+      hungT: void 0,
+      _pe: void 0,
+      _wf: void 0,
+      _hw: void 0,
+      commitT: void 0,
+      drinkT: void 0,
+      rt: void 0,
+      lg: void 0,
+      napT: void 0,
+      dryT: void 0,
+      sd: void 0,
+      huntSpot: void 0,
+      perchT: void 0,
+      perchOn: void 0,
+      hsT: void 0,
+      hsM: void 0,
+      hwx: void 0,
+      hwy: void 0,
+      avoid: void 0,
+      avoidT: void 0,
+      movedIn: void 0,
+      carriedBy: void 0,
+      onGuard: void 0,
+      pushedOut: void 0,
+      dogFear: void 0,
+      moveOffT: void 0,
+      lastMove: void 0,
+      moveNest: void 0,
+      carryKit: void 0,
+      carryP: void 0,
+      badW: void 0,
+      vocT: void 0
     };
     c.G = G || founderGenes(t);
     c.tr = express(c);
@@ -2805,8 +2846,29 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     LY[0]._cm = best;
     return best;
   };
-  var climName = () => P.climate && P.climate !== "Match landscape" ? P.climate : CLIMDEF[LANDS[P.land]] || CLIMDEF[climMain()] || "New England";
-  var CL = () => CLIMS[climName()] || CLIMS["New England"];
+  var climNameNow = () => P.climate && P.climate !== "Match landscape" ? P.climate : CLIMDEF[LANDS[P.land]] || CLIMDEF[climMain()] || "New England";
+  var climMemo = {
+    climate: void 0,
+    land: void 0,
+    layout: void 0,
+    tiles: -1,
+    name: void 0,
+    profile: void 0
+  };
+  var climMemoNow = () => {
+    const m = climMemo, tiles = LY ? LY.length : -1;
+    if (m.climate !== P.climate || m.land !== P.land || m.layout !== LY || m.tiles !== tiles) {
+      m.climate = P.climate;
+      m.land = P.land;
+      m.layout = LY;
+      m.tiles = tiles;
+      m.name = climNameNow();
+      m.profile = CLIMS[m.name] || CLIMS["New England"];
+    }
+    return m;
+  };
+  var climName = () => climMemoNow().name;
+  var CL = () => climMemoNow().profile;
   var coldNow = () => sv(CL().cold, 0);
   var heatNow = () => {
     if (!P.heat || !S || !P.seasons) return 0;
@@ -2900,7 +2962,27 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return best;
   }
   var SEAS = ["Spring", "Summer", "Autumn", "Winter"];
-  var seas = () => P.seasons && S ? (Math.floor(S.tick / (P.slen * DAY)) + Math.max(0, SEAS.indexOf(P.season0))) % 4 : -1;
+  var seasNow = () => P.seasons && S ? (Math.floor(S.tick / (P.slen * DAY)) + Math.max(0, SEAS.indexOf(P.season0))) % 4 : -1;
+  var seasMemo = {
+    state: void 0,
+    tick: void 0,
+    on: void 0,
+    slen: void 0,
+    first: void 0,
+    season: -1
+  };
+  var seas = () => {
+    const m = seasMemo, tick = S ? S.tick : void 0;
+    if (m.state !== S || m.tick !== tick || m.on !== P.seasons || m.slen !== P.slen || m.first !== P.season0) {
+      m.state = S;
+      m.tick = tick;
+      m.on = P.seasons;
+      m.slen = P.slen;
+      m.first = P.season0;
+      m.season = seasNow();
+    }
+    return m.season;
+  };
   var sv = (a, none) => {
     const i = seas();
     return i < 0 ? none : a[i];
@@ -4299,6 +4381,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     m.big = big;
     m.born = big ? S.tick - Math.round(0.2 * YEAR) : S.tick;
     m.rl = Math.round(rnd(0.5, 1.2) * YEAR);
+    m.waryT = void 0;
+    m.stand = void 0;
     let h = null, hd = 1e9;
     for (const q of S.ratHome[tileOf(x, y)] || []) {
       const d = Math.hypot(q[0] - x, q[1] - y);

@@ -63,14 +63,19 @@ function buildPerches() {
   S.perchG2 = new Map();
   for (const L_ of S.perch)
     for (const p of L_) {
-      const k = Math.floor(p.x / 32) + ',' + Math.floor(p.y / 32);
+      const k = perchKey(Math.floor(p.x / 32), Math.floor(p.y / 32));
       if (!S.perchG.has(k)) S.perchG.set(k, []);
       S.perchG.get(k).push(p);
-      const k2 = Math.floor(p.x / 128) + ',' + Math.floor(p.y / 128);
+      const k2 = perchKey(Math.floor(p.x / 128), Math.floor(p.y / 128));
       if (!S.perchG2.has(k2)) S.perchG2.set(k2, []);
       S.perchG2.get(k2).push(p);
     }
 }
+// The perch lookup tables are keyed by grid cell. A number key is faster than
+// the text "column,row" it replaced and finds the same perches: cells run at
+// most a few hundred columns or rows, from -1 up, far below the 65,536 that
+// would make two cells share a key (NOTES.md, 2026-12-21).
+const perchKey = (column, row) => column * 65536 + row;
 export const perchNear = (x, y, r) => {
   if (r <= 32 && S.perchG) {
     const cx = Math.floor(x / 32),
@@ -79,7 +84,7 @@ export const perchNear = (x, y, r) => {
       bd = r;
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
-        const L_ = S.perchG.get(cx + i + ',' + (cy + j));
+        const L_ = S.perchG.get(perchKey(cx + i, cy + j));
         if (L_)
           for (const p of L_) {
             const d = Math.hypot(p.x - x, p.y - y);
@@ -100,7 +105,7 @@ export const perchNear = (x, y, r) => {
       bd = r;
     for (let i = -n; i <= n; i++)
       for (let j = -n; j <= n; j++) {
-        const L_ = S.perchG2.get(cx + i + ',' + (cy + j));
+        const L_ = S.perchG2.get(perchKey(cx + i, cy + j));
         if (L_)
           for (const p of L_) {
             const d = Math.hypot(p.x - x, p.y - y);
