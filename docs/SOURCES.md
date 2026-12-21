@@ -110,7 +110,7 @@ rat behavior (`sim/rats.js`).
 | FeLV from fights | `bite` | 15% winner to loser, 5% loser to winner per fight bite | | direction cited: bite wounds are a route (AAFP 2020). Values: tuning guess. |
 | FeLV queen and litter | `step` (births) | 40% of an infected queen's litters lost; 80% of kittens born to her infected | | direction cited: in utero and milk transmission (AAFP 2020). Values: tuning guess. |
 | FIV from fights | `bite` | 12% winner to loser, 3% loser to winner per fight bite | the only way FIV spreads in the code | cited for the route: bites are the main route, sexual spread unusual (AAFP 2020). Values: tuning guess. |
-| Immune weakening | `immunityFactor` | x3 for FeLV after 0.3 YEAR; x2 for FIV after 3 YEAR | multiplies cat flu, illness and abscess death chances | FeLV: direction cited (FeLV-associated disease, AAFP 2020); size a tuning guess. FIV: see "Differences to decide". |
+| Immune weakening | `immunityFactor` | x3 for FeLV after 0.3 YEAR; x1.2 for FIV after 3 YEAR | multiplies cat flu, illness and abscess death chances | FeLV: direction cited (FeLV-associated disease, AAFP 2020); size a tuning guess. FIV: cited, 6.0 / 4.9 years median survival, negative against positive cats (AAFP 2020); was x2, changed 2026-12-21 (difference 2 below). |
 | Cat flu length | `infectURI` | 500 to 1,200 ticks (0.8 to 2 days) | how long a cat is ill | see "Differences to decide": Thiry 2009, shedding up to 3 weeks. |
 | Cat flu immunity | `step` | 0.25 YEAR (10 days at default) after recovery | | uncited: tuning guess. (Thiry 2009: most cats stay latent carriers, so immunity is partial.) |
 | Cat flu spread | `contact` | 8% x closeness per check, x2 for kittens, x0.4 if vaccinated, x0.6 at normal body condition rising to x1.4 when very thin, x immune weakening | | direction cited: direct contact with a shedding cat (Thiry 2009). Values: tuning guess. |
@@ -123,9 +123,10 @@ rat behavior (`sim/rats.js`).
 
 ### Differences to decide
 
-These are gaps between a source and the code. Nothing was changed.
+These are gaps between a source and the code, with what Cho decided
+(2026-12-21: follow the recommendations).
 
-1. **Cat flu is short.** The code's cat flu lasts 0.8 to 2 days. Thiry
+1. **Cat flu is short.** *To be changed next (Cho, 2026-12-21).* The code's cat flu lasts 0.8 to 2 days. Thiry
    2009 says sick cats shed herpesvirus for up to 3 weeks. A simulated day
    is a real day of behavior, so an illness of real length would last
    days to weeks, not hours. Lengthening it would raise how many cats are ill at once and how
@@ -135,9 +136,13 @@ These are gaps between a source and the code. Nothing was changed.
    abscesses. AAFP 2020 reports FIV-positive cats' survival close to that
    of uninfected cats (4.9 against 6.0 years median in one large group; no
    significant difference in two others).
+   *Changed 2026-12-21:* the factor is now 1.2 (6.0 / 4.9). See
+   `notes/NOTES.md`, 2026-12-21.
 3. **FeLV at the start is a little low** (3% against 4.3% in free-roaming
    cats, Lee 2002). The reality-check panel quotes higher feral figures
    from Burling 2017 (5.6% FeLV, 11.6% FIV); those were not re-read here.
+   *Kept at 3% (Cho, 2026-12-21):* the gap is small and well inside the
+   spread between surveys (3.1% to 4.3%).
 
 ### Not yet checked
 

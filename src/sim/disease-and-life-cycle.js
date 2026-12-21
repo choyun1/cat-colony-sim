@@ -45,9 +45,14 @@ function infectFIV(c) {
   S.fivCases = (S.fivCases || 0) + 1;
   logEvent(c, 'fiv', 'Infected with FIV from a bite');
 }
-// FeLV and (later on) FIV weaken the immune system
+// FeLV and (later on) FIV weaken the immune system. FIV's effect is small: FIV-positive cats' median
+// survival after the first test was 4.9 years against 6.0 for negative cats, and not significantly
+// different in two other groups (AAFP 2020 guidelines; docs/SOURCES.md, area 1), so 6.0 / 4.9, about 1.2
+// (it was 2, a tuning guess; NOTES.md, 2026-12-21). FeLV's x3 is a tuning guess.
+const FIV_ILLNESS_FACTOR = 1.2;
 export const immunityFactor = c =>
-  (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
+  (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) *
+  (c.fiv && S.tick - c.fiv > 3 * YEAR ? FIV_ILLNESS_FACTOR : 1);
 // close contact between two cats: w is how close (1 grooming or nursing, .5 sleeping together, .2 just nearby, small for a shared bowl)
 export function contact(a, b, w) {
   if (!P.dis) return;
