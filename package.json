@@ -7,7 +7,8 @@
     "build": "node tools/build.mjs",
     "trace:check": "node tools/trace.mjs check sim/colony.html tests/golden/traces.json",
     "smoke": "node tools/smoke.mjs",
-    "fuzz": "node tools/fuzz.mjs"
+    "fuzz": "node tools/fuzz.mjs",
+    "batch": "node tools/batch.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
