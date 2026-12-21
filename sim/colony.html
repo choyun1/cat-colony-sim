@@ -898,17 +898,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/people.js
-  var NB_R = { farm: 180, suburb: 110, ind: 150, city: 75 };
-  var NB_BASE = { farm: 1.8, suburb: 1, ind: 1.3, city: 1.1 };
-  var AC_RESP = { farm: 0.35, suburb: 0.8, ind: 0.6, city: 0.5 };
-  var AC_POL = { farm: "remove", suburb: "std", ind: "std", city: "rtf" };
-  var NB_CAUSE = {
+  var NEIGHBOR_RANGE = { farm: 180, suburb: 110, ind: 150, city: 75 };
+  var NEIGHBOR_TOLERANCE = { farm: 1.8, suburb: 1, ind: 1.3, city: 1.1 };
+  var ANIMAL_CONTROL_RESPONSE = { farm: 0.35, suburb: 0.8, ind: 0.6, city: 0.5 };
+  var ANIMAL_CONTROL_POLICY = { farm: "remove", suburb: "std", ind: "std", city: "rtf" };
+  var COMPLAINT_CAUSES = {
     body: "a dead cat by the house",
     noise: "cats yowling and fighting at night",
     mess: "cats spraying, digging and drawing raccoons",
     crowd: "too many cats"
   };
-  function makeNbrs() {
+  function makeNeighbors() {
     S.nbrs = [];
     S.tnrPush = LY.map(() => 0);
     for (let ti = 0; ti < K * K; ti++) {
@@ -944,7 +944,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           id: S.nid++,
           name: HUMAN_NAMES[Math.floor(rg() * HUMAN_NAMES.length)],
           biz: L.kind === "ind",
-          tol: NB_BASE[L.kind] * Math.exp(0.6 * z),
+          tol: NEIGHBOR_TOLERANCE[L.kind] * Math.exp(0.6 * z),
           grudge: 0,
           c: { body: 0, noise: 0, mess: 0, crowd: 0 },
           lastC: -99,
@@ -954,16 +954,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
   }
-  var nbThr = (n) => 100 * n.tol * (1 - n.grudge);
-  var nbTot = (n) => n.c.body + n.c.noise + n.c.mess + n.c.crowd;
-  var nbAdd = (x, y, ti, k, v, rr = 1) => {
+  var complaintThreshold = (n) => 100 * n.tol * (1 - n.grudge);
+  var annoyanceTotal = (n) => n.c.body + n.c.noise + n.c.mess + n.c.crowd;
+  var addAnnoyance = (x, y, ti, k, v, rr = 1) => {
     if (!P.ac || !S.nbrs) return;
     for (const n of S.nbrs)
-      if (n.ti === ti && Math.abs(n.x - x) < NB_R[LY[ti].kind] * rr && Math.hypot(n.x - x, n.y - y) < NB_R[LY[ti].kind] * rr)
+      if (n.ti === ti && Math.abs(n.x - x) < NEIGHBOR_RANGE[LY[ti].kind] * rr && Math.hypot(n.x - x, n.y - y) < NEIGHBOR_RANGE[LY[ti].kind] * rr)
         n.c[k] += v;
   };
-  var nbNoise = (x, y, v) => nbAdd(x, y, tileOf(x, y), "noise", v * (night() ? 1 : 0.35));
-  function nbComplain(n) {
+  var addNoise = (x, y, v) => addAnnoyance(x, y, tileOf(x, y), "noise", v * (night() ? 1 : 0.35));
+  function neighborComplains(n) {
     const ti = n.ti, kind = LY[ti].kind, day = dayN();
     let cause = "crowd", m = -1;
     for (const k in n.c)
@@ -978,7 +978,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       S.talked = (S.talked || 0) + 1;
       n.grudge = Math.min(0.6, n.grudge + 0.04);
       for (const k in n.c) n.c[k] *= 0.4;
-      clog(cr, "Talked " + n.name + " out of calling animal control about " + NB_CAUSE[cause]);
+      caretakerLog(
+        cr,
+        "Talked " + n.name + " out of calling animal control about " + COMPLAINT_CAUSES[cause]
+      );
       return;
     }
     n.complaints++;
@@ -987,17 +990,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const ck = "cmp" + cause[0].toUpperCase() + cause.slice(1);
     S[ck] = (S[ck] || 0) + 1;
     if (ok)
-      clog(
+      caretakerLog(
         cr,
-        n.name + (n.biz ? " at the warehouse" : "") + " called animal control about " + NB_CAUSE[cause]
+        n.name + (n.biz ? " at the warehouse" : "") + " called animal control about " + COMPLAINT_CAUSES[cause]
       );
     S.acLast = S.acLast || {};
-    if (SR() < AC_RESP[kind] * (day - (S.acLast[ti] ?? -99) < 10 ? 0.2 : 1)) {
+    if (SR() < ANIMAL_CONTROL_RESPONSE[kind] * (day - (S.acLast[ti] ?? -99) < 10 ? 0.2 : 1)) {
       S.acDue.push({ ti, x: n.x, y: n.y });
       S.acLast[ti] = day;
     }
     if (!ok) return;
-    const R = NB_R[kind], near_ = S.act.filter((s) => s.ti === ti && Math.hypot(s.x - n.x, s.y - n.y) < R * 1.4);
+    const R = NEIGHBOR_RANGE[kind], near_ = S.act.filter((s) => s.ti === ti && Math.hypot(s.x - n.x, s.y - n.y) < R * 1.4);
     if (near_.length) {
       const s0 = near_[0];
       let best = null, bd = -1;
@@ -1024,7 +1027,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         }
         S.bowlsMoved = (S.bowlsMoved || 0) + 1;
-        clog(cr, "Moved a feeding station away from " + n.name + "'s");
+        caretakerLog(cr, "Moved a feeding station away from " + n.name + "'s");
       }
     }
     cr.clean = day + 5;
@@ -1067,7 +1070,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/caretaker-lives.js
-  function lifeDay(cr) {
+  function caretakerLifeDay(cr) {
     const day = dayN(), yd = 1 / (4 * P.slen);
     cr.yrs = (cr.yrs ?? cr.age0) + yd;
     if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
@@ -1076,7 +1079,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const n = fr2[Math.floor(SR() * fr2.length)];
         cr.nbFeed = n.name;
         S.nbFeeds = (S.nbFeeds || 0) + 1;
-        clog(cr, "Neighbor " + n.name + " started putting some food out");
+        caretakerLog(cr, "Neighbor " + n.name + " started putting some food out");
       }
     }
     if (cr.vacant) {
@@ -1085,17 +1088,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         n.today = day;
         S.carers[cr.ti] = n;
         S.crNew = (S.crNew || 0) + 1;
-        clog(n, "Moved into the house and started putting food out");
+        caretakerLog(n, "Moved into the house and started putting food out");
       }
       return;
     }
     if (cr.away >= day) return;
     const pStop = cr.yrs < 60 ? 0.01 : cr.yrs < 75 ? 0.05 : 0.15;
     if (SR() < 0.08 * yd) {
-      vacate(cr, "Moved away");
+      vacateHouse(cr, "Moved away");
       S.crMoved = (S.crMoved || 0) + 1;
     } else if (SR() < pStop * yd) {
-      vacate(cr, cr.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
+      vacateHouse(cr, cr.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
       S.crStopped = (S.crStopped || 0) + 1;
     } else if (SR() < 1.5 * yd) {
       const n = Math.round(rnd(1, 4)), trip = SR() < 0.6;
@@ -1110,21 +1113,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             s.stock = Math.max(
               s.stock,
               Math.min(
-                STOCKCAP * 1.6,
+                STOCK_CAP * 1.6,
                 s.stock + Math.min(n, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * cr.gen
               )
             );
       }
       if (cr.sub) S.crSub = (S.crSub || 0) + 1;
       else if (extra) S.crExtra = (S.crExtra || 0) + 1;
-      clog(
+      caretakerLog(
         cr,
         (trip ? "Away on a trip" : "Laid up sick") + " for " + n + " day" + (n > 1 ? "s" : "") + (cr.sub ? "; a friend is feeding the cats" : extra ? "; left extra food out" : "; nobody fed the cats")
       );
     }
   }
-  function vacate(cr, why) {
-    clog(cr, why);
+  function vacateHouse(cr, why) {
+    caretakerLog(cr, why);
     cr.vacant = true;
     cr.why = why;
     cr.inside = true;
@@ -1134,7 +1137,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (c && c.nick === m.name) c.nick = null;
       }
   }
-  function clog(cr, text) {
+  function caretakerLog(cr, text) {
     cr.log.unshift({ d: dayN(), text });
     if (cr.log.length > 7) cr.log.pop();
   }
@@ -1194,7 +1197,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.held.push({ c, until: S.tick + Math.floor(rnd(1.5, 3) * DAY), x: h.x, y: h.y, why: "vet" });
         c.held = true;
         ev(c, "vet", h.name + " took " + (c.fem ? "her" : "him") + " to the vet");
-        clog(h, "Took " + nm(c) + " to the vet");
+        caretakerLog(h, "Took " + nm(c) + " to the vet");
         return false;
       }
       if (P.tnrMode !== "Off" && !c.neut && c.age >= ADULT * 0.8 && !nursing && SR() < 0.5) {
@@ -1221,7 +1224,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.rehomed = (S.rehomed || 0) + 1;
         c.dead = "Adopted";
         ev(c, "rehomed", h.name + " found " + (c.fem ? "her" : "him") + " a home");
-        clog(h, "Found a home for " + nm(c));
+        caretakerLog(h, "Found a home for " + nm(c));
         return false;
       }
     });
@@ -1920,20 +1923,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     l.rec.set(w.id, b);
     {
       const dt = S.tick - (l.hsT || S.tick);
-      l.hs = (l.hs || 0) * Math.exp(-dt / (HS_D * DAY)) + v;
+      l.hs = (l.hs || 0) * Math.exp(-dt / (HARASS_FADE_DAYS * DAY)) + v;
       l.hsT = S.tick;
       l.hsM = Math.max(l.hsM || 0, l.hs);
       const q = v / (l.hs || 1);
       l.hwx = l.hwx == null ? w.x : l.hwx * (1 - q) + w.x * q;
       l.hwy = l.hwy == null ? w.y : l.hwy * (1 - q) + w.y * q;
-      if (l.hs >= HS_T && !(l.moveOffT > S.tick)) l.pushedOut = w;
+      if (l.hs >= HARASS_THRESHOLD && !(l.moveOffT > S.tick)) l.pushedOut = w;
     }
     if (v >= 1) l.avoid = { id: w.id, until: S.tick + 2 * DAY };
   };
-  var HS_T = 2;
-  var HS_D = 10;
+  var HARASS_THRESHOLD = 2;
+  var HARASS_FADE_DAYS = 10;
   var familiar = (a, b) => clamp((S.tick - Math.max(a.joinT || 0, b.joinT || 0)) / (5 * DAY), 0, 1);
-  function resolve(group, prize) {
+  function resolveContest(group, prize) {
     const C = P.cost * prize;
     S.contests++;
     S.win.prize += prize;
@@ -1947,7 +1950,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         p *= 1 - 0.4 * fm;
       }
       {
-        const D = despOf(c);
+        const D = desperation(c);
         p += (1 - p) * D * (0.15 + 0.6 * (1 - c.tr.cau));
       }
       if (c.fem && c.litter && litterOf(c).some((k) => k.age < WEAN_A)) p += (1 - p) * 0.4;
@@ -1965,7 +1968,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             fam = Math.min(fam, f);
             if (f < 0.3) strange = 1;
           }
-        if (worst <= -1) p *= 0.12 + 0.5 * despOf(c);
+        if (worst <= -1) p *= 0.12 + 0.5 * desperation(c);
         p *= 1 - 0.55 * fam;
         if (strange) p = Math.min(1, p * 1.4);
       }
@@ -1997,7 +2000,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const Sc = coal.reduce((a, c) => a + abOf(c), 0), w = Sc / (Sc + abOf(h) * 1.4);
         if (coal.length >= 2 && w > 0.5) {
           S.fights++;
-          nbNoise(h.x, h.y, 6);
+          addNoise(h.x, h.y, 6);
           view.scuffle([h, ...coal]);
           if (SR() < w) {
             S.coalWin++;
@@ -2057,7 +2060,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return;
     }
     S.fights++;
-    nbNoise(hawks[0].x, hawks[0].y, 6);
+    addNoise(hawks[0].x, hawks[0].y, 6);
     for (const h of hawks) view.say(h, "hiss");
     view.scuffle(hawks);
     let tot = 0;
@@ -2105,9 +2108,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return d[0][0];
   }
   function tomFight(toms, q) {
-    nbNoise(toms[0].x, toms[0].y, 5);
+    addNoise(toms[0].x, toms[0].y, 5);
     const hawks = toms.filter(
-      (o) => SR() < (o.tr.esc * 1.3 + 0.15 * despOf(o)) * (toms.some((t) => t !== o && standing(o, t) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((t) => t !== o).map((t) => familiar(o, t))))
+      (o) => SR() < (o.tr.esc * 1.3 + 0.15 * desperation(o)) * (toms.some((t) => t !== o && standing(o, t) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((t) => t !== o).map((t) => familiar(o, t))))
     );
     for (const o of hawks) view.say(o, "yowl");
     S.tomFights = (S.tomFights || 0) + 1;
@@ -2155,7 +2158,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/archive.js
-  function archAdd(c) {
+  function archiveAdd(c) {
     if (!S.arch) S.arch = /* @__PURE__ */ new Map();
     let a = S.arch.get(c.id);
     if (a) return a;
@@ -2218,7 +2221,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       fresh: true
     });
     S.bodyN = (S.bodyN || 0) + 1;
-    if (spot !== "cover") nbAdd(x, y, ti, "body", c.age < ADULT ? 18 : 30, 1.3);
+    if (spot !== "cover") addAnnoyance(x, y, ti, "body", c.age < ADULT ? 18 : 30, 1.3);
   }
   function bodyNear(x, y, r, ti) {
     let best = null, bd = r;
@@ -2232,8 +2235,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     return best ? [best, bd] : null;
   }
-  function archDeath(c) {
-    const a = archAdd(c);
+  function archiveDeath(c) {
+    const a = archiveAdd(c);
     a.died = S.tick;
     a.cause = c.dead;
     a.neut = !!c.neut;
@@ -2261,26 +2264,26 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       a.st = { ...c.mc.st };
     }
   }
-  var archName = (a) => a ? a.name || (a.nick ? "“" + a.nick + "”" : TY[a.t].k + " #" + a.id) : "";
-  function archGen(a) {
+  var archiveName = (a) => a ? a.name || (a.nick ? "“" + a.nick + "”" : TY[a.t].k + " #" + a.id) : "";
+  function archiveGeneration(a) {
     if (!a) return 0;
     if (a.gen != null) return a.gen;
     const m = a.momId != null ? S.arch.get(a.momId) : null;
-    return a.gen = m ? archGen(m) + 1 : 0;
+    return a.gen = m ? archiveGeneration(m) + 1 : 0;
   }
 
   // colony:sim/overlays-and-records.js
-  var OV = null;
+  var overlayGrids = null;
   var ovMode = "";
   var ovCause = "";
-  var ovCv = null;
-  var ovStamp = -1;
-  var famId = null;
-  var famT = -1e9;
+  var overlayCanvas = null;
+  var overlayStamp = -1;
+  var familyCatId = null;
+  var familyShownT = -1e9;
   var lastRows = [];
-  var OVR = 20;
-  function setOV(value) {
-    OV = value;
+  var OVERLAY_CELL = 20;
+  function setOverlayGrids(value) {
+    overlayGrids = value;
   }
   function setOvMode(value) {
     ovMode = value;
@@ -2288,23 +2291,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function setOvCause(value) {
     ovCause = value;
   }
-  function setOvCv(value) {
-    ovCv = value;
+  function setOverlayCanvas(value) {
+    overlayCanvas = value;
   }
-  function setOvStamp(value) {
-    ovStamp = value;
+  function setOverlayStamp(value) {
+    overlayStamp = value;
   }
-  function setFamId(value) {
-    famId = value;
+  function setFamilyCatId(value) {
+    familyCatId = value;
   }
-  function setFamT(value) {
-    famT = value;
+  function setFamilyShownT(value) {
+    familyShownT = value;
   }
   function setLastRows(value) {
     lastRows = value;
   }
-  function ovNew() {
-    const w = Math.ceil(W / OVR), h = Math.ceil(H / OVR);
+  function newOverlayGrids() {
+    const w = Math.ceil(W / OVERLAY_CELL), h = Math.ceil(H / OVERLAY_CELL);
     return {
       w,
       h,
@@ -2314,21 +2317,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       deaths: []
     };
   }
-  function ovAdd(A, x, y, v) {
-    if (!OV || !A) return;
-    const i = clamp(y / OVR | 0, 0, OV.h - 1) * OV.w + clamp(x / OVR | 0, 0, OV.w - 1);
+  function addToOverlay(A, x, y, v) {
+    if (!overlayGrids || !A) return;
+    const i = clamp(y / OVERLAY_CELL | 0, 0, overlayGrids.h - 1) * overlayGrids.w + clamp(x / OVERLAY_CELL | 0, 0, overlayGrids.w - 1);
     A[i] += v;
   }
-  function archRecord() {
+  function recordArchive() {
     for (const c of S.cats) {
-      const a = archAdd(c);
+      const a = archiveAdd(c);
       a.neut = !!c.neut;
       if (c.nick) a.nick = c.nick;
       if (c.mc && !a.name) a.name = c.mc.name;
       a.age = c.age;
-      if (OV) {
-        if (c.sleep) ovAdd(OV.sleep, c.x, c.y, 1);
-        ovAdd(OV.home[c.t], c.x, c.y, 1);
+      if (overlayGrids) {
+        if (c.sleep) addToOverlay(overlayGrids.sleep, c.x, c.y, 1);
+        addToOverlay(overlayGrids.home[c.t], c.x, c.y, 1);
       }
     }
     if (S.tick % DAY === 0) {
@@ -2402,7 +2405,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (S.mhist.length > 400) S.mhist = S.mhist.filter((_, i) => i % 2 === 0);
     S.hist.push(n);
     if (S.hist.length > 400) S.hist = S.hist.filter((_, i) => i % 2 === 0);
-    archRecord();
+    recordArchive();
     if (S.tick % DAY === 0 && S.tick) {
       S.lastLost = S.win.prize ? S.win.lost / S.win.prize : 0;
       S.lostHist.push(S.lastLost);
@@ -2433,19 +2436,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.fivCases = (S.fivCases || 0) + 1;
     ev(c, "fiv", "Infected with FIV from a bite");
   }
-  var immuno = (c) => (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
+  var immunityFactor = (c) => (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
   function contact(a, b, w) {
     if (!P.dis) return;
     for (const [x, y] of [
       [a, b],
       [b, a]
     ]) {
-      if (x.uri > 0 && SR() < 0.08 * w * (y.age < ADULT ? 2 : 1) * (y.vacc ? 0.4 : 1) * (0.6 + 0.8 * (1 - y.bc)) * immuno(y))
+      if (x.uri > 0 && SR() < 0.08 * w * (y.age < ADULT ? 2 : 1) * (y.vacc ? 0.4 : 1) * (0.6 + 0.8 * (1 - y.bc)) * immunityFactor(y))
         infectURI(y, x);
       if (x.felv && SR() < 0.012 * (w >= 1 ? 1 : w >= 0.5 ? 0.5 : w >= 0.2 ? 0.1 : w)) infectFeLV(y);
     }
   }
-  function felvLoss(c) {
+  function felvLitterLoss(c) {
     c.E -= 15;
     c.cool = 500;
     c.dads = null;
@@ -2462,8 +2465,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   var thinOf = (c) => Math.max(0, 1 - c.bc);
   var fatOf = (c) => Math.max(0, c.bc - 1);
-  var fecund = (c) => clamp((Math.min(c.bc, 1) - 0.4) / 0.5, 0, 1);
-  var despOf = (c) => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) * 0.5;
+  var fertility = (c) => clamp((Math.min(c.bc, 1) - 0.4) / 0.5, 0, 1);
+  var desperation = (c) => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) * 0.5;
   var YEAR = 24e3;
   var NEST_A = 1800;
   var WEAN_A = 3840;
@@ -2500,7 +2503,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const d = Math.hypot(o.x - c.x, o.y - c.y) || 1, ux = (o.x - c.x) / d, uy = (o.y - c.y) / d;
     view.say(c, "hiss");
     S.momDefends = (S.momDefends || 0) + 1;
-    nbNoise(c.x, c.y, 3);
+    addNoise(c.x, c.y, 3);
     if (o.t != null) {
       const tom = o;
       tom.tgt = {
@@ -2582,7 +2585,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return [clamp(best[0], 12, W - 12), clamp(best[1], 12, H - 12)];
   }
   var litterOf = (c) => c.litter ? c.litter.filter((k) => !k.dead && k.mom === c) : [];
-  var idleT = (c) => !c.tgt || c.tgt.k === "home" || c.tgt.k === "wander";
+  var isIdle = (c) => !c.tgt || c.tgt.k === "home" || c.tgt.k === "wander";
   var playAge = (c) => c.age < ADULT ? 4 : c.age < ADULT * 2 ? 1.5 : 1;
   function poseFor(c, post) {
     const ph = S.tick % DAY / DAY;
@@ -2593,23 +2596,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     a.fr.set(b.id, clamp(friend(a, b) + v, 0, 1));
     b.fr.set(a.id, clamp(friend(b, a) + v, 0, 1));
   }
-  var PAL = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, rat: 0.3 };
-  var FAT_CONV = 0.6;
-  var FP = PAL.kibble;
-  function setFP(pal) {
-    FP = pal;
+  var PALATABILITY = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, rat: 0.3 };
+  var FAT_CONVERSION = 0.6;
+  var eatingPalatability = PALATABILITY.kibble;
+  function setEatingPalatability(pal) {
+    eatingPalatability = pal;
   }
   var appetite = (c, pal) => Math.min(1, pal * (c.neut ? 1.3 : 1));
-  var gain = (c, e, pal = FP) => {
+  var gain = (c, e, pal = eatingPalatability) => {
     const over = c.E + e - 100;
     if (over > 0) {
       const ate = Math.min(over, e) * appetite(c, pal);
-      if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + ate * FAT_CONV / RES);
+      if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + ate * FAT_CONVERSION / RES);
     }
     c.E = Math.min(100, c.E + e);
     if (e >= 5) {
       c.ateT = S.tick;
-      ovAdd(OV && OV.eat, c.x, c.y, 1);
+      addToOverlay(overlayGrids && overlayGrids.eat, c.x, c.y, 1);
     }
   };
   function hurt(c, C, prize) {
@@ -2681,7 +2684,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     "Sardine",
     "Butters"
   ];
-  var STOCKCAP = 1500;
+  var STOCK_CAP = 1500;
 
   // colony:sim/weather.js
   function wxStep() {
@@ -4888,9 +4891,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           S.dumps.push({ x: ox + x, y: oy + y, ti, stock: 10, clk: 0, dump: true, city: k });
       else S.dumps.push({ x: ox + L.dump[0], y: oy + L.dump[1], ti, stock: 10, clk: 0, dump: true });
     }
-    setOV(ovNew());
-    setOvStamp(-1);
-    setFamId(null);
+    setOverlayGrids(newOverlayGrids());
+    setOverlayStamp(-1);
+    setFamilyCatId(null);
     S.arch = /* @__PURE__ */ new Map();
     S.daily = [];
     S.bodies = [];
@@ -4947,7 +4950,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     for (let i = 0; i < 160 * KK; i++) spawnPrey();
     S.carers = LY.map((_, ti) => makeCarer(ti));
-    makeNbrs();
+    makeNeighbors();
     S.wild = [];
     S.swoops = [];
     S.wpop = LY.map((L) => [...WPOP[L.kind] || WPOP.farm]);
@@ -5251,7 +5254,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           p += (2 + ty.cau * 12 + c.rf * 15 + S.busy[ri - 1] * 12) * (ROADS[ri - 1].k === "alley" ? 0.3 : 1);
       }
       if (P.coyote && nt && inWoods(x, y)) p += ty.cau * 14;
-      return p * desp * (1 - 0.5 * despOf(c)) + q;
+      return p * desp * (1 - 0.5 * desperation(c)) + q;
     };
     const sr = sightR(c, nt);
     for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
@@ -5291,12 +5294,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (ty.soc < 0) v /= 1 + cr * 0.6;
       v /= 1 + cr * ty.cau * 0.25;
       if (P.hier && c.dom < mxd - 1) v *= 0.35 + 0.65 * (1 - desp);
-      if (bully) v *= 0.2 + 0.8 * despOf(c);
-      v *= (1 + 1.5 * (1 - desp)) * (1 + 3 * despOf(c));
+      if (bully) v *= 0.2 + 0.8 * desperation(c);
+      v *= (1 + 1.5 * (1 - desp)) * (1 + 3 * desperation(c));
       if (s.raid && S.tick - s.raid < 12)
-        v -= (s.raidK === "opossum" ? 3 * ty.cau : 8 * (0.3 + ty.cau)) * (1 - despOf(c));
+        v -= (s.raidK === "opossum" ? 3 * ty.cau : 8 * (0.3 + ty.cau)) * (1 - desperation(c));
       v -= dcost(s.x, s.y) + hz(s.x, s.y, 1);
-      if (shyDay && humNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - despOf(c));
+      if (shyDay && humNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - desperation(c));
       if (S.bodies && S.bodies.some((b) => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45))
         v -= 3 + 5 * ty.cau;
       if (v > bv) {
@@ -5323,7 +5326,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     near(gPrey, c.x, c.y, far, (p, d2) => {
       if (p === c.ign || inRoad(p.x, p.y) || p.rat && p.hid) return;
       const d = Math.sqrt(d2);
-      const gross = (p.bird ? 14 : p.rat ? p.big ? 25 * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 8 : PREY_V) * hm * (1 + 0.3 * despOf(c)) * odds, dc = d / 300 * 4;
+      const gross = (p.bird ? 14 : p.rat ? p.big ? 25 * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 8 : PREY_V) * hm * (1 + 0.3 * desperation(c)) * odds, dc = d / 300 * 4;
       if (gross - dc <= bv) return;
       const vis = p.bird ? nt ? hr : sr : p.run ? far : stillR(c, nt, p);
       if (d > vis) return;
@@ -5857,7 +5860,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const cr = S.carers && S.carers[ti];
         if (cr && !cr.pickup && w.raids >= 8 && P.care) {
           cr.pickup = true;
-          clog(cr, "Started taking the bowls in at dusk because of night raiders");
+          caretakerLog(cr, "Started taking the bowls in at dusk because of night raiders");
         }
         S.wweek[ti] = { nights: 0, fed: 0, raids: 0 };
       }
@@ -5893,7 +5896,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!nt && S.wildOut) {
       for (const s of S.act)
         if (s.stash) {
-          s.stock = Math.min(STOCKCAP, s.stock + s.stash);
+          s.stock = Math.min(STOCK_CAP, s.stock + s.stash);
           s.stash = 0;
         }
     }
@@ -6278,7 +6281,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               y,
               ti,
               kind,
-              pol: AC_POL[LY[ti].kind] || "std",
+              pol: ANIMAL_CONTROL_POLICY[LY[ti].kind] || "std",
               until: S.tick + Math.floor(DAY * 0.7),
               id: S.nid++
             });
@@ -6307,14 +6310,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         for (let i = 0; i < 5; i++) setTrap(ti, "ac", i < 3 && d.x != null ? d : null);
         S.acVisits++;
         const cr = S.carers && S.carers[ti];
-        if (cr) clog(cr, "Animal control came and set traps");
+        if (cr) caretakerLog(cr, "Animal control came and set traps");
       }
       S.acDue = [];
     }
     if (P.ac && S.nbrs && S.tick % 300 === 0) {
       const nt2 = night(), f = Math.exp(-300 / (4 * DAY)), dayCheck = S.tick % DAY === 300;
       for (const n of S.nbrs) {
-        const R = NB_R[LY[n.ti].kind];
+        const R = NEIGHBOR_RANGE[LY[n.ti].kind];
         for (const k in n.c) n.c[k] *= f;
         near(gCat, n.x, n.y, R, (c) => {
           if (c.dead || c.held) return;
@@ -6331,7 +6334,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (c.age >= ADULT && c.hx != null && Math.hypot(c.hx - n.x, c.hy - n.y) < R * 1.6) k++;
           n.c.crowd += clamp(k / (6 * n.tol) - 1, 0, 2) * 4;
         }
-        if (!nt2 && nbTot(n) > nbThr(n) && dayN() - n.lastC >= 5) nbComplain(n);
+        if (!nt2 && annoyanceTotal(n) > complaintThreshold(n) && dayN() - n.lastC >= 5)
+          neighborComplains(n);
       }
       if (S.bodies && S.carers && !nt2) {
         for (const cr of S.carers)
@@ -6634,18 +6638,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (m.lastDay < day - 1) m.aff *= 0.97;
           }
           if (P.crQuit && !cr.vacant && S.tick >= P.crQuit * YEAR) {
-            vacate(cr, "Stopped feeding, and nobody took over");
+            vacateHouse(cr, "Stopped feeding, and nobody took over");
             cr.noRepl = true;
             S.crStopped = (S.crStopped || 0) + 1;
           }
-          if (P.life || cr.vacant) lifeDay(cr);
+          if (P.life || cr.vacant) caretakerLifeDay(cr);
         }
         if (ph >= 0.4 && ph < 0.43 && cr.fill2 !== day && (cr.away >= day && cr.sub && !cr.vacant || cr.vacant && cr.nbFeed)) {
           cr.fill2 = day;
           const f = cr.vacant ? 0.6 : 0.85;
           for (const s of S.act)
             if (s.ti === cr.ti && s.q < P.st) {
-              s.stock = Math.min(STOCKCAP, s.stock + f * 7 * P.food * P.share / P.st * DAY);
+              s.stock = Math.min(STOCK_CAP, s.stock + f * 7 * P.food * P.share / P.st * DAY);
               s.water = 1;
             }
           S.helpFeeds = (S.helpFeeds || 0) + 1;
@@ -6656,11 +6660,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (low.length && SR() < cr.rel) {
             for (const s of low)
               s.stock = Math.min(
-                STOCKCAP * 1.4,
+                STOCK_CAP * 1.4,
                 s.stock + 0.45 * 7 * P.food * P.share / P.st * DAY * cr.gen * sv([1, 1, 1.15, 1.4], 1)
               );
             S.extraFeeds = (S.extraFeeds || 0) + 1;
-            clog(cr, "The bowls were nearly empty, so put out an extra evening feed");
+            caretakerLog(cr, "The bowls were nearly empty, so put out an extra evening feed");
           }
         }
         if (cr.inside && !cr.went && ph >= cr.todayStart && ph < 0.5) {
@@ -6691,7 +6695,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             S.hum.push(cr);
           } else {
             cr.missed++;
-            clog(cr, "Skipped the rounds today");
+            caretakerLog(cr, "Skipped the rounds today");
             for (const s of S.act) if (s.ti === cr.ti) s.skip = day;
           }
         }
@@ -6760,7 +6764,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               for (const [c, w, m] of cand) {
                 r -= w;
                 if (r <= 0) {
-                  gain(c, 8, PAL.treat);
+                  gain(c, 8, PALATABILITY.treat);
                   h.treats--;
                   h.fed++;
                   S.treats++;
@@ -6775,7 +6779,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                     m.name = CAT_NAMES[ni];
                     c.nick = m.name;
                     h.named++;
-                    clog(
+                    caretakerLog(
                       h,
                       "Started calling " + TY[c.t].k.toLowerCase() + " #" + c.id + ' "' + m.name + '"'
                     );
@@ -6792,7 +6796,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               if (!b.gone && b.spot !== "cover" && Math.abs(b.x - h.x) < 90 && Math.abs(b.y - h.y) < 90) {
                 b.gone = 1;
                 S.bodyBuried = (S.bodyBuried || 0) + 1;
-                clog(h, "Found a dead " + (b.kit ? "kitten" : "cat") + " and buried it");
+                caretakerLog(h, "Found a dead " + (b.kit ? "kitten" : "cat") + " and buried it");
               }
           }
           const [wx, wy] = h.route[0];
@@ -6808,7 +6812,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             const st = h.route[0][2];
             if (st && P.care && st.q < P.st) {
               st.stock = Math.min(
-                STOCKCAP * sv([1, 1, 1.15, 1.4], 1),
+                STOCK_CAP * sv([1, 1, 1.15, 1.4], 1),
                 st.stock + 7 * P.food * P.share / P.st * DAY * h.gen * sv([1, 1, 1.15, 1.4], 1)
               );
               st.water = 1;
@@ -6941,7 +6945,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             }
           });
           if (best && SR() < 0.6 * (0.3 + 0.7 * best.tr.tame) * (best.E < 90 ? 1 : 0.2)) {
-            gain(best, 10, PAL.treat);
+            gain(best, 10, PALATABILITY.treat);
             w.food--;
             w.wait = 45;
             w.h = Math.atan2(best.y - w.y, best.x - w.x);
@@ -7007,7 +7011,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.uriImm = S.tick + Math.round(0.25 * YEAR);
           ev(c, "uriok", "Got over cat flu");
         }
-        if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immuno(c) * (1 + 2 * c.old) * (PA(c) ? 0.1 : 1)) {
+        if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immunityFactor(c) * (1 + 2 * c.old) * (PA(c) ? 0.1 : 1)) {
           c.dead = "Cat flu";
           continue;
         }
@@ -7034,7 +7038,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         if (c.abscess) {
           c.E -= 0.015;
-          if (SR() < 23e-6 * (2 - c.bc) * immuno(c) * (PA(c) ? 0.1 : 1)) {
+          if (SR() < 23e-6 * (2 - c.bc) * immunityFactor(c) * (PA(c) ? 0.1 : 1)) {
             c.dead = "Fight injury";
             continue;
           }
@@ -7204,7 +7208,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         continue;
       }
       if (c.shel == null || (S.tick + c.id) % 600 === 0) c.shel = sheltered(c);
-      if (SR() < (c.age < ADULT ? (15e-6 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet) : 25e-7 * (1 + 0.5 * S.wet)) * immuno(c) * (1 + c.old) * (c.shel ? 0.5 : 1) * (PA(c) ? 0.1 : 1) * (0.5 + c.para) * (1 + 3 * thinOf(c))) {
+      if (SR() < (c.age < ADULT ? (15e-6 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet) : 25e-7 * (1 + 0.5 * S.wet)) * immunityFactor(c) * (1 + c.old) * (c.shel ? 0.5 : 1) * (PA(c) ? 0.1 : 1) * (0.5 + c.para) * (1 + 3 * thinOf(c))) {
         c.dead = "Disease";
         continue;
       }
@@ -7485,10 +7489,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         }
       }
-      if (!c.gr && !c.nurseT && (S.tick + c.id) % 40 === 0 && c.E > 50 && (idleT(c) || c.tgt.k === "bed") && SR() < 0.5) {
+      if (!c.gr && !c.nurseT && (S.tick + c.id) % 40 === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
         let pick = null, ps = 0.2;
         near(gCat, c.x, c.y, 35, (o) => {
-          if (o === c || o.sleep || o.gr || o.nest || o.sprayed > S.tick || c.sprayed > S.tick || !idleT(o) && !(o.tgt && (o.tgt.k === "follow" || o.tgt.k === "bed")))
+          if (o === c || o.sleep || o.gr || o.nest || o.sprayed > S.tick || c.sprayed > S.tick || !isIdle(o) && !(o.tgt && (o.tgt.k === "follow" || o.tgt.k === "bed")))
             return;
           const f = friend(c, o) + (o.mom === c || c.mom === o ? 0.6 : 0);
           if (f > ps) {
@@ -7706,7 +7710,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       } else if (c.tgt.k === "carry") {
         const k = c.carryK;
         if (!k || k.dead || k.age >= WEAN_A || ++c.carryT > 400) {
-          gain(c, c.carryV || 0, c.carryP || PAL.mouse);
+          gain(c, c.carryV || 0, c.carryP || PALATABILITY.mouse);
           c.carryK = null;
           c.tgt = null;
           c.dec = 0;
@@ -7789,7 +7793,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (S.hum.length)
         for (const h of nearList(gHum, c.x, c.y, 260)) {
           const d2 = Math.hypot(c.x - h.x, c.y - h.y) || 1, tm = tameTo(c, h);
-          if (tm < 0.5 && d2 < (40 + (1 - tm) * 110) * (1 - 0.6 * despOf(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)) {
+          if (tm < 0.5 && d2 < (40 + (1 - tm) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)) {
             c.fl = "hum";
             tx = c.x + (c.x - h.x) / d2 * 60;
             tyy = c.y + (c.y - h.y) / d2 * 60;
@@ -7861,7 +7865,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (!c.fl && S.wild.length && !c.nest)
         for (const a of nearList(gWild, c.x, c.y, 200)) {
           const d2 = Math.hypot(c.x - a.x, c.y - a.y) || 1;
-          const r = a.kind === "dog" ? a.chase === c ? 200 : (a.rest > 0 && !(a.food && Math.hypot(a.x - a.food.x, a.y - a.food.y) < 50) ? 30 : c.dogFear && c.dogFear.get(a.id) > S.tick ? 100 : 50) * ((c.hyd ?? 1) < 0.2 ? 0.5 : 1) : a.kind === "fox" ? c.age < WEAN_A * 1.5 ? 90 : 0 : a.kind === "raccoon" ? WILD.raccoon.r * (1 - 0.5 * despOf(c)) : a.kind === "skunk" ? 32 : a.kind === "opossum" && ty.cau > 0.6 ? 25 : 0;
+          const r = a.kind === "dog" ? a.chase === c ? 200 : (a.rest > 0 && !(a.food && Math.hypot(a.x - a.food.x, a.y - a.food.y) < 50) ? 30 : c.dogFear && c.dogFear.get(a.id) > S.tick ? 100 : 50) * ((c.hyd ?? 1) < 0.2 ? 0.5 : 1) : a.kind === "fox" ? c.age < WEAN_A * 1.5 ? 90 : 0 : a.kind === "raccoon" ? WILD.raccoon.r * (1 - 0.5 * desperation(c)) : a.kind === "skunk" ? 32 : a.kind === "opossum" && ty.cau > 0.6 ? 25 : 0;
           if (d2 < r) {
             c.fl = "wild";
             sp = ty.spd * (a.kind === "dog" || a.kind === "fox" ? 1.5 : 1.1);
@@ -8112,17 +8116,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 kk = k;
               }
           }
-          setFP(p.bird ? PAL.bird : p.rat ? PAL.rat : PAL.mouse);
+          setEatingPalatability(
+            p.bird ? PALATABILITY.bird : p.rat ? PALATABILITY.rat : PALATABILITY.mouse
+          );
           if (kk) {
             c.carryK = kk;
             c.carryV = pv;
-            c.carryP = FP;
+            c.carryP = eatingPalatability;
             c.carryT = 0;
             ev(c, "catch", null, "caught");
           } else if (grp.length === 1) {
             const pre = c.E;
             gain(c, pv);
-            const over = Math.max(0, pv - Math.max(0, 100 - pre)), left = over * (1 - appetite(c, FP));
+            const over = Math.max(0, pv - Math.max(0, 100 - pre)), left = over * (1 - appetite(c, eatingPalatability));
             if (left >= 2) {
               S.left.push({
                 x: p.x,
@@ -8140,8 +8146,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                   "Caught a " + (p.bird ? "bird" : p.rat ? "rat" : "mouse") + " when already full and left most of it"
                 );
             }
-          } else resolve(grp, pv);
-          setFP(PAL.kibble);
+          } else resolveContest(grp, pv);
+          setEatingPalatability(PALATABILITY.kibble);
           S.eaten++;
           for (const g of grp) g.tgt = null;
         }
@@ -8151,7 +8157,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, "mew");
       }
       if (c.cool > 0) c.cool--;
-      if (P.gens && c.fem && !c.neut && !c.litter && !c.estrus && !c.preg && c.age > ADULT && c.cool <= 0 && SR() < sv(CL().breed, 1) * BREED * fecund(c) / (DAY * P.slen / 10) * (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))) {
+      if (P.gens && c.fem && !c.neut && !c.litter && !c.estrus && !c.preg && c.age > ADULT && c.cool <= 0 && SR() < sv(CL().breed, 1) * BREED * fertility(c) / (DAY * P.slen / 10) * (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))) {
         c.estrus = Math.round(0.02 * YEAR);
         c.suitors = /* @__PURE__ */ new Map();
         S.heats = (S.heats || 0) + 1;
@@ -8184,10 +8190,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           } else c.cool = 400;
         }
       }
-      if (c.preg > 0 && --c.preg === 0 && P.gens && !(P.dis && c.felv && SR() < 0.4 && felvLoss(c))) {
+      if (c.preg > 0 && --c.preg === 0 && P.gens && !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))) {
         const n = Math.max(
           1,
-          Math.round((2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fecund(c)))
+          Math.round(
+            (2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c))
+          )
         ), nest = findNest(c);
         c.E -= 30;
         c.cool = 500;
@@ -8246,7 +8254,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
           c.litter.push(k);
           S.cats.push(k);
-          archAdd(k);
+          archiveAdd(k);
         }
       }
     }
@@ -8263,7 +8271,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (c.tgt && c.tgt.s === s) {
           if (c.E < 95) grp.push(c);
           else if (s.stock > 40 && !s.dump) {
-            const a = Math.min(s.stock - 40, 6 * appetite(c, PAL.kibble));
+            const a = Math.min(s.stock - 40, 6 * appetite(c, PALATABILITY.kibble));
             s.stock -= a;
             gain(c, a, 1);
             c.tgt = null;
@@ -8303,7 +8311,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if (grp.length === 1) gain(grp[0], prize);
       else {
-        resolve(grp, prize);
+        resolveContest(grp, prize);
         if (s.stock > 40 && !s.dump) {
           for (const o of grp)
             if (o.E < 75 && !o.dead) {
@@ -8361,7 +8369,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       };
       for (const c of S.cats)
         if (c.dead) {
-          archDeath(c);
+          archiveDeath(c);
           if (![
             "Adopted",
             "Removed",
@@ -8371,14 +8379,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             "Taken by a hawk or owl"
           ].includes(c.dead))
             leaveBody(c);
-          if (OV && OV.deaths.length < 5e3 && !["Adopted", "Removed", "Dispersed"].includes(c.dead))
-            OV.deaths.push({ x: c.x, y: c.y, cause: c.dead, t: c.t, kit: c.age < ADULT });
+          if (overlayGrids && overlayGrids.deaths.length < 5e3 && !["Adopted", "Removed", "Dispersed"].includes(c.dead))
+            overlayGrids.deaths.push({ x: c.x, y: c.y, cause: c.dead, t: c.t, kit: c.age < ADULT });
           if (S.carers)
             for (const cr of S.carers) {
               const m = cr.mem.get(c.id);
               if (m) {
                 if (m.name)
-                  clog(
+                  caretakerLog(
                     cr,
                     m.name + (c.dead === "Adopted" ? " was adopted" : " is gone (" + c.dead.toLowerCase() + ")")
                   );
@@ -9559,18 +9567,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     "Old age": "#dddddd"
   };
   function drawOverlay(g, small, px) {
-    if (ovMode !== "death" && (!ovCv || S.tick - ovStamp >= 60 || ovStamp < 0 || ovStamp > S.tick)) {
-      setOvStamp(S.tick);
-      if (!ovCv) setOvCv(document.createElement("canvas"));
-      ovCv.width = OV.w;
-      ovCv.height = OV.h;
-      const cg = ovCv.getContext("2d"), im = cg.createImageData(OV.w, OV.h), D = im.data, n = OV.w * OV.h;
+    if (ovMode !== "death" && (!overlayCanvas || S.tick - overlayStamp >= 60 || overlayStamp < 0 || overlayStamp > S.tick)) {
+      setOverlayStamp(S.tick);
+      if (!overlayCanvas) setOverlayCanvas(document.createElement("canvas"));
+      overlayCanvas.width = overlayGrids.w;
+      overlayCanvas.height = overlayGrids.h;
+      const cg = overlayCanvas.getContext("2d"), im = cg.createImageData(overlayGrids.w, overlayGrids.h), D = im.data, n = overlayGrids.w * overlayGrids.h;
       if (ovMode === "home") {
         let mx2 = 0;
         const tot = new Float32Array(n);
         for (let i = 0; i < n; i++) {
           let s = 0;
-          for (const A of OV.home) s += A[i];
+          for (const A of overlayGrids.home) s += A[i];
           tot[i] = s;
           if (s > mx2) mx2 = s;
         }
@@ -9578,7 +9586,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         for (let i = 0; i < n; i++) {
           if (!tot[i]) continue;
           let b = 0, bv = -1;
-          OV.home.forEach((A, t) => {
+          overlayGrids.home.forEach((A, t) => {
             if (A[i] > bv) {
               bv = A[i];
               b = t;
@@ -9591,7 +9599,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           D[i * 4 + 3] = a < 0.03 ? 0 : Math.round(255 * Math.min(1, 0.2 + 1.1 * a) * (0.5 + 0.5 * pur));
         }
       } else {
-        const A = ovMode === "eat" ? OV.eat : OV.sleep, col = ovMode === "eat" ? [255, 170, 40] : [120, 150, 255];
+        const A = ovMode === "eat" ? overlayGrids.eat : overlayGrids.sleep, col = ovMode === "eat" ? [255, 170, 40] : [120, 150, 255];
         let mx2 = 0;
         for (let i = 0; i < n; i++) if (A[i] > mx2) mx2 = A[i];
         for (let i = 0; i < n; i++) {
@@ -9617,7 +9625,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.lineTo(x + r, y - r);
         g.stroke();
       };
-      for (const d of OV.deaths) {
+      for (const d of overlayGrids.deaths) {
         if (ovCause && d.cause !== ovCause) continue;
         const r = px(d.kit ? 3 : 4.5);
         g.strokeStyle = "rgba(0,0,0,.75)";
@@ -9635,7 +9643,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = true;
     g.globalAlpha = 0.85;
-    g.drawImage(ovCv, 0, 0, OV.w * OVR, OV.h * OVR);
+    g.drawImage(overlayCanvas, 0, 0, overlayGrids.w * OVERLAY_CELL, overlayGrids.h * OVERLAY_CELL);
     g.restore();
   }
   var VOC = {
@@ -9914,7 +9922,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (!small && !ovMode && P.ac && S.nbrs)
       for (const n of S.nbrs) {
-        const f = Math.min(1, nbTot(n) / nbThr(n));
+        const f = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
         g.fillStyle = `hsl(${Math.round(120 - 120 * f)},65%,${48 - 8 * f}%)`;
         g.strokeStyle = "rgba(20,17,14,.85)";
         g.lineWidth = 1.2;
@@ -9964,7 +9972,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         g.restore();
       }
-    if (ovMode && OV) drawOverlay(g, small, px);
+    if (ovMode && overlayGrids) drawOverlay(g, small, px);
     if (!small) {
       for (const c of S.cats)
         if (c.nestPos && !c.dead && litterOf(c).some((k) => k.nest)) {
@@ -10590,7 +10598,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function infoText(k, o) {
     const nt = night();
     if (k === "nbr") {
-      const f = nbTot(o) / nbThr(o);
+      const f = annoyanceTotal(o) / complaintThreshold(o);
       let cause = "crowd", m = -1;
       for (const q in o.c)
         if (o.c[q] > m) {
@@ -10600,7 +10608,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return [
         "Neighbor: " + o.name + (o.biz ? " (warehouse manager)" : ""),
         (o.tol * (1 - o.grudge) < 0.8 ? "can't stand the cats" : o.tol * (1 - o.grudge) < 1.6 ? "puts up with the cats" : "likes the cats") + " · " + o.complaints + " complaint" + (o.complaints === 1 ? "" : "s") + (o.talked ? " · talked down " + o.talked + "×" : ""),
-        "Annoyance " + Math.round(100 * Math.min(f, 1)) + "% of the way to complaining" + (m > 2 ? ", mostly about " + NB_CAUSE[cause] : "") + (o.grudge > 0.1 ? ". Holds a grudge from past trouble." : ".")
+        "Annoyance " + Math.round(100 * Math.min(f, 1)) + "% of the way to complaining" + (m > 2 ? ", mostly about " + COMPLAINT_CAUSES[cause] : "") + (o.grudge > 0.1 ? ". Holds a grudge from past trouble." : ".")
       ];
     }
     if (k === "left")
@@ -10612,7 +10620,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (k === "body") {
       const a = S.arch && S.arch.get(o.id), days = Math.floor((S.tick - o.t) / DAY);
       return [
-        "Dead " + (o.kit ? "kitten" : "cat") + (a ? ": " + archName(a) : ""),
+        "Dead " + (o.kit ? "kitten" : "cat") + (a ? ": " + archiveName(a) : ""),
         (o.cause || "").toLowerCase() + " · " + (days < 1 ? "today" : days + " day" + (days > 1 ? "s" : "") + " ago") + " · " + Math.round(100 * o.food / (o.kit ? 6 : 22)) + "% left",
         o.spot === "road" ? "On the road: road crews or animal control usually collect it within a day, sooner in town." : o.spot === "yard" ? "In the open near buildings: someone may report it, or a caretaker may bury it." : "Hidden in cover: likely left to scavengers and decay."
       ];
@@ -10722,10 +10730,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!a || a.died == null || S.mcs.some((c) => c.id === a.id)) return "";
     const day = (x) => Math.floor(x / DAY) + 1, L = a.last || { tr: a.tr }, A = (id) => id == null ? null : S.arch.get(id), mom = A(a.momId), dad = A(a.dadId), g = (k) => a.st && a.st[k] || 0;
     const why = a.cause === "Adopted" ? "Adopted" : a.cause === "Dispersed" ? "Left the area" : a.cause === "Removed" ? "Removed by animal control" : "Died (" + a.cause.toLowerCase() + ")";
-    return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem ? "queen" : "tom"}</div></div></header>
+    return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archiveName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem ? "queen" : "tom"}</div></div></header>
     <div class="st">${why} on day ${day(a.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((a.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${a.id}">Family tree</button></div>
     <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, L.E || 0) | 0}%"></b></div>
-    <div class="kv"><span>Arrived</span><span>${a.origin === "born here" ? "born here on day " + day(a.born) : a.origin + ", day " + day(a.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archName(mom) : "unknown"} × ${dad ? archName(dad) : "a tom from outside"}</span>` : ""}
+    <div class="kv"><span>Arrived</span><span>${a.origin === "born here" ? "born here on day " + day(a.born) : a.origin + ", day " + day(a.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : "unknown"} × ${dad ? archiveName(dad) : "a tom from outside"}</span>` : ""}
       <span>Kittens</span><span>${a.kids.length}</span><span>Health</span><span>${L.health || "—"}</span><span>Body condition</span><span>${Math.round((L.bc ?? 1) * 100)}</span>
       <span>Tameness / aggression / caution</span><span>${Math.round(L.tr.tame * 100)} / ${Math.round(L.tr.esc * 100)} / ${Math.round(L.tr.cau * 100)}</span>${L.sk != null ? `<span>Hunting skill</span><span>${Math.round(L.sk * 100)}%</span><span>Road fear</span><span>${Math.round(L.rf * 100)}%</span>` : ""}<span>Neutered</span><span>${a.neut ? "yes" : "no"}</span>
       ${a.st ? `<span>Fights won / lost</span><span>${g("won")} / ${g("lost")}</span><span>Mice caught / got away</span><span>${g("caught")} / ${g("missed")}</span>` : ""}</div>
@@ -10735,14 +10743,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!a) return "";
     const dead = a.died != null, day = (x) => Math.floor(x / DAY) + 1;
     const st = dead ? (a.cause === "Adopted" ? "adopted" : a.cause === "Dispersed" ? "left the area" : a.cause === "Removed" ? "removed by animal control" : "died (" + a.cause.toLowerCase() + ")") + " on day " + day(a.died) : "alive, " + Math.floor((a.age || 0) / DAY) + " days old";
-    return `<button class="chip${dead ? " dead" : ""}${me ? " me" : ""}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem ? "queen" : "tom"}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archName(a)}<small>${a.fem ? "♀" : "♂"}${dead ? " †" : ""}</small></button>`;
+    return `<button class="chip${dead ? " dead" : ""}${me ? " me" : ""}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem ? "queen" : "tom"}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archiveName(a)}<small>${a.fem ? "♀" : "♂"}${dead ? " †" : ""}</small></button>`;
   }
   function renderFam() {
-    setFamT(S.tick);
+    setFamilyShownT(S.tick);
     const el = $("fam");
-    if (famId == null && S.mcs.length) setFamId(S.mcs[0].id);
-    if (famId == null || !S.arch) return;
-    const A = (id) => id == null ? null : S.arch.get(id), a = A(famId);
+    if (familyCatId == null && S.mcs.length) setFamilyCatId(S.mcs[0].id);
+    if (familyCatId == null || !S.arch) return;
+    const A = (id) => id == null ? null : S.arch.get(id), a = A(familyCatId);
     if (!a) {
       el.innerHTML = '<p class="note">Tap a cat on the map to see its family.</p>';
       return;
@@ -10764,14 +10772,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const row = (l, h) => `<div class="gen"><b>${l}</b><div class="chips">${h}</div></div>`, cap = (L, n) => L.slice(0, n).map((x) => famChip(x)).join("") + (L.length > n ? unk("+" + (L.length - n) + " more") : "");
     const live = S.cats.find((c) => c.id === a.id), day = (x) => Math.floor(x / DAY) + 1;
     const fate = a.died != null ? (a.cause === "Adopted" ? "adopted" : a.cause === "Dispersed" ? "left the area" : a.cause === "Removed" ? "removed" : "died (" + a.cause.toLowerCase() + ")") + " on day " + day(a.died) : "alive";
-    el.innerHTML = `<div class="famhead"><h3>${archName(a)}</h3><span class="note">${TY[a.t].k} ${a.fem ? "queen" : "tom"} · ${a.coat} · ${a.origin}${a.origin === "born here" ? " on day " + day(a.born) : ""} · ${fate}</span></div><div class="fam">
+    el.innerHTML = `<div class="famhead"><h3>${archiveName(a)}</h3><span class="note">${TY[a.t].k} ${a.fem ? "queen" : "tom"} · ${a.coat} · ${a.origin}${a.origin === "born here" ? " on day " + day(a.born) : ""} · ${fate}</span></div><div class="fam">
     ${gp.length ? row("Grandparents", gp.map((x) => famChip(x)).join("")) : ""}
     ${row("Parents", (mom ? famChip(mom) : unk(a.origin === "born here" ? "mother unknown" : "unknown: " + a.origin)) + (dad ? famChip(dad) : unk(a.origin === "born here" ? "father: a tom from outside the colony" : "")))}
     ${row(litter.length > 1 ? "Its litter" : "This cat", litter.map((x) => famChip(x, x.id === a.id)).join(""))}
     ${halfs.length ? row("Mother's other litters", cap(halfs, 24)) : ""}
-    ${lits.length ? lits.map((L, i) => row(i ? "" : "Kittens", L.map((x) => famChip(x)).join("") + unk("born day " + day(L[0].born) + (a.fem ? "" : ", with " + archName(A(L[0].momId)))))).join("") : row("Kittens", unk("none"))}
+    ${lits.length ? lits.map((L, i) => row(i ? "" : "Kittens", L.map((x) => famChip(x)).join("") + unk("born day " + day(L[0].born) + (a.fem ? "" : ", with " + archiveName(A(L[0].momId)))))).join("") : row("Kittens", unk("none"))}
     ${gk.length ? row("Grandkittens", cap(gk, 30)) : ""}
-    ${row("Female line", (founder ? famChip(founder) : unk("#" + a.line)) + unk(line.length + " cats in all, " + line.filter((o) => o.died == null).length + " alive, " + (Math.max(0, ...line.map(archGen)) + 1) + " generations"))}
+    ${row("Female line", (founder ? famChip(founder) : unk("#" + a.line)) + unk(line.length + " cats in all, " + line.filter((o) => o.died == null).length + " alive, " + (Math.max(0, ...line.map(archiveGeneration)) + 1) + " generations"))}
   </div>`;
   }
   for (const id of ["cards", "fam", "lines"])
@@ -10780,15 +10788,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (f) {
         const c = S.cats.find((k) => k.id === +f.dataset.follow);
         if (c && !c.mc) followCat(c);
-        setFamT(-1e9);
+        setFamilyShownT(-1e9);
         renderFam();
         return;
       }
       const b = e.target.closest("[data-fam]");
       if (!b) return;
-      setFamId(+b.dataset.fam);
+      setFamilyCatId(+b.dataset.fam);
       if (id !== "cards") {
-        const c = S.cats.find((k) => k.id === famId), a = S.arch && S.arch.get(famId);
+        const c = S.cats.find((k) => k.id === familyCatId), a = S.arch && S.arch.get(familyCatId);
         if (c) {
           if (!c.mc) followCat(c);
         } else if (a && a.died != null) {
@@ -10797,7 +10805,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             S.extra.mc = null;
             S.extra = null;
           }
-          S.memo = famId;
+          S.memo = familyCatId;
         }
         ui();
       }
@@ -10850,7 +10858,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const day = (x) => Math.floor(x / DAY) + 1;
     $("lines").innerHTML = fl.length ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${fl.slice(0, 12).map(([l, L]) => {
       const f = S.arch.get(l), alive = L.filter((o) => o.died == null).length, ends = Math.max(...L.map((o) => o.died ?? 0));
-      return `<tr><td><i style="background:${col.get(l) || "rgba(255,255,255,.25)"}"></i>${f ? famChip(f) : "#" + l}</td><td>${f ? f.origin : ""}</td><td class="n">${L.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...L.map(archGen)) - (f ? archGen(f) : 0) + 1}</td><td>${alive ? "going" : "died out, day " + day(ends)}</td></tr>`;
+      return `<tr><td><i style="background:${col.get(l) || "rgba(255,255,255,.25)"}"></i>${f ? famChip(f) : "#" + l}</td><td>${f ? f.origin : ""}</td><td class="n">${L.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...L.map(archiveGeneration)) - (f ? archiveGeneration(f) : 0) + 1}</td><td>${alive ? "going" : "died out, day " + day(ends)}</td></tr>`;
     }).join(
       ""
     )}</tbody></table>${fl.length > 12 ? '<p class="note">Showing the 12 biggest of ' + fl.length + " lines.</p>" : ""}` : '<p class="note">No line has had kittens yet.</p>';
@@ -10859,7 +10867,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:ui/overlay-controls.js
   function ovSet(m) {
     setOvMode(m);
-    setOvStamp(-1);
+    setOverlayStamp(-1);
     document.querySelectorAll("#ovbar [data-ov]").forEach((b) => b.classList.toggle("on", b.dataset.ov === m));
     $("ovCause").hidden = m !== "death";
     ovInfo(true);
@@ -10877,14 +10885,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return;
     }
     const cnt = {};
-    for (const d of OV.deaths) cnt[d.cause] = (cnt[d.cause] || 0) + 1;
+    for (const d of overlayGrids.deaths) cnt[d.cause] = (cnt[d.cause] || 0) + 1;
     const E = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
     $("ovNote").innerHTML = N.death + " " + E.map(
       ([k]) => `<span style="white-space:nowrap"><b style="color:${DCOL[k] || "#fff"};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${k}</span>`
     ).join("");
     const sel = $("ovCause");
     if (!force && document.activeElement === sel) return;
-    sel.innerHTML = '<option value="">All causes (' + OV.deaths.length + ")</option>" + E.map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join("");
+    sel.innerHTML = '<option value="">All causes (' + overlayGrids.deaths.length + ")</option>" + E.map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join("");
     sel.value = cnt[ovCause] ? ovCause : "";
     setOvCause(sel.value);
   }
@@ -11382,7 +11390,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ...Object.entries(S.deaths).map(([k, v]) => ["Deaths: " + k.toLowerCase(), v])
     ];
     if (INFO) showInfo();
-    if (S.tick - famT >= 300 || famT > S.tick) {
+    if (S.tick - familyShownT >= 300 || familyShownT > S.tick) {
       renderFam();
       drawLines();
       if (ovMode === "death") ovInfo();
@@ -11875,8 +11883,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return;
     }
     setSEL(best);
-    setFamId(best.id);
-    setFamT(-1e9);
+    setFamilyCatId(best.id);
+    setFamilyShownT(-1e9);
     ui();
     updateInsp();
   });
@@ -11957,7 +11965,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           a.momId,
           a.dadId,
           a.line,
-          archGen(a),
+          archiveGeneration(a),
           day(a.born),
           day(a.seen),
           a.died != null ? day(a.died) : "",

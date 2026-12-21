@@ -15,8 +15,8 @@ import { wetNow, inShed, sv, night } from './weather.js';
 import { nm, ev, PA, friend } from './cats.js';
 import { RES } from './genetics.js';
 import { sameLine } from './toms-and-queens.js';
-import { nbNoise } from './people.js';
-import { OV, ovAdd } from './overlays-and-records.js';
+import { addNoise } from './people.js';
+import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 
 // ---------- contagious disease ----------
 export function infectURI(c, src) {
@@ -45,7 +45,7 @@ function infectFIV(c) {
   ev(c, 'fiv', 'Infected with FIV from a bite');
 }
 // FeLV and (later on) FIV weaken the immune system
-export const immuno = c =>
+export const immunityFactor = c =>
   (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
 // close contact between two cats: w is how close (1 grooming or nursing, .5 sleeping together, .2 just nearby, small for a shared bowl)
 export function contact(a, b, w) {
@@ -62,13 +62,13 @@ export function contact(a, b, w) {
           (y.age < ADULT ? 2 : 1) *
           (y.vacc ? 0.4 : 1) *
           (0.6 + 0.8 * (1 - y.bc)) *
-          immuno(y)
+          immunityFactor(y)
     )
       infectURI(y, x);
     if (x.felv && SR() < 0.012 * (w >= 1 ? 1 : w >= 0.5 ? 0.5 : w >= 0.2 ? 0.1 : w)) infectFeLV(y);
   }
 }
-export function felvLoss(c) {
+export function felvLitterLoss(c) {
   c.E -= 15;
   c.cool = 500;
   c.dads = null;
@@ -86,8 +86,8 @@ export function bite(win, los) {
 export const thinOf = c => Math.max(0, 1 - c.bc),
   fatOf = c => Math.max(0, c.bc - 1);
 // how likely a queen is to come into heat, by her condition: none when clearly thin (40% reserves or less), rising in a straight line to full at 90% and above
-export const fecund = c => clamp((Math.min(c.bc, 1) - 0.4) / 0.5, 0, 1);
-export const despOf = c => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) * 0.5;
+export const fertility = c => clamp((Math.min(c.bc, 1) - 0.4) / 0.5, 0, 1);
+export const desperation = c => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) * 0.5;
 // kittenhood: in the nest until NEST_A ticks old (living on milk), weaning until WEAN_A (following mom), then on their own
 // the life cycle in fractions of a (simulated) year, so it scales with the season length: a simulated day is a real day of behavior,
 // but the year is compressed (four seasons), so growing up, pregnancy and lifespan are set as shares of that year
@@ -131,7 +131,7 @@ export function momConfront(c, o) {
     uy = (o.y - c.y) / d;
   view.say(c, 'hiss');
   S.momDefends = (S.momDefends || 0) + 1;
-  nbNoise(c.x, c.y, 3);
+  addNoise(c.x, c.y, 3);
   if (o.t != null) {
     const tom = o;
     tom.tgt = {
@@ -222,7 +222,7 @@ export function findNest(c, avoid) {
   return [clamp(best[0], 12, W - 12), clamp(best[1], 12, H - 12)];
 }
 export const litterOf = c => (c.litter ? c.litter.filter(k => !k.dead && k.mom === c) : []);
-export const idleT = c => !c.tgt || c.tgt.k === 'home' || c.tgt.k === 'wander';
+export const isIdle = c => !c.tgt || c.tgt.k === 'home' || c.tgt.k === 'wander';
 export const playAge = c => (c.age < ADULT ? 4 : c.age < ADULT * 2 ? 1.5 : 1);
 // how a cat lies when it sleeps: curled tight in the cold, a loaf when it's mild, sprawled out when it's warm (or worn out from play)
 export function poseFor(c, post) {
@@ -242,26 +242,26 @@ export function bump(a, b, v) {
   b.fr.set(a.id, clamp(friend(b, a) + v, 0, 1));
 }
 // How far past full a cat keeps eating depends on the food: dense, tasty food (kibble, scraps) overrides satiety; prey is bulky and
-// a full cat usually leaves most of a kill. Neutered cats have bigger appetites. Only food actually eaten past full is stored, at FAT_CONV.
-export const PAL = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, rat: 0.3 },
-  FAT_CONV = 0.6;
-export let FP = PAL.kibble;
-// the palatability of what a cat is eating now (FP), set by step() for
+// a full cat usually leaves most of a kill. Neutered cats have bigger appetites. Only food actually eaten past full is stored, at FAT_CONVERSION.
+export const PALATABILITY = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, rat: 0.3 },
+  FAT_CONVERSION = 0.6;
+export let eatingPalatability = PALATABILITY.kibble;
+// the palatability of what a cat is eating now (eatingPalatability), set by step() for
 // each meal; a module cannot assign another module's variable
-export function setFP(pal) {
-  FP = pal;
+export function setEatingPalatability(pal) {
+  eatingPalatability = pal;
 }
 export const appetite = (c, pal) => Math.min(1, pal * (c.neut ? 1.3 : 1));
-export const gain = (c, e, pal = FP) => {
+export const gain = (c, e, pal = eatingPalatability) => {
   const over = c.E + e - 100;
   if (over > 0) {
     const ate = Math.min(over, e) * appetite(c, pal);
-    if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + (ate * FAT_CONV) / RES);
+    if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + (ate * FAT_CONVERSION) / RES);
   }
   c.E = Math.min(100, c.E + e);
   if (e >= 5) {
     c.ateT = S.tick;
-    ovAdd(OV && OV.eat, c.x, c.y, 1);
+    addToOverlay(overlayGrids && overlayGrids.eat, c.x, c.y, 1);
   }
 };
 export function hurt(c, C, prize) {
@@ -334,4 +334,4 @@ export const CAT_NAMES = [
   'Sardine',
   'Butters',
 ];
-export const STOCKCAP = 1500;
+export const STOCK_CAP = 1500;

@@ -10,23 +10,23 @@ import { LY, K } from './map/tiles.js';
 import { tileOf, tileO, inRoad, water } from './routing.js';
 import { night, dayN, fieldSpot } from './weather.js';
 import { HUMAN_NAMES } from './disease-and-life-cycle.js';
-import { clog } from './caretaker-lives.js';
+import { caretakerLog } from './caretaker-lives.js';
 import { nearestDry } from './movement.js';
 
 // one caretaker lives in each patch's house, with a personality, tastes and a memory of individual cats
 // The people living near each colony. Annoyance builds from four sources and fades over a few days; past the neighbor's
 // tolerance they complain. Each complaint leaves a grudge that lowers that tolerance for good.
-export const NB_R = { farm: 180, suburb: 110, ind: 150, city: 75 },
-  NB_BASE = { farm: 1.8, suburb: 1, ind: 1.3, city: 1.1 },
-  AC_RESP = { farm: 0.35, suburb: 0.8, ind: 0.6, city: 0.5 },
-  AC_POL = { farm: 'remove', suburb: 'std', ind: 'std', city: 'rtf' },
-  NB_CAUSE = {
+export const NEIGHBOR_RANGE = { farm: 180, suburb: 110, ind: 150, city: 75 },
+  NEIGHBOR_TOLERANCE = { farm: 1.8, suburb: 1, ind: 1.3, city: 1.1 },
+  ANIMAL_CONTROL_RESPONSE = { farm: 0.35, suburb: 0.8, ind: 0.6, city: 0.5 },
+  ANIMAL_CONTROL_POLICY = { farm: 'remove', suburb: 'std', ind: 'std', city: 'rtf' },
+  COMPLAINT_CAUSES = {
     body: 'a dead cat by the house',
     noise: 'cats yowling and fighting at night',
     mess: 'cats spraying, digging and drawing raccoons',
     crowd: 'too many cats',
   };
-export function makeNbrs() {
+export function makeNeighbors() {
   S.nbrs = [];
   S.tnrPush = LY.map(() => 0);
   for (let ti = 0; ti < K * K; ti++) {
@@ -64,7 +64,7 @@ export function makeNbrs() {
         id: S.nid++,
         name: HUMAN_NAMES[Math.floor(rg() * HUMAN_NAMES.length)],
         biz: L.kind === 'ind',
-        tol: NB_BASE[L.kind] * Math.exp(0.6 * z),
+        tol: NEIGHBOR_TOLERANCE[L.kind] * Math.exp(0.6 * z),
         grudge: 0,
         c: { body: 0, noise: 0, mess: 0, crowd: 0 },
         lastC: -99,
@@ -74,20 +74,21 @@ export function makeNbrs() {
     }
   }
 }
-export const nbThr = n => 100 * n.tol * (1 - n.grudge),
-  nbTot = n => n.c.body + n.c.noise + n.c.mess + n.c.crowd;
-export const nbAdd = (x, y, ti, k, v, rr = 1) => {
+export const complaintThreshold = n => 100 * n.tol * (1 - n.grudge),
+  annoyanceTotal = n => n.c.body + n.c.noise + n.c.mess + n.c.crowd;
+export const addAnnoyance = (x, y, ti, k, v, rr = 1) => {
   if (!P.ac || !S.nbrs) return;
   for (const n of S.nbrs)
     if (
       n.ti === ti &&
-      Math.abs(n.x - x) < NB_R[LY[ti].kind] * rr &&
-      Math.hypot(n.x - x, n.y - y) < NB_R[LY[ti].kind] * rr
+      Math.abs(n.x - x) < NEIGHBOR_RANGE[LY[ti].kind] * rr &&
+      Math.hypot(n.x - x, n.y - y) < NEIGHBOR_RANGE[LY[ti].kind] * rr
     )
       n.c[k] += v;
 };
-export const nbNoise = (x, y, v) => nbAdd(x, y, tileOf(x, y), 'noise', v * (night() ? 1 : 0.35));
-export function nbComplain(n) {
+export const addNoise = (x, y, v) =>
+  addAnnoyance(x, y, tileOf(x, y), 'noise', v * (night() ? 1 : 0.35));
+export function neighborComplains(n) {
   const ti = n.ti,
     kind = LY[ti].kind,
     day = dayN();
@@ -106,7 +107,10 @@ export function nbComplain(n) {
     S.talked = (S.talked || 0) + 1;
     n.grudge = Math.min(0.6, n.grudge + 0.04);
     for (const k in n.c) n.c[k] *= 0.4;
-    clog(cr, 'Talked ' + n.name + ' out of calling animal control about ' + NB_CAUSE[cause]);
+    caretakerLog(
+      cr,
+      'Talked ' + n.name + ' out of calling animal control about ' + COMPLAINT_CAUSES[cause],
+    );
     return;
   }
   n.complaints++;
@@ -115,22 +119,22 @@ export function nbComplain(n) {
   const ck = 'cmp' + cause[0].toUpperCase() + cause.slice(1);
   S[ck] = (S[ck] || 0) + 1;
   if (ok)
-    clog(
+    caretakerLog(
       cr,
       n.name +
         (n.biz ? ' at the warehouse' : '') +
         ' called animal control about ' +
-        NB_CAUSE[cause],
+        COMPLAINT_CAUSES[cause],
     );
   // animal control comes less often to a patch it has just dealt with
   S.acLast = S.acLast || {};
-  if (SR() < AC_RESP[kind] * (day - (S.acLast[ti] ?? -99) < 10 ? 0.2 : 1)) {
+  if (SR() < ANIMAL_CONTROL_RESPONSE[kind] * (day - (S.acLast[ti] ?? -99) < 10 ? 0.2 : 1)) {
     S.acDue.push({ ti, x: n.x, y: n.y });
     S.acLast[ti] = day;
   }
   if (!ok) return;
   // the caretaker's response: move a bowl away from that house, and clean up and trap more cats for neutering for a while
-  const R = NB_R[kind],
+  const R = NEIGHBOR_RANGE[kind],
     near_ = S.act.filter(s => s.ti === ti && Math.hypot(s.x - n.x, s.y - n.y) < R * 1.4);
   if (near_.length) {
     const s0 = near_[0];
@@ -160,7 +164,7 @@ export function nbComplain(n) {
         }
       }
       S.bowlsMoved = (S.bowlsMoved || 0) + 1;
-      clog(cr, 'Moved a feeding station away from ' + n.name + "'s");
+      caretakerLog(cr, 'Moved a feeding station away from ' + n.name + "'s");
     }
   }
   cr.clean = day + 5;

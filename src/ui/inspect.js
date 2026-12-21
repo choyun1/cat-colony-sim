@@ -9,10 +9,10 @@ import { night } from '../sim/weather.js';
 import { nm, ev, makeMC } from '../sim/cats.js';
 import { WILD } from '../sim/wildlife.js';
 import { WEAN_A, litterOf } from '../sim/disease-and-life-cycle.js';
-import { NB_CAUSE, nbThr, nbTot } from '../sim/people.js';
+import { COMPLAINT_CAUSES, complaintThreshold, annoyanceTotal } from '../sim/people.js';
 import { trustCap, carerOf, myTrust } from '../sim/trust.js';
 import { standing } from '../sim/contests.js';
-import { archName } from '../sim/archive.js';
+import { archiveName } from '../sim/archive.js';
 import { map, scale } from './looks.js';
 import { ACT, FL, ui } from './charts-and-panels.js';
 
@@ -238,7 +238,7 @@ const WINFO = {
 function infoText(k, o) {
   const nt = night();
   if (k === 'nbr') {
-    const f = nbTot(o) / nbThr(o);
+    const f = annoyanceTotal(o) / complaintThreshold(o);
     let cause = 'crowd',
       m = -1;
     for (const q in o.c)
@@ -261,7 +261,7 @@ function infoText(k, o) {
       'Annoyance ' +
         Math.round(100 * Math.min(f, 1)) +
         '% of the way to complaining' +
-        (m > 2 ? ', mostly about ' + NB_CAUSE[cause] : '') +
+        (m > 2 ? ', mostly about ' + COMPLAINT_CAUSES[cause] : '') +
         (o.grudge > 0.1 ? '. Holds a grudge from past trouble.' : '.'),
     ];
   }
@@ -277,7 +277,7 @@ function infoText(k, o) {
     const a = S.arch && S.arch.get(o.id),
       days = Math.floor((S.tick - o.t) / DAY);
     return [
-      'Dead ' + (o.kit ? 'kitten' : 'cat') + (a ? ': ' + archName(a) : ''),
+      'Dead ' + (o.kit ? 'kitten' : 'cat') + (a ? ': ' + archiveName(a) : ''),
       (o.cause || '').toLowerCase() +
         ' · ' +
         (days < 1 ? 'today' : days + ' day' + (days > 1 ? 's' : '') + ' ago') +

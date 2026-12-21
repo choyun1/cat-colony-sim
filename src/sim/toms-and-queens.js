@@ -8,8 +8,8 @@ import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { nm, ev, abOf } from './cats.js';
 import { founderGenes, founderCoat } from './genetics.js';
-import { bite, despOf, ADULT, hurt } from './disease-and-life-cycle.js';
-import { nbNoise } from './people.js';
+import { bite, desperation, ADULT, hurt } from './disease-and-life-cycle.js';
+import { addNoise } from './people.js';
 import { standing, noteWin, familiar } from './contests.js';
 
 // ---------- toms, queens and female lines ----------
@@ -31,11 +31,11 @@ export function pickDadFrom(m) {
 }
 // rival toms around a queen in heat: the ones that escalate fight, and the winner gets most of the matings
 export function tomFight(toms, q) {
-  nbNoise(toms[0].x, toms[0].y, 5);
+  addNoise(toms[0].x, toms[0].y, 5);
   const hawks = toms.filter(
     o =>
       SR() <
-      (o.tr.esc * 1.3 + 0.15 * despOf(o)) *
+      (o.tr.esc * 1.3 + 0.15 * desperation(o)) *
         (toms.some(t => t !== o && standing(o, t) <= -1) ? 0.15 : 1) *
         (1 - 0.35 * Math.min(...toms.filter(t => t !== o).map(t => familiar(o, t)))),
   );

@@ -11,7 +11,7 @@ import { dayN } from './weather.js';
 import { gCat, near } from './spatial-grid.js';
 import { nm, ev } from './cats.js';
 import { WEAN_A, ADULT, litterOf } from './disease-and-life-cycle.js';
-import { clog } from './caretaker-lives.js';
+import { caretakerLog } from './caretaker-lives.js';
 
 // ---------- trust: a cat's bond with the caretaker of its patch ----------
 // trust runs from 0 up to a ceiling set by personality (a Hider never gets past wary; a Mellow cat can end up a lap cat)
@@ -73,7 +73,7 @@ export function carerHands(h) {
       S.held.push({ c, until: S.tick + Math.floor(rnd(1.5, 3) * DAY), x: h.x, y: h.y, why: 'vet' });
       c.held = true;
       ev(c, 'vet', h.name + ' took ' + (c.fem ? 'her' : 'him') + ' to the vet');
-      clog(h, 'Took ' + nm(c) + ' to the vet');
+      caretakerLog(h, 'Took ' + nm(c) + ' to the vet');
       return false;
     }
     if (P.tnrMode !== 'Off' && !c.neut && c.age >= ADULT * 0.8 && !nursing && SR() < 0.5) {
@@ -105,7 +105,7 @@ export function carerHands(h) {
       S.rehomed = (S.rehomed || 0) + 1;
       c.dead = 'Adopted';
       ev(c, 'rehomed', h.name + ' found ' + (c.fem ? 'her' : 'him') + ' a home');
-      clog(h, 'Found a home for ' + nm(c));
+      caretakerLog(h, 'Found a home for ' + nm(c));
       return false;
     }
   });

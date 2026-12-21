@@ -8,8 +8,8 @@ import { DAY, P, SR, clamp } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { tiredOf, nm, ev, abOf, friend } from './cats.js';
-import { bite, despOf, WEAN_A, litterOf, bump, gain, hurt } from './disease-and-life-cycle.js';
-import { nbNoise } from './people.js';
+import { bite, desperation, WEAN_A, litterOf, bump, gain, hurt } from './disease-and-life-cycle.js';
+import { addNoise } from './people.js';
 
 // how a cat's dealings with another have gone lately: positive if it has been winning, negative if losing (older results fade out)
 export const standing = (a, b) => {
@@ -32,22 +32,22 @@ export const noteWin = (w, l, v) => {
   // harassment: every lost contest adds to a fading score (half a point for backing down, one for losing a fight); a cat harried often enough shifts its haunts away from the cats harrying it
   {
     const dt = S.tick - (l.hsT || S.tick);
-    l.hs = (l.hs || 0) * Math.exp(-dt / (HS_D * DAY)) + v;
+    l.hs = (l.hs || 0) * Math.exp(-dt / (HARASS_FADE_DAYS * DAY)) + v;
     l.hsT = S.tick;
     l.hsM = Math.max(l.hsM || 0, l.hs);
     const q = v / (l.hs || 1);
     l.hwx = l.hwx == null ? w.x : l.hwx * (1 - q) + w.x * q;
     l.hwy = l.hwy == null ? w.y : l.hwy * (1 - q) + w.y * q;
-    if (l.hs >= HS_T && !(l.moveOffT > S.tick)) l.pushedOut = w;
+    if (l.hs >= HARASS_THRESHOLD && !(l.moveOffT > S.tick)) l.pushedOut = w;
   }
   if (v >= 1) l.avoid = { id: w.id, until: S.tick + 2 * DAY };
 };
-let HS_T = 2,
-  HS_D = 10;
+let HARASS_THRESHOLD = 2,
+  HARASS_FADE_DAYS = 10;
 // two cats are familiar once both have been around a few days; strangers get no such tolerance
 export const familiar = (a, b) =>
   clamp((S.tick - Math.max(a.joinT || 0, b.joinT || 0)) / (5 * DAY), 0, 1);
-export function resolve(group, prize) {
+export function resolveContest(group, prize) {
   const C = P.cost * prize;
   S.contests++;
   S.win.prize += prize;
@@ -62,7 +62,7 @@ export function resolve(group, prize) {
       p *= 1 - 0.4 * fm;
     }
     {
-      const D = despOf(c);
+      const D = desperation(c);
       p += (1 - p) * D * (0.15 + 0.6 * (1 - c.tr.cau));
     }
     if (c.fem && c.litter && litterOf(c).some(k => k.age < WEAN_A)) p += (1 - p) * 0.4;
@@ -82,7 +82,7 @@ export function resolve(group, prize) {
           fam = Math.min(fam, f);
           if (f < 0.3) strange = 1;
         }
-      if (worst <= -1) p *= 0.12 + 0.5 * despOf(c);
+      if (worst <= -1) p *= 0.12 + 0.5 * desperation(c);
       p *= 1 - 0.55 * fam;
       if (strange) p = Math.min(1, p * 1.4);
     }
@@ -115,7 +115,7 @@ export function resolve(group, prize) {
         w = Sc / (Sc + abOf(h) * 1.4);
       if (coal.length >= 2 && w > 0.5) {
         S.fights++;
-        nbNoise(h.x, h.y, 6);
+        addNoise(h.x, h.y, 6);
         view.scuffle([h, ...coal]);
         if (SR() < w) {
           S.coalWin++;
@@ -189,7 +189,7 @@ export function resolve(group, prize) {
     return;
   }
   S.fights++;
-  nbNoise(hawks[0].x, hawks[0].y, 6);
+  addNoise(hawks[0].x, hawks[0].y, 6);
   for (const h of hawks) view.say(h, 'hiss');
   view.scuffle(hawks);
   let tot = 0;
