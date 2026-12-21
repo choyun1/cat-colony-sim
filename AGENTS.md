@@ -89,8 +89,12 @@ own checks.
 - **Use git history, not versioned file copies** (no `colony.v76.html`).
   Tag or label published versions instead (see section 6).
 - Do not reformat or minify the source wholesale; diffs must stay
-  reviewable. (The refactor in `docs/design/refactor-and-pages.md` will
-  reformat one module at a time, each in its own PR.)
+  reviewable. The refactor in `docs/design/refactor-and-pages.md`
+  reformats with Prettier one area at a time, each in its own PR: remove
+  the files from `.prettierignore`, run `npx prettier --write` on them,
+  rebuild, and check with `node tools/same-code.mjs <old page>
+  sim/colony.html` that the page's code is unchanged. CI checks that
+  files already reformatted stay formatted (`npm run format:check`).
 
 ## 4. Code style
 

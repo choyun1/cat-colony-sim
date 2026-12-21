@@ -374,7 +374,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function crossesWater(x1, y1, x2, y2) {
     if (!WM) return false;
     const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 8);
-    for (let i = 1; i < n; i++) if (mAt(WM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) === 1) return true;
+    for (let i = 1; i < n; i++)
+      if (mAt(WM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) === 1) return true;
     return false;
   }
   var RG = 16;
@@ -392,23 +393,34 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     RGW = Math.ceil(W / RG);
     RGH = Math.ceil(H / RG);
     const n = RGW * RGH, g = new Uint8Array(n);
-    for (let y = 0; y < RGH; y++) for (let x = 0; x < RGW; x++) g[y * RGW + x] = mAt(WM, Math.min(W - 1, x * RG + RG / 2), Math.min(H - 1, y * RG + RG / 2)) === 1 ? 1 : 0;
+    for (let y = 0; y < RGH; y++)
+      for (let x = 0; x < RGW; x++)
+        g[y * RGW + x] = mAt(WM, Math.min(W - 1, x * RG + RG / 2), Math.min(H - 1, y * RG + RG / 2)) === 1 ? 1 : 0;
     const eb = new Uint8Array(n * 9), hit = (x1, y1, x2, y2) => {
       const d = Math.hypot(x2 - x1, y2 - y1), k = Math.ceil(d / 3);
-      for (let i = 1; i < k; i++) if (mAt(WM, Math.min(W - 1, x1 + (x2 - x1) * i / k), Math.min(H - 1, y1 + (y2 - y1) * i / k)) === 1) return true;
+      for (let i = 1; i < k; i++)
+        if (mAt(
+          WM,
+          Math.min(W - 1, x1 + (x2 - x1) * i / k),
+          Math.min(H - 1, y1 + (y2 - y1) * i / k)
+        ) === 1)
+          return true;
       return false;
     };
-    for (let y = 0; y < RGH; y++) for (let x = 0; x < RGW; x++) {
-      const i = y * RGW + x;
-      if (g[i]) continue;
-      const cx = Math.min(W - 1, x * RG + RG / 2), cy = Math.min(H - 1, y * RG + RG / 2);
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const X = x + dx, Y = y + dy;
-        if (X < 0 || Y < 0 || X >= RGW || Y >= RGH || g[Y * RGW + X]) continue;
-        if (hit(cx, cy, Math.min(W - 1, X * RG + RG / 2), Math.min(H - 1, Y * RG + RG / 2))) eb[i * 9 + (dy + 1) * 3 + dx + 1] = 1;
+    for (let y = 0; y < RGH; y++)
+      for (let x = 0; x < RGW; x++) {
+        const i = y * RGW + x;
+        if (g[i]) continue;
+        const cx = Math.min(W - 1, x * RG + RG / 2), cy = Math.min(H - 1, y * RG + RG / 2);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const X = x + dx, Y = y + dy;
+            if (X < 0 || Y < 0 || X >= RGW || Y >= RGH || g[Y * RGW + X]) continue;
+            if (hit(cx, cy, Math.min(W - 1, X * RG + RG / 2), Math.min(H - 1, Y * RG + RG / 2)))
+              eb[i * 9 + (dy + 1) * 3 + dx + 1] = 1;
+          }
       }
-    }
     g._eb = eb;
     g._wm = WM;
     RGRID = g;
@@ -431,13 +443,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const cell = (x, y) => [clamp(Math.floor(x / RG), 0, w - 1), clamp(Math.floor(y / RG), 0, h - 1)];
     const dry = ([x, y], px, py) => {
       let alt = -1;
-      for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const X = x + dx, Y = y + dy;
-        if (X < 0 || Y < 0 || X >= w || Y >= h || g[Y * w + X]) continue;
-        if (!crossesWater(px, py, Math.min(W - 1, X * RG + RG / 2), Math.min(H - 1, Y * RG + RG / 2))) return Y * w + X;
-        if (alt < 0) alt = Y * w + X;
-      }
+      for (let r = 0; r <= 3; r++)
+        for (let dy = -r; dy <= r; dy++)
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            const X = x + dx, Y = y + dy;
+            if (X < 0 || Y < 0 || X >= w || Y >= h || g[Y * w + X]) continue;
+            if (!crossesWater(
+              px,
+              py,
+              Math.min(W - 1, X * RG + RG / 2),
+              Math.min(H - 1, Y * RG + RG / 2)
+            ))
+              return Y * w + X;
+            if (alt < 0) alt = Y * w + X;
+          }
       return alt;
     };
     const s = dry(cell(x1, y1), x1, y1), t = dry(cell(x2, y2), x2, y2);
@@ -494,25 +514,27 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (RCL[i] === gen) continue;
       RCL[i] = gen;
       const x = i % w, y = i / w | 0, gi = RGS[i];
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const X = x + dx, Y = y + dy;
-        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-        const j = Y * w + X;
-        if (g[j] || RCL[j] === gen) continue;
-        if (dx && dy && (g[y * w + X] || g[Y * w + x])) continue;
-        if (g._eb[i * 9 + (dy + 1) * 3 + dx + 1]) continue;
-        const ng = gi + (dx && dy ? 1.414 : 1);
-        if (RSTAMP[j] === gen && RGS[j] <= ng) continue;
-        RSTAMP[j] = gen;
-        RGS[j] = ng;
-        RPAR[j] = i;
-        push(ng + hf(j), j);
-      }
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const X = x + dx, Y = y + dy;
+          if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+          const j = Y * w + X;
+          if (g[j] || RCL[j] === gen) continue;
+          if (dx && dy && (g[y * w + X] || g[Y * w + x])) continue;
+          if (g._eb[i * 9 + (dy + 1) * 3 + dx + 1]) continue;
+          const ng = gi + (dx && dy ? 1.414 : 1);
+          if (RSTAMP[j] === gen && RGS[j] <= ng) continue;
+          RSTAMP[j] = gen;
+          RGS[j] = ng;
+          RPAR[j] = i;
+          push(ng + hf(j), j);
+        }
     }
     if (!found) return null;
     const cells = [];
-    for (let i = t; i !== s && i >= 0; i = RPAR[i]) cells.push([i % w * RG + RG / 2, (i / w | 0) * RG + RG / 2]);
+    for (let i = t; i !== s && i >= 0; i = RPAR[i])
+      cells.push([i % w * RG + RG / 2, (i / w | 0) * RG + RG / 2]);
     cells.reverse();
     cells.push([x2, y2]);
     const pts = [];
@@ -2376,7 +2398,25 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var K = 1;
   function genTile(rg, ti, kind) {
     const [ox, oy] = tileO(ti), R = (a, b) => a + rg() * (b - a), obs = [];
-    const L = { kind, woods: null, house: null, stn: [], dump: null, den: null, pond: null, trees: [], sheds: [], hedges: [], meadows: [], crop: null, piles: [], walls: [], lots: [], lawns: [], drives: [] };
+    const L = {
+      kind,
+      woods: null,
+      house: null,
+      stn: [],
+      dump: null,
+      den: null,
+      pond: null,
+      trees: [],
+      sheds: [],
+      hedges: [],
+      meadows: [],
+      crop: null,
+      piles: [],
+      walls: [],
+      lots: [],
+      lawns: [],
+      drives: []
+    };
     const wet = (x, y) => mAt(RM, ox + x, oy + y) || mAt(WM, ox + x, oy + y), grow = (e, d) => ({ cx: e.cx, cy: e.cy, rx: e.rx + d, ry: e.ry + d });
     const free = (x, y, r) => !roadNear(ox + x, oy + y, r + RW / 2) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > r + o[2]) && !(L.woods && inEll(grow(L.woods, r * 0.6), x, y));
     const place = (r, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
@@ -2389,12 +2429,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const hh = (x, y) => hAt(ox + x, oy + y), inRect = (q, x, y, p = 0) => x > q.x - p && x < q.x + q.w + p && y > q.y - p && y < q.y + q.h + p, ovl = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     const rectOK = (q, pad = 8) => {
       if (q.x < 0 || q.y < 0 || q.x + q.w > TW || q.y + q.h > TH) return false;
-      for (let y = q.y - pad; y <= q.y + q.h + pad; y += 10) for (let x = q.x - pad; x <= q.x + q.w + pad; x += 10) {
-        if (wet(x, y)) return false;
-        if (L.woods && inEll(L.woods, x, y)) return false;
-        if (L.pond && inEll(grow(L.pond, 10), x, y)) return false;
-      }
-      return obs.every((o) => Math.hypot(o[0] - clamp(o[0], q.x, q.x + q.w), o[1] - clamp(o[1], q.y, q.y + q.h)) > o[2] * 0.85) && [...L.sheds, ...L.lots, ...L.meadows.filter((m) => m.rect), ...L.lawns.filter((m) => m.k === "pasture"), ...L.crop ? [L.crop] : []].every((b) => !ovl(q, b));
+      for (let y = q.y - pad; y <= q.y + q.h + pad; y += 10)
+        for (let x = q.x - pad; x <= q.x + q.w + pad; x += 10) {
+          if (wet(x, y)) return false;
+          if (L.woods && inEll(L.woods, x, y)) return false;
+          if (L.pond && inEll(grow(L.pond, 10), x, y)) return false;
+        }
+      return obs.every(
+        (o) => Math.hypot(o[0] - clamp(o[0], q.x, q.x + q.w), o[1] - clamp(o[1], q.y, q.y + q.h)) > o[2] * 0.85
+      ) && [
+        ...L.sheds,
+        ...L.lots,
+        ...L.meadows.filter((m) => m.rect),
+        ...L.lawns.filter((m) => m.k === "pasture"),
+        ...L.crop ? [L.crop] : []
+      ].every((b) => !ovl(q, b));
     };
     const RP = [];
     ROADS.forEach((r, i) => {
@@ -2410,7 +2459,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const off = (p, side, d) => [p.x - Math.sin(p.a) * side * d, p.y + Math.cos(p.a) * side * d];
     const rw = (p) => ROADS[p.ri].w;
     const drive = (x, y, p) => {
-      if (p) L.drives.push([[x, y], [p.x, p.y]]);
+      if (p)
+        L.drives.push([
+          [x, y],
+          [p.x, p.y]
+        ]);
     };
     const houseByRoad = (s0, s1, near2) => {
       for (let i = 0; i < 160; i++) {
@@ -2441,7 +2494,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       } else {
         L.house = houseAnywhere();
         if (kind === "farm") {
-          const [x, y] = L.house, e = [[x, 0], [TW, y], [x, TH], [0, y]], ds = [y, TW - x, TH - y, x], k = ds.indexOf(Math.min(...ds));
+          const [x, y] = L.house, e = [
+            [x, 0],
+            [TW, y],
+            [x, TH],
+            [0, y]
+          ], ds = [y, TW - x, TH - y, x], k = ds.indexOf(Math.min(...ds));
           L.drives.push([[x, y], e[k]]);
         }
       }
@@ -2467,7 +2525,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       let best = null, bs = -1e9;
       for (let i = 0; i < 120; i++) {
         const rx = R(a0, a1), ry = R(b0, b1), cx = R(-0.15 * rx, TW + 0.15 * rx), cy = R(-0.15 * ry, TH + 0.15 * ry);
-        if (obs.some((o) => inEll({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) || [...L.sheds, ...L.lots].some((b) => inEll(grow({ cx, cy, rx, ry }, 10), clamp(cx, b.x, b.x + b.w), clamp(cy, b.y, b.y + b.h)))) continue;
+        if (obs.some((o) => inEll({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) || [...L.sheds, ...L.lots].some(
+          (b) => inEll(grow({ cx, cy, rx, ry }, 10), clamp(cx, b.x, b.x + b.w), clamp(cy, b.y, b.y + b.h))
+        ))
+          continue;
         let bad = 0, inT = 0;
         for (let k = 0; k < 50; k++) {
           const a = rg() * 6.28, q = Math.sqrt(rg()), x = cx + Math.cos(a) * rx * q, y = cy + Math.sin(a) * ry * q;
@@ -2493,10 +2554,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       };
       for (let q = 0; q < 4; q++) {
         let p = null;
-        for (const [rr, d1, quiet] of [[48, 330, 0], [40, 360, 0], [34, 400, 0], [34, 400, 1]]) {
+        for (const [rr, d1, quiet] of [
+          [48, 330, 0],
+          [40, 360, 0],
+          [34, 400, 0],
+          [34, 400, 1]
+        ]) {
           for (let i = 0; i < 150 && !p; i++) {
             const a = R(0, 6.28), d = R(95, d1), x = hx2 + Math.cos(a) * d, y = hy2 + Math.sin(a) * d;
-            if (x > 40 && x < 960 && y > 40 && y < 610 && free(x, y, rr) && okRoad(x, y, quiet) && !crossesWater(ox + hx2, oy + hy2, ox + x, oy + y) && !L.lots.some((b) => inRect(b, x, y, -10))) p = [x, y];
+            if (x > 40 && x < 960 && y > 40 && y < 610 && free(x, y, rr) && okRoad(x, y, quiet) && !crossesWater(ox + hx2, oy + hy2, ox + x, oy + y) && !L.lots.some((b) => inRect(b, x, y, -10)))
+              p = [x, y];
           }
           if (p) break;
         }
@@ -2512,7 +2579,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (let i = 0; i <= n; i++) {
         const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
         if (ok(x, y)) {
-          if (!cur) cur = [[x, y], [x, y]];
+          if (!cur)
+            cur = [
+              [x, y],
+              [x, y]
+            ];
           cur[1] = [x, y];
         } else if (cur) {
           out.push(cur);
@@ -2602,14 +2673,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
       const bc = barn ? [barn.x + barn.w / 2, barn.y + barn.h / 2] : [hx2, hy2 + 90];
-      if (rg() < 0.55) for (let i = 0; i < 50; i++) {
-        const a = R(0, 6.28), d = R(80, 130), x = bc[0] + Math.cos(a) * d, y = bc[1] + Math.sin(a) * d, w2 = R(48, 62), h = R(34, 44);
-        if (x > 40 && x < 960 && y > 40 && y < 610 && free(x, y, 36) && !crossesRoad(ox + hx2, oy + hy2, ox + x, oy + y)) {
-          L.sheds.push({ x: x - w2 / 2, y: y - h / 2, w: w2, h, k: "shed" });
-          obs.push([x, y, 36]);
-          break;
+      if (rg() < 0.55)
+        for (let i = 0; i < 50; i++) {
+          const a = R(0, 6.28), d = R(80, 130), x = bc[0] + Math.cos(a) * d, y = bc[1] + Math.sin(a) * d, w2 = R(48, 62), h = R(34, 44);
+          if (x > 40 && x < 960 && y > 40 && y < 610 && free(x, y, 36) && !crossesRoad(ox + hx2, oy + hy2, ox + x, oy + y)) {
+            L.sheds.push({ x: x - w2 / 2, y: y - h / 2, w: w2, h, k: "shed" });
+            obs.push([x, y, 36]);
+            break;
+          }
         }
-      }
       {
         const vx2 = bc[0] - hx2, vy2 = bc[1] - hy2, l = Math.hypot(vx2, vy2) || 1;
         for (let i = 0; i < 40 && !L.dump; i++) {
@@ -2620,16 +2692,41 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         obs.push([L.dump[0], L.dump[1], 25]);
       }
       if (rg() < 0.65) placePond(45, 90, 30, 60, (x, y) => -hh(x, y) * 3);
-      placeWoods(130, 210, 85, 145, (e) => Math.min(1, Math.hypot(e.cx - hx2, e.cy - hy2) / 450) + 0.6 * edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) + 1.5 * Math.abs(hh(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) - 0.5));
+      placeWoods(
+        130,
+        210,
+        85,
+        145,
+        (e) => Math.min(1, Math.hypot(e.cx - hx2, e.cy - hy2) / 450) + 0.6 * edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) + 1.5 * Math.abs(hh(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) - 0.5)
+      );
       stations();
       const gx = [0, R(280, 420), R(580, 720), TW], gy = [0, R(250, 400), TH], fields = [];
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
-        const c = { x: gx[i] + 16, y: gy[j] + 16, w: gx[i + 1] - gx[i] - 32, h: gy[j + 1] - gy[j] - 32 };
-        const opts = [c, { ...c, w: c.w / 2 }, { ...c, x: c.x + c.w / 2, w: c.w / 2 }, { ...c, h: c.h / 2 }, { ...c, y: c.y + c.h / 2, h: c.h / 2 }, { x: c.x + c.w * 0.15, y: c.y + c.h * 0.15, w: c.w * 0.7, h: c.h * 0.7 }, { ...c, w: c.w * 0.6 }, { ...c, x: c.x + c.w * 0.4, w: c.w * 0.6 }, { ...c, h: c.h * 0.6 }, { ...c, y: c.y + c.h * 0.4, h: c.h * 0.6 }];
-        let best = null;
-        for (const q of opts) if (q.w >= 120 && q.h >= 90 && (!best || q.w * q.h > best.w * best.h) && rectOK(q, 6)) best = q;
-        if (best) fields.push(best);
-      }
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 2; j++) {
+          const c = {
+            x: gx[i] + 16,
+            y: gy[j] + 16,
+            w: gx[i + 1] - gx[i] - 32,
+            h: gy[j + 1] - gy[j] - 32
+          };
+          const opts = [
+            c,
+            { ...c, w: c.w / 2 },
+            { ...c, x: c.x + c.w / 2, w: c.w / 2 },
+            { ...c, h: c.h / 2 },
+            { ...c, y: c.y + c.h / 2, h: c.h / 2 },
+            { x: c.x + c.w * 0.15, y: c.y + c.h * 0.15, w: c.w * 0.7, h: c.h * 0.7 },
+            { ...c, w: c.w * 0.6 },
+            { ...c, x: c.x + c.w * 0.4, w: c.w * 0.6 },
+            { ...c, h: c.h * 0.6 },
+            { ...c, y: c.y + c.h * 0.4, h: c.h * 0.6 }
+          ];
+          let best = null;
+          for (const q of opts)
+            if (q.w >= 120 && q.h >= 90 && (!best || q.w * q.h > best.w * best.h) && rectOK(q, 6))
+              best = q;
+          if (best) fields.push(best);
+        }
       let ci = -1;
       if (rg() < 0.6) {
         let bs = 0;
@@ -2646,7 +2743,36 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         else if (rg() < 0.6) L.meadows.push({ rect: true, ...q });
         else L.lawns.push({ ...q, k: "pasture" });
       });
-      const segs = [[[gx[1], 0], [gx[1], gy[1]]], [[gx[1], gy[1]], [gx[1], TH]], [[gx[2], 0], [gx[2], gy[1]]], [[gx[2], gy[1]], [gx[2], TH]], [[0, gy[1]], [gx[1], gy[1]]], [[gx[1], gy[1]], [gx[2], gy[1]]], [[gx[2], gy[1]], [TW, gy[1]]]];
+      const segs = [
+        [
+          [gx[1], 0],
+          [gx[1], gy[1]]
+        ],
+        [
+          [gx[1], gy[1]],
+          [gx[1], TH]
+        ],
+        [
+          [gx[2], 0],
+          [gx[2], gy[1]]
+        ],
+        [
+          [gx[2], gy[1]],
+          [gx[2], TH]
+        ],
+        [
+          [0, gy[1]],
+          [gx[1], gy[1]]
+        ],
+        [
+          [gx[1], gy[1]],
+          [gx[2], gy[1]]
+        ],
+        [
+          [gx[2], gy[1]],
+          [TW, gy[1]]
+        ]
+      ];
       for (const [a, b] of segs) {
         const u = rg();
         if (u < 0.22) continue;
@@ -2656,37 +2782,47 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           else L.hedges.push(pts);
         }
       }
-      if (RP.length && rg() < 0.45) for (const side of [1, -1]) {
-        if (rg() < 0.4) continue;
-        let cur = [];
-        const flush = () => {
-          if (cur.length >= 4) fence(cur.filter((_, i) => i % 3 === 0 || i === cur.length - 1), "stone");
-          cur = [];
-        };
-        let last = null;
-        for (const p of RP) {
-          if (last && (p.ri !== last.ri || p.s - last.s > 25)) flush();
-          last = p;
-          const [x, y] = off(p, side, rw(p) / 2 + 22);
-          if (lineOK(x, y)) cur.push([x, y]);
-          else flush();
+      if (RP.length && rg() < 0.45)
+        for (const side of [1, -1]) {
+          if (rg() < 0.4) continue;
+          let cur = [];
+          const flush = () => {
+            if (cur.length >= 4)
+              fence(
+                cur.filter((_, i) => i % 3 === 0 || i === cur.length - 1),
+                "stone"
+              );
+            cur = [];
+          };
+          let last = null;
+          for (const p of RP) {
+            if (last && (p.ri !== last.ri || p.s - last.s > 25)) flush();
+            last = p;
+            const [x, y] = off(p, side, rw(p) / 2 + 22);
+            if (lineOK(x, y)) cur.push([x, y]);
+            else flush();
+          }
+          flush();
         }
-        flush();
-      }
       for (let i = 0; i < 40 && L.trees.length < 4; i++) {
         const a = R(0, 6.28), d = R(95, 150);
         addTree(hx2 + Math.cos(a) * d, hy2 + Math.sin(a) * d);
       }
-      for (const w2 of L.walls) for (let i = 1; i < w2.length - 1; i++) if (rg() < 0.3) addTree(w2[i][0], w2[i][1]);
-      for (const h of L.hedges) for (let i = 1; i < h.length - 1; i++) if (rg() < 0.2) addTree(h[i][0], h[i][1]);
+      for (const w2 of L.walls)
+        for (let i = 1; i < w2.length - 1; i++) if (rg() < 0.3) addTree(w2[i][0], w2[i][1]);
+      for (const h of L.hedges)
+        for (let i = 1; i < h.length - 1; i++) if (rg() < 0.2) addTree(h[i][0], h[i][1]);
       streamTrees(5);
-      for (const m of [...L.meadows, ...L.lawns]) if (rg() < 0.4) addTree(m.x + m.w * R(0.25, 0.75), m.y + m.h * R(0.25, 0.75));
+      for (const m of [...L.meadows, ...L.lawns])
+        if (rg() < 0.4) addTree(m.x + m.w * R(0.25, 0.75), m.y + m.h * R(0.25, 0.75));
       woodsEdgePiles(2 + Math.floor(R(0, 2)));
-      for (const w2 of [...L.walls, ...L.hedges]) if (rg() < 0.5) {
-        const e = w2[rg() < 0.5 ? 0 : w2.length - 1];
-        addPile(e[0] + R(-18, 18), e[1] + R(-18, 18));
-      }
-      for (let i = 0; i < 30 && L.piles.length < 3; i++) addPile(gx[1 + Math.floor(R(0, 2))] + R(-30, 30), gy[1] + R(-30, 30));
+      for (const w2 of [...L.walls, ...L.hedges])
+        if (rg() < 0.5) {
+          const e = w2[rg() < 0.5 ? 0 : w2.length - 1];
+          addPile(e[0] + R(-18, 18), e[1] + R(-18, 18));
+        }
+      for (let i = 0; i < 30 && L.piles.length < 3; i++)
+        addPile(gx[1 + Math.floor(R(0, 2))] + R(-30, 30), gy[1] + R(-30, 30));
     } else if (kind === "suburb") {
       setHouse(houseByRoad(125, 150, 260));
       const [hx2, hy2] = L.house;
@@ -2700,7 +2836,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           for (const p of ps) {
             if (p.s - last < gap) continue;
             const horiz = Math.abs(Math.cos(p.a)) > 0.7, sb = rw(p) / 2 + R(62, 74), [x, y] = off(p, side, sb), w2 = horiz ? R(80, 96) : R(54, 62), h = horiz ? R(54, 62) : R(80, 96), q = { x: x - w2 / 2, y: y - h / 2, w: w2, h };
-            if (q.x < 8 || q.y < 8 || q.x + w2 > TW - 8 || q.y + h > TH - 8 || !free(x, y, 44) || rg() < 0.12) continue;
+            if (q.x < 8 || q.y < 8 || q.x + w2 > TW - 8 || q.y + h > TH - 8 || !free(x, y, 44) || rg() < 0.12)
+              continue;
             last = p.s;
             gap = R(125, 150);
             L.sheds.push({ ...q, k: "house", col: Math.floor(R(0, 5)) });
@@ -2748,16 +2885,27 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             e.cy = R(220, 430);
             e.cx = rd.mx < 500 ? rd.mx + 260 + far : rd.mx - 260 - far;
           }
-          if (e.cx - e.rx < -e.rx * 0.25 || e.cx + e.rx > TW + e.rx * 0.25 || e.cy - e.ry < -e.ry * 0.35 || e.cy + e.ry > TH + e.ry * 0.35) break;
-          if (!obs.some((o) => inEll(grow(e, o[2] + 6), o[0], o[1])) && !L.sheds.some((b) => inEll(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h)))) {
+          if (e.cx - e.rx < -e.rx * 0.25 || e.cx + e.rx > TW + e.rx * 0.25 || e.cy - e.ry < -e.ry * 0.35 || e.cy + e.ry > TH + e.ry * 0.35)
+            break;
+          if (!obs.some((o) => inEll(grow(e, o[2] + 6), o[0], o[1])) && !L.sheds.some(
+            (b) => inEll(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h))
+          )) {
             L.woods = e;
             obs.push([e.cx, e.cy, Math.min(e.rx, e.ry) * 0.9 + 20]);
             done = true;
           }
         }
-        if (!done) placeWoods(110, 200, 70, 120, (e) => edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)));
+        if (!done)
+          placeWoods(110, 200, 70, 120, (e) => edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)));
       }
-      if (rg() < 0.5) placePond(40, 75, 28, 50, (x, y) => -2 * hh(x, y) - Math.min(...RP.map((p) => Math.hypot(p.x - x, p.y - y)), 400) / 300);
+      if (rg() < 0.5)
+        placePond(
+          40,
+          75,
+          28,
+          50,
+          (x, y) => -2 * hh(x, y) - Math.min(...RP.map((p) => Math.hypot(p.x - x, p.y - y)), 400) / 300
+        );
       stations();
       {
         const q = rg() < 0.65 && randRect(150, 230, 110, 170);
@@ -2767,15 +2915,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const q = rg() < 0.3 && randRect(120, 180, 90, 140);
         if (q) L.meadows.push({ rect: true, ...q });
       }
-      for (const p of RP) if (Math.round(p.s / 20) % 4 === 0) for (const side of [1, -1]) {
-        if (rg() > 0.5) continue;
-        const [x, y] = off(p, side, rw(p) / 2 + 16);
-        if (x > 8 && x < TW - 8 && y > 8 && y < TH - 8 && !wet(x, y) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) && L.drives.every((d) => segD(x, y, d[0], d[1]) > 18)) {
-          L.trees.push([x, y]);
-          obs.push([x, y, 14]);
-        }
-      }
-      for (const lw of L.lawns) if (rg() < 0.4) addTree(lw.x + lw.w * R(0.2, 0.8), lw.y + lw.h * R(0.2, 0.8));
+      for (const p of RP)
+        if (Math.round(p.s / 20) % 4 === 0)
+          for (const side of [1, -1]) {
+            if (rg() > 0.5) continue;
+            const [x, y] = off(p, side, rw(p) / 2 + 16);
+            if (x > 8 && x < TW - 8 && y > 8 && y < TH - 8 && !wet(x, y) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) && L.drives.every((d) => segD(x, y, d[0], d[1]) > 18)) {
+              L.trees.push([x, y]);
+              obs.push([x, y, 14]);
+            }
+          }
+      for (const lw of L.lawns)
+        if (rg() < 0.4) addTree(lw.x + lw.w * R(0.2, 0.8), lw.y + lw.h * R(0.2, 0.8));
       for (let i = 0; i < 30 && !L.dump; i++) {
         const x = hx2 + (rg() < 0.5 ? -1 : 1) * R(84, 100), y = hy2 + R(-20, 30);
         if (free(x, y, 18)) L.dump = [x, y];
@@ -2789,7 +2940,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       L.blocks = [];
       setHouse(houseByRoad(105, 140));
       const [hx2, hy2] = L.house;
-      placeWoods(80, 130, 60, 100, (e) => 1 - Math.hypot(clamp(e.cx, 0, TW) - 500, clamp(e.cy, 0, TH) - 325) / 600);
+      placeWoods(
+        80,
+        130,
+        60,
+        100,
+        (e) => 1 - Math.hypot(clamp(e.cx, 0, TW) - 500, clamp(e.cy, 0, TH) - 325) / 600
+      );
       const curb = (p, side, d) => {
         const [x, y] = off(p, side, rw(p) / 2 + d);
         return x > 12 && x < TW - 12 && y > 12 && y < TH - 12 && !wet(x, y) && !(L.woods && inEll(grow(L.woods, 6), x, y)) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 10) ? [x, y] : null;
@@ -2839,13 +2996,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       L.dump = L.scraps.length ? L.scraps[0].slice(0, 2) : place(20) || [hx2, hy2 + 90];
       obs.push([L.dump[0], L.dump[1], 20]);
       stations();
-      for (const p of RP) if (Math.round(p.s / 20) % 5 === 0 && rg() < 0.3) {
-        const c = curb(p, rg() < 0.5 ? 1 : -1, 12);
-        if (c) {
-          L.trees.push(c);
-          obs.push([c[0], c[1], 14]);
+      for (const p of RP)
+        if (Math.round(p.s / 20) % 5 === 0 && rg() < 0.3) {
+          const c = curb(p, rg() < 0.5 ? 1 : -1, 12);
+          if (c) {
+            L.trees.push(c);
+            obs.push([c[0], c[1], 14]);
+          }
         }
-      }
       {
         const w2 = L.woods;
         for (let i = 0, k = 0; i < 60 && k < 9; i++) {
@@ -2858,29 +3016,45 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       const hr = { x: hx2 - 76, y: hy2 - 50, w: 152, h: 100 }, blockOK = (q) => {
         if (q.x < 2 || q.y < 2 || q.x + q.w > TW - 2 || q.y + q.h > TH - 2) return false;
-        for (let y = q.y - 3; y <= q.y + q.h + 3; y += Math.min(12, q.h / 3)) for (let x = q.x - 3; x <= q.x + q.w + 3; x += Math.min(12, q.w / 3)) if (wet(x, y) || inEll(grow(L.woods, 6), x, y)) return false;
+        for (let y = q.y - 3; y <= q.y + q.h + 3; y += Math.min(12, q.h / 3))
+          for (let x = q.x - 3; x <= q.x + q.w + 3; x += Math.min(12, q.w / 3))
+            if (wet(x, y) || inEll(grow(L.woods, 6), x, y)) return false;
         const gp = q.gap ?? 7;
-        if (ovl(q, hr) || [...L.lots, ...L.blocks].some((b) => ovl({ x: q.x - gp, y: q.y - gp, w: q.w + 2 * gp, h: q.h + 2 * gp }, b))) return false;
+        if (ovl(q, hr) || [...L.lots, ...L.blocks].some(
+          (b) => ovl({ x: q.x - gp, y: q.y - gp, w: q.w + 2 * gp, h: q.h + 2 * gp }, b)
+        ))
+          return false;
         const dRect = (x, y) => Math.hypot(x - clamp(x, q.x, q.x + q.w), y - clamp(y, q.y, q.y + q.h));
         return L.sheds.every((b) => dRect(b.x + b.w / 2, b.y + b.h / 2) > 16) && L.stn.every((s) => dRect(s[0], s[1]) > 34) && L.scraps.every((s) => dRect(s[0], s[1]) > 18) && L.trees.every((t) => dRect(t[0], t[1]) > 12);
       };
       const byR = {};
       for (const p of RP) (byR[p.ri] = byR[p.ri] || []).push(p);
-      for (const k in byR) for (const side of [1, -1]) {
-        let next = -1e9;
-        for (const p of byR[k]) {
-          if (p.s < next) continue;
-          const horiz = Math.abs(Math.cos(p.a)) > 0.7, fw = R(38, 78), dep = R(55, 105), edge = rw(p) / 2 + 13;
-          const q = horiz ? { x: p.x - fw / 2, y: side * Math.cos(p.a) > 0 ? p.y + edge : p.y - edge - dep, w: fw, h: dep } : { x: side * -Math.sin(p.a) > 0 ? p.x + edge : p.x - edge - dep, y: p.y - fw / 2, w: dep, h: fw };
-          q.c = Math.floor(R(0, 6));
-          q.gap = 2;
-          if (blockOK(q)) {
-            delete q.gap;
-            L.blocks.push(q);
-            next = p.s + fw + 2;
-          } else next = p.s + 10;
+      for (const k in byR)
+        for (const side of [1, -1]) {
+          let next = -1e9;
+          for (const p of byR[k]) {
+            if (p.s < next) continue;
+            const horiz = Math.abs(Math.cos(p.a)) > 0.7, fw = R(38, 78), dep = R(55, 105), edge = rw(p) / 2 + 13;
+            const q = horiz ? {
+              x: p.x - fw / 2,
+              y: side * Math.cos(p.a) > 0 ? p.y + edge : p.y - edge - dep,
+              w: fw,
+              h: dep
+            } : {
+              x: side * -Math.sin(p.a) > 0 ? p.x + edge : p.x - edge - dep,
+              y: p.y - fw / 2,
+              w: dep,
+              h: fw
+            };
+            q.c = Math.floor(R(0, 6));
+            q.gap = 2;
+            if (blockOK(q)) {
+              delete q.gap;
+              L.blocks.push(q);
+              next = p.s + fw + 2;
+            } else next = p.s + 10;
+          }
         }
-      }
       for (let i = 0; i < 7e3 && L.blocks.length < 240; i++) {
         const w2 = R(32, 95), h = R(30, 80), q = { x: R(0, TW - w2), y: R(0, TH - h), w: w2, h, c: Math.floor(R(0, 6)), gap: 5 };
         if (blockOK(q)) {
@@ -2927,20 +3101,34 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         L.sheds.push({ ...q, k: "wh" });
         obs.push([cx, cy, Math.min(w2, h) * 0.5 + 4]);
         if (lot) L.lots.push(lot);
-        else L.drives.push([[cx, cy], [p.x, p.y]]);
+        else
+          L.drives.push([
+            [cx, cy],
+            [p.x, p.y]
+          ]);
         whs.push({ q, p, side, cx, cy, horiz });
       }
       for (const b of whs) {
         const { q, side, horiz, p } = b, bk = off(p, side, 1e3), dx = Math.sign(bk[0] - p.x), dy = Math.sign(bk[1] - p.y);
         const backC = horiz ? [q.x + q.w / 2, dy > 0 ? q.y + q.h : q.y] : [dx > 0 ? q.x + q.w : q.x, q.y + q.h / 2], ax = horiz ? [1, 0] : [0, 1], nb = horiz ? [0, dy || 1] : [dx || 1, 0];
-        for (const f of [-0.3, 0.3]) addPile(backC[0] + ax[0] * f * (horiz ? q.w : q.h) + nb[0] * 26, backC[1] + ax[1] * f * (horiz ? q.w : q.h) + nb[1] * 26);
+        for (const f of [-0.3, 0.3])
+          addPile(
+            backC[0] + ax[0] * f * (horiz ? q.w : q.h) + nb[0] * 26,
+            backC[1] + ax[1] * f * (horiz ? q.w : q.h) + nb[1] * 26
+          );
         if (!L.dump) {
           const x = backC[0] + nb[0] * 30 + ax[0] * R(-40, 40), y = backC[1] + nb[1] * 30 + ax[1] * R(-40, 40);
           if (free(x, y, 18)) L.dump = [x, y];
         }
         if (rg() < 0.7) {
           const fc = [backC[0] + nb[0] * 48, backC[1] + nb[1] * 48], half = (horiz ? q.w : q.h) / 2 + 30, ok = (x, y) => lineOK(x, y) || x >= 0 && x <= TW && y >= 0 && y <= TH && !roadNear(ox + x, oy + y, 14) && L.sheds.every((s) => !inRect(s, x, y, 6));
-          for (const r of runs([fc[0] - ax[0] * half, fc[1] - ax[1] * half], [fc[0] + ax[0] * half, fc[1] + ax[1] * half], ok, 50)) fence([r[0], r[1]], "chain");
+          for (const r of runs(
+            [fc[0] - ax[0] * half, fc[1] - ax[1] * half],
+            [fc[0] + ax[0] * half, fc[1] + ax[1] * half],
+            ok,
+            50
+          ))
+            fence([r[0], r[1]], "chain");
         }
       }
       L.dump = L.dump || place(20) || [hx2, hy2 + 90];
@@ -2971,7 +3159,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const c = [clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)];
         return edgeNess(...c) + Math.min(1, Math.min(400, ...RP.map((p) => Math.hypot(p.x - c[0], p.y - c[1]))) / 400);
       });
-      if (rg() < 0.45) placePond(45, 80, 30, 50, (x, y) => -hh(x, y) - Math.min(400, ...L.lots.map((b) => Math.hypot(x - clamp(x, b.x, b.x + b.w), y - clamp(y, b.y, b.y + b.h)))) / 300);
+      if (rg() < 0.45)
+        placePond(
+          45,
+          80,
+          30,
+          50,
+          (x, y) => -hh(x, y) - Math.min(
+            400,
+            ...L.lots.map(
+              (b) => Math.hypot(x - clamp(x, b.x, b.x + b.w), y - clamp(y, b.y, b.y + b.h))
+            )
+          ) / 300
+        );
       stations();
       for (let i = 0, n = 1 + Math.floor(R(0, 3)); i < n; i++) {
         const q = randRect(130, 220, 80, 150);
@@ -2985,7 +3185,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (let i = 0; i < 40 && L.piles.length < 4; i++) addPile(R(30, 970), R(30, 620));
     }
     const w = L.woods, [hx, hy] = L.house, vx = w.cx - hx, vy = w.cy - hy, vl = Math.hypot(vx, vy) || 1;
-    L.den = [clamp(w.cx + vx / vl * w.rx * 0.3, 20, 980), clamp(w.cy + vy / vl * w.ry * 0.3, 15, 635)];
+    L.den = [
+      clamp(w.cx + vx / vl * w.rx * 0.3, 20, 980),
+      clamp(w.cy + vy / vl * w.ry * 0.3, 15, 635)
+    ];
     return L;
   }
   function buildMap() {
@@ -2998,7 +3201,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const TT = [];
     for (let ti = 0; ti < K * K; ti++) {
       const u = rg(), l = LANDS[P.land] || "mix";
-      TT.push(!P.rmap ? "farm" : l !== "mix" ? l : u < 0.35 ? "farm" : u < 0.6 ? "suburb" : u < 0.8 ? "ind" : "city");
+      TT.push(
+        !P.rmap ? "farm" : l !== "mix" ? l : u < 0.35 ? "farm" : u < 0.6 ? "suburb" : u < 0.8 ? "ind" : "city"
+      );
     }
     WM = new Uint8Array(MW * MH);
     STREAMS = [];
@@ -3025,41 +3230,70 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         normHT();
       }
     }
-    const raw = P.rmap ? genRoads(rg, TT) : Array.from({ length: K }, (_, r) => mkRoad([[-60, r * TH + 488], [W + 60, r * TH + 488]], "main"));
+    const raw = P.rmap ? genRoads(rg, TT) : Array.from(
+      { length: K },
+      (_, r) => mkRoad(
+        [
+          [-60, r * TH + 488],
+          [W + 60, r * TH + 488]
+        ],
+        "main"
+      )
+    );
     ROADS = raw.map((r) => Object.assign(finishRoad(r.pts), { k: r.k, w: r.w, tm: r.tm, cds: [] }));
     RM = new Uint8Array(MW * MH);
     ROADS.forEach((r, i) => {
       for (let j = 1; j < r.pts.length; j++) stampSeg(RM, r.pts[j - 1], r.pts[j], r.w / 2 + 1, i + 1);
-      for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) if (r.k !== "alley" && !outW(p[0], p[1], -15) && ROADS.every((o, k) => k === i || distPoly(o.pts, p[0], p[1]) > 30)) {
-        r.cds.push(p);
-        stampSeg(RM, p, p, r.w * 0.9, i + 1);
-      }
+      for (const p of [r.pts[0], r.pts[r.pts.length - 1]])
+        if (r.k !== "alley" && !outW(p[0], p[1], -15) && ROADS.every((o, k) => k === i || distPoly(o.pts, p[0], p[1]) > 30)) {
+          r.cds.push(p);
+          stampSeg(RM, p, p, r.w * 0.9, i + 1);
+        }
     });
     for (let i = 0; i < WM.length; i++) if (RM[i]) WM[i] = 0;
     BRIDGES = [];
     for (const st of STREAMS) {
       for (const b of st.br) BRIDGES.push([b[0], b[1]]);
-      for (const r of ROADS) for (let j = 1; j < r.pts.length; j++) {
-        const a = r.pts[j - 1], b = r.pts[j];
-        for (let t = 0; t <= 1; t += 0.1) {
-          const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-          if (x > 0 && y > 0 && x < W && y < H && distPoly(st.pts, x, y) < 12 && BRIDGES.every((q) => Math.hypot(q[0] - x, q[1] - y) > 40)) BRIDGES.push([x, y]);
+      for (const r of ROADS)
+        for (let j = 1; j < r.pts.length; j++) {
+          const a = r.pts[j - 1], b = r.pts[j];
+          for (let t = 0; t <= 1; t += 0.1) {
+            const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+            if (x > 0 && y > 0 && x < W && y < H && distPoly(st.pts, x, y) < 12 && BRIDGES.every((q) => Math.hypot(q[0] - x, q[1] - y) > 40))
+              BRIDGES.push([x, y]);
+          }
         }
-      }
     }
     LY = [];
-    for (let ti = 0; ti < K * K; ti++) LY.push(P.rmap ? genTile(mulberry(P.seed * 7919 + ti * 104729 + 3), ti, TT[ti]) : classicTile());
+    for (let ti = 0; ti < K * K; ti++)
+      LY.push(
+        P.rmap ? genTile(mulberry(P.seed * 7919 + ti * 104729 + 3), ti, TT[ti]) : classicTile()
+      );
     for (let ti = 0; ti < K * K; ti++) {
       const p = LY[ti].pond;
       if (!p) continue;
       const [ox, oy] = tileO(ti);
-      for (let Y = Math.max(0, Math.floor((oy + p.cy - p.ry) / MRES)); Y < Math.min(MH, Math.ceil((oy + p.cy + p.ry) / MRES)); Y++) for (let X = Math.max(0, Math.floor((ox + p.cx - p.rx) / MRES)); X < Math.min(MW, Math.ceil((ox + p.cx + p.rx) / MRES)); X++) if (inEll(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
+      for (let Y = Math.max(0, Math.floor((oy + p.cy - p.ry) / MRES)); Y < Math.min(MH, Math.ceil((oy + p.cy + p.ry) / MRES)); Y++)
+        for (let X = Math.max(0, Math.floor((ox + p.cx - p.rx) / MRES)); X < Math.min(MW, Math.ceil((ox + p.cx + p.rx) / MRES)); X++)
+          if (inEll(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
     }
     FM = WM.slice();
-    for (let Y = 0; Y < MH; Y++) for (let X = 0; X < MW; X++) if (WM[Y * MW + X] === 1) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
-      const x = X + dx, y = Y + dy;
-      if (x >= 0 && y >= 0 && x < MW && y < MH && !RM[y * MW + x]) FM[y * MW + x] = 1;
-    }
+    for (let Y = 0; Y < MH; Y++)
+      for (let X = 0; X < MW; X++)
+        if (WM[Y * MW + X] === 1)
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+            [1, 1],
+            [-1, -1],
+            [1, -1],
+            [-1, 1]
+          ]) {
+            const x = X + dx, y = Y + dy;
+            if (x >= 0 && y >= 0 && x < MW && y < MH && !RM[y * MW + x]) FM[y * MW + x] = 1;
+          }
     for (const st of STREAMS) for (const b of st.br) stampSeg(FM, b, b, 13, 1);
     for (let i = 0; i < FM.length; i++) if (RM[i]) FM[i] = 0;
     MM = new Uint8Array(MW * MH);
@@ -3067,20 +3301,28 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const [ox, oy] = tileO(ti);
       for (const m of LY[ti].meadows) {
         const x0 = m.rect ? m.x : m.cx - m.rx, x1 = m.rect ? m.x + m.w : m.cx + m.rx, y0 = m.rect ? m.y : m.cy - m.ry, y1 = m.rect ? m.y + m.h : m.cy + m.ry;
-        for (let Y = Math.max(0, Math.floor((oy + y0) / MRES)); Y < Math.min(MH, Math.ceil((oy + y1) / MRES)); Y++) for (let X = Math.max(0, Math.floor((ox + x0) / MRES)); X < Math.min(MW, Math.ceil((ox + x1) / MRES)); X++) {
-          const u = (X + 0.5) * MRES - ox, v = (Y + 0.5) * MRES - oy;
-          if (u < 0 || v < 0 || u > TW || v > TH) continue;
-          if (m.rect || inEll(m, u, v)) MM[Y * MW + X] = 1;
-        }
+        for (let Y = Math.max(0, Math.floor((oy + y0) / MRES)); Y < Math.min(MH, Math.ceil((oy + y1) / MRES)); Y++)
+          for (let X = Math.max(0, Math.floor((ox + x0) / MRES)); X < Math.min(MW, Math.ceil((ox + x1) / MRES)); X++) {
+            const u = (X + 0.5) * MRES - ox, v = (Y + 0.5) * MRES - oy;
+            if (u < 0 || v < 0 || u > TW || v > TH) continue;
+            if (m.rect || inEll(m, u, v)) MM[Y * MW + X] = 1;
+          }
       }
       if (LY[ti].kind === "city") {
         const w = LY[ti].woods;
-        for (let Y = oy / MRES; Y < (oy + TH) / MRES; Y++) for (let X = ox / MRES; X < (ox + TW) / MRES; X++) if (!inEll(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
+        for (let Y = oy / MRES; Y < (oy + TH) / MRES; Y++)
+          for (let X = ox / MRES; X < (ox + TW) / MRES; X++)
+            if (!inEll(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
       }
-      for (const q of LY[ti].lots || []) for (let Y = Math.floor((oy + q.y) / MRES); Y < Math.ceil((oy + q.y + q.h) / MRES); Y++) for (let X = Math.floor((ox + q.x) / MRES); X < Math.ceil((ox + q.x + q.w) / MRES); X++) if (X >= 0 && Y >= 0 && X < MW && Y < MH) MM[Y * MW + X] = 3;
+      for (const q of LY[ti].lots || [])
+        for (let Y = Math.floor((oy + q.y) / MRES); Y < Math.ceil((oy + q.y + q.h) / MRES); Y++)
+          for (let X = Math.floor((ox + q.x) / MRES); X < Math.ceil((ox + q.x + q.w) / MRES); X++)
+            if (X >= 0 && Y >= 0 && X < MW && Y < MH) MM[Y * MW + X] = 3;
       const c = LY[ti].crop;
       if (c) {
-        for (let Y = Math.floor((oy + c.y) / MRES); Y < Math.ceil((oy + c.y + c.h) / MRES); Y++) for (let X = Math.floor((ox + c.x) / MRES); X < Math.ceil((ox + c.x + c.w) / MRES); X++) if (X >= 0 && Y >= 0 && X < MW && Y < MH) MM[Y * MW + X] = 2;
+        for (let Y = Math.floor((oy + c.y) / MRES); Y < Math.ceil((oy + c.y + c.h) / MRES); Y++)
+          for (let X = Math.floor((ox + c.x) / MRES); X < Math.ceil((ox + c.x + c.w) / MRES); X++)
+            if (X >= 0 && Y >= 0 && X < MW && Y < MH) MM[Y * MW + X] = 2;
       }
     }
     DGW = Math.ceil(W / 50);
@@ -3094,11 +3336,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) + 1, rr = Math.ceil(rad / MRES);
     for (let i = 0; i <= n; i++) {
       const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n, cx = Math.floor(x / MRES), cy = Math.floor(y / MRES);
-      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
-        const X = cx + dx, Y = cy + dy;
-        if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue;
-        if (Math.hypot((X + 0.5) * MRES - x, (Y + 0.5) * MRES - y) <= rad) M[Y * MW + X] = val;
-      }
+      for (let dy = -rr; dy <= rr; dy++)
+        for (let dx = -rr; dx <= rr; dx++) {
+          const X = cx + dx, Y = cy + dy;
+          if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue;
+          if (Math.hypot((X + 0.5) * MRES - x, (Y + 0.5) * MRES - y) <= rad) M[Y * MW + X] = val;
+        }
     }
   }
   var R0 = (rg, a, b) => a + rg() * (b - a);
@@ -3113,15 +3356,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     HTW = Math.ceil(W / HG) + 2;
     HTH = Math.ceil(H / HG) + 2;
     HT = new Float32Array(HTW * HTH);
-    for (const [sc, amp] of [[420, 1], [170, 0.45], [70, 0.18]]) {
+    for (const [sc, amp] of [
+      [420, 1],
+      [170, 0.45],
+      [70, 0.18]
+    ]) {
       const gw = Math.ceil(W / sc) + 3, g = Float32Array.from({ length: gw * (Math.ceil(H / sc) + 3) }, () => rg());
-      for (let j = 0; j < HTH; j++) for (let i = 0; i < HTW; i++) {
-        const x = i * HG / sc, y = j * HG / sc, X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-        HT[j * HTW + i] += amp * (g[Y * gw + X] * (1 - sx) * (1 - sy) + g[Y * gw + X + 1] * sx * (1 - sy) + g[(Y + 1) * gw + X] * (1 - sx) * sy + g[(Y + 1) * gw + X + 1] * sx * sy);
-      }
+      for (let j = 0; j < HTH; j++)
+        for (let i = 0; i < HTW; i++) {
+          const x = i * HG / sc, y = j * HG / sc, X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+          HT[j * HTW + i] += amp * (g[Y * gw + X] * (1 - sx) * (1 - sy) + g[Y * gw + X + 1] * sx * (1 - sy) + g[(Y + 1) * gw + X] * (1 - sx) * sy + g[(Y + 1) * gw + X + 1] * sx * sy);
+        }
     }
     const a = rg() * 6.28, tx = Math.cos(a), ty = Math.sin(a), sp = Math.max(W, H);
-    for (let j = 0; j < HTH; j++) for (let i = 0; i < HTW; i++) HT[j * HTW + i] += 1.1 * (i * HG * tx + j * HG * ty) / sp;
+    for (let j = 0; j < HTH; j++)
+      for (let i = 0; i < HTW; i++) HT[j * HTW + i] += 1.1 * (i * HG * tx + j * HG * ty) / sp;
     normHT();
   }
   function normHT() {
@@ -3138,19 +3387,25 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return HT[i] * (1 - u) * (1 - v) + HT[i + 1] * u * (1 - v) + HT[i + HTW] * (1 - u) * v + HT[i + HTW + 1] * u * v;
   };
   function carve(pts, depth, sig) {
-    for (let j = 0; j < HTH; j++) for (let i = 0; i < HTW; i++) {
-      const x = i * HG, y = j * HG;
-      let d = 1e12;
-      for (let k = 0; k < pts.length; k += 2) {
-        const q = pts[k], dd = (q[0] - x) ** 2 + (q[1] - y) ** 2;
-        if (dd < d) d = dd;
+    for (let j = 0; j < HTH; j++)
+      for (let i = 0; i < HTW; i++) {
+        const x = i * HG, y = j * HG;
+        let d = 1e12;
+        for (let k = 0; k < pts.length; k += 2) {
+          const q = pts[k], dd = (q[0] - x) ** 2 + (q[1] - y) ** 2;
+          if (dd < d) d = dd;
+        }
+        HT[j * HTW + i] -= depth * Math.exp(-d / (2 * sig * sig));
       }
-      HT[j * HTW + i] -= depth * Math.exp(-d / (2 * sig * sig));
-    }
   }
   var outW = (x, y, m) => x < -m || y < -m || x > W + m || y > H + m;
   var edgeAt = (rg, side, m) => side === 0 ? [rg() * W, -m] : side === 1 ? [W + m, rg() * H] : side === 2 ? [rg() * W, H + m] : [-m, rg() * H];
-  var INW = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+  var INW = [
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [1, 0]
+  ];
   function distPoly(pts, x, y) {
     let d = 1e9;
     for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i]));
@@ -3229,7 +3484,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (tgt && !outW(tgt[0], tgt[1], 0)) pts.push(tgt.slice());
     return pts;
   }
-  var RKIND = { main: { w: 40, tm: 1 }, access: { w: 36, tm: 0.5 }, street: { w: 32, tm: 0.3 }, lane: { w: 24, tm: 0.12 }, alley: { w: 24, tm: 0.08 } };
+  var RKIND = {
+    main: { w: 40, tm: 1 },
+    access: { w: 36, tm: 0.5 },
+    street: { w: 32, tm: 0.3 },
+    lane: { w: 24, tm: 0.12 },
+    alley: { w: 24, tm: 0.08 }
+  };
   var mkRoad = (pts, k) => ({ pts, k, ...RKIND[k] });
   function genRoads(rg, TT) {
     const raw = [], R = (a, b) => a + rg() * (b - a), n = K === 1 ? rg() < 0.2 ? 0 : rg() < 0.75 ? 1 : 2 : K + Math.floor(rg() * K);
@@ -3244,7 +3505,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
       const s1 = Math.floor(rg() * 4), s2 = rg() < 0.6 ? (s1 + 2) % 4 : (s1 + 1 + Math.floor(rg() * 3)) % 4, A = edgeAt(rg, s1, 60), B = edgeAt(rg, s2, 60), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
-      raw.push(mkRoad(traceRoad(rg, A, [(B[0] - A[0]) / l, (B[1] - A[1]) / l], B, null, 3 * (W + H)), "main"));
+      raw.push(
+        mkRoad(
+          traceRoad(rg, A, [(B[0] - A[0]) / l, (B[1] - A[1]) / l], B, null, 3 * (W + H)),
+          "main"
+        )
+      );
     }
     for (let ti = 0; ti < K * K; ti++) {
       const kd = TT[ti], [ox, oy] = tileO(ti);
@@ -3260,7 +3526,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       });
       if (kd === "city") {
         const inT = (x, y) => x >= ox && x <= ox + TW && y >= oy && y <= oy + TH, st = (x, y) => !inT(x, y), cut = (p) => [clamp(p[0], ox, ox + TW), clamp(p[1], oy, oy + TH)];
-        const lines = [...[R(120, 220), R(410, 530)].map((v) => [0, v]), ...[R(170, 320), R(460, 560), R(690, 850)].filter(() => rg() < 0.85).map((v) => [1, v])];
+        const lines = [
+          ...[R(120, 220), R(410, 530)].map((v) => [0, v]),
+          ...[R(170, 320), R(460, 560), R(690, 850)].filter(() => rg() < 0.85).map((v) => [1, v])
+        ];
         for (const [vert, v] of lines) {
           const c2 = vert ? [ox + v, oy + R(200, 450)] : [ox + R(300, 700), oy + v], a2 = (vert ? Math.PI / 2 : 0) + R(-0.12, 0.12), d2 = [Math.cos(a2), Math.sin(a2)];
           const f2 = traceRoad(rg, c2, d2, null, st, 1400, 0.8), b2 = traceRoad(rg, c2, [-d2[0], -d2[1]], null, st, 1400, 0.8), pts = b2.reverse().concat(f2.slice(1));
@@ -3292,7 +3561,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function finishRoad(pts) {
     const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    for (let i = 1; i < pts.length; i++)
+      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return { pts, cum, len: cum[cum.length - 1] };
   }
   function roadAt(r, s) {
@@ -3307,20 +3577,52 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
   }
   var RN_D = [[0, 0]];
-  for (const f of [1, 0.5]) for (let i = 0; i < 16; i++) RN_D.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
+  for (const f of [1, 0.5])
+    for (let i = 0; i < 16; i++) RN_D.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
   var roadNear = (x, y, r) => {
     if (!RM) return false;
     for (const [ux, uy] of RN_D) {
       const dx = ux * r, dy = uy * r;
       const X = Math.floor((x + dx) / MRES), Y = Math.floor((y + dy) / MRES);
-      if (X >= 0 && Y >= 0 && X < MW && Y < MH && (RM[Y * MW + X] || WM && WM[Y * MW + X])) return true;
+      if (X >= 0 && Y >= 0 && X < MW && Y < MH && (RM[Y * MW + X] || WM && WM[Y * MW + X]))
+        return true;
     }
     return false;
   };
   function classicTile() {
-    return { kind: "farm", woods: { cx: 900, cy: 95, rx: 190, ry: 150 }, house: [90, 60], stn: [[250, 215], [470, 330], [300, 395], [600, 170]], dump: [175, 150], den: [930, 60], pond: null, trees: [], sheds: [], hedges: [], meadows: [{ rect: true, x: 0, y: 510, w: 1e3, h: 140 }], crop: null, piles: [], walls: [], lots: [], lawns: [], drives: [] };
+    return {
+      kind: "farm",
+      woods: { cx: 900, cy: 95, rx: 190, ry: 150 },
+      house: [90, 60],
+      stn: [
+        [250, 215],
+        [470, 330],
+        [300, 395],
+        [600, 170]
+      ],
+      dump: [175, 150],
+      den: [930, 60],
+      pond: null,
+      trees: [],
+      sheds: [],
+      hedges: [],
+      meadows: [{ rect: true, x: 0, y: 510, w: 1e3, h: 140 }],
+      crop: null,
+      piles: [],
+      walls: [],
+      lots: [],
+      lawns: [],
+      drives: []
+    };
   }
-  var LANDS = { "Farmstead": "farm", "Suburban edge": "suburb", "Industrial lot": "ind", "Old city": "city", "Mix": "mix", "Classic": "classic" };
+  var LANDS = {
+    "Farmstead": "farm",
+    "Suburban edge": "suburb",
+    "Industrial lot": "ind",
+    "Old city": "city",
+    "Mix": "mix",
+    "Classic": "classic"
+  };
   var KNAME = { farm: "farmstead", suburb: "suburban edge", ind: "industrial lot", city: "old city" };
 
   // colony:sim/wildlife.js
