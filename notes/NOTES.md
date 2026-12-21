@@ -566,3 +566,37 @@ each file's header for exactly what it does. No changes to
   results did not change. Cats now have one field layout per map (4 in
   the four 40-day probe runs, was 1,720).
 - Results are under review (produced with AI help).
+
+## 2026-12-21 — FIV weakens immunity less (x1.2 instead of x2)
+
+- **What changed:** in `src/sim/disease-and-life-cycle.js`,
+  `immunityFactor` multiplies a cat's chance of dying of cat flu, illness
+  and abscesses by 1.2 (was 2) once the cat has had FIV for 3 YEAR. The
+  FeLV factor (x3) is unchanged. Help text: "weakens immunity a little
+  later in life".
+- **Why and source:** the citation audit (`docs/SOURCES.md`, area 1,
+  difference 2) found that x2 overstated FIV's harm. AAFP 2020 feline
+  retrovirus guidelines (Little et al., JFMS 22:5-30): FIV-positive cats'
+  median survival after the first test was 4.9 years against 6.0 for
+  FIV-negative cats in one large group, and not significantly different
+  in two other groups. 6.0 / 4.9 is about 1.2. This treats the whole
+  survival gap as extra illness death, which is a simplification: the
+  source gives survival, not cause-specific death rates. Cho chose this
+  change (2026-12-21, "pursue all as recommended").
+- **Test (32-map Default, `tools/batch.mjs`, 4 landscapes x seeds 1001
+  to 1008, 6 years; before = main at 953381a, after = this change;
+  B - A, mean ± SE of paired differences):** cats at the end 52.0 to
+  50.9, -1.1 ± 2.5; cats on average -0.8 ± 1.2; kittens born -0.8 ± 6.6;
+  share of deaths from illness 0.640 to 0.627, -0.013 ± 0.007 (about
+  2 SE); share of adults neutered at the end +0.038 ± 0.019 (2 SE);
+  adult age at death -0.02 ± 0.05 years. Only two measures reach 2 SE
+  out of 26, about what chance gives, and the illness share moves the
+  expected way. FIV-positive cats are few (about 3.5% at the start), so
+  the change is small at colony level. Output in
+  `results/fiv-illness-2026-12-21/`.
+- **Checks:** trace check fails as expected for a behavior change (first
+  difference at day 5 to 30 depending on the case); traces re-recorded
+  (32 cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1):
+  `ISSUES {}`; the one known `stalled` flag (a thin cat resting) did not
+  come up this time, since the runs now differ.
+- Results are under review (produced with AI help).
