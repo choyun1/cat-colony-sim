@@ -601,46 +601,31 @@ each file's header for exactly what it does. No changes to
   come up this time, since the runs now differ.
 - Results are under review (produced with AI help).
 
-## 2026-12-21 — cat flu lasts 1 to 3 weeks
+## 2026-12-21 — cat flu length scales with the year (no change at default)
 
-- **What changed:** in `src/sim/disease-and-life-cycle.js`, a cat with
-  cat flu is ill for 7 to 21 sim days (mean 14), instead of 500 to 1,200
-  ticks (mean 850, about 1.4 days). The per-tick spread chance (0.08 in
-  `contact`), the per-tick death chances (7e-4 kittens, 2e-5 adults in
-  `step`) and the per-tick energy drain (0.015) are multiplied by
-  `CAT_FLU_RATE_SCALE` = 850 / 8,400 = 0.101, so that one illness, on its
-  own, still gives the same expected number of infections, the same
-  chance of death and the same total energy loss. Immunity after recovery
-  (0.25 YEAR) and the rate of new outbreaks are unchanged. Help text: "ill
-  for one to three weeks".
-- **Why and source:** citation audit, `docs/SOURCES.md`, area 1,
-  difference 1. Sick cats shed feline herpesvirus for up to 3 weeks
-  (Thiry et al. 2009, JFMS 11:547-555), and a sim day is a real day of
-  behavior. The 7-day low end is a tuning guess. Cho chose this
-  (2026-12-21, "pursue all as recommended").
-- **Test (32-map Default, `tools/batch.mjs`, 4 landscapes x seeds 1001
-  to 1008, 6 years; before = main at 1eae56b, after = this change; B - A,
-  mean ± SE of paired differences):** cats on average 51.6 to 55.9,
-  +4.3 ± 1.7; cats at the end +6.1 ± 3.2; kittens surviving to adulthood
-  0.265 to 0.305, +0.040 ± 0.011; share of deaths from illness 0.627 to
-  0.589, -0.038 ± 0.014. Counts per map over 6 years: cat flu cases 501
-  to 387, -114 ± 22; cat flu deaths 59 to 41, -19 ± 3 (kittens -15 ± 3,
-  adults -3.9 ± 0.8); FeLV infections 15 to 28, +13 ± 5; FeLV deaths
-  +5.8 ± 2.0. Output in `results/cat-flu-length-2026-12-21/`.
-- **What the result means:** the per-illness costs were held equal, but
-  the colony still changed, for two reasons read from the code (not
-  tested separately). (1) A cat that is ill cannot catch cat flu again,
-  and an outbreak that starts on a cat already ill does nothing, so with
-  longer illnesses there are fewer cases (-23%). Kittens also often
-  reach adulthood partway through a two-week illness and then face the
-  adult death rate. (2) FeLV rises because the every-20-tick closeness
-  check runs for any cat that has cat flu or FeLV and tests spread both
-  ways: a cat with cat flu next to an FeLV cat gives that FeLV cat an
-  extra chance to infect it, on top of the FeLV cat's own check. Cat flu
-  now lasts about 10 times longer, so this double count happens about
-  10 times as often. The double count was already there; this change
-  makes it matter. Whether to fix it is a question for Cho.
-- **Checks:** trace check fails as expected for a behavior change; traces
-  re-recorded (32 cases). Smoke test `errors []`. Fuzz (16 x 20 days,
-  seed 1): `ISSUES {}`.
+- **What changed:** cat flu lasts 500 to 1,200 ticks times YEAR / 24,000
+  (`src/sim/disease-and-life-cycle.js`), and its per-tick spread chance,
+  death chances and energy drain are multiplied by 24,000 / YEAR
+  (`catFluRateScale()`). At the default season length (10 days, YEAR =
+  24,000 ticks) both factors are exactly 1, so default runs are
+  unchanged. At other season lengths the illness keeps the same length
+  in weeks of the sim's year, and one illness costs the same as at the
+  default. Help text: cat flu lasts "one to three weeks (measured, like
+  ages, on the shortened year)".
+- **Why and source:** the citation audit (`docs/SOURCES.md`, area 1)
+  first listed cat flu as too short against Thiry 2009 (shedding up to
+  3 weeks), by comparing it with real days of behavior. That was a
+  mistake caught by Cho: durations compare on the sim's year, where a
+  week is YEAR / 52, about 460 ticks, so 500 to 1,200 ticks is 1.1 to
+  2.6 weeks and already fits the source. A version making it 7 to 21 sim
+  days (a season or more) was opened as PR 34 and replaced by this one
+  before merging. Cho chose to tie the length to YEAR (2026-12-21).
+- **Checks:** golden traces match (32 cases, every checkpoint identical;
+  no trace case changes the season length), so the 32-map Default test,
+  which uses the default season length, would give identical output and
+  was not run. Smoke test `errors []`. Fuzz (16 x 20 days, seed 1; it
+  varies the season length, so its runs do change): only the known
+  `stalled` kind, 2 flags instead of 1, both in run 5 (Industrial lot),
+  the first a thin cat (body condition 0.52) staying put from day 6 to 8.
+  Not looked into further.
 - Results are under review (produced with AI help).

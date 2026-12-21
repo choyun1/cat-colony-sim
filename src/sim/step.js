@@ -98,7 +98,7 @@ import { isTom, sameLine, pickDadFrom, tomFight } from './toms-and-queens.js';
 import { WILD_START_COUNTS, WILD_KINDS, WILD, coverNear, denSpot, spawnWild } from './wildlife.js';
 import {
   infectURI,
-  CAT_FLU_RATE_SCALE,
+  catFluRateScale,
   infectFeLV,
   immunityFactor,
   contact,
@@ -2117,12 +2117,10 @@ export function step() {
     c.para = Math.min(1, c.para + 1 / (2.5 * DAY));
     c.old = c.life ? clamp((c.age / c.life - 0.7) / 0.3, 0, 1) : 0;
     if (c.old > 0) c.dom *= 1 - 0.0006 * c.old;
-    // cat flu (rates and sources: docs/SOURCES.md, area 1): one to three weeks ill, energy drain, mostly dangerous
-    // to kittens and weak or immune-suppressed cats; then immune for a while. CAT_FLU_RATE_SCALE spreads the old
-    // per-illness energy loss and death chance over the longer illness.
+    // cat flu (rates and sources: docs/SOURCES.md, area 1): one to three weeks of the year ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while
     if (c.uri > 0 && P.dis) {
       c.uri--;
-      c.E -= 0.015 * CAT_FLU_RATE_SCALE;
+      c.E -= 0.015 * catFluRateScale();
       if (c.uri === 0) {
         c.uriImm = S.tick + Math.round(0.25 * YEAR);
         logEvent(c, 'uriok', 'Got over cat flu');
@@ -2130,7 +2128,7 @@ export function step() {
       if (
         SR() <
         (c.age < ADULT ? 7e-4 : 2e-5) *
-          CAT_FLU_RATE_SCALE *
+          catFluRateScale() *
           (1 + S.wet) *
           (0.5 + c.para) *
           (1 + 2 * thinOf(c)) *
