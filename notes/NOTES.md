@@ -629,3 +629,36 @@ each file's header for exactly what it does. No changes to
   the first a thin cat (body condition 0.52) staying put from day 6 to 8.
   Not looked into further.
 - Results are under review (produced with AI help).
+
+## 2026-12-21 — queens come into heat more readily (BREED 1.95 to 6.0)
+
+- **What changed:** `BREED` in `src/sim/disease-and-life-cycle.js`, the
+  multiplier on a queen's per-tick chance of coming into heat, is 6.0
+  (was 1.95). The seasonal values per climate, fertility and crowding
+  terms are unchanged. After weaning a litter, a queen at full fertility
+  now waits about 1 month of the sim's year for her next heat in New
+  England spring, instead of about 3.2 months.
+- **Why and source:** citation audit, `docs/SOURCES.md`, area 2,
+  difference 1. Free-roaming queens in North Carolina had 1.4 litters a
+  year (Nutter et al. 2004, JAVMA 225:1399-1402); the sim had 1.10. An
+  unbred queen comes back into heat about every week (2 to 19 days), and
+  nursing pauses heat for up to 8 weeks after weaning (Little 2012, *The
+  Cat* ch. 40). Cho chose 6.0 over higher values (2026-12-21).
+- **Tuning runs (32-map Default, `tools/batch.mjs`, 4 landscapes x seeds
+  1001 to 1008, 6 years; before = main at 1eae56b, same default
+  behavior as 0dcc6cc):** litters per breeding queen per year 1.10 at
+  1.95, 1.20 at 3.0 (+0.098 ± 0.020), 1.32 at 6.0 (+0.221 ± 0.015). By
+  map at 6.0: Old city (Mediterranean) 1.41, Industrial lot
+  (Mid-Atlantic) 1.36, Farmstead (New England) 1.28, Suburban edge
+  (Midwest) 1.23. Higher values add less and less because the breeding
+  season limits how many litters fit in a year.
+- **Effect at 6.0 (B - A, mean ± SE of paired differences):** kittens
+  born 206 to 269, +63 ± 14 per map; cats on average 51.6 to 56.6,
+  +5.0 ± 1.7; highest count +7.2 ± 2.9; cats at the end +4.4 ± 3.1;
+  kittens surviving to adulthood unchanged (0.265, +0.000 ± 0.012); share
+  of adults neutered at the end -0.011 ± 0.030. Output in
+  `results/breed-6-2026-12-21/` (the 3.0 run too).
+- **Checks:** trace check fails as expected; traces re-recorded (32
+  cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1):
+  `ISSUES {}`.
+- Results are under review (produced with AI help).

@@ -37,7 +37,7 @@ out.
 | Area | Files | State |
 |---|---|---|
 | 1. Disease: cat flu, FeLV, FIV, wounds | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/cats.js` | done (this page) |
-| 2. Life cycle and breeding | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/toms-and-queens.js` | not yet |
+| 2. Life cycle and breeding | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/toms-and-queens.js` | done (this page) |
 | 3. Food, hunting and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | not yet |
 | 4. Deaths from cars, predators, weather | `sim/step.js`, `sim/wildlife.js`, `sim/weather.js` | not yet |
 | 5. People: caretakers, neighbors, TNR, adoption | `sim/people.js`, `sim/trust.js`, `sim/caretaker-lives.js`, `sim/step.js` | not yet |
@@ -156,3 +156,105 @@ These are gaps between a source and the code, with what Cho decided
   cat flu mortality in kittens.
 - Per-bite FIV and FeLV transmission chances (no source with a number
   found yet).
+
+## Area 2: life cycle and breeding
+
+All ages and lengths below are compared on the sim's year (see Terms): a
+week is YEAR / 52, about 460 ticks at the default season length, and a
+month is YEAR / 12, 2,000 ticks.
+
+### Sources read
+
+- **[Nutter 2004]** Nutter FB, Levine JF, Stoskopf MK. Reproductive
+  capacity of free-roaming domestic cats and kitten survival rate.
+  *JAVMA* 225(9):1399–1402. Read: abstract. 71 queens and 171 kittens in
+  50 litters in managed colonies in North Carolina, plus 2,332 queens at a
+  TNR clinic: 1.4 litters per queen per year on average, median 3 kittens
+  per litter (range 1 to 6), 75% of kittens died or disappeared before
+  6 months (trauma the most common cause), pregnancies all year with a
+  peak from March to May.
+- **[Little 2012]** Female Reproduction. In: Little SE (ed.), *The Cat:
+  Clinical Medicine and Management*. Elsevier, 2012, ch. 40, pp.
+  1195–1227. https://pmc.ncbi.nlm.nih.gov/articles/PMC7158189/ . Read:
+  the puberty, estrous cycle, pregnancy and lactation passages. First
+  estrus usually at 5 to 9 months (3.5 to 18); estrus 5.8 ± 3.3 days
+  (2 to 19); interestrus 7 days on average (2 to 19) in an unbred queen;
+  pregnancy 62 to 74 days, 65 to 67 on average; average litter 3.7 to
+  4.6 kittens (mostly pedigreed cats); seasonally polyestrous long-day
+  breeder, peak February to April in the northern hemisphere; nursing
+  queens often have a lactational anestrus lasting up to 8 weeks after
+  weaning, but can come into heat while still nursing; queens produce
+  litters for 5 to 7 years after maturity.
+- **[Ahola 2017]** Ahola MK, Vapalahti K, Lohi H. Early weaning increases
+  aggression and stereotypic behaviour in cats. *Sci Rep* 7:10412.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC5583233/ . Read: the
+  introduction. Feral cats wean their kittens at 4 to 8 weeks, and
+  kittens usually stay with their mother for their first four months
+  (citing Bradshaw, Casey & Brown 2012, *The Behaviour of the Domestic
+  Cat*, not read here).
+- **[O'Neill 2015]** O'Neill DG, Church DB, McGreevy PD, Thomson PC,
+  Brodbelt DC. Longevity and mortality of cats attending primary care
+  veterinary practices in England. *J Feline Med Surg* 17(2):125–133.
+  Read: abstract. 4,009 owned cats that died: median longevity 14.0
+  years (interquartile range 9 to 17, longest 26.7).
+
+### Rates
+
+| Rate | Code | Value | In weeks or months of the sim's year | Status and source |
+|---|---|---|---|---|
+| Nest age | `NEST_A` (`sim/disease-and-life-cycle.js`) | 0.075 YEAR | 3.9 weeks | cited: kittens start on solid food at about 4 weeks (Ahola 2017's 4 to 8 week weaning window). |
+| Weaning age | `WEAN_A` | 0.16 YEAR | 8.3 weeks | cited: weaning at 4 to 8 weeks in feral cats (Ahola 2017). The code is at the late end. |
+| Adulthood | `ADULT` | 0.45 YEAR | 5.4 months | cited: first estrus usually 5 to 9 months (Little 2012). The code is at the early end; toms and queens both become adults then. |
+| Kittens stay with their mother | `step` (`c.mom` cleared at `ADULT`) | until 0.45 YEAR | 5.4 months | cited: about four months (Ahola 2017). A little long. |
+| Heat length | `step` | 0.02 YEAR | 7.3 days | cited: 5.8 ± 3.3 days (Little 2012). |
+| Pregnancy | `step` | 0.17 YEAR | 62 days | cited: 62 to 74 days, 65 to 67 on average (Little 2012). The code is at the short end. |
+| Coming into heat | `step` | per tick: `breed`[season] x `BREED` (6.0, was 1.95) x fertility x (1 - 0.8 x crowding) / (`DAY` x `P.slen` / 10) | mean wait in New England spring at full fertility: about 2,100 ticks, 1 month (was 3.2 months at 1.95) | direction cited: long-day breeder, peak in spring (Little 2012, Nutter 2004). `BREED` set from litters per queen-year (difference 1). The seasonal values per climate (`CLIMS`, `sim/weather.js`) and the crowding term are tuning guesses. |
+| No heat while nursing | `step` (`c.litter` kept until the youngest is weaned) | | 8.3 weeks after birth | direction cited: lactational anestrus is common (Little 2012), though a nursing queen can come into heat. |
+| Rest after a heat with no tom | `step` (`c.cool`) | 400 ticks | 6.1 days | cited: interestrus about 7 days (Little 2012). |
+| Pregnant without a tom seen | `step` | 50% of heats with no suitor | | uncited: tuning guess (stands for toms from outside the map). |
+| Litter size | `step` | 2 + three coin flips (70%, 45%, 15%), x (0.7 + 0.3 x fertility), rounded, at least 1: mean 3.3 at full fertility | | cited: median 3, range 1 to 6 in free-roaming cats (Nutter 2004); the 32-map test gives 3.29 (results/fiv-illness-2026-12-21). The spread of values is a tuning guess. |
+| Fertility and body condition | `fertility` | 0 at body condition 0.4, 1 at 0.9 and above | | uncited: tuning guess. |
+| Litter lost to FeLV | `step`, `felvLitterLoss` | 40% of litters of FeLV-positive queens | | uncited: tuning guess (whether AAFP 2020 covers FeLV and reproduction was not checked). |
+| Natural life span | `newCat` (`sim/cats.js`) | 9 to 15 YEAR, uniform; dies of old age after it (x1.5 with plot armor) | | cited: median 14.0 years for owned cats, interquartile range 9 to 17 (O'Neill 2015). Free-roaming cats almost never get there: the reality-check panel's Warner 1985 gives 3 to 5 years on average, and old age is 0.1% of deaths in the 32-map test. |
+| Founders' ages | `newCat` | `ADULT` + 5 YEAR x (a uniform number)^1.6 | 5.4 months to 5.5 years, mostly young | uncited: tuning guess. |
+
+### Differences to decide
+
+1. **Queens come into heat less often than the sources suggest, and the
+   colony has fewer litters.** After weaning a litter, a queen at full
+   fertility waits on average about 3.2 months of the sim's year for her
+   next heat in New England spring (longer in summer). The sources give a
+   lactational anestrus of up to 8 weeks after weaning and, for an unbred
+   queen, a heat about every week or two to three weeks (Little 2012).
+   The 32-map test gives 1.10 litters per breeding queen per year
+   (results/fiv-illness-2026-12-21) against 1.4 in Nutter 2004. Raising
+   `BREED` would bring litters closer to 1.4 and give more cats (which
+   suits the "slightly more cats" default), but `BREED` and the seasonal
+   values were tuned together with kitten survival and the colony's
+   size, so it needs its own 32-map test. Recommendation: try a `BREED`
+   that gives about 1.4 litters per queen-year, and report the paired
+   change.
+   *Changed 2026-12-21 (Cho):* `BREED` 1.95 to 6.0, giving 1.32 litters
+   per queen-year overall and 1.36 on the Mid-Atlantic map, the closest
+   climate to Nutter's North Carolina. Higher values add little (3.0
+   gave 1.20), because the breeding season limits the litters a year
+   holds. See `notes/NOTES.md`, 2026-12-21.
+2. **Small timing offsets, all within the sources' ranges.** Pregnancy
+   is 62 days against an average of 65 to 67; weaning is at 8.3 weeks,
+   the late end of 4 to 8; adulthood at 5.4 months is the early end of
+   5 to 9; kittens stay with their mother 5.4 months against about 4.
+   Recommendation: leave them.
+
+### Kitten survival
+
+Kittens surviving to adulthood is an outcome, not a rate. The 32-map test
+gives 0.27 (results/fiv-illness-2026-12-21) against about 25% in Nutter
+2004, a close match.
+
+### Not yet checked
+
+- Nutter 2004's full text (how litters per year was counted; Bradshaw
+  2012 for weaning and dispersal).
+- Breeding season by climate: no source per region was looked for.
+- Dispersal of thin or hungry cats (`step`, 0.12 and 0.5 per DAY): left
+  for area 6 (behavior).

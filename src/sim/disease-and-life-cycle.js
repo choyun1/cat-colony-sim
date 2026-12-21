@@ -106,11 +106,17 @@ export const desperation = c => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) *
 // kittenhood: in the nest until NEST_A ticks old (living on milk), weaning until WEAN_A (following mom), then on their own
 // the life cycle in fractions of a (simulated) year, so it scales with the season length: a simulated day is a real day of behavior,
 // but the year is compressed (four seasons), so growing up, pregnancy and lifespan are set as shares of that year
+// (sources for each value, in weeks and months of that year: docs/SOURCES.md, area 2)
 export let YEAR = 24000,
   NEST_A = 1800,
   WEAN_A = 3840,
   ADULT = 10800;
-export const BREED = 1.95;
+// How readily an unneutered adult queen comes into heat; step() multiplies it by the climate's seasonal
+// value, her fertility and crowding. 6.0 gives about 1.3 litters per breeding queen per year in the 32-map
+// test (1.36 on the Mid-Atlantic map) against 1.4 in free-roaming queens in North Carolina (Nutter 2004;
+// docs/SOURCES.md, area 2). It was 1.95 (1.10 litters a year). Higher values add little, because the
+// breeding season limits how many litters fit in a year (NOTES.md, 2026-12-21).
+export const BREED = 6.0;
 export const setLifeClock = () => {
   YEAR = 4 * P.slen * DAY;
   NEST_A = Math.round(0.075 * YEAR);
