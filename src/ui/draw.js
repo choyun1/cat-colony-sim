@@ -13,16 +13,16 @@ import { tileO } from '../sim/routing.js';
 import { seas, nStart, night } from '../sim/weather.js';
 import { WILD } from '../sim/wildlife.js';
 import { ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
-import { nbThr, nbTot } from '../sim/people.js';
+import { complaintThreshold, annoyanceTotal } from '../sim/people.js';
 import {
-  OV,
+  overlayGrids,
   ovMode,
   ovCause,
-  ovCv,
-  ovStamp,
-  OVR,
-  setOvCv,
-  setOvStamp,
+  overlayCanvas,
+  overlayStamp,
+  OVERLAY_CELL,
+  setOverlayCanvas,
+  setOverlayStamp,
 } from '../sim/overlays-and-records.js';
 import { map, mx, bg, scale, dpr } from './looks.js';
 
@@ -268,21 +268,24 @@ export const DCOL = {
   'Old age': '#dddddd',
 };
 function drawOverlay(g, small, px) {
-  if (ovMode !== 'death' && (!ovCv || S.tick - ovStamp >= 60 || ovStamp < 0 || ovStamp > S.tick)) {
-    setOvStamp(S.tick);
-    if (!ovCv) setOvCv(document.createElement('canvas'));
-    ovCv.width = OV.w;
-    ovCv.height = OV.h;
-    const cg = ovCv.getContext('2d'),
-      im = cg.createImageData(OV.w, OV.h),
+  if (
+    ovMode !== 'death' &&
+    (!overlayCanvas || S.tick - overlayStamp >= 60 || overlayStamp < 0 || overlayStamp > S.tick)
+  ) {
+    setOverlayStamp(S.tick);
+    if (!overlayCanvas) setOverlayCanvas(document.createElement('canvas'));
+    overlayCanvas.width = overlayGrids.w;
+    overlayCanvas.height = overlayGrids.h;
+    const cg = overlayCanvas.getContext('2d'),
+      im = cg.createImageData(overlayGrids.w, overlayGrids.h),
       D = im.data,
-      n = OV.w * OV.h;
+      n = overlayGrids.w * overlayGrids.h;
     if (ovMode === 'home') {
       let mx = 0;
       const tot = new Float32Array(n);
       for (let i = 0; i < n; i++) {
         let s = 0;
-        for (const A of OV.home) s += A[i];
+        for (const A of overlayGrids.home) s += A[i];
         tot[i] = s;
         if (s > mx) mx = s;
       }
@@ -291,7 +294,7 @@ function drawOverlay(g, small, px) {
         if (!tot[i]) continue;
         let b = 0,
           bv = -1;
-        OV.home.forEach((A, t) => {
+        overlayGrids.home.forEach((A, t) => {
           if (A[i] > bv) {
             bv = A[i];
             b = t;
@@ -306,7 +309,7 @@ function drawOverlay(g, small, px) {
           a < 0.03 ? 0 : Math.round(255 * Math.min(1, 0.2 + 1.1 * a) * (0.5 + 0.5 * pur));
       }
     } else {
-      const A = ovMode === 'eat' ? OV.eat : OV.sleep,
+      const A = ovMode === 'eat' ? overlayGrids.eat : overlayGrids.sleep,
         col = ovMode === 'eat' ? [255, 170, 40] : [120, 150, 255];
       let mx = 0;
       for (let i = 0; i < n; i++) if (A[i] > mx) mx = A[i];
@@ -334,7 +337,7 @@ function drawOverlay(g, small, px) {
       g.lineTo(x + r, y - r);
       g.stroke();
     };
-    for (const d of OV.deaths) {
+    for (const d of overlayGrids.deaths) {
       if (ovCause && d.cause !== ovCause) continue;
       const r = px(d.kit ? 3 : 4.5);
       g.strokeStyle = 'rgba(0,0,0,.75)';
@@ -352,7 +355,7 @@ function drawOverlay(g, small, px) {
   g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = true;
   g.globalAlpha = 0.85;
-  g.drawImage(ovCv, 0, 0, OV.w * OVR, OV.h * OVR);
+  g.drawImage(overlayCanvas, 0, 0, overlayGrids.w * OVERLAY_CELL, overlayGrids.h * OVERLAY_CELL);
   g.restore();
 }
 // ---------- cat calls: small speech bubbles for the moments worth hearing ----------
@@ -660,7 +663,7 @@ export function draw() {
   // round and cross-shaped markers so it can't be mistaken for one, and hidden while an overlay is on so overlay marks stand alone
   if (!small && !ovMode && P.ac && S.nbrs)
     for (const n of S.nbrs) {
-      const f = Math.min(1, nbTot(n) / nbThr(n));
+      const f = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
       g.fillStyle = `hsl(${Math.round(120 - 120 * f)},65%,${48 - 8 * f}%)`;
       g.strokeStyle = 'rgba(20,17,14,.85)';
       g.lineWidth = 1.2;
@@ -711,7 +714,7 @@ export function draw() {
       }
       g.restore();
     }
-  if (ovMode && OV) drawOverlay(g, small, px);
+  if (ovMode && overlayGrids) drawOverlay(g, small, px);
   if (!small) {
     for (const c of S.cats)
       if (c.nestPos && !c.dead && litterOf(c).some(k => k.nest)) {

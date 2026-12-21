@@ -5,8 +5,8 @@
 
 import { TY, DAY, $ } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
-import { archName, archGen } from '../sim/archive.js';
-import { famId, setFamId, setFamT } from '../sim/overlays-and-records.js';
+import { archiveName, archiveGeneration } from '../sim/archive.js';
+import { familyCatId, setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js';
 import { ctx2, ui } from './charts-and-panels.js';
 import { followCat } from './inspect.js';
 
@@ -28,10 +28,10 @@ export function memoCard() {
         : a.cause === 'Removed'
           ? 'Removed by animal control'
           : 'Died (' + a.cause.toLowerCase() + ')';
-  return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem ? 'queen' : 'tom'}</div></div></header>
+  return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archiveName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem ? 'queen' : 'tom'}</div></div></header>
     <div class="st">${why} on day ${day(a.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((a.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${a.id}">Family tree</button></div>
     <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, L.E || 0) | 0}%"></b></div>
-    <div class="kv"><span>Arrived</span><span>${a.origin === 'born here' ? 'born here on day ' + day(a.born) : a.origin + ', day ' + day(a.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archName(mom) : 'unknown'} × ${dad ? archName(dad) : 'a tom from outside'}</span>` : ''}
+    <div class="kv"><span>Arrived</span><span>${a.origin === 'born here' ? 'born here on day ' + day(a.born) : a.origin + ', day ' + day(a.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : 'unknown'} × ${dad ? archiveName(dad) : 'a tom from outside'}</span>` : ''}
       <span>Kittens</span><span>${a.kids.length}</span><span>Health</span><span>${L.health || '—'}</span><span>Body condition</span><span>${Math.round((L.bc ?? 1) * 100)}</span>
       <span>Tameness / aggression / caution</span><span>${Math.round(L.tr.tame * 100)} / ${Math.round(L.tr.esc * 100)} / ${Math.round(L.tr.cau * 100)}</span>${L.sk != null ? `<span>Hunting skill</span><span>${Math.round(L.sk * 100)}%</span><span>Road fear</span><span>${Math.round(L.rf * 100)}%</span>` : ''}<span>Neutered</span><span>${a.neut ? 'yes' : 'no'}</span>
       ${a.st ? `<span>Fights won / lost</span><span>${g('won')} / ${g('lost')}</span><span>Mice caught / got away</span><span>${g('caught')} / ${g('missed')}</span>` : ''}</div>
@@ -52,15 +52,15 @@ function famChip(a, me) {
       ' on day ' +
       day(a.died)
     : 'alive, ' + Math.floor((a.age || 0) / DAY) + ' days old';
-  return `<button class="chip${dead ? ' dead' : ''}${me ? ' me' : ''}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem ? 'queen' : 'tom'}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archName(a)}<small>${a.fem ? '♀' : '♂'}${dead ? ' †' : ''}</small></button>`;
+  return `<button class="chip${dead ? ' dead' : ''}${me ? ' me' : ''}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem ? 'queen' : 'tom'}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archiveName(a)}<small>${a.fem ? '♀' : '♂'}${dead ? ' †' : ''}</small></button>`;
 }
 export function renderFam() {
-  setFamT(S.tick);
+  setFamilyShownT(S.tick);
   const el = $('fam');
-  if (famId == null && S.mcs.length) setFamId(S.mcs[0].id);
-  if (famId == null || !S.arch) return;
+  if (familyCatId == null && S.mcs.length) setFamilyCatId(S.mcs[0].id);
+  if (familyCatId == null || !S.arch) return;
   const A = id => (id == null ? null : S.arch.get(id)),
-    a = A(famId);
+    a = A(familyCatId);
   if (!a) {
     el.innerHTML = '<p class="note">Tap a cat on the map to see its family.</p>';
     return;
@@ -114,14 +114,14 @@ export function renderFam() {
         ' on day ' +
         day(a.died)
       : 'alive';
-  el.innerHTML = `<div class="famhead"><h3>${archName(a)}</h3><span class="note">${TY[a.t].k} ${a.fem ? 'queen' : 'tom'} · ${a.coat} · ${a.origin}${a.origin === 'born here' ? ' on day ' + day(a.born) : ''} · ${fate}</span></div><div class="fam">
+  el.innerHTML = `<div class="famhead"><h3>${archiveName(a)}</h3><span class="note">${TY[a.t].k} ${a.fem ? 'queen' : 'tom'} · ${a.coat} · ${a.origin}${a.origin === 'born here' ? ' on day ' + day(a.born) : ''} · ${fate}</span></div><div class="fam">
     ${gp.length ? row('Grandparents', gp.map(x => famChip(x)).join('')) : ''}
     ${row('Parents', (mom ? famChip(mom) : unk(a.origin === 'born here' ? 'mother unknown' : 'unknown: ' + a.origin)) + (dad ? famChip(dad) : unk(a.origin === 'born here' ? 'father: a tom from outside the colony' : '')))}
     ${row(litter.length > 1 ? 'Its litter' : 'This cat', litter.map(x => famChip(x, x.id === a.id)).join(''))}
     ${halfs.length ? row("Mother's other litters", cap(halfs, 24)) : ''}
-    ${lits.length ? lits.map((L, i) => row(i ? '' : 'Kittens', L.map(x => famChip(x)).join('') + unk('born day ' + day(L[0].born) + (a.fem ? '' : ', with ' + archName(A(L[0].momId)))))).join('') : row('Kittens', unk('none'))}
+    ${lits.length ? lits.map((L, i) => row(i ? '' : 'Kittens', L.map(x => famChip(x)).join('') + unk('born day ' + day(L[0].born) + (a.fem ? '' : ', with ' + archiveName(A(L[0].momId)))))).join('') : row('Kittens', unk('none'))}
     ${gk.length ? row('Grandkittens', cap(gk, 30)) : ''}
-    ${row('Female line', (founder ? famChip(founder) : unk('#' + a.line)) + unk(line.length + ' cats in all, ' + line.filter(o => o.died == null).length + ' alive, ' + (Math.max(0, ...line.map(archGen)) + 1) + ' generations'))}
+    ${row('Female line', (founder ? famChip(founder) : unk('#' + a.line)) + unk(line.length + ' cats in all, ' + line.filter(o => o.died == null).length + ' alive, ' + (Math.max(0, ...line.map(archiveGeneration)) + 1) + ' generations'))}
   </div>`;
 }
 for (const id of ['cards', 'fam', 'lines'])
@@ -130,16 +130,16 @@ for (const id of ['cards', 'fam', 'lines'])
     if (f) {
       const c = S.cats.find(k => k.id === +f.dataset.follow);
       if (c && !c.mc) followCat(c);
-      setFamT(-1e9);
+      setFamilyShownT(-1e9);
       renderFam();
       return;
     }
     const b = e.target.closest('[data-fam]');
     if (!b) return;
-    setFamId(+b.dataset.fam);
+    setFamilyCatId(+b.dataset.fam);
     if (id !== 'cards') {
-      const c = S.cats.find(k => k.id === famId),
-        a = S.arch && S.arch.get(famId);
+      const c = S.cats.find(k => k.id === familyCatId),
+        a = S.arch && S.arch.get(familyCatId);
       if (c) {
         if (!c.mc) followCat(c);
       } else if (a && a.died != null) {
@@ -148,7 +148,7 @@ for (const id of ['cards', 'fam', 'lines'])
           S.extra.mc = null;
           S.extra = null;
         }
-        S.memo = famId;
+        S.memo = familyCatId;
       }
       ui();
     }
@@ -215,7 +215,7 @@ export function drawLines() {
           const f = S.arch.get(l),
             alive = L.filter(o => o.died == null).length,
             ends = Math.max(...L.map(o => o.died ?? 0));
-          return `<tr><td><i style="background:${col.get(l) || 'rgba(255,255,255,.25)'}"></i>${f ? famChip(f) : '#' + l}</td><td>${f ? f.origin : ''}</td><td class="n">${L.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...L.map(archGen)) - (f ? archGen(f) : 0) + 1}</td><td>${alive ? 'going' : 'died out, day ' + day(ends)}</td></tr>`;
+          return `<tr><td><i style="background:${col.get(l) || 'rgba(255,255,255,.25)'}"></i>${f ? famChip(f) : '#' + l}</td><td>${f ? f.origin : ''}</td><td class="n">${L.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...L.map(archiveGeneration)) - (f ? archiveGeneration(f) : 0) + 1}</td><td>${alive ? 'going' : 'died out, day ' + day(ends)}</td></tr>`;
         })
         .join(
           '',

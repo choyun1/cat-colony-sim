@@ -97,7 +97,7 @@ controls); `styles.css` is its style sheet.
 | `sim/people.js` | Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
 | `sim/knowledge.js` | Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
 | `sim/rats.js` | Rats: where they live and their nightly foraging (ratStep). |
-| `sim/caretaker-lives.js` | Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
+| `sim/caretaker-lives.js` | Caretakers' lives: trips, illness, moving away, replacements (caretakerLifeDay, vacateHouse). |
 | `sim/trust.js` | Trust between cats and caretakers, and what a caretaker does with a trusting cat (vet, hand TNR, rehoming). |
 | `sim/season-looks.js` | How the land looks through the year in each climate (the LOOKS keyframe table) and woods cover, which the simulation uses for hiding; the page paints the land from the same table. |
 | `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
@@ -106,7 +106,7 @@ controls); `styles.css` is its style sheet.
 | `sim/movement.js` | Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
 | `sim/step.js` | step(): one tick of the whole world. |
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
-| `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, archRecord). |
+| `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
 | `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; resizing. |
 | `ui/draw.js` | Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds, and draw(). |

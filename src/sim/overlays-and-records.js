@@ -1,4 +1,4 @@
-//# Map overlay counts and the per-day records (record, archRecord).
+//# Map overlay counts and the per-day records (record, recordArchive).
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -8,22 +8,23 @@ import { S } from './shared-state.js';
 import { W, H } from './map/tiles.js';
 import { SEAS, seas, dayN } from './weather.js';
 import { ADULT } from './disease-and-life-cycle.js';
-import { archAdd } from './archive.js';
+import { archiveAdd } from './archive.js';
 
 // ---------- map overlays: where cats eat, sleep, live and die, on a 20 px grid for the whole run ----------
-export let OV = null,
+export let overlayGrids = null,
   ovMode = '',
   ovCause = '',
-  ovCv = null,
-  ovStamp = -1,
-  famId = null,
-  famT = -1e9,
+  overlayCanvas = null,
+  overlayStamp = -1,
+  familyCatId = null,
+  familyShownT = -1e9,
   lastRows = [];
-export const OVR = 20;
-// setters for OV, ovMode, ovCause, ovCv, ovStamp, famId, famT, lastRows,
+export const OVERLAY_CELL = 20;
+// setters for overlayGrids, ovMode, ovCause, overlayCanvas, overlayStamp,
+// familyCatId, familyShownT, lastRows,
 // which other files change (a module cannot assign another module's variable)
-export function setOV(value) {
-  OV = value;
+export function setOverlayGrids(value) {
+  overlayGrids = value;
 }
 export function setOvMode(value) {
   ovMode = value;
@@ -31,24 +32,24 @@ export function setOvMode(value) {
 export function setOvCause(value) {
   ovCause = value;
 }
-export function setOvCv(value) {
-  ovCv = value;
+export function setOverlayCanvas(value) {
+  overlayCanvas = value;
 }
-export function setOvStamp(value) {
-  ovStamp = value;
+export function setOverlayStamp(value) {
+  overlayStamp = value;
 }
-export function setFamId(value) {
-  famId = value;
+export function setFamilyCatId(value) {
+  familyCatId = value;
 }
-export function setFamT(value) {
-  famT = value;
+export function setFamilyShownT(value) {
+  familyShownT = value;
 }
 export function setLastRows(value) {
   lastRows = value;
 }
-export function ovNew() {
-  const w = Math.ceil(W / OVR),
-    h = Math.ceil(H / OVR);
+export function newOverlayGrids() {
+  const w = Math.ceil(W / OVERLAY_CELL),
+    h = Math.ceil(H / OVERLAY_CELL);
   return {
     w,
     h,
@@ -58,21 +59,23 @@ export function ovNew() {
     deaths: [],
   };
 }
-export function ovAdd(A, x, y, v) {
-  if (!OV || !A) return;
-  const i = clamp((y / OVR) | 0, 0, OV.h - 1) * OV.w + clamp((x / OVR) | 0, 0, OV.w - 1);
+export function addToOverlay(A, x, y, v) {
+  if (!overlayGrids || !A) return;
+  const i =
+    clamp((y / OVERLAY_CELL) | 0, 0, overlayGrids.h - 1) * overlayGrids.w +
+    clamp((x / OVERLAY_CELL) | 0, 0, overlayGrids.w - 1);
   A[i] += v;
 }
-function archRecord() {
+function recordArchive() {
   for (const c of S.cats) {
-    const a = archAdd(c);
+    const a = archiveAdd(c);
     a.neut = !!c.neut;
     if (c.nick) a.nick = c.nick;
     if (c.mc && !a.name) a.name = c.mc.name;
     a.age = c.age;
-    if (OV) {
-      if (c.sleep) ovAdd(OV.sleep, c.x, c.y, 1);
-      ovAdd(OV.home[c.t], c.x, c.y, 1);
+    if (overlayGrids) {
+      if (c.sleep) addToOverlay(overlayGrids.sleep, c.x, c.y, 1);
+      addToOverlay(overlayGrids.home[c.t], c.x, c.y, 1);
     }
   }
   if (S.tick % DAY === 0) {
@@ -155,7 +158,7 @@ export function record() {
   if (S.mhist.length > 400) S.mhist = S.mhist.filter((_, i) => i % 2 === 0);
   S.hist.push(n);
   if (S.hist.length > 400) S.hist = S.hist.filter((_, i) => i % 2 === 0);
-  archRecord();
+  recordArchive();
   if (S.tick % DAY === 0 && S.tick) {
     S.lastLost = S.win.prize ? S.win.lost / S.win.prize : 0;
     S.lostHist.push(S.lastLost);

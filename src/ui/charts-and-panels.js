@@ -11,7 +11,7 @@ import { WXN, climName, SEAS, seas, night, dayN } from '../sim/weather.js';
 import { nm, PA } from '../sim/cats.js';
 import { WEAN_A, ADULT } from '../sim/disease-and-life-cycle.js';
 import { myTrust } from '../sim/trust.js';
-import { ovMode, famT, setLastRows } from '../sim/overlays-and-records.js';
+import { ovMode, familyShownT, setLastRows } from '../sim/overlays-and-records.js';
 import { INFO, showInfo } from './inspect.js';
 import { memoCard, renderFam, drawLines } from './family.js';
 import { ovInfo } from './overlay-controls.js';
@@ -625,7 +625,7 @@ export function ui() {
     ...Object.entries(S.deaths).map(([k, v]) => ['Deaths: ' + k.toLowerCase(), v]),
   ];
   if (INFO) showInfo();
-  if (S.tick - famT >= 300 || famT > S.tick) {
+  if (S.tick - familyShownT >= 300 || familyShownT > S.tick) {
     renderFam();
     drawLines();
     if (ovMode === 'death') ovInfo();

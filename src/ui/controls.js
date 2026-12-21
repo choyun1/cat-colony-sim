@@ -8,7 +8,7 @@ import { S, busy, setSEL } from '../sim/shared-state.js';
 import { LANDS } from '../sim/map/terrain.js';
 import { CLIMS, CLIMDEF } from '../sim/weather.js';
 import { reset } from '../sim/reset.js';
-import { setFamId, setFamT } from '../sim/overlays-and-records.js';
+import { setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js';
 import { map, scale } from './looks.js';
 import { drawCharts, ui } from './charts-and-panels.js';
 import { updateInsp, setINFO, showInfo } from './inspect.js';
@@ -232,8 +232,8 @@ map.addEventListener('click', e => {
     return;
   }
   setSEL(best);
-  setFamId(best.id);
-  setFamT(-1e9);
+  setFamilyCatId(best.id);
+  setFamilyShownT(-1e9);
   ui();
   updateInsp();
 });

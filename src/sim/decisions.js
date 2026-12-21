@@ -15,7 +15,7 @@ import { isTom, sameLine } from './toms-and-queens.js';
 import {
   thinOf,
   fatOf,
-  despOf,
+  desperation,
   NEST_A,
   WEAN_A,
   ADULT,
@@ -416,7 +416,7 @@ export function choose(c, nt) {
           (ROADS[ri - 1].k === 'alley' ? 0.3 : 1);
     }
     if (P.coyote && nt && inWoods(x, y)) p += ty.cau * 14;
-    return p * desp * (1 - 0.5 * despOf(c)) + q;
+    return p * desp * (1 - 0.5 * desperation(c)) + q;
   };
   const sr = sightR(c, nt);
   for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
@@ -459,12 +459,12 @@ export function choose(c, nt) {
     if (ty.soc < 0) v /= 1 + cr * 0.6;
     v /= 1 + cr * ty.cau * 0.25;
     if (P.hier && c.dom < mxd - 1) v *= 0.35 + 0.65 * (1 - desp);
-    if (bully) v *= 0.2 + 0.8 * despOf(c);
-    v *= (1 + 1.5 * (1 - desp)) * (1 + 3 * despOf(c));
+    if (bully) v *= 0.2 + 0.8 * desperation(c);
+    v *= (1 + 1.5 * (1 - desp)) * (1 + 3 * desperation(c));
     if (s.raid && S.tick - s.raid < 12)
-      v -= (s.raidK === 'opossum' ? 3 * ty.cau : 8 * (0.3 + ty.cau)) * (1 - despOf(c));
+      v -= (s.raidK === 'opossum' ? 3 * ty.cau : 8 * (0.3 + ty.cau)) * (1 - desperation(c));
     v -= dcost(s.x, s.y) + hz(s.x, s.y, 1);
-    if (shyDay && humNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - despOf(c));
+    if (shyDay && humNear(c, s.x, s.y)) v -= 3 * (1 - ty.tame) * (1 - desperation(c));
     if (
       S.bodies &&
       S.bodies.some(b => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45)
@@ -520,7 +520,7 @@ export function choose(c, nt) {
               : 8
             : PREY_V) *
         hm *
-        (1 + 0.3 * despOf(c)) *
+        (1 + 0.3 * desperation(c)) *
         odds,
       dc = (d / 300) * 4;
     if (gross - dc <= bv) return;

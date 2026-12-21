@@ -9,7 +9,7 @@ import { dayN } from '../sim/weather.js';
 import { TRAITS } from '../sim/genetics.js';
 import { reset } from '../sim/reset.js';
 import { step } from '../sim/step.js';
-import { archGen } from '../sim/archive.js';
+import { archiveGeneration } from '../sim/archive.js';
 import { lastRows } from '../sim/overlays-and-records.js';
 import { map, eco, setEco } from './looks.js';
 import { seasonRepaint, resize } from './paint.js';
@@ -100,7 +100,7 @@ $('csvCats').onclick = () => {
         a.momId,
         a.dadId,
         a.line,
-        archGen(a),
+        archiveGeneration(a),
         day(a.born),
         day(a.seen),
         a.died != null ? day(a.died) : '',

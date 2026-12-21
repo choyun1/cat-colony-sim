@@ -5,19 +5,19 @@
 
 import { $ } from '../sim/constants.js';
 import {
-  OV,
+  overlayGrids,
   ovMode,
   ovCause,
   setOvMode,
   setOvCause,
-  setOvStamp,
+  setOverlayStamp,
 } from '../sim/overlays-and-records.js';
 import { DCOL } from './draw.js';
 
 // ---------- overlay controls ----------
 function ovSet(m) {
   setOvMode(m);
-  setOvStamp(-1);
+  setOverlayStamp(-1);
   document
     .querySelectorAll('#ovbar [data-ov]')
     .forEach(b => b.classList.toggle('on', b.dataset.ov === m));
@@ -38,7 +38,7 @@ export function ovInfo(force) {
     return;
   }
   const cnt = {};
-  for (const d of OV.deaths) cnt[d.cause] = (cnt[d.cause] || 0) + 1;
+  for (const d of overlayGrids.deaths) cnt[d.cause] = (cnt[d.cause] || 0) + 1;
   const E = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
   $('ovNote').innerHTML =
     N.death +
@@ -51,7 +51,7 @@ export function ovInfo(force) {
   if (!force && document.activeElement === sel) return;
   sel.innerHTML =
     '<option value="">All causes (' +
-    OV.deaths.length +
+    overlayGrids.deaths.length +
     ')</option>' +
     E.map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join('');
   sel.value = cnt[ovCause] ? ovCause : '';

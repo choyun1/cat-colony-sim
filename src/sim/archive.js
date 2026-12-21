@@ -9,11 +9,11 @@ import { LY } from './map/tiles.js';
 import { tileOf, tileO, inRoad, inWoods } from './routing.js';
 import { inPile, inHedge } from './weather.js';
 import { ADULT } from './disease-and-life-cycle.js';
-import { nbAdd } from './people.js';
+import { addAnnoyance } from './people.js';
 import { shelterFor } from './movement.js';
 
 // ---------- archive: every cat that has lived here, for family trees, female lines and the CSV export ----------
-export function archAdd(c) {
+export function archiveAdd(c) {
   if (!S.arch) S.arch = new Map();
   let a = S.arch.get(c.id);
   if (a) return a;
@@ -90,7 +90,7 @@ export function leaveBody(c) {
     fresh: true,
   });
   S.bodyN = (S.bodyN || 0) + 1;
-  if (spot !== 'cover') nbAdd(x, y, ti, 'body', c.age < ADULT ? 18 : 30, 1.3);
+  if (spot !== 'cover') addAnnoyance(x, y, ti, 'body', c.age < ADULT ? 18 : 30, 1.3);
 }
 export function bodyNear(x, y, r, ti) {
   let best = null,
@@ -105,8 +105,8 @@ export function bodyNear(x, y, r, ti) {
   }
   return best ? [best, bd] : null;
 }
-export function archDeath(c) {
-  const a = archAdd(c);
+export function archiveDeath(c) {
+  const a = archiveAdd(c);
   a.died = S.tick;
   a.cause = c.dead;
   a.neut = !!c.neut;
@@ -137,11 +137,11 @@ export function archDeath(c) {
     a.st = { ...c.mc.st };
   }
 }
-export const archName = a =>
+export const archiveName = a =>
   a ? a.name || (a.nick ? '“' + a.nick + '”' : TY[a.t].k + ' #' + a.id) : '';
-export function archGen(a) {
+export function archiveGeneration(a) {
   if (!a) return 0;
   if (a.gen != null) return a.gen;
   const m = a.momId != null ? S.arch.get(a.momId) : null;
-  return (a.gen = m ? archGen(m) + 1 : 0);
+  return (a.gen = m ? archiveGeneration(m) + 1 : 0);
 }

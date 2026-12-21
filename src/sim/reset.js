@@ -15,10 +15,16 @@ import { newCat, homeSpot, spawnPrey, ev, makeMC } from './cats.js';
 import { coatOf } from './genetics.js';
 import { WPOP, spawnWild } from './wildlife.js';
 import { YEAR, ADULT, setLifeClock } from './disease-and-life-cycle.js';
-import { makeNbrs, makeCarer } from './people.js';
+import { makeNeighbors, makeCarer } from './people.js';
 import { buildWater } from './knowledge.js';
 import { buildRats } from './rats.js';
-import { setOV, setOvStamp, setFamId, ovNew, record } from './overlays-and-records.js';
+import {
+  setOverlayGrids,
+  setOverlayStamp,
+  setFamilyCatId,
+  newOverlayGrids,
+  record,
+} from './overlays-and-records.js';
 
 export function reset() {
   setSR(mulberry((P.seed * 2654435761 + 12345 + (P.rix || 0) * 7777777) >>> 0));
@@ -113,9 +119,9 @@ export function reset() {
         S.dumps.push({ x: ox + x, y: oy + y, ti, stock: 10, clk: 0, dump: true, city: k });
     else S.dumps.push({ x: ox + L.dump[0], y: oy + L.dump[1], ti, stock: 10, clk: 0, dump: true });
   }
-  setOV(ovNew());
-  setOvStamp(-1);
-  setFamId(null);
+  setOverlayGrids(newOverlayGrids());
+  setOverlayStamp(-1);
+  setFamilyCatId(null);
   S.arch = new Map();
   S.daily = [];
   S.bodies = [];
@@ -175,7 +181,7 @@ export function reset() {
   }
   for (let i = 0; i < 160 * KK; i++) spawnPrey();
   S.carers = LY.map((_, ti) => makeCarer(ti));
-  makeNbrs();
+  makeNeighbors();
   S.wild = [];
   S.swoops = [];
   S.wpop = LY.map(L => [...(WPOP[L.kind] || WPOP.farm)]);

@@ -99,13 +99,13 @@ import { WPOP, WK, WILD, coverNear, denPt, spawnWild } from './wildlife.js';
 import {
   infectURI,
   infectFeLV,
-  immuno,
+  immunityFactor,
   contact,
-  felvLoss,
+  felvLitterLoss,
   thinOf,
   fatOf,
-  fecund,
-  despOf,
+  fertility,
+  desperation,
   YEAR,
   NEST_A,
   WEAN_A,
@@ -116,29 +116,35 @@ import {
   momConfront,
   findNest,
   litterOf,
-  idleT,
+  isIdle,
   poseFor,
   bump,
-  PAL,
-  FP,
-  setFP,
+  PALATABILITY,
+  eatingPalatability,
+  setEatingPalatability,
   appetite,
   gain,
   hurt,
   CAT_NAMES,
-  STOCKCAP,
+  STOCK_CAP,
 } from './disease-and-life-cycle.js';
-import { NB_R, AC_POL, nbThr, nbTot, nbComplain } from './people.js';
+import {
+  NEIGHBOR_RANGE,
+  ANIMAL_CONTROL_POLICY,
+  complaintThreshold,
+  annoyanceTotal,
+  neighborComplains,
+} from './people.js';
 import { perchNear, wallBetween, learnAll, look, dailyPrune } from './knowledge.js';
 import { spawnRat, ratStep } from './rats.js';
-import { lifeDay, vacate, clog } from './caretaker-lives.js';
+import { caretakerLifeDay, vacateHouse, caretakerLog } from './caretaker-lives.js';
 import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
 import { woodsCover } from './season-looks.js';
-import { standing, resolve } from './contests.js';
+import { standing, resolveContest } from './contests.js';
 import { choose } from './decisions.js';
 import { envOf, underCover, nearestDry, unstick, moveAround } from './movement.js';
-import { archAdd, leaveBody, bodyNear, archDeath } from './archive.js';
-import { OV, record } from './overlays-and-records.js';
+import { archiveAdd, leaveBody, bodyNear, archiveDeath } from './archive.js';
+import { overlayGrids, record } from './overlays-and-records.js';
 
 export function step() {
   S.tick++;
@@ -737,7 +743,7 @@ export function step() {
       const cr = S.carers && S.carers[ti];
       if (cr && !cr.pickup && w.raids >= 8 && P.care) {
         cr.pickup = true;
-        clog(cr, 'Started taking the bowls in at dusk because of night raiders');
+        caretakerLog(cr, 'Started taking the bowls in at dusk because of night raiders');
       }
       S.wweek[ti] = { nights: 0, fed: 0, raids: 0 };
     }
@@ -779,7 +785,7 @@ export function step() {
   if (!nt && S.wildOut)
     for (const s of S.act)
       if (s.stash) {
-        s.stock = Math.min(STOCKCAP, s.stock + s.stash);
+        s.stock = Math.min(STOCK_CAP, s.stock + s.stash);
         s.stash = 0;
       }
   if (!nt) S.wildOut = false;
@@ -1238,7 +1244,7 @@ export function step() {
             y,
             ti,
             kind,
-            pol: AC_POL[LY[ti].kind] || 'std',
+            pol: ANIMAL_CONTROL_POLICY[LY[ti].kind] || 'std',
             until: S.tick + Math.floor(DAY * 0.7),
             id: S.nid++,
           });
@@ -1271,7 +1277,7 @@ export function step() {
       for (let i = 0; i < 5; i++) setTrap(ti, 'ac', i < 3 && d.x != null ? d : null);
       S.acVisits++;
       const cr = S.carers && S.carers[ti];
-      if (cr) clog(cr, 'Animal control came and set traps');
+      if (cr) caretakerLog(cr, 'Animal control came and set traps');
     }
     S.acDue = [];
   }
@@ -1281,7 +1287,7 @@ export function step() {
       f = Math.exp(-300 / (4 * DAY)),
       dayCheck = S.tick % DAY === 300;
     for (const n of S.nbrs) {
-      const R = NB_R[LY[n.ti].kind];
+      const R = NEIGHBOR_RANGE[LY[n.ti].kind];
       for (const k in n.c) n.c[k] *= f;
       near(gCat, n.x, n.y, R, c => {
         if (c.dead || c.held) return;
@@ -1302,7 +1308,8 @@ export function step() {
           if (c.age >= ADULT && c.hx != null && Math.hypot(c.hx - n.x, c.hy - n.y) < R * 1.6) k++;
         n.c.crowd += clamp(k / (6 * n.tol) - 1, 0, 2) * 4;
       }
-      if (!nt && nbTot(n) > nbThr(n) && dayN() - n.lastC >= 5) nbComplain(n);
+      if (!nt && annoyanceTotal(n) > complaintThreshold(n) && dayN() - n.lastC >= 5)
+        neighborComplains(n);
     }
     if (S.bodies && S.carers && !nt)
       for (const cr of S.carers)
@@ -1660,11 +1667,11 @@ export function step() {
         }
         // experiment setting: every caretaker quits in a given year and nobody takes over
         if (P.crQuit && !cr.vacant && S.tick >= P.crQuit * YEAR) {
-          vacate(cr, 'Stopped feeding, and nobody took over');
+          vacateHouse(cr, 'Stopped feeding, and nobody took over');
           cr.noRepl = true;
           S.crStopped = (S.crStopped || 0) + 1;
         }
-        if (P.life || cr.vacant) lifeDay(cr);
+        if (P.life || cr.vacant) caretakerLifeDay(cr);
       }
       // a stand-in friend during an absence, or a neighbor during a vacancy, fills the bowls once around midday
       if (
@@ -1677,7 +1684,7 @@ export function step() {
         const f = cr.vacant ? 0.6 : 0.85;
         for (const s of S.act)
           if (s.ti === cr.ti && s.q < P.st) {
-            s.stock = Math.min(STOCKCAP, s.stock + ((f * 7 * P.food * P.share) / P.st) * DAY);
+            s.stock = Math.min(STOCK_CAP, s.stock + ((f * 7 * P.food * P.share) / P.st) * DAY);
             s.water = 1;
           }
         S.helpFeeds = (S.helpFeeds || 0) + 1;
@@ -1698,12 +1705,12 @@ export function step() {
         if (low.length && SR() < cr.rel) {
           for (const s of low)
             s.stock = Math.min(
-              STOCKCAP * 1.4,
+              STOCK_CAP * 1.4,
               s.stock +
                 ((0.45 * 7 * P.food * P.share) / P.st) * DAY * cr.gen * sv([1, 1, 1.15, 1.4], 1),
             );
           S.extraFeeds = (S.extraFeeds || 0) + 1;
-          clog(cr, 'The bowls were nearly empty, so put out an extra evening feed');
+          caretakerLog(cr, 'The bowls were nearly empty, so put out an extra evening feed');
         }
       }
       if (cr.inside && !cr.went && ph >= cr.todayStart && ph < 0.5) {
@@ -1736,7 +1743,7 @@ export function step() {
           S.hum.push(cr);
         } else {
           cr.missed++;
-          clog(cr, 'Skipped the rounds today');
+          caretakerLog(cr, 'Skipped the rounds today');
           for (const s of S.act) if (s.ti === cr.ti) s.skip = day;
         }
       }
@@ -1816,7 +1823,7 @@ export function step() {
             for (const [c, w, m] of cand) {
               r -= w;
               if (r <= 0) {
-                gain(c, 8, PAL.treat);
+                gain(c, 8, PALATABILITY.treat);
                 h.treats--;
                 h.fed++;
                 S.treats++;
@@ -1831,7 +1838,7 @@ export function step() {
                   m.name = CAT_NAMES[ni];
                   c.nick = m.name;
                   h.named++;
-                  clog(
+                  caretakerLog(
                     h,
                     'Started calling ' +
                       TY[c.t].k.toLowerCase() +
@@ -1859,7 +1866,7 @@ export function step() {
             ) {
               b.gone = 1;
               S.bodyBuried = (S.bodyBuried || 0) + 1;
-              clog(h, 'Found a dead ' + (b.kit ? 'kitten' : 'cat') + ' and buried it');
+              caretakerLog(h, 'Found a dead ' + (b.kit ? 'kitten' : 'cat') + ' and buried it');
             }
         const [wx, wy] = h.route[0];
         tx = wx;
@@ -1874,7 +1881,7 @@ export function step() {
           const st = h.route[0][2];
           if (st && P.care && st.q < P.st) {
             st.stock = Math.min(
-              STOCKCAP * sv([1, 1, 1.15, 1.4], 1),
+              STOCK_CAP * sv([1, 1, 1.15, 1.4], 1),
               st.stock + ((7 * P.food * P.share) / P.st) * DAY * h.gen * sv([1, 1, 1.15, 1.4], 1),
             );
             st.water = 1;
@@ -2014,7 +2021,7 @@ export function step() {
           }
         });
         if (best && SR() < 0.6 * (0.3 + 0.7 * best.tr.tame) * (best.E < 90 ? 1 : 0.2)) {
-          gain(best, 10, PAL.treat);
+          gain(best, 10, PALATABILITY.treat);
           w.food--;
           w.wait = 45;
           w.h = Math.atan2(best.y - w.y, best.x - w.x);
@@ -2105,7 +2112,7 @@ export function step() {
           (1 + S.wet) *
           (0.5 + c.para) *
           (1 + 2 * thinOf(c)) *
-          immuno(c) *
+          immunityFactor(c) *
           (1 + 2 * c.old) *
           (PA(c) ? 0.1 : 1)
       ) {
@@ -2137,7 +2144,7 @@ export function step() {
       }
       if (c.abscess) {
         c.E -= 0.015;
-        if (SR() < 2.3e-5 * (2 - c.bc) * immuno(c) * (PA(c) ? 0.1 : 1)) {
+        if (SR() < 2.3e-5 * (2 - c.bc) * immunityFactor(c) * (PA(c) ? 0.1 : 1)) {
           c.dead = 'Fight injury';
           continue;
         }
@@ -2396,7 +2403,7 @@ export function step() {
       (c.age < ADULT
         ? (1.5e-5 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet)
         : 2.5e-6 * (1 + 0.5 * S.wet)) *
-        immuno(c) *
+        immunityFactor(c) *
         (1 + c.old) *
         (c.shel ? 0.5 : 1) *
         (PA(c) ? 0.1 : 1) *
@@ -2782,7 +2789,7 @@ export function step() {
       !c.nurseT &&
       (S.tick + c.id) % 40 === 0 &&
       c.E > 50 &&
-      (idleT(c) || c.tgt.k === 'bed') &&
+      (isIdle(c) || c.tgt.k === 'bed') &&
       SR() < 0.5
     ) {
       let pick = null,
@@ -2795,7 +2802,7 @@ export function step() {
           o.nest ||
           o.sprayed > S.tick ||
           c.sprayed > S.tick ||
-          (!idleT(o) && !(o.tgt && (o.tgt.k === 'follow' || o.tgt.k === 'bed')))
+          (!isIdle(o) && !(o.tgt && (o.tgt.k === 'follow' || o.tgt.k === 'bed')))
         )
           return;
         const f = friend(c, o) + (o.mom === c || c.mom === o ? 0.6 : 0);
@@ -3083,7 +3090,7 @@ export function step() {
     } else if (c.tgt.k === 'carry') {
       const k = c.carryK;
       if (!k || k.dead || k.age >= WEAN_A || ++c.carryT > 400) {
-        gain(c, c.carryV || 0, c.carryP || PAL.mouse);
+        gain(c, c.carryV || 0, c.carryP || PALATABILITY.mouse);
         c.carryK = null;
         c.tgt = null;
         c.dec = 0;
@@ -3172,7 +3179,7 @@ export function step() {
           tm = tameTo(c, h);
         if (
           tm < 0.5 &&
-          d < (40 + (1 - tm) * 110) * (1 - 0.6 * despOf(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)
+          d < (40 + (1 - tm) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)
         ) {
           c.fl = 'hum';
           tx = c.x + ((c.x - h.x) / d) * 60;
@@ -3268,7 +3275,7 @@ export function step() {
                 ? 90
                 : 0
               : a.kind === 'raccoon'
-                ? WILD.raccoon.r * (1 - 0.5 * despOf(c))
+                ? WILD.raccoon.r * (1 - 0.5 * desperation(c))
                 : a.kind === 'skunk'
                   ? 32
                   : a.kind === 'opossum' && ty.cau > 0.6
@@ -3584,18 +3591,20 @@ export function step() {
               kk = k;
             }
         }
-        setFP(p.bird ? PAL.bird : p.rat ? PAL.rat : PAL.mouse);
+        setEatingPalatability(
+          p.bird ? PALATABILITY.bird : p.rat ? PALATABILITY.rat : PALATABILITY.mouse,
+        );
         if (kk) {
           c.carryK = kk;
           c.carryV = pv;
-          c.carryP = FP;
+          c.carryP = eatingPalatability;
           c.carryT = 0;
           ev(c, 'catch', null, 'caught');
         } else if (grp.length === 1) {
           const pre = c.E;
           gain(c, pv);
           const over = Math.max(0, pv - Math.max(0, 100 - pre)),
-            left = over * (1 - appetite(c, FP));
+            left = over * (1 - appetite(c, eatingPalatability));
           if (left >= 2) {
             S.left.push({
               x: p.x,
@@ -3615,8 +3624,8 @@ export function step() {
                   ' when already full and left most of it',
               );
           }
-        } else resolve(grp, pv);
-        setFP(PAL.kibble);
+        } else resolveContest(grp, pv);
+        setEatingPalatability(PALATABILITY.kibble);
         S.eaten++;
         for (const g of grp) g.tgt = null;
       }
@@ -3636,7 +3645,7 @@ export function step() {
       c.age > ADULT &&
       c.cool <= 0 &&
       SR() <
-        ((sv(CL().breed, 1) * BREED * fecund(c)) / ((DAY * P.slen) / 10)) *
+        ((sv(CL().breed, 1) * BREED * fertility(c)) / ((DAY * P.slen) / 10)) *
           (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))
     ) {
       c.estrus = Math.round(0.02 * YEAR);
@@ -3672,11 +3681,18 @@ export function step() {
         } else c.cool = 400;
       }
     }
-    if (c.preg > 0 && --c.preg === 0 && P.gens && !(P.dis && c.felv && SR() < 0.4 && felvLoss(c))) {
+    if (
+      c.preg > 0 &&
+      --c.preg === 0 &&
+      P.gens &&
+      !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))
+    ) {
       // a litter of 2-4 kittens, born in a nest the mother picks for shelter
       const n = Math.max(
           1,
-          Math.round((2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fecund(c))),
+          Math.round(
+            (2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c)),
+          ),
         ),
         nest = findNest(c);
       c.E -= 30;
@@ -3743,7 +3759,7 @@ export function step() {
         }
         c.litter.push(k);
         S.cats.push(k);
-        archAdd(k);
+        archiveAdd(k);
       }
     }
   }
@@ -3768,7 +3784,7 @@ export function step() {
       if (c.tgt && c.tgt.s === s) {
         if (c.E < 95) grp.push(c);
         else if (s.stock > 40 && !s.dump) {
-          const a = Math.min(s.stock - 40, 6 * appetite(c, PAL.kibble));
+          const a = Math.min(s.stock - 40, 6 * appetite(c, PALATABILITY.kibble));
           s.stock -= a;
           gain(c, a, 1);
           c.tgt = null;
@@ -3808,7 +3824,7 @@ export function step() {
     }
     if (grp.length === 1) gain(grp[0], prize);
     else {
-      resolve(grp, prize);
+      resolveContest(grp, prize);
       if (s.stock > 40 && !s.dump)
         for (const o of grp)
           if (o.E < 75 && !o.dead) {
@@ -3866,7 +3882,7 @@ export function step() {
     };
     for (const c of S.cats)
       if (c.dead) {
-        archDeath(c);
+        archiveDeath(c);
         if (
           ![
             'Adopted',
@@ -3878,14 +3894,18 @@ export function step() {
           ].includes(c.dead)
         )
           leaveBody(c);
-        if (OV && OV.deaths.length < 5000 && !['Adopted', 'Removed', 'Dispersed'].includes(c.dead))
-          OV.deaths.push({ x: c.x, y: c.y, cause: c.dead, t: c.t, kit: c.age < ADULT });
+        if (
+          overlayGrids &&
+          overlayGrids.deaths.length < 5000 &&
+          !['Adopted', 'Removed', 'Dispersed'].includes(c.dead)
+        )
+          overlayGrids.deaths.push({ x: c.x, y: c.y, cause: c.dead, t: c.t, kit: c.age < ADULT });
         if (S.carers)
           for (const cr of S.carers) {
             const m = cr.mem.get(c.id);
             if (m) {
               if (m.name)
-                clog(
+                caretakerLog(
                   cr,
                   m.name +
                     (c.dead === 'Adopted'
