@@ -7,9 +7,9 @@
 import { DAY, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { tileOf } from './routing.js';
-import { dayN } from './weather.js';
-import { gCat, near } from './spatial-grid.js';
-import { nm, ev } from './cats.js';
+import { dayNumber } from './weather.js';
+import { catGrid, near } from './spatial-grid.js';
+import { catName, logEvent } from './cats.js';
 import { WEAN_A, ADULT, litterOf } from './disease-and-life-cycle.js';
 import { caretakerLog } from './caretaker-lives.js';
 
@@ -36,7 +36,7 @@ export const trustAdd = (c, m, k) => {
   if ((m.tr || 0) < cap) m.tr = (m.tr || 0) + k * (cap - (m.tr || 0));
 };
 // a person other than a trusted caretaker close to a spot (shy cats keep away from such spots by day)
-export const humNear = (c, x, y) => {
+export const strangerNear = (c, x, y) => {
   for (const h of S.hum) {
     if (h.inside || Math.abs(h.x - x) > 100 || Math.abs(h.y - y) > 100) continue;
     if (h.kind === 'care' && tameTo(c, h) >= 0.5) continue;
@@ -48,8 +48,8 @@ export const humNear = (c, x, y) => {
 // what a caretaker does with a cat that trusts them enough to be picked up: the vet when it's sick or hurt, neutering when TNR is running,
 // and now and then a home for a friendly one
 export function carerHands(h) {
-  const day = dayN();
-  near(gCat, h.x, h.y, 40, c => {
+  const day = dayNumber();
+  near(catGrid, h.x, h.y, 40, c => {
     if (c.nest || c.held || c.dead || c.inTrap || c.age < WEAN_A) return;
     const m = h.mem.get(c.id);
     if (!m || (m.tr || 0) < 0.65) return;
@@ -72,8 +72,8 @@ export function carerHands(h) {
       }
       S.held.push({ c, until: S.tick + Math.floor(rnd(1.5, 3) * DAY), x: h.x, y: h.y, why: 'vet' });
       c.held = true;
-      ev(c, 'vet', h.name + ' took ' + (c.fem ? 'her' : 'him') + ' to the vet');
-      caretakerLog(h, 'Took ' + nm(c) + ' to the vet');
+      logEvent(c, 'vet', h.name + ' took ' + (c.fem ? 'her' : 'him') + ' to the vet');
+      caretakerLog(h, 'Took ' + catName(c) + ' to the vet');
       return false;
     }
     if (P.tnrMode !== 'Off' && !c.neut && c.age >= ADULT * 0.8 && !nursing && SR() < 0.5) {
@@ -88,7 +88,7 @@ export function carerHands(h) {
       S.neutered[c.t]++;
       S.held.push({ c, until: S.tick + Math.floor(DAY * 0.6), x: h.x, y: h.y, why: 'hand' });
       c.held = true;
-      ev(
+      logEvent(
         c,
         'handtnr',
         h.name +
@@ -104,8 +104,8 @@ export function carerHands(h) {
       h.rehomeT = S.tick + Math.floor(rnd(16, 40) * DAY);
       S.rehomed = (S.rehomed || 0) + 1;
       c.dead = 'Adopted';
-      ev(c, 'rehomed', h.name + ' found ' + (c.fem ? 'her' : 'him') + ' a home');
-      caretakerLog(h, 'Found a home for ' + nm(c));
+      logEvent(c, 'rehomed', h.name + ' found ' + (c.fem ? 'her' : 'him') + ' a home');
+      caretakerLog(h, 'Found a home for ' + catName(c));
       return false;
     }
   });

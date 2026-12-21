@@ -6,7 +6,7 @@
 import { BOUT, SR, rnd } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
-import { nm, ev, abOf } from './cats.js';
+import { catName, logEvent, fightAbility } from './cats.js';
 import { founderGenes, founderCoat } from './genetics.js';
 import { bite, desperation, ADULT, hurt } from './disease-and-life-cycle.js';
 import { addNoise } from './people.js';
@@ -49,7 +49,7 @@ export function tomFight(toms, q) {
         if (o !== h) {
           o.court = null;
           o.courtCool = S.tick + 200;
-          ev(o, 'tomback', 'Backed off from another tom over a queen');
+          logEvent(o, 'tomback', 'Backed off from another tom over a queen');
         }
     }
     return;
@@ -57,7 +57,7 @@ export function tomFight(toms, q) {
   view.scuffle(hawks);
   let tot = 0;
   const w = hawks.map(h => {
-    const v = Math.exp(2.2 * abOf(h) + 0.15 * h.dom);
+    const v = Math.exp(2.2 * fightAbility(h) + 0.15 * h.dom);
     tot += v;
     return v;
   });
@@ -72,7 +72,7 @@ export function tomFight(toms, q) {
   }
   q.suitors.set(win, (q.suitors.get(win) || 0) + 4);
   win.dom += 0.5;
-  ev(win, 'tomwin', 'Won a fight with another tom over ' + nm(q), 'won');
+  logEvent(win, 'tomwin', 'Won a fight with another tom over ' + catName(q), 'won');
   for (const l of hawks)
     if (l !== win) {
       hurt(l, 2 * BOUT, BOUT);
@@ -81,6 +81,6 @@ export function tomFight(toms, q) {
       noteWin(win, l, 1);
       l.court = null;
       l.courtCool = S.tick + 300;
-      ev(l, 'tomloss', 'Lost a fight with ' + nm(win) + ' over a queen', 'lost');
+      logEvent(l, 'tomloss', 'Lost a fight with ' + catName(win) + ' over a queen', 'lost');
     }
 }

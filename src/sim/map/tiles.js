@@ -26,8 +26,8 @@ import {
   classicTile,
   LANDS,
 } from './terrain.js';
-import { tileO, mAt, crossesWater, crossesRoad, inEllipse } from '../routing.js';
-import { segD } from '../weather.js';
+import { tileOrigin, gridAt, crossesWater, crossesRoad, inEllipse } from '../routing.js';
+import { distToSegment } from '../weather.js';
 
 // The map as built by buildMap: layers (LY), roads, streams, bridges, the
 // grids for roads (RM), meadows (MM), water (WM) and fields (FM), the
@@ -52,7 +52,7 @@ export let LY = [],
 
 // ---------- one patch, built in layers: house by the road, its yard, water, woods, feeding stations, then fields or lots and their edges ----------
 function genTile(rg, ti, kind) {
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     R = (a, b) => a + rg() * (b - a),
     obs = [];
   const L = {
@@ -74,7 +74,7 @@ function genTile(rg, ti, kind) {
     lawns: [],
     drives: [],
   };
-  const wet = (x, y) => mAt(RM, ox + x, oy + y) || mAt(WM, ox + x, oy + y),
+  const wet = (x, y) => gridAt(RM, ox + x, oy + y) || gridAt(WM, ox + x, oy + y),
     grow = (e, d) => ({ cx: e.cx, cy: e.cy, rx: e.rx + d, ry: e.ry + d });
   const free = (x, y, r) =>
     !roadNear(ox + x, oy + y, r + RW / 2) &&
@@ -303,7 +303,7 @@ function genTile(rg, ti, kind) {
     L.sheds.every(s => !inRect(s, x, y, 10)) &&
     L.lots.every(b => !inRect(b, x, y, 6)) &&
     L.stn.every(s => Math.hypot(x - s[0], y - s[1]) > 32) &&
-    L.drives.every(d => segD(x, y, d[0], d[1]) > 14);
+    L.drives.every(d => distToSegment(x, y, d[0], d[1]) > 14);
   const runs = (a, b, ok = lineOK, minL = 60) => {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.max(1, Math.ceil(d / 10)),
@@ -784,7 +784,7 @@ function genTile(rg, ti, kind) {
             y < TH - 8 &&
             !wet(x, y) &&
             obs.every(o => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) &&
-            L.drives.every(d => segD(x, y, d[0], d[1]) > 18)
+            L.drives.every(d => distToSegment(x, y, d[0], d[1]) > 18)
           ) {
             L.trees.push([x, y]);
             obs.push([x, y, 14]);
@@ -1256,7 +1256,7 @@ export function buildMap() {
   for (let ti = 0; ti < K * K; ti++) {
     const p = LY[ti].pond;
     if (!p) continue;
-    const [ox, oy] = tileO(ti);
+    const [ox, oy] = tileOrigin(ti);
     for (
       let Y = Math.max(0, Math.floor((oy + p.cy - p.ry) / MRES));
       Y < Math.min(MH, Math.ceil((oy + p.cy + p.ry) / MRES));
@@ -1291,7 +1291,7 @@ export function buildMap() {
   for (let i = 0; i < FM.length; i++) if (RM[i]) FM[i] = 0;
   MM = new Uint8Array(MW * MH);
   for (let ti = 0; ti < K * K; ti++) {
-    const [ox, oy] = tileO(ti);
+    const [ox, oy] = tileOrigin(ti);
     for (const m of LY[ti].meadows) {
       const x0 = m.rect ? m.x : m.cx - m.rx,
         x1 = m.rect ? m.x + m.w : m.cx + m.rx,

@@ -10,10 +10,10 @@ import { TW, TH, DAY, BOUT, P, SR, rnd, clamp } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { LY, W, H } from './map/tiles.js';
-import { tileOf, tileO, inRoad, water } from './routing.js';
-import { wetNow, inShed, sv, night } from './weather.js';
-import { nm, ev, PA, friend } from './cats.js';
-import { RES } from './genetics.js';
+import { tileOf, tileOrigin, inRoad, water } from './routing.js';
+import { wetNow, inShed, seasonValue, night } from './weather.js';
+import { catName, logEvent, hasPlotArmor, friend } from './cats.js';
+import { BODY_RESERVE } from './genetics.js';
 import { sameLine } from './toms-and-queens.js';
 import { addNoise } from './people.js';
 import { overlayGrids, addToOverlay } from './overlays-and-records.js';
@@ -23,7 +23,7 @@ export function infectURI(c, src) {
   if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
   c.uri = Math.round(rnd(500, 1200));
   S.uriCases = (S.uriCases || 0) + 1;
-  ev(c, 'uri', 'Caught cat flu' + (src ? ' from ' + nm(src) : ''));
+  logEvent(c, 'uri', 'Caught cat flu' + (src ? ' from ' + catName(src) : ''));
 }
 export function infectFeLV(c) {
   if (c.felv || c.vacc || c.felvImm || c.dead) return;
@@ -35,14 +35,14 @@ export function infectFeLV(c) {
       (c.age < WEAN_A && SR() < 0.75 ? rnd(0.04, 0.3) : c.age < ADULT ? rnd(0.5, 2.5) : rnd(1, 3)) *
         YEAR;
     S.felvCases = (S.felvCases || 0) + 1;
-    ev(c, 'felv', 'Infected with FeLV');
+    logEvent(c, 'felv', 'Infected with FeLV');
   } else c.felvImm = true;
 }
 function infectFIV(c) {
   if (c.fiv || c.dead) return;
   c.fiv = S.tick || 1;
   S.fivCases = (S.fivCases || 0) + 1;
-  ev(c, 'fiv', 'Infected with FIV from a bite');
+  logEvent(c, 'fiv', 'Infected with FIV from a bite');
 }
 // FeLV and (later on) FIV weaken the immune system
 export const immunityFactor = c =>
@@ -73,7 +73,7 @@ export function felvLitterLoss(c) {
   c.cool = 500;
   c.dads = null;
   S.felvLost = (S.felvLost || 0) + 1;
-  ev(c, 'kit', 'Lost her litter (FeLV)');
+  logEvent(c, 'kit', 'Lost her litter (FeLV)');
   return true;
 }
 export function bite(win, los) {
@@ -148,8 +148,8 @@ export function momConfront(c, o) {
       c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
       S.momHurt = (S.momHurt || 0) + 1;
     }
-    ev(c, 'defend', 'Drove ' + nm(tom) + ' away from her kittens');
-    ev(tom, 'chased', 'Driven off by ' + nm(c) + ', guarding her kittens');
+    logEvent(c, 'defend', 'Drove ' + catName(tom) + ' away from her kittens');
+    logEvent(tom, 'chased', 'Driven off by ' + catName(c) + ', guarding her kittens');
     return;
   }
   const a = o;
@@ -158,16 +158,16 @@ export function momConfront(c, o) {
   a.wx = clamp(a.x + ux * 220, a.ox + 20, a.ox + TW - 20);
   a.wy = clamp(a.y + uy * 220, a.oy + 20, a.oy + TH - 20);
   const risk = { fox: [0.15, 0], dog: [0.35, 0.04], raccoon: [0.3, 0] }[a.kind] || [0.2, 0];
-  if (!PA(c) && SR() < risk[1]) {
+  if (!hasPlotArmor(c) && SR() < risk[1]) {
     c.dead = 'Killed by a dog';
-    ev(c, 'defend', 'Killed defending her kittens from a dog');
+    logEvent(c, 'defend', 'Killed defending her kittens from a dog');
     return;
   }
   if (SR() < risk[0]) {
     c.wound = Math.min(1, (c.wound || 0) + rnd(0.15, 0.45));
     S.momHurt = (S.momHurt || 0) + 1;
   }
-  ev(
+  logEvent(
     c,
     'defend',
     'Drove a ' + (a.kind === 'raccoon' ? 'raccoon' : a.kind) + ' away from her kittens',
@@ -175,7 +175,7 @@ export function momConfront(c, o) {
 }
 export function findNest(c, avoid) {
   const ti = tileOf(c.x, c.y),
-    [ox, oy] = tileO(ti),
+    [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   let best = [c.hx, c.hy],
     bs = -0.1 - Math.hypot(c.hx - c.x, c.hy - c.y) / 900;
@@ -228,7 +228,7 @@ export const playAge = c => (c.age < ADULT ? 4 : c.age < ADULT * 2 ? 1.5 : 1);
 export function poseFor(c, post) {
   const ph = (S.tick % DAY) / DAY;
   let w =
-    sv([0.45, 0.68, 0.3, 0.05], 0.5) -
+    seasonValue([0.45, 0.68, 0.3, 0.05], 0.5) -
     0.45 * wetNow() +
     (inShed(c.x, c.y) ? 0.15 : 0) +
     (ph > 0.3 && ph < 0.6 ? 0.18 : 0) -
@@ -256,7 +256,7 @@ export const gain = (c, e, pal = eatingPalatability) => {
   const over = c.E + e - 100;
   if (over > 0) {
     const ate = Math.min(over, e) * appetite(c, pal);
-    if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + (ate * FAT_CONVERSION) / RES);
+    if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + (ate * FAT_CONVERSION) / BODY_RESERVE);
   }
   c.E = Math.min(100, c.E + e);
   if (e >= 5) {
@@ -265,7 +265,7 @@ export const gain = (c, e, pal = eatingPalatability) => {
   }
 };
 export function hurt(c, C, prize) {
-  const pa = PA(c);
+  const pa = hasPlotArmor(c);
   c.grq = 'tense';
   c.E -= C * (pa ? 0.5 : 1);
   c.wound = Math.min(

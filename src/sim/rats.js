@@ -6,17 +6,17 @@
 import { DAY, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
-import { tileOf, tileO, inRoad, water } from './routing.js';
-import { RATK, nStart } from './weather.js';
-import { gCat, near } from './spatial-grid.js';
-import { newPrey, PA } from './cats.js';
+import { tileOf, tileOrigin, inRoad, water } from './routing.js';
+import { RAT_CAPACITY, nightStart } from './weather.js';
+import { catGrid, near } from './spatial-grid.js';
+import { newPrey, hasPlotArmor } from './cats.js';
 import { YEAR, NEST_A, ADULT } from './disease-and-life-cycle.js';
 import { nearestDry } from './movement.js';
 
 // rats live around trash, sheds, brush piles, the house and the cat bowls, more of them in town than in the country
 export function buildRats() {
   S.ratHome = LY.map((L, ti) => {
-    const [ox, oy] = tileO(ti),
+    const [ox, oy] = tileOrigin(ti),
       h = [
         [ox + L.dump[0], oy + L.dump[1]],
         [ox + L.house[0] + 20, oy + L.house[1] + 40],
@@ -28,7 +28,7 @@ export function buildRats() {
   });
   if (P.rats)
     for (let ti = 0; ti < K * K; ti++) {
-      const n = Math.round((RATK[LY[ti].kind] || 0) * 0.6),
+      const n = Math.round((RAT_CAPACITY[LY[ti].kind] || 0) * 0.6),
         hs = S.ratHome[ti];
       for (let i = 0; i < n; i++) {
         const h = hs[Math.floor(rnd(0, hs.length))];
@@ -78,7 +78,7 @@ export function ratStep(m, nt) {
   }
   if (!m.big && S.tick - m.born > 0.15 * YEAR) m.big = true;
   const ph = (S.tick % DAY) / DAY;
-  if (!nt && ph > 0.05 && ph < nStart() - 0.05) {
+  if (!nt && ph > 0.05 && ph < nightStart() - 0.05) {
     m.hid = true;
     m.nest = true;
     m.x += (m.hx - m.x) * 0.05;
@@ -91,7 +91,7 @@ export function ratStep(m, nt) {
   if ((S.tick + m.id) % 3 === 0) {
     let th = null,
       td = 1e9;
-    near(gCat, m.x, m.y, RAT_SEE, (c, d2) => {
+    near(catGrid, m.x, m.y, RAT_SEE, (c, d2) => {
       if (c.sleep && d2 > RAT_SMELL * RAT_SMELL) return;
       if (d2 < td) {
         td = d2;
@@ -167,12 +167,12 @@ export function ratStep(m, nt) {
         st.stock -= e;
         S.ratAte = (S.ratAte || 0) + e;
       }
-    near(gCat, m.x, m.y, 18, k => {
+    near(catGrid, m.x, m.y, 18, k => {
       if (
         k.nest &&
         k.age < NEST_A * 0.6 &&
         !k.dead &&
-        !PA(k) &&
+        !hasPlotArmor(k) &&
         (!k.mom || k.mom.dead || Math.hypot(k.mom.x - k.x, k.mom.y - k.y) > 60) &&
         SR() < (m.big ? 0.01 : 0.003)
       ) {

@@ -8,12 +8,12 @@ import { DAY, P, PRESETS, SR, setSR, rnd, mulberry } from './constants.js';
 import { view } from './view-hooks.js';
 import { S, busy, setSEL, setS, setFloodBg } from './shared-state.js';
 import { LY, ROADS, K, buildMap } from './map/tiles.js';
-import { tileO, water } from './routing.js';
+import { tileOrigin, water } from './routing.js';
 import { fieldSpot } from './weather.js';
-import { gInit } from './spatial-grid.js';
-import { newCat, homeSpot, spawnPrey, ev, makeMC } from './cats.js';
+import { initGrids } from './spatial-grid.js';
+import { newCat, homeSpot, spawnPrey, logEvent, makeMC } from './cats.js';
 import { coatOf } from './genetics.js';
-import { WPOP, spawnWild } from './wildlife.js';
+import { WILD_START_COUNTS, spawnWild } from './wildlife.js';
 import { YEAR, ADULT, setLifeClock } from './disease-and-life-cycle.js';
 import { makeNeighbors, makeCarer } from './people.js';
 import { buildWater } from './knowledge.js';
@@ -31,7 +31,7 @@ export function reset() {
   setSEL(null);
   setLifeClock();
   buildMap();
-  gInit();
+  initGrids();
   const KK = K * K;
   setS({
     tick: 0,
@@ -111,7 +111,7 @@ export function reset() {
     extra: null,
   });
   for (let ti = 0; ti < KK; ti++) {
-    const [ox, oy] = tileO(ti),
+    const [ox, oy] = tileOrigin(ti),
       L = LY[ti];
     L.stn.forEach(([x, y], q) => S.stn.push({ x: ox + x, y: oy + y, q, ti, stock: 30, clk: 0 }));
     if (L.kind === 'city')
@@ -174,8 +174,8 @@ export function reset() {
     me.kin = no.id;
     no.fr.set(me.id, 1);
     me.fr.set(no.id, 1);
-    ev(no, 'start', 'Arrived with his brother Meko');
-    ev(me, 'start', 'Arrived with his brother Noki');
+    logEvent(no, 'start', 'Arrived with his brother Meko');
+    logEvent(me, 'start', 'Arrived with his brother Noki');
     S.cats.push(no, me);
     S.mcs.push(no, me);
   }
@@ -184,7 +184,7 @@ export function reset() {
   makeNeighbors();
   S.wild = [];
   S.swoops = [];
-  S.wpop = LY.map(L => [...(WPOP[L.kind] || WPOP.farm)]);
+  S.wpop = LY.map(L => [...(WILD_START_COUNTS[L.kind] || WILD_START_COUNTS.farm)]);
   S.wweek = LY.map(() => ({ nights: 0, fed: 0, raids: 0 }));
   S.raided = 0;
   S.sprayed = 0;

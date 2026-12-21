@@ -21,7 +21,7 @@ export const restart = () => {
     drawCharts();
   }
 };
-const sl = [
+const SLIDERS = [
   ['tnr', v => v],
   ['tgt', v => Math.round(v * 100) + '%'],
   ['dump', v => v],
@@ -38,7 +38,7 @@ const sl = [
   ['bruns', v => v],
   ['bdays', v => v],
 ];
-sl.forEach(([id, f]) => {
+SLIDERS.forEach(([id, f]) => {
   const el = $(id);
   el.value = P[id];
   const show = () => {
@@ -68,39 +68,53 @@ const btnGroup = (id, obj, key, after, src = P) => {
 btnGroup('prefs', PREF, 'pref');
 btnGroup('tnrModes', { Off: 1, Steady: 1, Campaign: 1 }, 'tnrMode');
 btnGroup('priors', PRIOR, 'prior');
-// map and starting colony: changes wait in NX until Generate map
+// map and starting colony: changes wait in nextSetup until Generate map
 const SETUP = ['land', 'seed', 'k', 'n0', 'preset', 'mc', 'season0', 'climate'],
-  NX = {};
-SETUP.forEach(k => (NX[k] = P[k]));
-const markPend = () => {
-  const d = SETUP.some(k => NX[k] !== P[k]);
+  nextSetup = {};
+SETUP.forEach(k => (nextSetup[k] = P[k]));
+const markPendingSetup = () => {
+  const d = SETUP.some(k => nextSetup[k] !== P[k]);
   $('pend').hidden = !d;
   $('gen').classList.toggle('on', d);
-  $('mcBtn').classList.toggle('on', NX.mc);
-  $('seed').disabled = $('dice').disabled = NX.land === 'Classic';
+  $('mcBtn').classList.toggle('on', nextSetup.mc);
+  $('seed').disabled = $('dice').disabled = nextSetup.land === 'Classic';
 };
-btnGroup('presets', PRESETS, 'preset', markPend, NX);
-btnGroup('seasons0', { Spring: 1, Summer: 1, Autumn: 1, Winter: 1 }, 'season0', markPend, NX);
+btnGroup('presets', PRESETS, 'preset', markPendingSetup, nextSetup);
+btnGroup(
+  'seasons0',
+  { Spring: 1, Summer: 1, Autumn: 1, Winter: 1 },
+  'season0',
+  markPendingSetup,
+  nextSetup,
+);
 const climNote = () => {
-  const mx = (!NX.climate || NX.climate === 'Match landscape') && !CLIMDEF[LANDS[NX.land]];
+  const mx =
+    (!nextSetup.climate || nextSetup.climate === 'Match landscape') &&
+    !CLIMDEF[LANDS[nextSetup.land]];
   if (mx) {
     $('climNote').textContent =
       'Matching the landscape: a mixed map takes the climate of whichever landscape covers most of it.';
     return;
   }
-  const n = NX.climate && NX.climate !== 'Match landscape' ? NX.climate : CLIMDEF[LANDS[NX.land]];
+  const n =
+    nextSetup.climate && nextSetup.climate !== 'Match landscape'
+      ? nextSetup.climate
+      : CLIMDEF[LANDS[nextSetup.land]];
   $('climNote').textContent =
-    (NX.climate === 'Match landscape' ? 'Matching the landscape: ' : '') + n + '. ' + CLIMS[n].note;
+    (nextSetup.climate === 'Match landscape' ? 'Matching the landscape: ' : '') +
+    n +
+    '. ' +
+    CLIMS[n].note;
 };
 btnGroup(
   'lands',
   LANDS,
   'land',
   () => {
-    markPend();
+    markPendingSetup();
     climNote();
   },
-  NX,
+  nextSetup,
 );
 btnGroup(
   'climates',
@@ -116,55 +130,55 @@ btnGroup(
   },
   'climate',
   () => {
-    markPend();
+    markPendingSetup();
     climNote();
   },
-  NX,
+  nextSetup,
 );
 climNote();
-const kf = v => (v === 1 ? '1 colony' : `${v}×${v} = ${v * v} colonies`);
+const mapSizeText = v => (v === 1 ? '1 colony' : `${v}×${v} = ${v * v} colonies`);
 for (const [id, f] of [
-  ['k', kf],
+  ['k', mapSizeText],
   ['n0', v => v],
 ]) {
   const el = $(id);
-  el.value = NX[id];
+  el.value = nextSetup[id];
   const show = () => {
-    NX[id] = +el.value;
-    $('v_' + id).textContent = f(NX[id]);
-    markPend();
+    nextSetup[id] = +el.value;
+    $('v_' + id).textContent = f(nextSetup[id]);
+    markPendingSetup();
   };
   show();
   el.addEventListener('input', show);
 }
-$('seed').value = NX.seed;
+$('seed').value = nextSetup.seed;
 $('seed').addEventListener('input', () => {
   const v = Math.round(+$('seed').value);
   if (v >= 1) {
-    NX.seed = Math.min(99999, v);
+    nextSetup.seed = Math.min(99999, v);
   }
-  markPend();
+  markPendingSetup();
 });
 $('seed').addEventListener('keydown', e => {
   if (e.key === 'Enter') $('gen').click();
 });
 $('dice').onclick = () => {
-  NX.seed = 1 + Math.floor(Math.random() * 99999);
-  $('seed').value = NX.seed;
-  markPend();
+  nextSetup.seed = 1 + Math.floor(Math.random() * 99999);
+  $('seed').value = nextSetup.seed;
+  markPendingSetup();
 };
 $('mcBtn').onclick = () => {
-  NX.mc = !NX.mc;
-  markPend();
+  nextSetup.mc = !nextSetup.mc;
+  markPendingSetup();
 };
 $('gen').onclick = () => {
   if (busy) return;
-  if (NX.mc && !P.mc) P.armor = true;
-  Object.assign(P, NX);
+  if (nextSetup.mc && !P.mc) P.armor = true;
+  Object.assign(P, nextSetup);
   P.rmap = P.land !== 'Classic';
   $('seed').value = P.seed;
-  markT();
-  markPend();
+  markToggles();
+  markPendingSetup();
   restart();
 };
 ['tg_world', 'tg_food', 'tg_cats', 'tg_people', 'tg_tnr'].forEach(id => {
@@ -175,12 +189,12 @@ $('gen').onclick = () => {
     const b = e.target.closest('button');
     if (!b) return;
     P[b.dataset.t] = !P[b.dataset.t];
-    markT();
+    markToggles();
   });
 });
-const markT = () => TOG.forEach(([k]) => $('t_' + k).classList.toggle('on', P[k]));
-markT();
-markPend();
+const markToggles = () => TOG.forEach(([k]) => $('t_' + k).classList.toggle('on', P[k]));
+markToggles();
+markPendingSetup();
 map.addEventListener('click', e => {
   if (busy) return;
   const r = map.getBoundingClientRect(),

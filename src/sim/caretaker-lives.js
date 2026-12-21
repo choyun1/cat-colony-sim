@@ -6,14 +6,14 @@
 
 import { DAY, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
-import { dayN } from './weather.js';
+import { dayNumber } from './weather.js';
 import { STOCK_CAP } from './disease-and-life-cycle.js';
 import { makeCarer } from './people.js';
 
 // caretakers' lives: a few days away now and then (a trip, a cold), and over the years some move away or stop
 // (failing health, death), more often the older they are; an empty house may get someone new who starts feeding
 export function caretakerLifeDay(cr) {
-  const day = dayN(),
+  const day = dayNumber(),
     yd = 1 / (4 * P.slen);
   cr.yrs = (cr.yrs ?? cr.age0) + yd;
   if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
@@ -91,6 +91,6 @@ export function vacateHouse(cr, why) {
     }
 }
 export function caretakerLog(cr, text) {
-  cr.log.unshift({ d: dayN(), text });
+  cr.log.unshift({ d: dayNumber(), text });
   if (cr.log.length > 7) cr.log.pop();
 }

@@ -6,7 +6,7 @@
 import { TY, SR } from './constants.js';
 import { S } from './shared-state.js';
 import { LY } from './map/tiles.js';
-import { tileOf, tileO, inRoad, inWoods } from './routing.js';
+import { tileOf, tileOrigin, inRoad, inWoods } from './routing.js';
 import { inPile, inHedge } from './weather.js';
 import { ADULT } from './disease-and-life-cycle.js';
 import { addAnnoyance } from './people.js';
@@ -66,7 +66,7 @@ export function leaveBody(c) {
   }
   const ti = tileOf(x, y),
     L = LY[ti],
-    [ox, oy] = tileO(ti),
+    [ox, oy] = tileOrigin(ti),
     road = inRoad(x, y),
     nearB =
       Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) < 170 ||

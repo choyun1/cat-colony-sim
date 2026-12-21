@@ -7,11 +7,19 @@
 import { TW, TH, DAY, P, SR, rnd, clamp, mulberry } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
-import { tileOf, tileO, inRoad, crossesWater, routeLen, crossesRoad, water } from './routing.js';
+import {
+  tileOf,
+  tileOrigin,
+  inRoad,
+  crossesWater,
+  routeLen,
+  crossesRoad,
+  water,
+} from './routing.js';
 import { night, fieldSpot } from './weather.js';
-import { sightR } from './cats.js';
+import { sightRange } from './cats.js';
 import { NEST_A, ADULT } from './disease-and-life-cycle.js';
-import { tameTo, humNear } from './trust.js';
+import { tameTo, strangerNear } from './trust.js';
 import { nearestDry } from './movement.js';
 
 // where a cat can drink: the dry ground along every pond and stream, plus one small water spot per patch
@@ -19,7 +27,7 @@ import { nearestDry } from './movement.js';
 function buildPerches() {
   S.perch = LY.map(() => []);
   for (let ti = 0; ti < K * K; ti++) {
-    const [ox, oy] = tileO(ti),
+    const [ox, oy] = tileOrigin(ti),
       L = LY[ti],
       P_ = S.perch[ti],
       rg = mulberry(P.seed * 97 + ti * 13 + 5);
@@ -133,7 +141,7 @@ export const perchNear = (x, y, r) => {
 export const wallBetween = (x0, y0, x1, y1) => {
   const ti = tileOf(x0, y0);
   if (tileOf(x1, y1) !== ti) return false;
-  const [ox, oy] = tileO(ti);
+  const [ox, oy] = tileOrigin(ti);
   const ax = x0 - ox,
     ay = y0 - oy,
     bx = x1 - ox,
@@ -155,7 +163,7 @@ export function buildWater() {
   S.wpts = LY.map(() => []);
   S.drips = [];
   for (let ti = 0; ti < K * K; ti++) {
-    const [ox, oy] = tileO(ti),
+    const [ox, oy] = tileOrigin(ti),
       pts = [];
     for (let y = oy + 6; y < oy + TH; y += 16)
       for (let x = ox + 6; x < ox + TW; x += 16) {
@@ -227,7 +235,7 @@ export function learnAll(c, R) {
 }
 // looking about: anything useful within sight goes into (or is refreshed in) the cat's memory
 export function look(c, nt) {
-  const r = Math.min(320, sightR(c, nt)),
+  const r = Math.min(320, sightRange(c, nt)),
     r2 = r * r,
     t = S.tick,
     x = c.x,
@@ -333,11 +341,11 @@ export function findWater(c) {
     (!m.r || !m.r[2] || (m.r[2].water || 0) > 0.05)
   )
     return m.r;
-  const r = findWater0(c);
+  const r = findWaterNow(c);
   c._wf = { t: S.tick, x: c.x, y: c.y, r };
   return r;
 }
-export function findWater0(c) {
+export function findWaterNow(c) {
   const ti = tileOf(c.x, c.y),
     tm = tameTo(c, null),
     shyDay = tm < 0.5 && !night();
@@ -350,7 +358,7 @@ export function findWater0(c) {
     if (d >= bd) return;
     if (c.badW && (c.badW.get(Math.round(x / 8) + ',' + Math.round(y / 8)) || 0) > S.tick) return;
     if (crossesRoad(c.x, c.y, x, y)) d += 50 + 150 * c.tr.cau;
-    if (shyDay && d < bd && humNear(c, x, y)) d += 150 * (1 - tm);
+    if (shyDay && d < bd && strangerNear(c, x, y)) d += 150 * (1 - tm);
     if (d < bd && crossesWater(c.x, c.y, x, y)) {
       if (nr >= 3) d += 500;
       else {

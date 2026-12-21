@@ -12,17 +12,17 @@ import { LY, RM, MM, WM, FM, MW, MH, W, H, K } from './map/tiles.js';
 // ---------- geometry ----------
 const rowOfY = y => clamp(Math.floor(y / TH), 0, K - 1);
 export const tileOf = (x, y) => rowOfY(y) * K + clamp(Math.floor(x / TW), 0, K - 1);
-export const tileO = ti => [(ti % K) * TW, Math.floor(ti / K) * TH];
-export const ly = y => y - rowOfY(y) * TH,
-  lxx = x => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
-export const mAt = (M, x, y) => {
+export const tileOrigin = ti => [(ti % K) * TW, Math.floor(ti / K) * TH];
+export const localY = y => y - rowOfY(y) * TH,
+  localX = x => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
+export const gridAt = (M, x, y) => {
   const X = Math.floor(x / MRES),
     Y = Math.floor(y / MRES);
   return X >= 0 && Y >= 0 && X < MW && Y < MH ? M[Y * MW + X] : 0;
 };
-export const roadIdx = (x, y) => (P.road ? mAt(RM, x, y) : 0);
+export const roadIdx = (x, y) => (P.road ? gridAt(RM, x, y) : 0);
 export const inRoad = (x, y) => roadIdx(x, y) > 0;
-export const inMeadow = (x, y) => mAt(MM, x, y) === 1 && !inRoad(x, y);
+export const inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
 // which road (1-based) a straight walk from a to b would cross, or 0
 // does a straight walk from a to b run into water?
 export function crossesWater(x1, y1, x2, y2) {
@@ -30,7 +30,7 @@ export function crossesWater(x1, y1, x2, y2) {
   const d = Math.hypot(x2 - x1, y2 - y1),
     n = Math.ceil(d / 8);
   for (let i = 1; i < n; i++)
-    if (mAt(WM, x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n) === 1) return true;
+    if (gridAt(WM, x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n) === 1) return true;
   return false;
 }
 // shared routes around water: cats know the way to places they know, so when water lies on the straight line the way round is planned once
@@ -54,7 +54,7 @@ function routeGrid() {
   for (let y = 0; y < routeGridH; y++)
     for (let x = 0; x < routeGridW; x++)
       g[y * routeGridW + x] =
-        mAt(
+        gridAt(
           WM,
           Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
           Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2),
@@ -68,7 +68,7 @@ function routeGrid() {
         k = Math.ceil(d / 3);
       for (let i = 1; i < k; i++)
         if (
-          mAt(
+          gridAt(
             WM,
             Math.min(W - 1, x1 + ((x2 - x1) * i) / k),
             Math.min(H - 1, y1 + ((y2 - y1) * i) / k),
@@ -295,7 +295,7 @@ export function crossesRoad(x1, y1, x2, y2) {
   const d = Math.hypot(x2 - x1, y2 - y1),
     n = Math.ceil(d / 12);
   for (let i = 1; i < n; i++) {
-    const r = mAt(RM, x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n);
+    const r = gridAt(RM, x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n);
     if (r) return r;
   }
   return 0;
@@ -303,6 +303,6 @@ export function crossesRoad(x1, y1, x2, y2) {
 export function inEllipse(e, x, y) {
   return ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
 }
-export const LT = (x, y) => LY[tileOf(x, y)];
-export const inWoods = (x, y) => inEllipse(LT(x, y).woods, lxx(x), ly(y));
-export const water = (x, y) => mAt(S && S.flood ? FM : WM, x, y) === 1;
+export const patchAt = (x, y) => LY[tileOf(x, y)];
+export const inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), localY(y));
+export const water = (x, y) => gridAt(S && S.flood ? FM : WM, x, y) === 1;

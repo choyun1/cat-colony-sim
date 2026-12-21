@@ -7,7 +7,7 @@ import { TY, DAY, $ } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
 import { archiveName, archiveGeneration } from '../sim/archive.js';
 import { familyCatId, setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js';
-import { ctx2, ui } from './charts-and-panels.js';
+import { chartContext, ui } from './charts-and-panels.js';
 import { followCat } from './inspect.js';
 
 // ---------- family tree ----------
@@ -156,7 +156,7 @@ for (const id of ['cards', 'fam', 'lines'])
     if (id !== 'fam') $('fam').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 // ---------- female lines over time ----------
-const LCOL = [
+const LINE_COLORS = [
   '#ffd84d',
   '#6fc3df',
   '#e5483b',
@@ -178,8 +178,8 @@ export function drawLines() {
       .filter(([, L]) => L.length > 1)
       .sort((x, y) => y[1].length - x[1].length),
     top = fl.slice(0, 8).map(([l]) => l),
-    col = new Map(top.map((l, i) => [l, LCOL[i]]));
-  const [g, w, h] = ctx2($('chLines'));
+    col = new Map(top.map((l, i) => [l, LINE_COLORS[i]]));
+  const [g, w, h] = chartContext($('chLines'));
   g.clearRect(0, 0, w, h);
   const D = S.daily;
   if (D.length > 1) {

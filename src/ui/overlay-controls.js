@@ -12,7 +12,7 @@ import {
   setOvCause,
   setOverlayStamp,
 } from '../sim/overlays-and-records.js';
-import { DCOL } from './draw.js';
+import { DEATH_COLORS } from './draw.js';
 
 // ---------- overlay controls ----------
 function ovSet(m) {
@@ -45,7 +45,7 @@ export function ovInfo(force) {
     ' ' +
     E.map(
       ([k]) =>
-        `<span style="white-space:nowrap"><b style="color:${DCOL[k] || '#fff'};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${k}</span>`,
+        `<span style="white-space:nowrap"><b style="color:${DEATH_COLORS[k] || '#fff'};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${k}</span>`,
     ).join('');
   const sel = $('ovCause');
   if (!force && document.activeElement === sel) return;

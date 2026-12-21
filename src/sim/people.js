@@ -7,8 +7,8 @@
 import { TY, P, SR, mulberry } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
-import { tileOf, tileO, inRoad, water } from './routing.js';
-import { night, dayN, fieldSpot } from './weather.js';
+import { tileOf, tileOrigin, inRoad, water } from './routing.js';
+import { night, dayNumber, fieldSpot } from './weather.js';
 import { HUMAN_NAMES } from './disease-and-life-cycle.js';
 import { caretakerLog } from './caretaker-lives.js';
 import { nearestDry } from './movement.js';
@@ -32,7 +32,7 @@ export function makeNeighbors() {
   for (let ti = 0; ti < K * K; ti++) {
     const rg = mulberry(P.seed * 313 + ti * 71 + 9),
       L = LY[ti],
-      [ox, oy] = tileO(ti),
+      [ox, oy] = tileOrigin(ti),
       homes = [];
     const ctr = b => [ox + b.x + b.w / 2, oy + b.y + b.h];
     if (L.kind === 'suburb') for (const b of L.sheds) if (b.k === 'house') homes.push(ctr(b));
@@ -91,7 +91,7 @@ export const addNoise = (x, y, v) =>
 export function neighborComplains(n) {
   const ti = n.ti,
     kind = LY[ti].kind,
-    day = dayN();
+    day = dayNumber();
   let cause = 'crowd',
     m = -1;
   for (const k in n.c)
@@ -172,7 +172,7 @@ export function neighborComplains(n) {
 }
 export function makeCarer(ti, gnum = 0) {
   const rg = mulberry(P.seed * 131 + ti * 977 + 5 + gnum * 7919),
-    [ox, oy] = tileO(ti),
+    [ox, oy] = tileOrigin(ti),
     L = LY[ti],
     R = (a, b) => a + rg() * (b - a);
   let home = [ox + L.house[0] + 33, oy + L.house[1] + 52];

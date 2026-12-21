@@ -9,8 +9,8 @@ import { view } from '../sim/view-hooks.js';
 import { SEL, S, floodBg, spdIx, busy, setFloodBg } from '../sim/shared-state.js';
 import { MRES } from '../sim/map/terrain.js';
 import { LY, WM, FM, MW, MH, W, H, K } from '../sim/map/tiles.js';
-import { tileO } from '../sim/routing.js';
-import { seas, nStart, night } from '../sim/weather.js';
+import { tileOrigin } from '../sim/routing.js';
+import { seas, nightStart, night } from '../sim/weather.js';
 import { WILD } from '../sim/wildlife.js';
 import { ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
 import { complaintThreshold, annoyanceTotal } from '../sim/people.js';
@@ -24,10 +24,10 @@ import {
   setOverlayCanvas,
   setOverlayStamp,
 } from '../sim/overlays-and-records.js';
-import { map, mx, bg, scale, dpr } from './looks.js';
+import { map, mapContext, bg, scale, dpr } from './looks.js';
 
 // coat markings, clipped to the body outline: tortie patches, tabby stripes (thin mackerel bars or a classic blotch), white chest or mostly white
-function marks(g, c, s, path) {
+function drawCoatMarkings(g, c, s, path) {
   const C = c.coat;
   if (!C || (!C.patch && !C.stripe && !C.white)) return;
   g.save();
@@ -129,7 +129,7 @@ function drawCat(g, c) {
       g.fillStyle = base;
       body();
       g.fill();
-      marks(g, c, r, body);
+      drawCoatMarkings(g, c, r, body);
       body();
       g.stroke();
       g.fillStyle = base;
@@ -151,7 +151,7 @@ function drawCat(g, c) {
       g.fillStyle = base;
       body();
       g.fill();
-      marks(g, c, r, body);
+      drawCoatMarkings(g, c, r, body);
       body();
       g.stroke();
       g.fillStyle = base;
@@ -185,7 +185,7 @@ function drawCat(g, c) {
       g.fillStyle = base;
       body();
       g.fill();
-      marks(g, c, r, body);
+      drawCoatMarkings(g, c, r, body);
       body();
       g.stroke();
       g.beginPath();
@@ -211,7 +211,7 @@ function drawCat(g, c) {
   g.fillStyle = base;
   body();
   g.fill();
-  marks(g, c, s, body);
+  drawCoatMarkings(g, c, s, body);
   body();
   g.stroke();
   g.fillStyle = base;
@@ -240,7 +240,7 @@ function drawCat(g, c) {
   collar(g, c, s, -s * 0.02);
   g.restore();
 }
-function dots(g, list, col, r) {
+function drawDots(g, list, col, r) {
   g.fillStyle = col;
   g.beginPath();
   for (const o of list) {
@@ -250,7 +250,7 @@ function dots(g, list, col, r) {
   g.fill();
 }
 // heat layers are rebuilt about once a second into a small image and stretched over the map
-export const DCOL = {
+export const DEATH_COLORS = {
   Starved: '#d9a441',
   Dehydration: '#6ec1f0',
   'Hit by car': '#ff5d5d',
@@ -343,7 +343,7 @@ function drawOverlay(g, small, px) {
       g.strokeStyle = 'rgba(0,0,0,.75)';
       g.lineWidth = px(d.kit ? 3.4 : 4.4);
       cross(d.x, d.y, r);
-      g.strokeStyle = DCOL[d.cause] || '#ffffff';
+      g.strokeStyle = DEATH_COLORS[d.cause] || '#ffffff';
       g.lineWidth = px(d.kit ? 1.6 : 2.2);
       cross(d.x, d.y, r);
     }
@@ -360,7 +360,7 @@ function drawOverlay(g, small, px) {
 }
 // ---------- cat calls: small speech bubbles for the moments worth hearing ----------
 // shown for about a second of real time; followed cats always get theirs, others only a few at once, and none at 8x/20x or zoomed far out
-const VOC = {
+const CALL_STYLES = {
   hiss: ['hss!', '#ff6b5b'],
   yowl: ['yowl', '#ff9f1c'],
   mew: ['mew', '#f6a6c8'],
@@ -368,7 +368,7 @@ const VOC = {
   meow: ['meow', '#ffd84d'],
   purr: ['prr', '#cdbbff'],
 };
-let vocs = [];
+let shownCalls = [];
 export function say(c, kind) {
   if (!P.voc || busy || c.dead) return;
   const now = performance.now();
@@ -376,13 +376,15 @@ export function say(c, kind) {
   if (
     !c.mc &&
     (SPEEDS[spdIx] > 3 ||
-      vocs.filter(v => !v.c.mc && now - v.t < 1200).length >= 8 ||
-      vocs.some(v => now - v.t < 1200 && Math.abs(v.c.x - c.x) < 45 && Math.abs(v.c.y - c.y) < 30))
+      shownCalls.filter(v => !v.c.mc && now - v.t < 1200).length >= 8 ||
+      shownCalls.some(
+        v => now - v.t < 1200 && Math.abs(v.c.x - c.x) < 45 && Math.abs(v.c.y - c.y) < 30,
+      ))
   )
     return;
   c.vocT = now;
-  vocs.push({ c, kind, t: now });
-  if (vocs.length > 40) vocs = vocs.slice(-40);
+  shownCalls.push({ c, kind, t: now });
+  if (shownCalls.length > 40) shownCalls = shownCalls.slice(-40);
 }
 // ---------- fight clouds: a cartoon scuffle of dust, flying paws and stars where a real fight breaks out ----------
 let scuffles = [];
@@ -408,7 +410,7 @@ export function scuffle(cats) {
     cols: cats.map(c => (c.coat ? c.coat.base : '#9a7a5a')),
   });
 }
-function star(g, x, y, r) {
+function drawStar(g, x, y, r) {
   g.beginPath();
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4,
@@ -459,7 +461,7 @@ function drawScuffles(g, small, px) {
     g.fillStyle = '#ffd84d';
     for (let i = 0; i < 2; i++) {
       const an = now / 230 + i * 3.14 + f.s;
-      star(g, Math.cos(an) * r * 1.15, Math.sin(an) * r * 0.85 - px(3), px(3.4));
+      drawStar(g, Math.cos(an) * r * 1.15, Math.sin(an) * r * 0.85 - px(3), px(3.4));
     }
     if (!small) {
       g.fillStyle = '#3a3026';
@@ -473,14 +475,14 @@ function drawScuffles(g, small, px) {
   g.globalAlpha = 1;
 }
 function drawVocs(g, small) {
-  if (!vocs.length) return;
+  if (!shownCalls.length) return;
   const now = performance.now();
-  vocs = vocs.filter(v => now - v.t < 1200 && !v.c.dead);
+  shownCalls = shownCalls.filter(v => now - v.t < 1200 && !v.c.dead);
   g.font = '600 11px Inter,system-ui,sans-serif';
   g.textAlign = 'center';
-  for (const v of vocs) {
+  for (const v of shownCalls) {
     if (small && !v.c.mc) continue;
-    const [txt, col] = VOC[v.kind],
+    const [txt, col] = CALL_STYLES[v.kind],
       a = 1 - Math.max(0, (now - v.t - 700) / 500),
       rise = ((now - v.t) / 1200) * 6,
       x = v.c.x,
@@ -503,7 +505,7 @@ function drawVocs(g, small) {
   g.textAlign = 'left';
 }
 export function draw() {
-  const g = mx,
+  const g = mapContext,
     sc = scale,
     small = sc < 0.3,
     px = v => Math.max(v, (v * 0.45) / sc);
@@ -587,19 +589,19 @@ export function draw() {
       }
     }
   if (small) {
-    dots(
+    drawDots(
       g,
       S.prey.filter(p => !p.bird && !p.rat && !p.gone),
       '#c9b79c',
       px(2.6),
     );
-    dots(
+    drawDots(
       g,
       S.prey.filter(p => p.rat && !p.gone && !p.hid),
       '#5b4a3f',
       px(3.4),
     );
-    dots(
+    drawDots(
       g,
       S.prey.filter(p => p.bird && !p.gone),
       '#c4462f',
@@ -747,7 +749,7 @@ export function draw() {
   }
   if (small)
     TY.forEach((t, i) =>
-      dots(
+      drawDots(
         g,
         S.cats.filter(c => c.t === i && !c.mc),
         t.col,
@@ -805,7 +807,7 @@ export function draw() {
         g.stroke();
       }
     }
-  for (const c of S.mcs) if (!c.mc.end) small ? dots(g, [c], c.mc.coat, px(6)) : drawCat(g, c);
+  for (const c of S.mcs) if (!c.mc.end) small ? drawDots(g, [c], c.mc.coat, px(6)) : drawCat(g, c);
   drawScuffles(g, small, px);
   drawVocs(g, small);
   const fs = Math.max(14, 12 / sc);
@@ -874,7 +876,7 @@ export function draw() {
   }
   for (const w of S.walk || []) {
     if (small) {
-      dots(g, [w], '#d98a3a', px(6));
+      drawDots(g, [w], '#d98a3a', px(6));
       continue;
     }
     g.save();
@@ -900,7 +902,7 @@ export function draw() {
   }
   for (const h of S.hum) {
     if (small) {
-      dots(g, [h], h.kind === 'care' ? '#2f9e6e' : '#c25bd6', px(7));
+      drawDots(g, [h], h.kind === 'care' ? '#2f9e6e' : '#c25bd6', px(7));
       continue;
     }
     g.save();
@@ -999,7 +1001,7 @@ export function draw() {
   const ph = (S.tick % DAY) / DAY;
   let a = 0;
   {
-    const n = nStart();
+    const n = nightStart();
     if (ph > n - 0.07 && ph < n + 0.03) a = (ph - (n - 0.07)) / 0.1;
     else if (ph >= n + 0.03 && ph < 0.92) a = 1;
     else if (ph >= 0.92) a = 1 - (ph - 0.92) / 0.08;
@@ -1009,7 +1011,7 @@ export function draw() {
     g.fillRect(0, 0, W, H);
     if (a > 0.6 && !small)
       for (let ti = 0; ti < K * K; ti++) {
-        const [ox, oy] = tileO(ti),
+        const [ox, oy] = tileOrigin(ti),
           L = LY[ti];
         g.fillStyle = 'rgba(255,210,120,.18)';
         g.beginPath();
@@ -1031,7 +1033,7 @@ export function draw() {
         g.restore();
       }
   }
-  if (small) dots(g, S.coys, '#c9a57a', px(7));
+  if (small) drawDots(g, S.coys, '#c9a57a', px(7));
   else
     for (const k of S.coys) {
       g.save();
@@ -1061,7 +1063,7 @@ export function draw() {
       g.restore();
     }
   if (small) {
-    for (const a of S.wild) dots(g, [a], WILD[a.kind].col, px(6));
+    for (const a of S.wild) drawDots(g, [a], WILD[a.kind].col, px(6));
   } else
     for (const a of S.wild) {
       const A = WILD[a.kind],

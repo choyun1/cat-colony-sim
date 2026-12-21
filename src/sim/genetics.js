@@ -6,7 +6,7 @@
 
 import { TY, SR, rnd, clamp, gauss } from './constants.js';
 import { S } from './shared-state.js';
-import { PLAYF } from './cats.js';
+import { TYPE_PLAYFULNESS } from './cats.js';
 import { ADULT } from './disease-and-life-cycle.js';
 
 // ---------- genetics ----------
@@ -23,14 +23,14 @@ export const TRAITS = {
   play: [0.08, 0, 1.3],
   ab: [0.12, 0.45, 1.7],
 };
-const H2 = 0.45,
-  ENV = Math.sqrt((1 - H2) / H2);
-const typeMean = (t, k) => (k === 'play' ? PLAYF[t] : k === 'ab' ? 1 : TY[t][k]);
+const HERITABILITY = 0.45,
+  ENV_NOISE = Math.sqrt((1 - HERITABILITY) / HERITABILITY);
+const typeMean = (t, k) => (k === 'play' ? TYPE_PLAYFULNESS[t] : k === 'ab' ? 1 : TY[t][k]);
 export function express(c) {
   const tr = {};
   for (const k in TRAITS) {
     const [sd, lo, hi] = TRAITS[k];
-    tr[k] = clamp(c.G[k] + gauss() * sd * ENV, lo, hi);
+    tr[k] = clamp(c.G[k] + gauss() * sd * ENV_NOISE, lo, hi);
   }
   return tr;
 }
@@ -61,20 +61,22 @@ export const kidGenes = (m, f) => {
 // coat color genes: orange is on the X chromosome (toms carry one copy, queens two, so a queen with one of each is a tortie);
 // dilute turns black to blue and orange to cream; agouti makes non-orange cats tabby (orange always shows stripes);
 // mackerel stripes are dominant over classic blotches; white spotting adds a white chest and paws (one copy) or mostly white (two)
-const AF = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 },
-  al = f => (SR() < f ? 1 : 0),
-  pickA = p => p[SR() < 0.5 ? 0 : p.length - 1];
+const ALLELE_FREQ = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 },
+  randomAllele = f => (SR() < f ? 1 : 0),
+  pickAllele = p => p[SR() < 0.5 ? 0 : p.length - 1];
 export const founderCoat = fem => ({
-  O: fem ? [al(AF.O), al(AF.O)] : [al(AF.O)],
-  A: [al(AF.A), al(AF.A)],
-  D: [al(AF.D), al(AF.D)],
-  S: [al(AF.S), al(AF.S)],
-  T: [al(AF.T), al(AF.T)],
+  O: fem
+    ? [randomAllele(ALLELE_FREQ.O), randomAllele(ALLELE_FREQ.O)]
+    : [randomAllele(ALLELE_FREQ.O)],
+  A: [randomAllele(ALLELE_FREQ.A), randomAllele(ALLELE_FREQ.A)],
+  D: [randomAllele(ALLELE_FREQ.D), randomAllele(ALLELE_FREQ.D)],
+  S: [randomAllele(ALLELE_FREQ.S), randomAllele(ALLELE_FREQ.S)],
+  T: [randomAllele(ALLELE_FREQ.T), randomAllele(ALLELE_FREQ.T)],
 });
 export const kidCoat = (m, f, fem) => {
-  const g = k => [pickA(m[k]), pickA(f[k])];
+  const g = k => [pickAllele(m[k]), pickAllele(f[k])];
   return {
-    O: fem ? [pickA(m.O), f.O[0]] : [pickA(m.O)],
+    O: fem ? [pickAllele(m.O), f.O[0]] : [pickAllele(m.O)],
     A: g('A'),
     D: g('D'),
     S: g('S'),
@@ -137,5 +139,5 @@ function pickDad(m) {
   return cand[0][0];
 }
 // starvation: once energy runs out a cat lives off its body reserves (about a week for an adult, a few days for a kitten), getting weaker, until it eats enough to rebuild them, or dies
-export const RES = 180,
-  KRES = 50;
+export const BODY_RESERVE = 180,
+  KITTEN_BODY_RESERVE = 50;

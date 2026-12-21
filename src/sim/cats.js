@@ -8,23 +8,32 @@
 import { TY, DAY, P, SR, rnd, clamp, gauss } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
-import { tileOf, tileO, inRoad, inMeadow, LT, inWoods, water } from './routing.js';
-import { wetNow, inCrop, safeSpot, refuge, sv, night, dayN, fieldSpot } from './weather.js';
+import { tileOf, tileOrigin, inRoad, inMeadow, patchAt, inWoods, water } from './routing.js';
+import {
+  wetNow,
+  inCrop,
+  safeSpot,
+  refuge,
+  seasonValue,
+  night,
+  dayNumber,
+  fieldSpot,
+} from './weather.js';
 import { express, founderGenes, founderCoat, coatOf } from './genetics.js';
 import { YEAR, WEAN_A, ADULT, poseFor } from './disease-and-life-cycle.js';
 import { underCover } from './movement.js';
 
 // ---------- senses ----------
-export const sightR = (c, nt) =>
+export const sightRange = (c, nt) =>
   220 * c.tr.sen * (nt ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (c._pe && !c.moving ? 1.3 : 1);
-export const hearR = c => 70 * c.tr.sen * (1 - 0.5 * wetNow());
-export const stillR = (c, nt, p) =>
+export const hearingRange = c => 70 * c.tr.sen * (1 - 0.5 * wetNow());
+export const stillPreyRange = (c, nt, p) =>
   Math.max(
     (110 + 70 * c.tr.cau) *
       c.tr.sen *
       (nt ? 0.75 : 1) *
       (inMeadow(p.x, p.y)
-        ? sv([0.7, 0.65, 0.85, 1], 0.7)
+        ? seasonValue([0.7, 0.65, 0.85, 1], 0.7)
         : inCrop(p.x, p.y)
           ? S.harvested
             ? 1
@@ -36,13 +45,13 @@ export const stillR = (c, nt, p) =>
     45 * c.tr.sen * (p.hid ? 0.2 : 1) * (p.nest ? 0.5 : 1),
   );
 // sleep debt: how far past ready-for-bed a cat has been kept up (1 = a whole day overdue); slows it, dulls it, shortens its temper
-export const tiredOf = c => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1); // penalties: none for the first 6 hours owed, full at a day
-export const debtOf = c => Math.min(1, c.sd || 0); // how much sleep is owed (drives catnaps)
-export const threatR = (c, nt) =>
-  Math.max(sightR(c, nt) * 0.6, hearR(c)) *
+export const tiredness = c => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1); // penalties: none for the first 6 hours owed, full at a day
+export const sleepDebt = c => Math.min(1, c.sd || 0); // how much sleep is owed (drives catnaps)
+export const threatRange = (c, nt) =>
+  Math.max(sightRange(c, nt) * 0.6, hearingRange(c)) *
   (0.5 + c.tr.cau) *
-  (PA(c) ? 1.4 : 1) *
-  (1 - 0.3 * tiredOf(c));
+  (hasPlotArmor(c) ? 1.4 : 1) *
+  (1 - 0.3 * tiredness(c));
 // catnaps: an hour or two dozing somewhere fairly safe, for a cat that won't or can't go to bed properly
 export const napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
 export function napTry(c) {
@@ -256,7 +265,7 @@ export function newCat(t, x, y, E, ab, G, cg, fem) {
 }
 export function homeSpot(t, ti) {
   ti = ti ?? Math.floor(rnd(0, K * K));
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   if (TY[t].soc > 0.3 && L.sheds.length && SR() < 0.4) {
     const s = L.sheds[Math.floor(rnd(0, L.sheds.length))];
@@ -273,13 +282,13 @@ export function homeSpot(t, ti) {
   return fieldSpot(ti);
 }
 export function sheltered(c) {
-  const L = LT(c.hx, c.hy),
-    [ox, oy] = tileO(tileOf(c.hx, c.hy));
+  const L = patchAt(c.hx, c.hy),
+    [ox, oy] = tileOrigin(tileOf(c.hx, c.hy));
   return L.sheds.some(s => Math.hypot(ox + s.x + s.w / 2 - c.hx, oy + s.y + s.h / 2 - c.hy) < 120);
 }
 export function spawnPrey(ti) {
   ti = ti ?? Math.floor(rnd(0, K * K));
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   let x,
     y,
@@ -332,10 +341,10 @@ export function newPrey(x, y, fear, bird) {
     life: 0,
   };
 }
-export const nm = o => (o.mc ? o.mc.name : TY[o.t].k + ' #' + o.id);
-export function ev(c, key, text, stat) {
+export const catName = o => (o.mc ? o.mc.name : TY[o.t].k + ' #' + o.id);
+export function logEvent(c, key, text, stat) {
   if (text) {
-    const d = dayN(),
+    const d = dayNumber(),
       l = c.lg || (c.lg = []);
     if (!(l[0] && l[0].d === d && l[0].k === key)) {
       l.unshift({ d, k: key, text });
@@ -345,7 +354,7 @@ export function ev(c, key, text, stat) {
   if (!c.mc) return;
   if (stat) c.mc.st[stat] = (c.mc.st[stat] || 0) + 1;
   if (!text) return;
-  const d = dayN();
+  const d = dayNumber();
   if (c.mc.last[key] === d) return;
   c.mc.last[key] = d;
   c.mc.log.unshift({ d, text });
@@ -354,13 +363,13 @@ export function ev(c, key, text, stat) {
 export function makeMC(c, name, coat) {
   c.mc = { name, coat, st: {}, last: {}, log: [], end: null };
 }
-export const PA = c => P.armor && c.hero;
-export const abOf = c =>
+export const hasPlotArmor = c => P.armor && c.hero;
+export const fightAbility = c =>
   c.ab *
     (0.75 + 0.25 * c.bc) *
     (c.age < 2 * ADULT ? 0.7 + (0.3 * Math.max(0, c.age - WEAN_A)) / (2 * ADULT - WEAN_A) : 1) *
     (1 - 0.3 * (c.wound || 0)) *
     (1 - 0.35 * (c.old || 0)) +
-  (PA(c) ? 0.35 : 0);
+  (hasPlotArmor(c) ? 0.35 : 0);
 export const friend = (a, b) => a.fr.get(b.id) || 0;
-export const PLAYF = [0.25, 1, 0.6, 0.45, 0.2, 0.15];
+export const TYPE_PLAYFULNESS = [0.25, 1, 0.6, 0.45, 0.2, 0.15];

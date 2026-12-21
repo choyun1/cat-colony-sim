@@ -7,19 +7,19 @@
 import { P, SR, rnd, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H } from './map/tiles.js';
-import { tileOf, tileO, inRoad, inWoods, water } from './routing.js';
+import { tileOf, tileOrigin, inRoad, inWoods, water } from './routing.js';
 import { inPile, inHedge, nearBuilt } from './weather.js';
 import { nearestDry } from './movement.js';
 
 // ---------- wildlife: bowl raiders and other predators ----------
 // starting numbers per patch by landscape: raccoons, opossums, skunks, foxes, and resident stray dogs (old city only)
-export const WPOP = {
+export const WILD_START_COUNTS = {
     farm: [2, 1, 1, 1, 0],
     suburb: [2, 1, 1, 1, 0],
     ind: [2, 1, 0, 1, 0],
     city: [0, 0, 0, 0, 3],
   },
-  WK = ['raccoon', 'opossum', 'skunk', 'fox', 'dog'];
+  WILD_KINDS = ['raccoon', 'opossum', 'skunk', 'fox', 'dog'];
 export const WILD = {
   raccoon: { sp: 1.5, eat: 0.3, need: 22, r: 45, col: '#7d7a76' },
   opossum: { sp: 1.1, eat: 0.15, need: 14, r: 0, col: '#d9d4cc' },
@@ -47,8 +47,8 @@ export const coverNear = (x, y, R, ti) => {
   }
   return best;
 };
-export function denPt(ti, kind) {
-  const [ox, oy] = tileO(ti),
+export function denSpot(ti, kind) {
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   // opossums, skunks and some raccoons use whatever den is handy near the food: a brush pile, a hedge, under a shed
   if (kind !== 'fox' && SR() < 0.6) {
@@ -71,7 +71,7 @@ export function denPt(ti, kind) {
   return [x, y];
 }
 export function spawnWild(kind, ti, x, y, life) {
-  const [ox, oy] = tileO(ti);
+  const [ox, oy] = tileOrigin(ti);
   S.wild.push({
     kind,
     ti,

@@ -8,8 +8,8 @@ import { TW, TH, RW, P, clamp, mulberry } from '../sim/constants.js';
 import { view } from '../sim/view-hooks.js';
 import { S, busy } from '../sim/shared-state.js';
 import { LY, ROADS, STREAMS, W, K } from '../sim/map/tiles.js';
-import { tileOf, tileO } from '../sim/routing.js';
-import { climName, yearPh } from '../sim/weather.js';
+import { tileOf, tileOrigin } from '../sim/routing.js';
+import { climName, yearPhase } from '../sim/weather.js';
 import { mixC } from '../sim/season-looks.js';
 import {
   map,
@@ -20,13 +20,13 @@ import {
   setBg,
   setScale,
   setDpr,
-  rgbC,
+  cssColor,
   seasonLook,
   drawTree,
 } from './looks.js';
 
 function paintGround(g, ti, small) {
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti],
     r = mulberry(ti * 31 + P.seed * 7 + 1),
     SL = seasonLook();
@@ -44,12 +44,12 @@ function paintGround(g, ti, small) {
     }
   } else {
     const grd = g.createLinearGradient(0, 0, 0, TH);
-    grd.addColorStop(0, SL ? rgbC(SL.g0) : '#3f6a37');
-    grd.addColorStop(1, SL ? rgbC(SL.g1) : '#35592f');
+    grd.addColorStop(0, SL ? cssColor(SL.g0) : '#3f6a37');
+    grd.addColorStop(1, SL ? cssColor(SL.g1) : '#35592f');
     g.fillStyle = grd;
     g.fillRect(0, 0, TW, TH);
-    const s1 = SL ? rgbC(SL.sand ? '#6f7a45' : SL.sp1, 0.35) : 'rgba(80,120,60,.35)',
-      s2 = SL ? rgbC(SL.sand ? '#8a7a5a' : SL.sp2, 0.35) : 'rgba(30,55,28,.35)';
+    const s1 = SL ? cssColor(SL.sand ? '#6f7a45' : SL.sp1, 0.35) : 'rgba(80,120,60,.35)',
+      s2 = SL ? cssColor(SL.sand ? '#8a7a5a' : SL.sp2, 0.35) : 'rgba(30,55,28,.35)';
     for (let i = 0, n = small ? 220 : 900; i < n; i++) {
       g.fillStyle = r() < 0.5 ? s1 : s2;
       g.beginPath();
@@ -59,7 +59,7 @@ function paintGround(g, ti, small) {
   }
   for (const q of L.lawns || []) {
     if (q.k === 'pasture') {
-      g.fillStyle = SL ? rgbC(SL.pasture) : '#4a7a3a';
+      g.fillStyle = SL ? cssColor(SL.pasture) : '#4a7a3a';
       g.fillRect(q.x, q.y, q.w, q.h);
       g.strokeStyle = 'rgba(0,0,0,.08)';
       g.lineWidth = 1;
@@ -71,7 +71,7 @@ function paintGround(g, ti, small) {
         g.stroke();
       }
     } else {
-      g.fillStyle = SL ? rgbC(SL.lawn) : '#5f9a48';
+      g.fillStyle = SL ? cssColor(SL.lawn) : '#5f9a48';
       g.fillRect(q.x, q.y, q.w, q.h);
       g.fillStyle = 'rgba(255,255,255,.05)';
       const hz = q.w > q.h;
@@ -129,7 +129,7 @@ function paintGround(g, ti, small) {
     g.stroke();
   }
   for (const m of L.meadows) {
-    g.fillStyle = SL ? rgbC(SL.meadow) : '#5a8a3e';
+    g.fillStyle = SL ? cssColor(SL.meadow) : '#5a8a3e';
     g.beginPath();
     if (m.rect) g.rect(m.x, m.y, m.w, m.h);
     else g.ellipse(m.cx, m.cy, m.rx, m.ry, 0, 0, 7);
@@ -165,7 +165,7 @@ function paintGround(g, ti, small) {
     g.beginPath();
     h.forEach(([x, y], i) => (i ? g.lineTo(x + 3, y + 4) : g.moveTo(x + 3, y + 4)));
     g.stroke();
-    g.strokeStyle = SL ? rgbC(SL.hedge0) : '#29502c';
+    g.strokeStyle = SL ? cssColor(SL.hedge0) : '#29502c';
     g.lineWidth = 20;
     g.beginPath();
     h.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -177,8 +177,8 @@ function paintGround(g, ti, small) {
         const t = j / n;
         g.fillStyle = SL
           ? r() < 0.5
-            ? rgbC(SL.hedgeA)
-            : rgbC(SL.hedgeB)
+            ? cssColor(SL.hedgeA)
+            : cssColor(SL.hedgeB)
           : r() < 0.5
             ? '#356a37'
             : '#3f7a3f';
@@ -235,9 +235,9 @@ function paintGround(g, ti, small) {
     const c = L.crop,
       hv = S && S.harvested,
       cc = SL ? mixC(SL.crop, '#f2f6fa', 0.85 * SL.snow) : null;
-    g.fillStyle = cc ? rgbC(cc) : hv ? '#a39a74' : '#b9a24f';
+    g.fillStyle = cc ? cssColor(cc) : hv ? '#a39a74' : '#b9a24f';
     g.fillRect(c.x, c.y, c.w, c.h);
-    g.strokeStyle = cc ? rgbC(mixC(cc, [0, 0, 0], 0.22)) : hv ? '#8a8263' : '#8f7b33';
+    g.strokeStyle = cc ? cssColor(mixC(cc, [0, 0, 0], 0.22)) : hv ? '#8a8263' : '#8f7b33';
     g.lineWidth = 3;
     g.beginPath();
     if (c.ang) {
@@ -349,7 +349,7 @@ function paintGround(g, ti, small) {
     g.beginPath();
     g.ellipse(w.cx, w.cy, w.rx + 8, w.ry + 8, 0, 0, 7);
     g.fill();
-    g.fillStyle = SL ? rgbC(mixC(SL.lawn, '#f2f6fa', 0.8 * SL.snow)) : '#5f9a48';
+    g.fillStyle = SL ? cssColor(mixC(SL.lawn, '#f2f6fa', 0.8 * SL.snow)) : '#5f9a48';
     g.beginPath();
     g.ellipse(w.cx, w.cy, w.rx, w.ry, 0, 0, 7);
     g.fill();
@@ -369,7 +369,7 @@ function paintGround(g, ti, small) {
     g.restore();
     return;
   }
-  g.fillStyle = SL ? rgbC(SL.floor) : '#1f3a24';
+  g.fillStyle = SL ? cssColor(SL.floor) : '#1f3a24';
   g.beginPath();
   g.ellipse(w.cx, w.cy, w.rx, w.ry, 0, 0, 7);
   g.fill();
@@ -481,7 +481,7 @@ function paintRoads(g) {
   g.setLineDash([]);
 }
 function paintStructures(g, ti, small) {
-  const [ox, oy] = tileO(ti),
+  const [ox, oy] = tileOrigin(ti),
     L = LY[ti];
   g.save();
   g.translate(ox, oy);
@@ -796,10 +796,10 @@ function paintStructures(g, ti, small) {
   g.restore();
 }
 // the background is repainted as the season moves on (about every couple of days at most) and as snow builds or melts
-let lastRP = 0;
+let lastRepaintT = 0;
 export function seasonRepaint() {
   if (!S || busy) return;
-  const yp = yearPh();
+  const yp = yearPhase();
   if (yp < 0) return;
   const key =
       Math.floor(yp * 64) +
@@ -810,9 +810,9 @@ export function seasonRepaint() {
       '|' +
       !!S.harvested,
     now = performance.now();
-  if (key !== S._lk && now - lastRP > 1500) {
+  if (key !== S._lk && now - lastRepaintT > 1500) {
     S._lk = key;
-    lastRP = now;
+    lastRepaintT = now;
     paintBg();
   }
 }

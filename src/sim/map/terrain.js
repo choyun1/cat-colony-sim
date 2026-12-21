@@ -5,8 +5,8 @@
 
 import { TW, TH, clamp } from '../constants.js';
 import { RM, WM, MW, MH, W, H, K } from './tiles.js';
-import { tileO, mAt } from '../routing.js';
-import { segD } from '../weather.js';
+import { tileOrigin, gridAt } from '../routing.js';
+import { distToSegment } from '../weather.js';
 
 // ---------- map layouts: roads across the whole world, features per patch ----------
 export const MRES = 10;
@@ -135,7 +135,7 @@ const INWARD = [
 ];
 export function distToPolyline(pts, x, y) {
   let d = 1e9;
-  for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i]));
+  for (let i = 1; i < pts.length; i++) d = Math.min(d, distToSegment(x, y, pts[i - 1], pts[i]));
   return d;
 }
 // a stream starts on high ground at the map edge and runs downhill, with some momentum, until it leaves the map
@@ -212,7 +212,7 @@ function traceRoad(rg, A, dir, tgt, stop, maxL, wig = 1) {
         sn = Math.sin(0.8 * s),
         px = x + (dx * c - dy * sn) * 80,
         py = y + (dx * sn + dy * c) * 80;
-      if (mAt(WM, px, py)) {
+      if (gridAt(WM, px, py)) {
         nx += s * dy * 0.5;
         ny -= s * dx * 0.5;
       }
@@ -280,7 +280,7 @@ export function genRoads(rg, TT) {
   }
   for (let ti = 0; ti < K * K; ti++) {
     const kd = TT[ti],
-      [ox, oy] = tileO(ti);
+      [ox, oy] = tileOrigin(ti);
     const through = raw.some(r => {
       for (let i = 1; i < r.pts.length; i++) {
         const [a, b] = [r.pts[i - 1], r.pts[i]];
