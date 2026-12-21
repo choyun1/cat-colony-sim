@@ -14,34 +14,37 @@ Commit the rebuilt `sim/colony.html` together with the change to `src/`.
 
 ## How the files fit together
 
-The source is part way through the refactor in
-`docs/design/refactor-and-pages.md`: from one shared script (step 1) to
-real JavaScript modules (step 2), one area at a time. So a file listed in
-`parts.txt` is one of two kinds:
+Every file listed in `parts.txt` is a real JavaScript module (step 2 of
+the refactor in `docs/design/refactor-and-pages.md`):
 
-- **A module** has `import` and `export` lines and its own scope. It can
-  use only what it imports, and other files can use only what it exports.
-  A module cannot assign a variable it imported (modules forbid it), so a
-  variable that other files replace gets a setter: `reset()` seeds the
-  random generator with `setSR(...)` rather than `SR = ...`. Modules so
-  far: every file in `sim/` except `sim/shared-state.js`, `sim/reset.js`
-  and `sim/overlays-and-records.js` (see the table).
-- **A legacy piece** has no `import` or `export` lines. All legacy pieces
-  are joined, in `parts.txt` order, into one "legacy chunk" that shares
-  one scope, as the whole script did before: a function or variable
-  defined in one piece is visible in every other. The chunk can use
-  everything the modules export. A module can import from a legacy piece
-  by its file name (`import { S } from './shared-state.js'`), so the
-  imports already read the way they will once that piece is a module.
+- **Each file has its own scope.** It lists what it uses, and from which
+  file, in its `import` lines, and other files can use only what it
+  `export`s. To find where something is defined, follow the import line.
+- **Setters.** A module cannot assign a variable it imported, so a
+  variable that other files change has a setter next to its declaration:
+  `reset()` seeds the random generator with `setSR(...)` rather than
+  `SR = ...`, and the page code selects a cat with `setSEL(cat)`.
+  Reading the variable works as before.
+- **Legacy pieces.** The build still accepts a file with no `import` or
+  `export` lines: such files are joined, in `parts.txt` order, into one
+  "legacy chunk" with one shared scope, the way the whole script worked
+  before the refactor. No file is one now; the support stays so the
+  build can bundle older layouts.
 
 How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
 
-- **Load order.** Modules load before the legacy chunk, in the order their
-  imports reach them; the legacy chunk keeps `parts.txt` order inside it.
+- **Load order.** Files load in the order their imports reach them,
+  starting from the files listed in `parts.txt`, in that order. Code at
+  the top of a file (outside functions) runs when the file loads.
   The build fails if a file uses, while it loads (outside functions), a
   name from a file that loads after it. This matters because the bundle
   turns top-level `let` and `const` into `var`, so reading too early
   would give `undefined` rather than an error.
+  The check follows the functions a file calls while loading, by name,
+  and counts unnamed functions as running at once, except event handlers
+  and timers (`x.onclick = () => ...`, `addEventListener`, `setTimeout`).
+  It cannot see order that matters only through the page (one file
+  building buttons that another looks up); the smoke test covers that.
 - **Other checks.** The build also fails on a name that is not defined
   anywhere (a missing import), an assignment to an imported name, and a
   top-level name declared in two files (names stay unique, as they were in
@@ -66,28 +69,28 @@ controls); `styles.css` is its style sheet.
 
 | File | What it holds |
 |---|---|
-| `sim/constants.js` | Module. Personality types, world size, time units, all settings (P) and their defaults, toggles, presets, the seeded random generator (SR, setSR, rnd, gauss), small helpers (`$`, clamp) and the speed steps. |
+| `sim/constants.js` | Personality types, world size, time units, all settings (P) and their defaults, toggles, presets, the seeded random generator (SR, setSR, rnd, gauss), small helpers (`$`, clamp) and the speed steps. |
 | `sim/shared-state.js` | The shared variables several files reassign: selected cat (SEL), colony state (S), the flood background, run, speed and busy flags. Each moves into the module that sets it when that file becomes a module. |
-| `sim/map/terrain.js` | Module. Map generation, part 1: road layouts, the height field, streams and roads. |
-| `sim/map/tiles.js` | Module. Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. Owns the map variables (LY, ROADS, STREAMS, BRIDGES, RM, MM, WM, FM, DG, DGW, DGH, MW, MH, W, H, K). |
-| `sim/routing.js` | Module. Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid and the route cache. |
-| `sim/weather.js` | Module. Weather spells, the climates, seasonal heat, coyote ground, the year clock and day length. |
-| `sim/spatial-grid.js` | Module. The spatial grid that lets a cat check only what is near it. |
-| `sim/cats.js` | Module. Senses, sleep debt and catnaps, newCat (every field a cat starts with), spawning mice and birds, cat names and life events, and small helpers about cats. |
-| `sim/genetics.js` | Module. Heritable traits, personality type from traits, coat color genes, choosing a father, starvation reserves. |
-| `sim/toms-and-queens.js` | Module. Toms, queens in heat, rival toms, female lines. |
-| `sim/wildlife.js` | Module. Bowl raiders and other predators: starting numbers, where they come from, cover. |
-| `sim/disease-and-life-cycle.js` | Module. Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating, injuries, and the name lists. |
-| `sim/people.js` | Module. Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
-| `sim/knowledge.js` | Module. Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
-| `sim/rats.js` | Module. Rats: where they live and their nightly foraging (ratStep). |
-| `sim/caretaker-lives.js` | Module. Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
+| `sim/map/terrain.js` | Map generation, part 1: road layouts, the height field, streams and roads. |
+| `sim/map/tiles.js` | Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. Owns the map variables (LY, ROADS, STREAMS, BRIDGES, RM, MM, WM, FM, DG, DGW, DGH, MW, MH, W, H, K). |
+| `sim/routing.js` | Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid and the route cache. |
+| `sim/weather.js` | Weather spells, the climates, seasonal heat, coyote ground, the year clock and day length. |
+| `sim/spatial-grid.js` | The spatial grid that lets a cat check only what is near it. |
+| `sim/cats.js` | Senses, sleep debt and catnaps, newCat (every field a cat starts with), spawning mice and birds, cat names and life events, and small helpers about cats. |
+| `sim/genetics.js` | Heritable traits, personality type from traits, coat color genes, choosing a father, starvation reserves. |
+| `sim/toms-and-queens.js` | Toms, queens in heat, rival toms, female lines. |
+| `sim/wildlife.js` | Bowl raiders and other predators: starting numbers, where they come from, cover. |
+| `sim/disease-and-life-cycle.js` | Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating, injuries, and the name lists. |
+| `sim/people.js` | Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
+| `sim/knowledge.js` | Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
+| `sim/rats.js` | Rats: where they live and their nightly foraging (ratStep). |
+| `sim/caretaker-lives.js` | Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
 | `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
-| `sim/contests.js` | Module. Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
-| `sim/decisions.js` | Module. choose(): what a cat does next, from what it can sense and remember. |
-| `sim/movement.js` | Module. Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
-| `sim/step.js` | Module. step(): one tick of the whole world. |
-| `sim/archive.js` | Module. The archive of every cat that has lived, and bodies left behind. |
+| `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
+| `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |
+| `sim/movement.js` | Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
+| `sim/step.js` | step(): one tick of the whole world. |
+| `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, archRecord). |
 | `ui/looks.js` | Drawing, part 1: how the land looks through the year in each climate, and trees. |
 | `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; resizing. |

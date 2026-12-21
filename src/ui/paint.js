@@ -1,8 +1,15 @@
 //# Drawing, part 2: painting the ground, streams, roads and buildings into
 //# the background; resizing.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TW, TH, RW, P, clamp, mulberry } from '../sim/constants.js';
+import { S, busy } from '../sim/shared-state.js';
+import { LY, ROADS, STREAMS, W, K } from '../sim/map/tiles.js';
+import { tileOf, tileO } from '../sim/routing.js';
+import { climName, yearPh } from '../sim/weather.js';
+import { map, bg, scale, dpr, eco, setBg, setScale, setDpr, mixC, rgbC, seasonLook, drawTree } from './looks.js';
 
 function paintGround(g,ti,small){
   const[ox,oy]=tileO(ti),L=LY[ti],r=mulberry(ti*31+P.seed*7+1),SL=seasonLook();
@@ -90,8 +97,8 @@ function paintStructures(g,ti,small){
     if(L.hedges.length){const m=L.hedges[0][1];g.fillText('Hedgerow',m[0],m[1]-16)}g.textAlign='left'}
   g.restore()}
 // the background is repainted as the season moves on (about every couple of days at most) and as snow builds or melts
-let lastRP=0;function seasonRepaint(){if(!S||busy)return;const yp=yearPh();if(yp<0)return;const key=Math.floor(yp*64)+'|'+Math.round((S.snow||0)*8)+'|'+climName()+'|'+!!S.harvested,now=performance.now();
+let lastRP=0;export function seasonRepaint(){if(!S||busy)return;const yp=yearPh();if(yp<0)return;const key=Math.floor(yp*64)+'|'+Math.round((S.snow||0)*8)+'|'+climName()+'|'+!!S.harvested,now=performance.now();
   if(key!==S._lk&&now-lastRP>1500){S._lk=key;lastRP=now;paintBg()}}
-function paintBg(){if(!S)return;bg=document.createElement('canvas');bg.width=map.width;bg.height=map.height;const g=bg.getContext('2d');g.setTransform(dpr*scale,0,0,dpr*scale,0,0);const small=scale<.45;
+export function paintBg(){if(!S)return;setBg(document.createElement('canvas'));bg.width=map.width;bg.height=map.height;const g=bg.getContext('2d');g.setTransform(dpr*scale,0,0,dpr*scale,0,0);const small=scale<.45;
   for(let ti=0;ti<K*K;ti++)paintGround(g,ti,small);paintStreams(g);if(P.road)paintRoads(g);for(let ti=0;ti<K*K;ti++)paintStructures(g,ti,small)}
-function resize(){dpr=eco?1:Math.min(2,window.devicePixelRatio||1);const w=map.clientWidth||800;map.width=Math.round(w*dpr);map.height=Math.round(w*.65*dpr);scale=w/W;paintBg()}
+export function resize(){setDpr(eco?1:Math.min(2,window.devicePixelRatio||1));const w=map.clientWidth||800;map.width=Math.round(w*dpr);map.height=Math.round(w*.65*dpr);setScale(w/W);paintBg()}

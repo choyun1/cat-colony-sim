@@ -373,3 +373,27 @@ each file's header for exactly what it does. No changes to
 - **Checks:** trace check all 32 cases identical, smoke `errors []`,
   fuzz only `stalled` 3 (the baseline since PR 13's new definition).
   Sim behavior is unchanged.
+
+
+## 2026-12-21 — every source file is a module (refactor step 2 done)
+
+- Converted the last files: `sim/shared-state.js`, `sim/reset.js`,
+  `sim/overlays-and-records.js` and all of `ui/`. The 19 variables that
+  one file declares and others assign got setters beside their
+  declarations (`setSEL`, `setS`, `setFloodBg`, `setRun`, `setSpdIx`,
+  `setBusyFlag`, `setOV`, `setOvMode`, `setOvCause`, `setOvCv`,
+  `setOvStamp`, `setFamId`, `setFamT`, `setLastRows`, `setINFO`, `setBg`,
+  `setScale`, `setDpr`, `setEco`); the 36 assignments in other files call
+  them. `setBusyFlag` is named apart from the existing `setBusy`, which
+  sets the busy label on the map.
+- Page code now loads in import order rather than `parts.txt` order (for
+  example the inspect pane's handlers attach before the charts code
+  loads). Only handlers and DOM lookups of fixed page elements moved;
+  `reset()` and the first draw still run last.
+- Build check: the load-order check now treats event handlers and timers
+  as not running at load (it flagged `$('inspCard').onclick = ...` in
+  `ui/inspect.js`); it still catches a real load-time read (tried:
+  `const X1 = ACT.length` in `ui/inspect.js`).
+- **Checks:** trace check all 32 cases identical, smoke `errors []` (every
+  button, toggle and landscape; drawing leaves the state unchanged), fuzz
+  only `stalled` 3. Sim behavior is unchanged.

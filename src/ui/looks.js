@@ -1,16 +1,23 @@
 //# Drawing, part 1: how the land looks through the year in each climate, and
 //# trees.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { $, clamp } from '../sim/constants.js';
+import { S } from '../sim/shared-state.js';
+import { climName, yearPh } from '../sim/weather.js';
 
 // ---------- drawing ----------
-const map=$('map'),mx=map.getContext('2d');let bg=null,scale=1,dpr=1,eco=false;try{eco=localStorage.getItem('colonyEco')==='1'}catch(e){}
+export const map=$('map'),mx=map.getContext('2d');export let bg=null,scale=1,dpr=1,eco=false;try{eco=localStorage.getItem('colonyEco')==='1'}catch(e){}
+// setters for bg, scale, dpr, eco,
+// which other files change (a module cannot assign another module's variable)
+export function setBg(value){bg=value}export function setScale(value){scale=value}export function setDpr(value){dpr=value}export function setEco(value){eco=value}
 // ---------- the look of the land through the year, by climate ----------
 // keyframes are [time of year, value] and wrap around the year; colors blend smoothly between them
 const hexC=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
-const mixC=(a,b,t)=>{a=typeof a==='string'?hexC(a):a;b=typeof b==='string'?hexC(b):b;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
-const rgbC=(c,al)=>{c=typeof c==='string'?hexC(c):c;return al==null?`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`:`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${al})`};
+export const mixC=(a,b,t)=>{a=typeof a==='string'?hexC(a):a;b=typeof b==='string'?hexC(b):b;return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+export const rgbC=(c,al)=>{c=typeof c==='string'?hexC(c):c;return al==null?`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`:`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${al})`};
 const kfAt=(K,yp)=>{let i=K.length-1;for(let j=0;j<K.length;j++)if(K[j][0]<=yp)i=j;const a=K[i],b=K[(i+1)%K.length];let span=b[0]-a[0];if(span<=0)span+=1;let t=yp-a[0];if(t<0)t+=1;t=clamp(t/span,0,1);
   return typeof a[1]==='number'?a[1]+(b[1]-a[1])*t:mixC(a[1],b[1],t)};
 // ever: share of trees that keep their leaves; evc: their color; grass: the ground; leaf/den: deciduous leaves' color and how full they are;
@@ -33,9 +40,9 @@ const LOOKS={
 const AUTC=['#d08a2e','#c0482b','#e0b13a','#b3652a'];
 const lookOf=()=>LOOKS[climName()]||LOOKS['New England'];
 // how much the woods hide a cat or a mouse: the evergreens plus whatever leaves the rest have on
-const woodsCover=()=>{if(!S)return 1;if(S._wcT===S.tick)return S._wc;const yp=yearPh(),L=lookOf();S._wcT=S.tick;return S._wc=yp<0?1:L.ever+(1-L.ever)*kfAt(L.den,yp)};
+export const woodsCover=()=>{if(!S)return 1;if(S._wcT===S.tick)return S._wc;const yp=yearPh(),L=lookOf();S._wcT=S.tick;return S._wc=yp<0?1:L.ever+(1-L.ever)*kfAt(L.den,yp)};
 // everything paintGround needs for this moment in the year (null with seasons off: the original fixed colors)
-function seasonLook(){const yp=yearPh();if(yp<0)return null;const L=lookOf(),gr=kfAt(L.grass,yp),den=kfAt(L.den,yp),aut=kfAt(L.aut,yp),leaf=kfAt(L.leaf,yp),sn=Math.round((S.snow||0)*8)/8;
+export function seasonLook(){const yp=yearPh();if(yp<0)return null;const L=lookOf(),gr=kfAt(L.grass,yp),den=kfAt(L.den,yp),aut=kfAt(L.aut,yp),leaf=kfAt(L.leaf,yp),sn=Math.round((S.snow||0)*8)/8;
   const green=mixC('#4a7a3a',gr,.0);
   return{yp,L,den,aut,leaf,snow:sn,sand:!!L.sand,g0:gr,g1:mixC(gr,[0,0,0],.12),sp1:mixC(gr,'#a8c080',.25),sp2:mixC(gr,[0,0,0],.3),
     lawn:L.sand?'#5f9a48':mixC(gr,'#5f9a48',.55),pasture:mixC(gr,'#4a7a3a',.35),meadow:L.sand?mixC(gr,'#9a9a58',.4):mixC(gr,'#5a8a3e',.35),flw:kfAt(L.flw,yp),
@@ -43,7 +50,7 @@ function seasonLook(){const yp=yearPh();if(yp<0)return null;const L=lookOf(),gr=
     floor:mixC(mixC('#1f3a24','#4a3f2c',(1-den)*(1-L.ever)),'#e8eef3',.7*sn),
     crop:S.harvested?mixC('#a39a74','#8b8466',clamp((yp-.5)/.25,0,1)):kfAt([[0,'#7a6a48'],[.08,'#7a6a48'],[.14,'#879a52'],[.24,'#6f9a3e'],[.38,'#a9a04c'],[.48,'#b9a24f'],[.6,'#b9a24f'],[.75,'#7a6a48']],yp)}}
 // one tree, seen from above: an evergreen keeps its color; a deciduous tree goes from buds to full green to autumn color to bare branches
-function drawTree(g,x,y,s,u,v,SL,ev){
+export function drawTree(g,x,y,s,u,v,SL,ev){
   if(!SL){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(x+5,y+6,s,0,7);g.fill();g.fillStyle=u<.5?'#24492b':'#2c5733';g.beginPath();g.arc(x,y,s,0,7);g.fill();g.fillStyle='rgba(120,170,100,.25)';g.beginPath();g.arc(x-s*.3,y-s*.3,s*.45,0,7);g.fill();return}
   const sn=SL.snow;
   if(ev){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(x+5,y+6,s,0,7);g.fill();g.fillStyle=rgbC(mixC(SL.L.evc,[0,0,0],u*.15));g.beginPath();g.arc(x,y,s,0,7);g.fill();

@@ -2,24 +2,33 @@
 //# trusting cat (vet, hand TNR, rehoming). This is simulation logic; it moves
 //# into sim/ in a later step.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { DAY, P, SR, rnd } from '../sim/constants.js';
+import { S } from '../sim/shared-state.js';
+import { tileOf } from '../sim/routing.js';
+import { dayN } from '../sim/weather.js';
+import { gCat, near } from '../sim/spatial-grid.js';
+import { nm, ev } from '../sim/cats.js';
+import { WEAN_A, ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
+import { clog } from '../sim/caretaker-lives.js';
 
 // ---------- trust: a cat's bond with the caretaker of its patch ----------
 // trust runs from 0 up to a ceiling set by personality (a Hider never gets past wary; a Mellow cat can end up a lap cat)
-const trustCap=c=>Math.min(1,.3+1.1*c.tr.tame);
-const carerOf=c=>S.carers&&S.carers[tileOf(c.hx??c.x,c.hy??c.y)];
+export const trustCap=c=>Math.min(1,.3+1.1*c.tr.tame);
+export const carerOf=c=>S.carers&&S.carers[tileOf(c.hx??c.x,c.hy??c.y)];
 const trustIn=(c,h)=>{const m=h&&h.mem&&h.mem.get(c.id);return m&&m.tr||0};
-const myTrust=c=>trustIn(c,carerOf(c));
+export const myTrust=c=>trustIn(c,carerOf(c));
 // how tame a cat acts toward a person: trust lifts it toward its own caretaker, and a little of that carries over to strangers
-const tameTo=(c,h)=>{const t=c.tr.tame;if(h&&h.kind==='care'){const tr=trustIn(c,h);if(tr>0)return t+(1-t)*tr}return t+.15*(1-t)*myTrust(c)};
-const trustAdd=(c,m,k)=>{const cap=trustCap(c);if((m.tr||0)<cap)m.tr=(m.tr||0)+k*(cap-(m.tr||0))};
+export const tameTo=(c,h)=>{const t=c.tr.tame;if(h&&h.kind==='care'){const tr=trustIn(c,h);if(tr>0)return t+(1-t)*tr}return t+.15*(1-t)*myTrust(c)};
+export const trustAdd=(c,m,k)=>{const cap=trustCap(c);if((m.tr||0)<cap)m.tr=(m.tr||0)+k*(cap-(m.tr||0))};
 // a person other than a trusted caretaker close to a spot (shy cats keep away from such spots by day)
-const humNear=(c,x,y)=>{for(const h of S.hum){if(h.inside||Math.abs(h.x-x)>100||Math.abs(h.y-y)>100)continue;if(h.kind==='care'&&tameTo(c,h)>=.5)continue;return true}
+export const humNear=(c,x,y)=>{for(const h of S.hum){if(h.inside||Math.abs(h.x-x)>100||Math.abs(h.y-y)>100)continue;if(h.kind==='care'&&tameTo(c,h)>=.5)continue;return true}
   for(const w of S.walk||[])if(Math.abs(w.x-x)<100&&Math.abs(w.y-y)<100)return true;return false};
 // what a caretaker does with a cat that trusts them enough to be picked up: the vet when it's sick or hurt, neutering when TNR is running,
 // and now and then a home for a friendly one
-function carerHands(h){const day=dayN();
+export function carerHands(h){const day=dayN();
   near(gCat,h.x,h.y,40,c=>{if(c.nest||c.held||c.dead||c.inTrap||c.age<WEAN_A)return;const m=h.mem.get(c.id);if(!m||(m.tr||0)<.65)return;
     const nursing=litterOf(c).some(k=>k.age<WEAN_A&&!k.dead);
     if((c.uri>0||c.abscess||c.wound>.3)&&!(m.vet>=day-3)&&SR()<.5){m.vet=day;m.tr-=.12;S.vetTrips=(S.vetTrips||0)+1;

@@ -1,10 +1,17 @@
 //# Family tree and female lines over time.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, DAY, $ } from '../sim/constants.js';
+import { S } from '../sim/shared-state.js';
+import { archName, archGen } from '../sim/archive.js';
+import { famId, setFamId, setFamT } from '../sim/overlays-and-records.js';
+import { ctx2, ui } from './charts-and-panels.js';
+import { followCat } from './inspect.js';
 
 // ---------- family tree ----------
-function memoCard(){const a=S.memo!=null&&S.arch?S.arch.get(S.memo):null;if(!a||a.died==null||S.mcs.some(c=>c.id===a.id))return'';
+export function memoCard(){const a=S.memo!=null&&S.arch?S.arch.get(S.memo):null;if(!a||a.died==null||S.mcs.some(c=>c.id===a.id))return'';
   const day=x=>Math.floor(x/DAY)+1,L=a.last||{tr:a.tr},A=id=>id==null?null:S.arch.get(id),mom=A(a.momId),dad=A(a.dadId),g=k=>(a.st&&a.st[k])||0;
   const why=a.cause==='Adopted'?'Adopted':a.cause==='Dispersed'?'Left the area':a.cause==='Removed'?'Removed by animal control':'Died ('+a.cause.toLowerCase()+')';
   return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem?'queen':'tom'}</div></div></header>
@@ -18,7 +25,7 @@ function memoCard(){const a=S.memo!=null&&S.arch?S.arch.get(S.memo):null;if(!a||
 function famChip(a,me){if(!a)return'';const dead=a.died!=null,day=x=>Math.floor(x/DAY)+1;
   const st=dead?(a.cause==='Adopted'?'adopted':a.cause==='Dispersed'?'left the area':a.cause==='Removed'?'removed by animal control':'died ('+a.cause.toLowerCase()+')')+' on day '+day(a.died):'alive, '+Math.floor((a.age||0)/DAY)+' days old';
   return `<button class="chip${dead?' dead':''}${me?' me':''}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem?'queen':'tom'}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archName(a)}<small>${a.fem?'♀':'♂'}${dead?' †':''}</small></button>`}
-function renderFam(){famT=S.tick;const el=$('fam');if(famId==null&&S.mcs.length)famId=S.mcs[0].id;if(famId==null||!S.arch)return;const A=id=>id==null?null:S.arch.get(id),a=A(famId);
+export function renderFam(){setFamT(S.tick);const el=$('fam');if(famId==null&&S.mcs.length)setFamId(S.mcs[0].id);if(famId==null||!S.arch)return;const A=id=>id==null?null:S.arch.get(id),a=A(famId);
   if(!a){el.innerHTML='<p class="note">Tap a cat on the map to see its family.</p>';return}
   const all=[...S.arch.values()],mom=A(a.momId),dad=A(a.dadId),unk=t=>`<span class="note" style="margin:0;padding-top:6px">${t}</span>`;
   const gp=[mom&&A(mom.momId),mom&&A(mom.dadId),dad&&A(dad.momId),dad&&A(dad.dadId)].filter(Boolean);
@@ -37,14 +44,14 @@ function renderFam(){famT=S.tick;const el=$('fam');if(famId==null&&S.mcs.length)
     ${gk.length?row('Grandkittens',cap(gk,30)):''}
     ${row('Female line',(founder?famChip(founder):unk('#'+a.line))+unk(line.length+' cats in all, '+line.filter(o=>o.died==null).length+' alive, '+(Math.max(0,...line.map(archGen))+1)+' generations'))}
   </div>`}
-for(const id of['cards','fam','lines'])$(id).addEventListener('click',e=>{const f=e.target.closest('[data-follow]');if(f){const c=S.cats.find(k=>k.id===+f.dataset.follow);if(c&&!c.mc)followCat(c);famT=-1e9;renderFam();return}
-  const b=e.target.closest('[data-fam]');if(!b)return;famId=+b.dataset.fam;
+for(const id of['cards','fam','lines'])$(id).addEventListener('click',e=>{const f=e.target.closest('[data-follow]');if(f){const c=S.cats.find(k=>k.id===+f.dataset.follow);if(c&&!c.mc)followCat(c);setFamT(-1e9);renderFam();return}
+  const b=e.target.closest('[data-fam]');if(!b)return;setFamId(+b.dataset.fam);
   if(id!=='cards'){const c=S.cats.find(k=>k.id===famId),a=S.arch&&S.arch.get(famId);
     if(c){if(!c.mc)followCat(c)}else if(a&&a.died!=null){if(S.extra&&S.mcs.includes(S.extra)&&!S.extra.mc.end){S.mcs.splice(S.mcs.indexOf(S.extra),1);S.extra.mc=null;S.extra=null}S.memo=famId}ui()}
   renderFam();if(id!=='fam')$('fam').scrollIntoView({behavior:'smooth',block:'nearest'})});
 // ---------- female lines over time ----------
 const LCOL=['#ffd84d','#6fc3df','#e5483b','#7fd1a3','#ff9f1c','#a78bfa','#f28cb1','#b9ad95'];
-function drawLines(){if(!S.arch||!S.daily)return;const all=[...S.arch.values()],by=new Map();for(const a of all){if(!by.has(a.line))by.set(a.line,[]);by.get(a.line).push(a)}
+export function drawLines(){if(!S.arch||!S.daily)return;const all=[...S.arch.values()],by=new Map();for(const a of all){if(!by.has(a.line))by.set(a.line,[]);by.get(a.line).push(a)}
   const fl=[...by.entries()].filter(([,L])=>L.length>1).sort((x,y)=>y[1].length-x[1].length),top=fl.slice(0,8).map(([l])=>l),col=new Map(top.map((l,i)=>[l,LCOL[i]]));
   const[g,w,h]=ctx2($('chLines'));g.clearRect(0,0,w,h);const D=S.daily;if(D.length>1){const mx=Math.max(1,...D.map(r=>r.cats));
     const keys=[...top,'other'],val=(r,k)=>k==='other'?r.cats-top.reduce((s,l)=>s+(r.lines[l]||0),0):(r.lines[k]||0);let base=D.map(()=>0);

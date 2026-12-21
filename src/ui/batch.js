@@ -1,10 +1,19 @@
 //# Skip 10 days, batch runs and A/B comparisons.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, DAY, P, TOG, $, clamp } from '../sim/constants.js';
+import { S, busy, setBusyFlag } from '../sim/shared-state.js';
+import { K } from '../sim/map/tiles.js';
+import { dayN } from '../sim/weather.js';
+import { ADULT } from '../sim/disease-and-life-cycle.js';
+import { reset } from '../sim/reset.js';
+import { step } from '../sim/step.js';
+import { drawCharts, ui } from './charts-and-panels.js';
 
 // ---------- fast-forward and batch runs (no drawing) ----------
-function chunked(work,done){const tick=()=>{if(!busy)return;const t0=performance.now();while(performance.now()-t0<35){if(work()){busy=null;done();return}}setTimeout(tick,0)};busy=true;setTimeout(tick,0)}
+function chunked(work,done){const tick=()=>{if(!busy)return;const t0=performance.now();while(performance.now()-t0<35){if(work()){setBusyFlag(null);done();return}}setTimeout(tick,0)};setBusyFlag(true);setTimeout(tick,0)}
 function setBusy(txt){$('hBusy').hidden=!txt;$('hBusy').textContent=txt||''}
 $('ff').onclick=()=>{if(busy)return;const target=S.tick+10*DAY;setBusy('Skipping…');
   chunked(()=>{for(let i=0;i<50;i++){step();if(S.tick>=target)return true}setBusy('Skipping… day '+dayN());return false},()=>{setBusy('');ui();drawCharts()})};
@@ -34,7 +43,7 @@ const PCT=k=>/share|surviving|neutered|Deaths:/i.test(k)&&!/Kittens born/.test(k
 function runBatch(cfgs){if(busy)return;P.rix=0;const R=P.bruns,D=P.bdays,keep=BK=JSON.parse(JSON.stringify(P)),base=P.seed,res=cfgs.map(()=>[]),jobs=R*cfgs.length;let j=0,samples=[],doneT=0;
   const seedFor=r=>bSame?base:1+((base+r*7919)%99999);
   const start=()=>{const ci=j%cfgs.length,r=Math.floor(j/cfgs.length);Object.assign(P,cfgs[ci],{bruns:keep.bruns,bdays:keep.bdays});P.seed=bSame?cfgs[ci].seed:seedFor(r);P.rix=bSame?r:0;reset();samples=[]};
-  $('bgo').hidden=$('bsave').hidden=$('bab').hidden=$('bclr').hidden=true;$('bstop').hidden=false;$('bprog').hidden=false;$('bres').innerHTML='';busy=true;start();
+  $('bgo').hidden=$('bsave').hidden=$('bab').hidden=$('bclr').hidden=true;$('bstop').hidden=false;$('bprog').hidden=false;$('bres').innerHTML='';setBusyFlag(true);start();
   chunked(()=>{for(let i=0;i<50;i++){step();doneT++;if(S.tick%DAY===0)samples.push(S.cats.length);
       if(S.tick>=D*DAY){res[j%cfgs.length].push(runStats(samples));j++;if(j>=jobs)return true;start()}}
     $('bprog').firstElementChild.style.width=(100*doneT/(jobs*D*DAY)).toFixed(1)+'%';$('bstat').textContent=(cfgs.length>1?(j%2?'B':'A')+', run '+(Math.floor(j/2)+1):'Run '+(j+1))+' of '+R+', day '+dayN()+' of '+D;return false},
@@ -53,5 +62,5 @@ function runBatch(cfgs){if(busy)return;P.rix=0;const R=P.bruns,D=P.bdays,keep=BK
     reset();ui();drawCharts()})}
 $('bgo').onclick=()=>runBatch([JSON.parse(JSON.stringify(P))]);
 $('bab').onclick=()=>{if(PA_)runBatch([PA_,JSON.parse(JSON.stringify(P))])};
-$('bstop').onclick=()=>{busy=null;if(BK){Object.assign(P,BK);BK=null}$('bgo').hidden=$('bsave').hidden=$('bab').hidden=false;$('bstop').hidden=true;$('bprog').hidden=true;$('bstat').textContent='Canceled.';showA();reset();ui();drawCharts()};
+$('bstop').onclick=()=>{setBusyFlag(null);if(BK){Object.assign(P,BK);BK=null}$('bgo').hidden=$('bsave').hidden=$('bab').hidden=false;$('bstop').hidden=true;$('bprog').hidden=true;$('bstat').textContent='Canceled.';showA();reset();ui();drawCharts()};
 

@@ -120,7 +120,9 @@ export function legacyChunk(parts, hookMarker) {
   let text = '';
   const lineSources = []; // [first line in chunk, path]
   const add = (chunk, path, noteLines = 0) => { lineSources.push([text.split('\n').length, path, noteLines]); text += chunk; };
-  add(modules.filter((m) => m.exported.length).map((m) => `import { ${m.exported.join(', ')} } from './${m.path}';\n`).join(''), '(generated import lines)');
+  // every module is imported, in parts.txt order, so that modules with no
+  // exports (page code that only runs) are in the page too
+  add(modules.map((m) => (m.exported.length ? `import { ${m.exported.join(', ')} } from './${m.path}';\n` : `import './${m.path}';\n`)).join(''), '(generated import lines)');
   for (const p of legacy) add(p.text, p.path, p.noteLines);
   add(`${wanted.size ? `export { ${[...wanted].join(', ')} };\n` : ''}${hookMarker}\n`, '(generated export line)');
   return { text, lineSources, legacyPaths };
@@ -157,7 +159,7 @@ export function checkSource(parts, chunk) {
 
   // load order: depth first from the legacy chunk, which imports the
   // modules in parts.txt order (the order JavaScript and the bundler use)
-  const deps = new Map([[LEGACY, modules.filter((m) => m.exported.length).map((m) => m.path)]]);
+  const deps = new Map([[LEGACY, modules.map((m) => m.path)]]);
   for (const m of modules) deps.set(m.path, m.imports.map((imp) => nodeOf(resolveImport(m.path, imp.from))));
   const order = [];
   const seen = new Set();
@@ -180,6 +182,25 @@ export function checkSource(parts, chunk) {
       if (d.type === 'FunctionName') nameOfFunction.set(d.node, v.name);
       if (d.type === 'Variable' && d.node.init && /Function/.test(d.node.init.type)) nameOfFunction.set(d.node.init, v.name);
     }
+    // Unnamed functions that clearly do not run while the file loads: event
+    // handlers (x.onclick = () => ..., addEventListener) and timers. They
+    // count as "later", which nothing loading reaches.
+    const later = Symbol('runs later');
+    const isFunction = (node) => node && /Function/.test(node.type);
+    (function findHandlers(node) {
+      if (!node || typeof node.type !== 'string') return;
+      if (node.type === 'AssignmentExpression' && node.left.type === 'MemberExpression' && isFunction(node.right)) nameOfFunction.set(node.right, later);
+      if (node.type === 'CallExpression') {
+        const callee = node.callee;
+        const name = callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' && !callee.computed ? callee.property.name : '';
+        if (['addEventListener', 'setTimeout', 'setInterval', 'requestAnimationFrame'].includes(name)) for (const arg of node.arguments) if (isFunction(arg)) nameOfFunction.set(arg, later);
+      }
+      for (const key of Object.keys(node)) {
+        const value = node[key];
+        if (Array.isArray(value)) value.forEach(findHandlers);
+        else if (value && typeof value.type === 'string') findHandlers(value);
+      }
+    })(f.ast);
     const ownerOf = (scope) => {
       let outermostFunction = null;
       for (let s = scope; s && s !== moduleScope; s = s.upper) if (s.type === 'function' && s.upper.variableScope === moduleScope) outermostFunction = s;
