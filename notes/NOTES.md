@@ -441,3 +441,46 @@ each file's header for exactly what it does. No changes to
   (all differences 0 ± 0). Farmstead and Old city, seed 1001, 1 year
   end with 45 and 56 cats, the same counts the golden traces record at
   day 40. The tool also runs v74's page (old hook layout).
+
+## 2026-12-21 — fix: hungry cats stuck on a moved bowl or with the unstick rescue off
+
+- **What was wrong** (diagnosis 2026-12-20; scratch scripts in the
+  project files, `diagnostics/stalled-2026-12-20/`): three fuzz-test cats
+  stood in one spot for 2.4 to 2.6 days. Two causes:
+  - A caretaker moves a bowl after a neighbor complains. The move made
+    cats forget the bowl but did not cancel a trip already under way, so
+    a hungry cat kept walking to the old spot (its target point) and
+    waited there, more than 32 px from the bowl, so it never ate. Its
+    "committed" trip (a cat with energy below 40 heading for a stocked
+    bowl does not re-decide) was meant to time out after 600 ticks. It
+    never did: the time-out lasted one tick, the cat only chooses again on
+    the tick its 15-tick decision timer runs out, and 600 is a multiple
+    of 15, so the two never met.
+  - The unstick rescue (lift a cat that has tried to move but gone
+    nowhere for 400 ticks onto nearby dry ground) skips a cat whose
+    curb-wait count `c.wait` is above 0. That count was only cleared at
+    the next road, so after one wait at a curb the rescue stayed off. One
+    cat stuck on a route waypoint at the map edge was never rescued.
+- **Change** (`src/sim/people.js`, `src/sim/step.js`): moving a bowl
+  also cancels the trip of any cat heading to it; when a committed bowl
+  trip (600 ticks) or urgent drinking trip (500 ticks) times out, the cat
+  chooses again on that tick; `c.wait` is cleared when the cat steps off
+  the road. No rates change, so there is nothing to cite.
+- **Effect on the map where it happened** (fuzz run 15 settings,
+  Industrial lot, food slider 1, 20 days; scratch script): cat-days spent
+  committed to a bowl's old spot 15 -> 0 (13 cats -> 0); living cats at
+  day 20, 44 -> 53 (one map, no SE).
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001
+  to 1008, 6 years; before = main 2860c4b, after = this change), after
+  minus before, mean ± SE of paired differences: cats at the end -2.2 ±
+  3.3, average cats over the run -0.04 ± 1.6, kittens born -13 ± 9.5,
+  share of deaths from starvation +0.011 ± 0.009, taken by animal
+  control +0.75 ± 0.54. No measure is 2 SE from zero: on Default the
+  fix has no detectable effect, as expected from the diagnosis (0.09
+  stuck cat-days per map).
+- **Checks:** trace check failed from day 5 to 10, as expected for a
+  behavior change; traces re-recorded. Smoke test `errors []`. Fuzz (16 x
+  20 days, seed 1): `stalled` 1 (was 3), no other issue kinds. The one
+  left (run 5, cat 140) is not stuck: it rests in a shelter about 15 px
+  from a bowl it eats from, with energy 55 to 92 while its body
+  condition (0.33) recovers.
