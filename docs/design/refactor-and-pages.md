@@ -402,3 +402,7 @@ Today 7 papers are cited in the code and most rates have no source.
 - 2026-12-21: PR 26 merged (Prettier pass done). `docs/GLOSSARY.md`
   explains the short names that stay (PR 27); renames of unclear
   functions and locals follow, one area per PR.
+- 2026-12-21: Renames of unclear top-level names done (PRs 28, 30, 31);
+  locals are renamed only where code is touched later (Cho's choice).
+  Citation audit started: `docs/SOURCES.md` with area 1, disease
+  (PR 32). No rate changed.

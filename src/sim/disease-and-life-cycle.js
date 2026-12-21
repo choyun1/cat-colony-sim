@@ -19,6 +19,7 @@ import { addNoise } from './people.js';
 import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 
 // ---------- contagious disease ----------
+// Where each disease rate comes from, or that it is a tuning guess: docs/SOURCES.md, area 1.
 export function infectURI(c, src) {
   if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
   c.uri = Math.round(rnd(500, 1200));

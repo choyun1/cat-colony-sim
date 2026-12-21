@@ -2116,7 +2116,7 @@ export function step() {
     c.para = Math.min(1, c.para + 1 / (2.5 * DAY));
     c.old = c.life ? clamp((c.age / c.life - 0.7) / 0.3, 0, 1) : 0;
     if (c.old > 0) c.dom *= 1 - 0.0006 * c.old;
-    // cat flu: a few days ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while
+    // cat flu (rates and sources: docs/SOURCES.md, area 1): a few days ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while
     if (c.uri > 0 && P.dis) {
       c.uri--;
       c.E -= 0.015;
