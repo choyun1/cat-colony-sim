@@ -600,3 +600,32 @@ each file's header for exactly what it does. No changes to
   `ISSUES {}`; the one known `stalled` flag (a thin cat resting) did not
   come up this time, since the runs now differ.
 - Results are under review (produced with AI help).
+
+## 2026-12-21 — cat flu length scales with the year (no change at default)
+
+- **What changed:** cat flu lasts 500 to 1,200 ticks times YEAR / 24,000
+  (`src/sim/disease-and-life-cycle.js`), and its per-tick spread chance,
+  death chances and energy drain are multiplied by 24,000 / YEAR
+  (`catFluRateScale()`). At the default season length (10 days, YEAR =
+  24,000 ticks) both factors are exactly 1, so default runs are
+  unchanged. At other season lengths the illness keeps the same length
+  in weeks of the sim's year, and one illness costs the same as at the
+  default. Help text: cat flu lasts "one to three weeks (measured, like
+  ages, on the shortened year)".
+- **Why and source:** the citation audit (`docs/SOURCES.md`, area 1)
+  first listed cat flu as too short against Thiry 2009 (shedding up to
+  3 weeks), by comparing it with real days of behavior. That was a
+  mistake caught by Cho: durations compare on the sim's year, where a
+  week is YEAR / 52, about 460 ticks, so 500 to 1,200 ticks is 1.1 to
+  2.6 weeks and already fits the source. A version making it 7 to 21 sim
+  days (a season or more) was opened as PR 34 and replaced by this one
+  before merging. Cho chose to tie the length to YEAR (2026-12-21).
+- **Checks:** golden traces match (32 cases, every checkpoint identical;
+  no trace case changes the season length), so the 32-map Default test,
+  which uses the default season length, would give identical output and
+  was not run. Smoke test `errors []`. Fuzz (16 x 20 days, seed 1; it
+  varies the season length, so its runs do change): only the known
+  `stalled` kind, 2 flags instead of 1, both in run 5 (Industrial lot),
+  the first a thin cat (body condition 0.52) staying put from day 6 to 8.
+  Not looked into further.
+- Results are under review (produced with AI help).

@@ -19,7 +19,9 @@ decision 9).
   default season length of 10 days, so 24,000 ticks). A simulated day is a
   real day of behavior, but the year is compressed, so ages, pregnancy and
   survival times are set as shares of `YEAR`. A source's "2.4 years" is
-  compared with the code's "2.4 YEAR".
+  compared with the code's "2.4 YEAR", and a source's "3 weeks" with
+  3/52 YEAR (about 1,400 ticks at default), not with 3 x `DAY`. Only
+  daily rhythms (sleep, meals, day and night) are set in `DAY`.
 - **per tick** chances: a chance p per tick is about 600 p per day while it
   is small.
 - **Status**: *cited* (a source gives the number or a range it falls in),
@@ -111,11 +113,11 @@ rat behavior (`sim/rats.js`).
 | FeLV queen and litter | `step` (births) | 40% of an infected queen's litters lost; 80% of kittens born to her infected | | direction cited: in utero and milk transmission (AAFP 2020). Values: tuning guess. |
 | FIV from fights | `bite` | 12% winner to loser, 3% loser to winner per fight bite | the only way FIV spreads in the code | cited for the route: bites are the main route, sexual spread unusual (AAFP 2020). Values: tuning guess. |
 | Immune weakening | `immunityFactor` | x3 for FeLV after 0.3 YEAR; x1.2 for FIV after 3 YEAR | multiplies cat flu, illness and abscess death chances | FeLV: direction cited (FeLV-associated disease, AAFP 2020); size a tuning guess. FIV: cited, 6.0 / 4.9 years median survival, negative against positive cats (AAFP 2020); was x2, changed 2026-12-21 (difference 2 below). |
-| Cat flu length | `infectURI` | 500 to 1,200 ticks (0.8 to 2 days) | how long a cat is ill | see "Differences to decide": Thiry 2009, shedding up to 3 weeks. |
+| Cat flu length | `infectURI` | 500 to 1,200 ticks at the default year of 24,000 ticks, scaled with YEAR: 1.1 to 2.6 weeks of the sim's year | how long a cat is ill | cited: sick cats shed for up to 3 weeks (Thiry 2009). |
 | Cat flu immunity | `step` | 0.25 YEAR (10 days at default) after recovery | | uncited: tuning guess. (Thiry 2009: most cats stay latent carriers, so immunity is partial.) |
-| Cat flu spread | `contact` | 8% x closeness per check, x2 for kittens, x0.4 if vaccinated, x0.6 at normal body condition rising to x1.4 when very thin, x immune weakening | | direction cited: direct contact with a shedding cat (Thiry 2009). Values: tuning guess. |
-| Cat flu energy cost | `step` | 0.015 energy per tick | | uncited: tuning guess. |
-| Cat flu death | `step` | 7e-4 per tick for kittens, 2e-5 for adults, raised by wet weather, parasites, thinness, age and immune weakening | | uncited: tuning guess. |
+| Cat flu spread | `contact` | 8% x catFluRateScale() x closeness per check, x2 for kittens, x0.4 if vaccinated, x0.6 at normal body condition rising to x1.4 when very thin, x immune weakening | | direction cited: direct contact with a shedding cat (Thiry 2009). Values: tuning guess. |
+| Cat flu energy cost | `step` | 0.015 x catFluRateScale() energy per tick | | uncited: tuning guess. |
+| Cat flu death | `step` | 7e-4 per tick for kittens, 2e-5 for adults, both x catFluRateScale(), raised by wet weather, parasites, thinness, age and immune weakening | | uncited: tuning guess. |
 | Other illness death | `step` | kittens 1.5e-5 + 2e-4 x e^(-age / 0.04 YEAR) per tick, adults 2.5e-6 | background deaths from illness | uncited: tuning guess. Area 2 will compare kitten deaths with Nutter et al. 2004. |
 | Parasite load | `step`, `cats.js` | rises 1 per 2.5 days, groomed down 0.006 to 0.009 a session; founders 0.2 to 0.6 | multiplies illness and abscess chances by 0.5 + load | uncited: tuning guess. |
 | Wound healing | `step` | 0.0012 a tick (0.0004 with an abscess), x1.5 when groomed | | uncited: tuning guess. |
@@ -126,11 +128,14 @@ rat behavior (`sim/rats.js`).
 These are gaps between a source and the code, with what Cho decided
 (2026-12-21: follow the recommendations).
 
-1. **Cat flu is short.** *To be changed next (Cho, 2026-12-21).* The code's cat flu lasts 0.8 to 2 days. Thiry
-   2009 says sick cats shed herpesvirus for up to 3 weeks. A simulated day
-   is a real day of behavior, so an illness of real length would last
-   days to weeks, not hours. Lengthening it would raise how many cats are ill at once and how
-   far it spreads; the spread and death rates would need retuning with it.
+1. **Cat flu is short (withdrawn 2026-12-21).** This compared the illness
+   with real days of behavior. Durations should be compared on the sim's
+   year, as ages are: a year is 24,000 ticks at the default season length,
+   so a week is about 460 ticks and 500 to 1,200 ticks is 1.1 to 2.6 weeks,
+   in line with Thiry 2009. Not a gap. Cat flu's length now scales with
+   YEAR, so this holds at any season length (`notes/NOTES.md`, 2026-12-21).
+   *Scale for later areas:* every duration is checked against YEAR (a week
+   is YEAR / 52), not against DAY.
 2. **FIV shortens life in the code more than in the sources.** After
    3 YEAR, FIV doubles a cat's chance of dying of cat flu, illness and
    abscesses. AAFP 2020 reports FIV-positive cats' survival close to that

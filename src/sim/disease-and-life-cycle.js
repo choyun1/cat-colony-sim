@@ -20,9 +20,17 @@ import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 
 // ---------- contagious disease ----------
 // Where each disease rate comes from, or that it is a tuning guess: docs/SOURCES.md, area 1.
+// Cat flu lasts 500 to 1,200 ticks at the default season length of 10 days, where a year is 24,000 ticks:
+// 1.1 to 2.6 weeks of the sim's year (a week being 1/52 of YEAR). Sick cats shed herpesvirus for up to
+// 3 weeks (Thiry 2009; docs/SOURCES.md, area 1). The length scales with YEAR, so it stays 1.1 to 2.6 weeks
+// at any season length, and CAT_FLU_RATE_SCALE scales the per-tick spread, death and energy-drain values
+// the other way, so that one illness costs the same at any season length (NOTES.md, 2026-12-21). Both are
+// exactly 1 at the default.
+const DEFAULT_YEAR_TICKS = 24000;
+export const catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
 export function infectURI(c, src) {
   if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
-  c.uri = Math.round(rnd(500, 1200));
+  c.uri = Math.round(rnd(500, 1200) * (YEAR / DEFAULT_YEAR_TICKS));
   S.uriCases = (S.uriCases || 0) + 1;
   logEvent(c, 'uri', 'Caught cat flu' + (src ? ' from ' + catName(src) : ''));
 }
@@ -64,6 +72,7 @@ export function contact(a, b, w) {
       x.uri > 0 &&
       SR() <
         0.08 *
+          catFluRateScale() *
           w *
           (y.age < ADULT ? 2 : 1) *
           (y.vacc ? 0.4 : 1) *
