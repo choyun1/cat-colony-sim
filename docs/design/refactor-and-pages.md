@@ -399,3 +399,6 @@ Today 7 papers are cited in the code and most rates have no source.
   values), which `tools/same-code.mjs` cannot prove harmless.
   `.prettierignore` now lists only those two. Traces, smoke and fuzz run
   once on the result.
+- 2026-12-21: PR 26 merged (Prettier pass done). `docs/GLOSSARY.md`
+  explains the short names that stay (PR 27); renames of unclear
+  functions and locals follow, one area per PR.
