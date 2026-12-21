@@ -441,3 +441,36 @@ each file's header for exactly what it does. No changes to
   (all differences 0 ± 0). Farmstead and Old city, seed 1001, 1 year
   end with 45 and 56 cats, the same counts the golden traces record at
   day 40. The tool also runs v74's page (old hook layout).
+
+
+## 2026-12-21 — 32-map check: v74 vs current (route fixes and later fixes)
+
+- **What ran:** the 32-map Default test (`node tools/batch.mjs run`:
+  4 landscapes x seeds 1001 to 1008, 6 years each, headless Chromium 158)
+  on v74 (`c4a4294`) and on the current page (`78a5d79`; the simulator is
+  the same at `2860c4b`). Compared with `node tools/batch.mjs compare`,
+  paired by landscape and seed. Raw runs and the full table are in
+  `results/v74-vs-current-2026-12-21/`.
+- **What it covers:** every behavior change since v74 together, not the
+  route fixes alone: the three route fixes (v75 candidate), the rat
+  wariness fix (PR 6), the hunting-spot name clash fix (PR 7), adopters
+  starting at age 0 (PR 8) and water-detour steps counted from 0 (PR 9).
+- **Result:** no measure moved by 2 standard errors or more (26
+  measures; B − A, mean ± SE of the 32 paired differences):
+  - Cats at the end: 50.4 vs 54.2, +3.8 ± 3.0.
+  - Cats, average over the run: 51.2 vs 52.5, +1.3 ± 1.8.
+  - Kittens born per map: 220 vs 220, +0.4 ± 12.4.
+  - Share of kittens surviving to adulthood: 0.243 vs 0.256,
+    +0.013 ± 0.013.
+  - Cats adopted per map: 51.2 vs 49.6, −1.6 ± 1.5.
+  - Share of all counted deaths due to predators: 0.205 vs 0.231,
+    +0.026 ± 0.014 (1.9 SE); due to starvation: 0.083 vs 0.064,
+    −0.019 ± 0.012 (1.6 SE). Both are near the cutoff but below it.
+- **What it means:** the changes since v74 do not change the colony by an
+  amount 32 maps can detect. The test cannot rule out smaller effects:
+  for cats at the end, anything within about ±6 cats (2 SE) would not show
+  up. The death-share differences are worth rechecking in a larger run.
+  The earlier 2-year paired test of the hunting-spot fix alone (PR 7:
+  births −7.7 ± 2.7 per map) is not contradicted: this test mixes all
+  the fixes and runs 6 years, so it is not a test of that fix alone.
+- Results are under review (produced with AI help).
