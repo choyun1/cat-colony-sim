@@ -11,8 +11,8 @@ import { tileOf, tileO, inRoad, crossesWater, routeLen, crossesRoad, water } fro
 import { night, fieldSpot } from './weather.js';
 import { sightR } from './cats.js';
 import { NEST_A, ADULT } from './disease-and-life-cycle.js';
+import { tameTo, humNear } from './trust.js';
 import { nearestDry } from './movement.js';
-import { tameTo, humNear } from '../ui/trust.js';
 
 // where a cat can drink: the dry ground along every pond and stream, plus one small water spot per patch
 // (a trough on a farm, a birdbath in a suburban yard, a dripping tap or drain in town)

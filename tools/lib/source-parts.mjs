@@ -13,8 +13,9 @@
 // such imports at the legacy chunk), so the source already reads the way
 // it will once every piece is a module.
 //
-// Three things that the old shared script did not have to worry about are
-// checked here, because the bundler would not catch them:
+// Checked here, because the bundler would not catch them (the first three
+// are things the old shared script did not have to worry about; the
+// fourth keeps the simulation free of page code):
 //   1. Load order. Modules run before the legacy chunk, in the order their
 //      imports are reached. A bundle turns top-level `let` and `const` into
 //      `var`, so code that ran too early would read `undefined` instead of
@@ -30,6 +31,9 @@
 //      equal names, and the test hook (tools/lib/test-page.mjs), which
 //      reads names such as S and SR from the bundle's one scope, could
 //      then read the wrong variable.
+//   4. Files in sim/ import only from sim/: the simulation does not depend
+//      on the page, which it tells about speech bubbles, fight clouds,
+//      resizing and repainting through sim/view-hooks.js.
 import { readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,6 +159,14 @@ export function checkSource(parts, chunk) {
     const target = byPath.get(resolveImport(m.path, imp.from));
     if (!target) { problems.push(`${m.path} imports from ${imp.from}, which is not listed in src/parts.txt`); continue; }
     for (const name of imp.names) if (!target.topLevel.includes(name)) problems.push(`${m.path} imports "${name}" from ${target.path}, which does not declare it`);
+  }
+
+  // the simulation must not depend on the page: files in sim/ import only
+  // from sim/, and tell the page about what it shows through
+  // sim/view-hooks.js
+  for (const m of modules) if (m.path.startsWith('sim/')) for (const imp of m.imports) {
+    const target = resolveImport(m.path, imp.from);
+    if (!target.startsWith('sim/')) problems.push(`${m.path} imports from ${target}; files in sim/ may import only from sim/`);
   }
 
   // load order: depth first from the legacy chunk, which imports the

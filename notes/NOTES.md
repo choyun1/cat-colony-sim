@@ -397,3 +397,21 @@ each file's header for exactly what it does. No changes to
 - **Checks:** trace check all 32 cases identical, smoke `errors []` (every
   button, toggle and landscape; drawing leaves the state unchanged), fuzz
   only `stalled` 3. Sim behavior is unchanged.
+
+
+## 2026-12-21 — simulation separated from the page (refactor step 3)
+
+- Files in `sim/` now import only from `sim/`; the build checks it.
+  - `ui/trust.js` (caretaker trust, vet trips, hand TNR, rehoming) moved
+    unchanged to `sim/trust.js`.
+  - The LOOKS table (keyframes of the land's look and woods density
+    through the year, by climate), its helpers `hexC`, `mixC`, `kfAt`,
+    `lookOf`, and `woodsCover` (how much the woods hide an animal, which
+    `step()` uses) moved unchanged to `sim/season-looks.js`.
+  - The simulation calls `view.say`, `view.scuffle`, `view.resize` and
+    `view.paintBg` from the new `sim/view-hooks.js` instead of the page's
+    functions directly (17 call sites). The page fills them in when it
+    loads (`ui/draw.js`, `ui/paint.js`); until then they do nothing, so
+    the simulation can run without a page.
+- **Checks:** trace check all 32 cases identical, smoke `errors []`,
+  fuzz only `stalled` 3. Sim behavior is unchanged.

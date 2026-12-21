@@ -4,6 +4,7 @@
 //# notes and are left out of the built page.
 
 import { DAY, PREY_V, BOUT, P, SR, rnd, clamp } from './constants.js';
+import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { ROADS, W, H } from './map/tiles.js';
 import { tileOf, inRoad, crossesWater, routeLen, crossesRoad, inWoods, water } from './routing.js';
@@ -13,9 +14,8 @@ import { sightR, hearR, stillR, debtOf, napTry, ev, friend } from './cats.js';
 import { isTom, sameLine } from './toms-and-queens.js';
 import { thinOf, fatOf, despOf, NEST_A, WEAN_A, ADULT, finishMove, findNest, litterOf, playAge } from './disease-and-life-cycle.js';
 import { perchNear, senseWater, exploreTo, findWater, findWater0 } from './knowledge.js';
+import { tameTo, humNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
-import { say } from '../ui/draw.js';
-import { tameTo, humNear } from '../ui/trust.js';
 
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 export function choose(c,nt){
@@ -38,7 +38,7 @@ export function choose(c,nt){
       if(left.length){const k=left.reduce((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)<Math.hypot(b.x-c.x,b.y-c.y)?a:b);c.tgt={k:'fetch',o:k,x:k.x,y:k.y};return}
       c.nestPos=c.moveNest.to;c.moveNest=null}
     // a nursing mother goes back to the nest every few hours, and sleeps there
-    if(S.tick-(c.lastNurse||-1e9)>150&&(c.E>45||c.bc>.6)&&litterOf(c).some(k=>k.nest&&k.age<NEST_A&&k.E<85)){say(c,'trill');c.tgt={k:'nurse',x:c.nestPos[0]+rnd(-4,4),y:c.nestPos[1]+rnd(-4,4)};return}
+    if(S.tick-(c.lastNurse||-1e9)>150&&(c.E>45||c.bc>.6)&&litterOf(c).some(k=>k.nest&&k.age<NEST_A&&k.E<85)){view.say(c,'trill');c.tgt={k:'nurse',x:c.nestPos[0]+rnd(-4,4),y:c.nestPos[1]+rnd(-4,4)};return}
     if(c.sp>.75&&c.E>55){c.tgt={k:'bed',x:c.nestPos[0]+rnd(-5,5),y:c.nestPos[1]+rnd(-5,5),with:null,t0:S.tick};return}
     if(c.E>40&&Math.hypot(c.x-c.nestPos[0],c.y-c.nestPos[1])<120){const mate=S.cats.find(o=>o!==c&&!o.dead&&o.nestPos&&(sameLine(o,c)||friend(c,o)>.1)&&Math.hypot(o.nestPos[0]-c.nestPos[0],o.nestPos[1]-c.nestPos[1])<30&&litterOf(o).some(k=>k.nest&&k.age<NEST_A));
       if(mate&&Math.hypot(mate.x-c.nestPos[0],mate.y-c.nestPos[1])>90){if(!c.onGuard){c.onGuard=1;S.denGuards=(S.denGuards||0)+1}c.tgt={k:'rest',x:c.nestPos[0]+rnd(-8,8),y:c.nestPos[1]+rnd(-8,8)};return}}c.onGuard=0}

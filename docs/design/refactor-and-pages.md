@@ -362,3 +362,9 @@ Today 7 papers are cited in the code and most rates have no source.
   beside their declarations; the 36 assignments call them. Every file in
   `src/` is now a module, and step 2 is done. The load-order check now
   treats event handlers and timers as not running at load (PR 16).
+- 2026-12-21: PR 16 merged (step 2 done). Step 3, sim core apart from
+  the page: `ui/trust.js` moved to `sim/trust.js`; the LOOKS table, its
+  keyframe helpers and `woodsCover` moved to `sim/season-looks.js`; the
+  simulation calls the page's speech bubbles, fight clouds, resize and
+  repaint through `sim/view-hooks.js`, which the page fills in. The build
+  now fails if a file in `sim/` imports from `ui/` (PR 17).

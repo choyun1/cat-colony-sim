@@ -4,6 +4,7 @@
 //# notes and are left out of the built page.
 
 import { TY, TW, TH, DAY, PREY_V, BOUT, MK, P, PRIOR, PREF, SR, rnd, clamp, gauss } from './constants.js';
+import { view } from './view-hooks.js';
 import { S, busy } from './shared-state.js';
 import { roadAt } from './map/terrain.js';
 import { LY, ROADS, BRIDGES, MM, DG, W, H, K } from './map/tiles.js';
@@ -19,15 +20,13 @@ import { NB_R, AC_POL, nbThr, nbTot, nbComplain } from './people.js';
 import { perchNear, wallBetween, learnAll, look, dailyPrune } from './knowledge.js';
 import { spawnRat, ratStep } from './rats.js';
 import { lifeDay, vacate, clog } from './caretaker-lives.js';
+import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
+import { woodsCover } from './season-looks.js';
 import { standing, resolve } from './contests.js';
 import { choose } from './decisions.js';
 import { envOf, underCover, nearestDry, unstick, moveAround } from './movement.js';
 import { archAdd, leaveBody, bodyNear, archDeath } from './archive.js';
 import { OV, record } from './overlays-and-records.js';
-import { woodsCover } from '../ui/looks.js';
-import { paintBg } from '../ui/paint.js';
-import { say } from '../ui/draw.js';
-import { carerOf, tameTo, trustAdd, carerHands } from '../ui/trust.js';
 
 export function step(){
   S.tick++;const nt=night(),ph=(S.tick%DAY)/DAY,supply=7*P.food,KK=K*K;
@@ -41,8 +40,8 @@ export function step(){
   if(snowing)S.snow=Math.min(1,S.snow+.002*S.wet);else if(S.snow>0){const melt=Math.min(S.snow,winter?.0002:.0012);S.snow-=melt;S.soak=Math.min(1,S.soak+melt*.9)}
   S.soak=clamp(S.soak+(S.wet>.25&&!winter?.0015*S.wet:-.0006),0,1);
   // the harvest: the grain field is cut a couple of days into autumn and grows back in spring
-  {const si=seas(),into=S.tick%(P.slen*DAY);if(si===2&&into>2*DAY&&!S.harvested){S.harvested=true;S.harvests++;let k=0;for(const m of S.prey)if(!m.bird&&!m.gone&&inCrop(m.x,m.y)&&SR()<.5){m.gone=1;k++}S.harvestKills+=k;if(!busy)paintBg()}
-   else if(si===0&&S.harvested){S.harvested=false;if(!busy)paintBg()}
+  {const si=seas(),into=S.tick%(P.slen*DAY);if(si===2&&into>2*DAY&&!S.harvested){S.harvested=true;S.harvests++;let k=0;for(const m of S.prey)if(!m.bird&&!m.gone&&inCrop(m.x,m.y)&&SR()<.5){m.gone=1;k++}S.harvestKills+=k;if(!busy)view.paintBg()}
+   else if(si===0&&S.harvested){S.harvested=false;if(!busy)view.paintBg()}
    if(si!==S.lastSeason){S.lastSeason=si;S.seasonLog=si}}
   if(S.wet>.3&&S.lastRainDay!==dayN()){S.lastRainDay=dayN();S.rainDays++}
   {const fl=S.soak>.7;if(fl!==S.flood){S.flood=fl;if(fl){for(const c of S.cats)if(water(c.x,c.y)){[c.x,c.y]=nearestDry(c.x,c.y)}for(const m of S.prey)if(!m.bird&&!m.gone&&water(m.x,m.y)){m.gone=1;S.drowned++}}}}
@@ -412,7 +411,7 @@ export function step(){
     if(c.sleep){
       // asleep: slower metabolism, sleep pressure drains, senses dulled; hunger or a close threat wakes the cat
       c.E+=(.05)*.6*(c.pile?1.1:1);if(c.sd>0)c.sd=Math.max(0,c.sd-1/(.3*DAY));else c.sp-=1/(.45*DAY);c.moving=false;c.v=0;
-      if((S.tick+c.id)%60===0){c.pile=0;near(gCat,c.x,c.y,16,o=>{if(o!==c&&o.sleep){c.pile++;if(o.id>c.id)bump(c,o,.02)}});if(c.pile>(S.maxPile||0))S.maxPile=c.pile;if(c.mc&&c.pile&&SR()<.15)say(c,'purr')}
+      if((S.tick+c.id)%60===0){c.pile=0;near(gCat,c.x,c.y,16,o=>{if(o!==c&&o.sleep){c.pile++;if(o.id>c.id)bump(c,o,.02)}});if(c.pile>(S.maxPile||0))S.maxPile=c.pile;if(c.mc&&c.pile&&SR()<.15)view.say(c,'purr')}
       let startle=null;const tr=threatR(c,nt)*.3;
       if(S.coys.length)for(const k of nearList(gCoy,c.x,c.y,tr))if(k.need>0){startle='a coyote';break}
       if(!startle&&c.tr.tame<.5&&S.hum.length)for(const h of nearList(gHum,c.x,c.y,35)){startle='a person';break}
@@ -471,7 +470,7 @@ export function step(){
       const s0=c.tgt.s,p=perchNear(s0.x,s0.y,75);if(p){c.tgt={k:'perch',x:p.x,y:p.y,wait:s0};c.perchT=150;c.perchOn=0;S.perchWaits=(S.perchWaits||0)+1}}
     else if(c.tgt.k==='defend'){const o=c.tgt.o;if(!o||o.dead||(o.scared>S.tick&&o.t==null)||++c.tgt.t>80||Math.hypot(o.x-c.tgt.kx,o.y-c.tgt.ky)>120){c.tgt=null;c.dec=0}else{c.tgt.x=o.x;c.tgt.y=o.y;if(Math.hypot(o.x-c.x,o.y-c.y)<12){momConfront(c,o);c.tgt=null;c.dec=0}}}
     else if((c.tgt.k==='fetch'||c.tgt.k==='den')&&c.moveNest&&(()=>{const d=Math.hypot(c.tgt.x-c.x,c.tgt.y-c.y);if(c.tgt.bd==null||d<c.tgt.bd-2){c.tgt.bd=d;c.tgt.bt=S.tick;return false}return S.tick-c.tgt.bt>150})()){finishMove(c)}
-    else if(c.tgt.k==='fetch'){const k=c.tgt.o;if(!k||k.dead||!c.moveNest||k.carriedBy){c.tgt=null;c.dec=0}else if(Math.hypot(k.x-c.x,k.y-c.y)<14){k.carriedBy=c;c.carryKit=k;c.tgt={k:'den',x:c.moveNest.to[0],y:c.moveNest.to[1]};say(c,'trill')}}
+    else if(c.tgt.k==='fetch'){const k=c.tgt.o;if(!k||k.dead||!c.moveNest||k.carriedBy){c.tgt=null;c.dec=0}else if(Math.hypot(k.x-c.x,k.y-c.y)<14){k.carriedBy=c;c.carryKit=k;c.tgt={k:'den',x:c.moveNest.to[0],y:c.moveNest.to[1]};view.say(c,'trill')}}
     else if(c.tgt.k==='den'){const k=c.carryKit;if(Math.hypot(tx-c.x,tyy-c.y)<14&&c.moveNest){if(k&&!k.dead){k.carriedBy=null;k.nest=c.moveNest.to;k.nOff=[rnd(-5,5),rnd(-4,4)];k.nestHid=c.moveNest.hid}c.carryKit=null;c.tgt=null;c.dec=0}}
     else if(c.tgt.k==='nurse'){if(Math.hypot(tx-c.x,tyy-c.y)<12){c.nurseT=60;S.nursings=(S.nursings||0)+1;ev(c,'nurse','Nursed the kittens','nursed')}}
     else if(c.tgt.k==='trap'){const t=c.tgt.t;if(t.caught||t.done){c.tgt=null;c.dec=0}else if(Math.hypot(t.x-c.x,t.y-c.y)<6){t.caught=c;c.inTrap=t;c.tgt=null;ev(c,'trapped','Walked into a trap')}}
@@ -493,7 +492,7 @@ export function step(){
       if(p.run||d0<40){if(++c.chase>80){p.fear=Math.min(1,(p.fear||0)+.3);c.ign=p;c.tgt=null;c.chase=0;ev(c,'miss',null,'missed');tx=c.x;tyy=c.y}}}else c.chase=0;
     if(S.hum.length)for(const h of nearList(gHum,c.x,c.y,260)){const d=Math.hypot(c.x-h.x,c.y-h.y)||1,tm=tameTo(c,h);
       if(tm<.5&&d<(40+(1-tm)*110)*(1-.6*despOf(c))*((c.hyd??1)<.3?.4:1)){c.fl='hum';tx=c.x+(c.x-h.x)/d*60;tyy=c.y+(c.y-h.y)/d*60;sp=ty.spd*1.2;break}
-      if(h.kind==='care'&&h.wait>0&&tm>=.5&&c.E<85&&d<170&&(c.hyd??1)>=.3){c.fl='care';if(SR()<.01)say(c,'meow');tx=h.x+Math.cos(c.id)*14;tyy=h.y+Math.sin(c.id)*14;break}}
+      if(h.kind==='care'&&h.wait>0&&tm>=.5&&c.E<85&&d<170&&(c.hyd??1)>=.3){c.fl='care';if(SR()<.01)view.say(c,'meow');tx=h.x+Math.cos(c.id)*14;tyy=h.y+Math.sin(c.id)*14;break}}
     if(!c.fl&&S.walk.length&&!c.sleep){const tm=tameTo(c,null);for(const w of nearList(gWalk,c.x,c.y,120)){const d=Math.hypot(c.x-w.x,c.y-w.y)||1;
       if(tm<.3&&d<30){c.fl='hum';tx=c.x+(c.x-w.x)/d*40;tyy=c.y+(c.y-w.y)/d*40;break}
       if(tm>=.5&&c.E<75&&w.food>0&&(c.hyd??1)>=.3){c.fl='walk';tx=w.x+Math.cos(c.id)*10;tyy=w.y+Math.sin(c.id)*10;break}}}
@@ -546,9 +545,9 @@ export function step(){
         c.sk+=.03*(1-c.sk);let kk=null;if(grp.length===1&&!p.bird&&SR()<(litterOf(c).some(k=>!k.nest&&k.age<WEAN_A&&k.E<60)?.85:.5)){let hd=1e9;for(const k of litterOf(c))if(!k.nest&&k.age<WEAN_A&&Math.hypot(k.x-c.x,k.y-c.y)<350&&k.E<hd){hd=k.E;kk=k}}
         setFP(p.bird?PAL.bird:p.rat?PAL.rat:PAL.mouse);if(kk){c.carryK=kk;c.carryV=pv;c.carryP=FP;c.carryT=0;ev(c,'catch',null,'caught')}else if(grp.length===1){const pre=c.E;gain(c,pv);const over=Math.max(0,pv-Math.max(0,100-pre)),left=over*(1-appetite(c,FP));if(left>=2){S.left.push({x:p.x,y:p.y,ti:tileOf(p.x,p.y),t:S.tick,food:left,prey:p.bird?'bird':p.rat?'rat':'mouse'});S.leftN=(S.leftN||0)+1;if(pre>=90)ev(c,'leftkill','Caught a '+(p.bird?'bird':p.rat?'rat':'mouse')+' when already full and left most of it')}}else resolve(grp,pv);setFP(PAL.kibble);S.eaten++;
         for(const g of grp)g.tgt=null}}
-    if(P.voc&&(S.tick+c.id)%30===0){if(c.estrus>0&&SR()<.08)say(c,'yowl');else if(c.age<WEAN_A&&c.E<35&&SR()<.25)say(c,'mew')}
+    if(P.voc&&(S.tick+c.id)%30===0){if(c.estrus>0&&SR()<.08)view.say(c,'yowl');else if(c.age<WEAN_A&&c.E<35&&SR()<.25)view.say(c,'mew')}
     if(c.cool>0)c.cool--;
-    if(P.gens&&c.fem&&!c.neut&&!c.litter&&!c.estrus&&!c.preg&&c.age>ADULT&&c.cool<=0&&SR()<sv(CL().breed,1)*BREED*fecund(c)/(DAY*P.slen/10)*(1-.8*((S.crowd||[])[tileOf(c.x,c.y)]||0))){c.estrus=Math.round(.02*YEAR);c.suitors=new Map();S.heats=(S.heats||0)+1;ev(c,'heat','Came into heat');say(c,'yowl')}
+    if(P.gens&&c.fem&&!c.neut&&!c.litter&&!c.estrus&&!c.preg&&c.age>ADULT&&c.cool<=0&&SR()<sv(CL().breed,1)*BREED*fecund(c)/(DAY*P.slen/10)*(1-.8*((S.crowd||[])[tileOf(c.x,c.y)]||0))){c.estrus=Math.round(.02*YEAR);c.suitors=new Map();S.heats=(S.heats||0)+1;ev(c,'heat','Came into heat');view.say(c,'yowl')}
     if(c.estrus>0){c.estrus--;
       // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
       if((S.tick+c.id)%15===0){near(gCat,c.x,c.y,320,o=>{if(isTom(o)&&!o.court&&!(o.courtCool>S.tick)&&!o.leaving){o.court=c;o.dec=0}});

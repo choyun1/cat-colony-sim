@@ -54,11 +54,15 @@ How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
   (modules always run in strict mode). The built page has none of the
   comments in `src/` and esbuild's own line breaks and spacing; read and
   edit the code here, not in the page.
-- **`sim/` and `ui/` are a first sort, not yet a clean split.** Files in
-  `sim/` change the colony; files in `ui/` draw it and handle the page.
-  A few things are still on the wrong side: `ui/trust.js` holds
-  simulation logic (caretakers' vet trips, hand TNR and rehoming), and
-  `sim/constants.js` defines the `$` page helper. Later steps move these.
+- **`sim/` is the simulation, `ui/` the page.** Files in `sim/` change
+  the colony and import only from `sim/` (the build checks this), so the
+  simulation can run without a page. When something happens that the page
+  shows but that does not change the colony (a cat's call, a fight
+  cloud, a new map to resize for, the ground changing look after the
+  harvest), the simulation calls a hook in `sim/view-hooks.js`, which the
+  page fills in (`ui/draw.js`, `ui/paint.js`). Files in `ui/` draw the
+  colony and handle the page; `sim/constants.js` still defines the `$`
+  page helper used by both.
 - **File notes.** Lines at the top of a file that start with `//#` say
   what the file holds; the build leaves them out.
 
@@ -70,6 +74,7 @@ controls); `styles.css` is its style sheet.
 | File | What it holds |
 |---|---|
 | `sim/constants.js` | Personality types, world size, time units, all settings (P) and their defaults, toggles, presets, the seeded random generator (SR, setSR, rnd, gauss), small helpers (`$`, clamp) and the speed steps. |
+| `sim/view-hooks.js` | Hooks through which the simulation tells the page about speech bubbles, fight clouds, resizing and repainting; they do nothing until the page fills them in. |
 | `sim/shared-state.js` | The shared variables several files reassign: selected cat (SEL), colony state (S), the flood background, run, speed and busy flags. Each moves into the module that sets it when that file becomes a module. |
 | `sim/map/terrain.js` | Map generation, part 1: road layouts, the height field, streams and roads. |
 | `sim/map/tiles.js` | Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. Owns the map variables (LY, ROADS, STREAMS, BRIDGES, RM, MM, WM, FM, DG, DGW, DGH, MW, MH, W, H, K). |
@@ -85,6 +90,8 @@ controls); `styles.css` is its style sheet.
 | `sim/knowledge.js` | Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
 | `sim/rats.js` | Rats: where they live and their nightly foraging (ratStep). |
 | `sim/caretaker-lives.js` | Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
+| `sim/trust.js` | Trust between cats and caretakers, and what a caretaker does with a trusting cat (vet, hand TNR, rehoming). |
+| `sim/season-looks.js` | How the land looks through the year in each climate (the LOOKS keyframe table) and woods cover, which the simulation uses for hiding; the page paints the land from the same table. |
 | `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
 | `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
 | `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |
@@ -92,13 +99,12 @@ controls); `styles.css` is its style sheet.
 | `sim/step.js` | step(): one tick of the whole world. |
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, archRecord). |
-| `ui/looks.js` | Drawing, part 1: how the land looks through the year in each climate, and trees. |
+| `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
 | `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; resizing. |
 | `ui/draw.js` | Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds, and draw(). |
 | `ui/charts-and-panels.js` | Charts, the reality-check table and the side panels (ui()). |
 | `ui/batch.js` | Skip 10 days, batch runs and A/B comparisons. |
 | `ui/controls.js` | Buttons, sliders and map clicks. |
-| `ui/trust.js` | Trust between cats and caretakers, and what a caretaker does with a trusting cat (vet, hand TNR, rehoming). This is simulation logic; it moves into sim/ in a later step. |
 | `ui/inspect.js` | The inspect pane for the selected cat, info cards, following a cat. |
 | `ui/family.js` | Family tree and female lines over time. |
 | `ui/overlay-controls.js` | Overlay buttons. |

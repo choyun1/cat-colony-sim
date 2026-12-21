@@ -5,11 +5,11 @@
 //# notes and are left out of the built page.
 
 import { DAY, P, SR, clamp } from './constants.js';
+import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { tiredOf, nm, ev, abOf, friend } from './cats.js';
 import { bite, despOf, WEAN_A, litterOf, bump, gain, hurt } from './disease-and-life-cycle.js';
 import { nbNoise } from './people.js';
-import { say, scuffle } from '../ui/draw.js';
 
 // how a cat's dealings with another have gone lately: positive if it has been winning, negative if losing (older results fade out)
 export const standing=(a,b)=>{const r=a.rec&&a.rec.get(b.id);if(!r)return 0;const age=S.tick-r.t;return age>8*DAY?0:(r.w-r.l)*(1-age/(8*DAY))};
@@ -40,12 +40,12 @@ export function resolve(group,prize){
       const coal=doves.filter(d=>{let m=0;for(const o of doves)if(o!==d)m=Math.max(m,friend(d,o));return m>.2&&SR()<(.25+.75*m)*(1-d.tr.cau*.4)});
       const Sc=coal.reduce((a,c)=>a+abOf(c),0),w=Sc/(Sc+abOf(h)*1.4);
       if(coal.length>=2&&w>.5){
-        S.fights++;nbNoise(h.x,h.y,6);scuffle([h,...coal]);
+        S.fights++;nbNoise(h.x,h.y,6);view.scuffle([h,...coal]);
         if(SR()<w){S.coalWin++;coal.forEach(c=>ev(c,'ally','Stood up to '+nm(h)+' with '+coal.filter(o=>o!==c).map(nm).join(', ')+', and won','allyWin'));ev(h,'ganged','Got driven off by '+coal.length+' cats ganging up','lost');coal.forEach(c=>{gain(c,prize/coal.length);c.dom+=.5});hurt(h,C,prize);h.dom-=1;lose(C);for(let i=0;i<coal.length;i++)for(let j=i+1;j<coal.length;j++)bump(coal[i],coal[j],.15)}
         else{S.coalLoss++;coal.forEach(c=>ev(c,'ally','Stood up to '+nm(h)+' with '+coal.filter(o=>o!==c).map(nm).join(', ')+', and lost','allyLoss'));ev(h,'ganged','Beat off '+coal.length+' cats ganging up on him','won');gain(h,prize);h.dom+=1;coal.forEach(c=>{hurt(c,C/coal.length,prize);c.dom-=.7});lose(C)}
         return}}
     gain(h,prize);h.dom+=.25;doves.forEach(d=>{d.dom-=.15;noteWin(h,d,.5);ev(d,'backed','Backed down and let '+nm(h)+' take a meal','backed')});ev(h,'took','Took a meal by pushing '+doves.length+(doves.length>1?' cats':' cat')+' aside','took');return}
-  S.fights++;nbNoise(hawks[0].x,hawks[0].y,6);for(const h of hawks)say(h,'hiss');scuffle(hawks);
+  S.fights++;nbNoise(hawks[0].x,hawks[0].y,6);for(const h of hawks)view.say(h,'hiss');view.scuffle(hawks);
   let tot=0;const wts=hawks.map(h=>{const v=Math.exp(2.2*abOf(h)+.15*h.dom);tot+=v;return v});
   let r=SR()*tot,win=hawks[hawks.length-1];for(let i=0;i<hawks.length;i++){r-=wts[i];if(r<=0){win=hawks[i];break}}
   gain(win,prize);win.dom+=1;const ls=hawks.filter(h=>h!==win);ev(win,'fw','Won a fight against '+ls.map(nm).join(', '),'won');ls.forEach(l=>ev(l,'fl','Lost a fight to '+nm(win),'lost'));
