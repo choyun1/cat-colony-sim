@@ -11,7 +11,7 @@ import { hexC, mixC, kfAt, lookOf } from '../sim/season-looks.js';
 
 // ---------- drawing ----------
 export const map = $('map'),
-  mx = map.getContext('2d');
+  mapContext = map.getContext('2d');
 export let bg = null,
   scale = 1,
   dpr = 1,
@@ -34,13 +34,13 @@ export function setEco(value) {
   eco = value;
 }
 // a color as CSS text, optionally see-through
-export const rgbC = (c, al) => {
+export const cssColor = (c, al) => {
   c = typeof c === 'string' ? hexC(c) : c;
   return al == null
     ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`
     : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al})`;
 };
-const AUTC = ['#d08a2e', '#c0482b', '#e0b13a', '#b3652a'];
+const AUTUMN_LEAF_COLORS = ['#d08a2e', '#c0482b', '#e0b13a', '#b3652a'];
 // everything paintGround needs for this moment in the year (null with seasons off: the original fixed colors)
 export function seasonLook() {
   const yp = yearPh();
@@ -112,7 +112,7 @@ export function drawTree(g, x, y, s, u, v, SL, ev) {
     g.beginPath();
     g.arc(x + 5, y + 6, s, 0, 7);
     g.fill();
-    g.fillStyle = rgbC(mixC(SL.L.evc, [0, 0, 0], u * 0.15));
+    g.fillStyle = cssColor(mixC(SL.L.evc, [0, 0, 0], u * 0.15));
     g.beginPath();
     g.arc(x, y, s, 0, 7);
     g.fill();
@@ -167,19 +167,23 @@ export function drawTree(g, x, y, s, u, v, SL, ev) {
     }
   }
   if (den > 0.02) {
-    const col = mixC(SL.leaf, AUTC[Math.floor(v * AUTC.length) % AUTC.length], SL.aut),
+    const col = mixC(
+        SL.leaf,
+        AUTUMN_LEAF_COLORS[Math.floor(v * AUTUMN_LEAF_COLORS.length) % AUTUMN_LEAF_COLORS.length],
+        SL.aut,
+      ),
       r = s * (0.55 + 0.45 * den);
     g.fillStyle = `rgba(0,0,0,${0.25 * den})`;
     g.beginPath();
     g.arc(x + 5, y + 6, r, 0, 7);
     g.fill();
     if (den >= 0.7) {
-      g.fillStyle = rgbC(mixC(col, [0, 0, 0], u * 0.12));
+      g.fillStyle = cssColor(mixC(col, [0, 0, 0], u * 0.12));
       g.beginPath();
       g.arc(x, y, r, 0, 7);
       g.fill();
     } else {
-      g.fillStyle = rgbC(col, 0.35 + 0.65 * den);
+      g.fillStyle = cssColor(col, 0.35 + 0.65 * den);
       for (let k = 0; k < 7; k++) {
         const a = k * 0.9 + u * 5,
           q = r * 0.5;

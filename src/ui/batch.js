@@ -59,10 +59,10 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length,
     return Math.sqrt(mean(a.map(v => (v - m) ** 2)));
   };
 // ---------- batch runs and A/B comparisons ----------
-let PA_ = null,
-  bSame = true,
-  BK = null;
-const BSKIP = new Set(['bruns', 'bdays', 'rix', 'crQuit', 'crRel']);
+let setupA = null,
+  sameMapEveryRun = true,
+  settingsBeforeBatch = null;
+const BATCH_SKIP_SETTINGS = new Set(['bruns', 'bdays', 'rix', 'crQuit', 'crRel']);
 const setLabel = k => {
   const t = TOG.find(x => x[0] === k);
   if (t) return t[1];
@@ -81,7 +81,7 @@ const setLabel = k => {
     }[k] || k
   );
 };
-const fmtV = v =>
+const formatSettingValue = v =>
   typeof v === 'boolean'
     ? v
       ? 'on'
@@ -89,41 +89,41 @@ const fmtV = v =>
     : typeof v === 'number'
       ? (+v.toFixed(2)).toString()
       : String(v);
-function diffAB() {
-  if (!PA_) return [];
+function settingsDiffAB() {
+  if (!setupA) return [];
   const d = [];
   for (const k in P) {
-    if (BSKIP.has(k) || (k === 'armor' && !P.mc)) continue;
-    if (JSON.stringify(PA_[k]) !== JSON.stringify(P[k]))
-      d.push(setLabel(k) + ': ' + fmtV(PA_[k]) + ' → ' + fmtV(P[k]));
+    if (BATCH_SKIP_SETTINGS.has(k) || (k === 'armor' && !P.mc)) continue;
+    if (JSON.stringify(setupA[k]) !== JSON.stringify(P[k]))
+      d.push(setLabel(k) + ': ' + formatSettingValue(setupA[k]) + ' → ' + formatSettingValue(P[k]));
   }
   return d;
 }
-function showA() {
-  const d = diffAB();
-  $('bab').disabled = !PA_ || !d.length;
-  $('bclr').hidden = !PA_;
-  $('bA').textContent = !PA_
+function showSetupA() {
+  const d = settingsDiffAB();
+  $('bab').disabled = !setupA || !d.length;
+  $('bclr').hidden = !setupA;
+  $('bA').textContent = !setupA
     ? 'No setup saved as A yet.'
     : d.length
       ? 'B (the current settings) differs from A in: ' + d.join('; ') + '.'
       : 'A is saved. Now change the settings you want to test; the current settings become B.';
 }
 setInterval(() => {
-  if (PA_ && !busy) showA();
+  if (setupA && !busy) showSetupA();
 }, 800);
 $('bsame').onclick = () => {
-  bSame = !bSame;
-  $('bsame').classList.toggle('on', bSame);
-  $('bsame').textContent = bSame ? 'Same map every run' : 'A different map each run';
+  sameMapEveryRun = !sameMapEveryRun;
+  $('bsame').classList.toggle('on', sameMapEveryRun);
+  $('bsame').textContent = sameMapEveryRun ? 'Same map every run' : 'A different map each run';
 };
 $('bsave').onclick = () => {
-  PA_ = JSON.parse(JSON.stringify(P));
-  showA();
+  setupA = JSON.parse(JSON.stringify(P));
+  showSetupA();
 };
 $('bclr').onclick = () => {
-  PA_ = null;
-  showA();
+  setupA = null;
+  showSetupA();
 };
 // what one run produced
 const DGROUP = {
@@ -175,9 +175,10 @@ function runStats(samples) {
   TY.forEach((t, i) => (o['Share that are ' + t.k + 's'] = n[i] / tot));
   return o;
 }
-const PCT = k => /share|surviving|neutered|Deaths:/i.test(k) && !/Kittens born/.test(k),
-  fmtM = (k, v) =>
-    PCT(k)
+const isPercentMeasure = k =>
+    /share|surviving|neutered|Deaths:/i.test(k) && !/Kittens born/.test(k),
+  formatMeasure = (k, v) =>
+    isPercentMeasure(k)
       ? Math.round(v * 100) + '%'
       : /^Average t|^Average a|per year|years/.test(k)
         ? v.toFixed(2)
@@ -189,20 +190,20 @@ function runBatch(cfgs) {
   P.rix = 0;
   const R = P.bruns,
     D = P.bdays,
-    keep = (BK = JSON.parse(JSON.stringify(P))),
+    keep = (settingsBeforeBatch = JSON.parse(JSON.stringify(P))),
     base = P.seed,
     res = cfgs.map(() => []),
     jobs = R * cfgs.length;
   let j = 0,
     samples = [],
     doneT = 0;
-  const seedFor = r => (bSame ? base : 1 + ((base + r * 7919) % 99999));
+  const seedFor = r => (sameMapEveryRun ? base : 1 + ((base + r * 7919) % 99999));
   const start = () => {
     const ci = j % cfgs.length,
       r = Math.floor(j / cfgs.length);
     Object.assign(P, cfgs[ci], { bruns: keep.bruns, bdays: keep.bdays });
-    P.seed = bSame ? cfgs[ci].seed : seedFor(r);
-    P.rix = bSame ? r : 0;
+    P.seed = sameMapEveryRun ? cfgs[ci].seed : seedFor(r);
+    P.rix = sameMapEveryRun ? r : 0;
     reset();
     samples = [];
   };
@@ -241,21 +242,26 @@ function runBatch(cfgs) {
     },
     () => {
       Object.assign(P, keep);
-      BK = null;
+      settingsBeforeBatch = null;
       $('bgo').hidden = $('bsave').hidden = $('bab').hidden = false;
       $('bstop').hidden = true;
       $('bprog').hidden = true;
-      showA();
+      showSetupA();
       const keys = Object.keys(res[0][0]),
-        ms = a => `${fmtM('', 0) === '' ? '' : ''}`;
+        ms = a => `${formatMeasure('', 0) === '' ? '' : ''}`;
       const cell = (k, a) => {
         const m = mean(a),
           d = sd(a);
-        return fmtM(k, m) + ' <span style="color:var(--mute)">±' + fmtM(k, d) + '</span>';
+        return (
+          formatMeasure(k, m) +
+          ' <span style="color:var(--mute)">±' +
+          formatMeasure(k, d) +
+          '</span>'
+        );
       };
       if (cfgs.length === 1) {
         $('bstat').textContent =
-          `${R} runs of ${D} days, ${K === 1 ? '1 colony' : K * K + ' colonies'}, ${P.rmap ? (bSame ? 'map ' + P.seed : 'a different map each run') : 'classic map'}, current settings.`;
+          `${R} runs of ${D} days, ${K === 1 ? '1 colony' : K * K + ' colonies'}, ${P.rmap ? (sameMapEveryRun ? 'map ' + P.seed : 'a different map each run') : 'classic map'}, current settings.`;
         $('bres').innerHTML =
           `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${R} runs</th></tr></thead><tbody>${keys
             .map(
@@ -268,7 +274,7 @@ function runBatch(cfgs) {
             .join('')}</tbody></table></div>`;
       } else {
         $('bstat').textContent =
-          `${R} paired runs of ${D} days each for A and B. ${diffAB().length ? 'B differs from A in: ' + diffAB().join('; ') + '.' : ''}`;
+          `${R} paired runs of ${D} days each for A and B. ${settingsDiffAB().length ? 'B differs from A in: ' + settingsDiffAB().join('; ') + '.' : ''}`;
         // paired comparison: the difference B minus A within each pair, and how large it is compared with its own run-to-run scatter
         const verdict = k => {
           const dd = res[1].map((o, i) => o[k] - res[0][i][k]),
@@ -289,7 +295,7 @@ function runBatch(cfgs) {
                 b_ = res[1].map(o => o[k]),
                 dm = mean(b_) - mean(a),
                 [v, col] = verdict(k);
-              return `<tr><td>${k}</td><td>${cell(k, a)}</td><td>${cell(k, b_)}</td><td>${dm > 0 ? '+' : ''}${fmtM(k, dm)}</td><td style="color:${col}">${v}</td></tr>`;
+              return `<tr><td>${k}</td><td>${cell(k, a)}</td><td>${cell(k, b_)}</td><td>${dm > 0 ? '+' : ''}${formatMeasure(k, dm)}</td><td style="color:${col}">${v}</td></tr>`;
             })
             .join('')}</tbody></table></div>
         <p class="note">± is the spread across runs (standard deviation). "Real difference?" compares the gap between each pair of runs with how much that gap varies from pair to pair: Clear means it's very unlikely to be luck, Likely means probably real, Can't tell means more runs (or a bigger effect) are needed.</p>`;
@@ -302,19 +308,19 @@ function runBatch(cfgs) {
 }
 $('bgo').onclick = () => runBatch([JSON.parse(JSON.stringify(P))]);
 $('bab').onclick = () => {
-  if (PA_) runBatch([PA_, JSON.parse(JSON.stringify(P))]);
+  if (setupA) runBatch([setupA, JSON.parse(JSON.stringify(P))]);
 };
 $('bstop').onclick = () => {
   setBusyFlag(null);
-  if (BK) {
-    Object.assign(P, BK);
-    BK = null;
+  if (settingsBeforeBatch) {
+    Object.assign(P, settingsBeforeBatch);
+    settingsBeforeBatch = null;
   }
   $('bgo').hidden = $('bsave').hidden = $('bab').hidden = false;
   $('bstop').hidden = true;
   $('bprog').hidden = true;
   $('bstat').textContent = 'Canceled.';
-  showA();
+  showSetupA();
   reset();
   ui();
   drawCharts();

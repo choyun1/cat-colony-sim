@@ -19,27 +19,28 @@ import { restart } from './controls.js';
 import { updateInsp } from './inspect.js';
 
 // ---------- CSV export ----------
-const csvQ = v => {
+const csvQuote = v => {
     if (v == null) return '';
     const t = String(v);
     return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   },
-  toCSV = (head, rows) => [head.join(','), ...rows.map(r => r.map(csvQ).join(','))].join('\n');
-let DL = null;
+  toCSV = (head, rows) => [head.join(','), ...rows.map(r => r.map(csvQuote).join(','))].join('\n');
+let claudeDownloads = null;
 try {
   if (window.claude && window.claude.use)
     window.claude
       .use('downloads')
       .then(d => {
-        DL = d;
+        claudeDownloads = d;
       })
       .catch(() => {});
 } catch (e) {}
 function saveCSV(name, text) {
   const fn = name + '-map' + P.seed + '-day' + dayN() + '.csv',
     note = $('csvNote');
-  if (DL) {
-    DL.save({ filename: fn, data: text })
+  if (claudeDownloads) {
+    claudeDownloads
+      .save({ filename: fn, data: text })
       .then(() => {
         note.textContent = 'Saved ' + fn;
       })
@@ -157,17 +158,17 @@ $('spd').onclick = () => {
   effAvg = SPEEDS[spdIx];
   $('spd').textContent = 'Speed ' + SPEEDS[spdIx] + '×';
 };
-let lastW = 0;
-const ro = new ResizeObserver(() => {
-  if (map.clientWidth !== lastW) {
-    lastW = map.clientWidth;
+let lastMapWidth = 0;
+const mapResizeObserver = new ResizeObserver(() => {
+  if (map.clientWidth !== lastMapWidth) {
+    lastMapWidth = map.clientWidth;
     resize();
     if (S) drawCharts();
   }
 });
-ro.observe(map);
+mapResizeObserver.observe(map);
 reset();
-let fr = 0;
+let frameCount = 0;
 let effAvg = 1;
 // The clock: 1× is 60 simulation steps a second whatever the screen's refresh rate (a 120 Hz screen used to run, and draw, twice as much).
 // The map is redrawn 30 times a second, or 15 in Low power mode, which also gives the simulation less time per frame (high speeds then lag).
@@ -183,7 +184,7 @@ try {
   }).observe(map);
 } catch (e) {}
 let lastDraw = 0,
-  acc = 0;
+  stepsOwed = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (busy || document.hidden) return;
@@ -193,23 +194,23 @@ function loop(now) {
   lastDraw = now;
   if (run) {
     const want = SPEEDS[spdIx];
-    acc += (want * 60 * dt) / 1000;
+    stepsOwed += (want * 60 * dt) / 1000;
     const t0 = performance.now(),
       budget = eco ? 14 : 26;
     let n = 0;
-    while (acc >= 1 && (n === 0 || performance.now() - t0 < budget)) {
+    while (stepsOwed >= 1 && (n === 0 || performance.now() - t0 < budget)) {
       step();
-      acc--;
+      stepsOwed--;
       n++;
     }
-    if (acc > want * 15) acc = 0;
+    if (stepsOwed > want * 15) stepsOwed = 0;
     effAvg = effAvg * 0.85 + (n / (dt / 1000) / 60) * 0.15;
     const lag = want > 1 && effAvg < want * 0.85;
     $('spd').textContent =
       'Speed ' + want + '×' + (lag ? ' (running at ' + Math.max(1, Math.round(effAvg)) + '×)' : '');
   }
   if (mapSeen) draw();
-  if (++fr % (eco ? 4 : 8) === 0) {
+  if (++frameCount % (eco ? 4 : 8) === 0) {
     ui();
     drawCharts();
     updateInsp();

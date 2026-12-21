@@ -16,7 +16,7 @@ import { INFO, showInfo } from './inspect.js';
 import { memoCard, renderFam, drawLines } from './family.js';
 import { ovInfo } from './overlay-controls.js';
 
-export function ctx2(cv) {
+export function chartContext(cv) {
   const r = Math.min(2, window.devicePixelRatio || 1);
   const w = cv.clientWidth,
     h = cv.clientHeight;
@@ -28,7 +28,7 @@ export function ctx2(cv) {
 }
 export function drawCharts() {
   {
-    const [g, w, h] = ctx2($('chTnr'));
+    const [g, w, h] = chartContext($('chTnr'));
     g.clearRect(0, 0, w, h);
     const T = S.nhist || [];
     if (P.tnrMode === 'Campaign') {
@@ -60,7 +60,7 @@ export function drawCharts() {
     }
   }
   {
-    const [g, w, h] = ctx2($('chTr'));
+    const [g, w, h] = chartContext($('chTr'));
     g.clearRect(0, 0, w, h);
     const T = S.thist;
     g.strokeStyle = 'rgba(255,255,255,.12)';
@@ -88,7 +88,7 @@ export function drawCharts() {
       });
   }
   {
-    const [g, w, h] = ctx2($('chMice'));
+    const [g, w, h] = chartContext($('chMice'));
     g.clearRect(0, 0, w, h);
     const M = S.mhist,
       Cn = S.hist.map(r => r.reduce((a, b) => a + b, 0));
@@ -108,7 +108,7 @@ export function drawCharts() {
     line(M, '#d8b88f');
     line(Cn, '#ffd84d');
   }
-  let [g, w, h] = ctx2($('chMix'));
+  let [g, w, h] = chartContext($('chMix'));
   g.clearRect(0, 0, w, h);
   const H_ = S.hist;
   if (H_.length > 1) {
@@ -130,7 +130,7 @@ export function drawCharts() {
       g.fill();
     }
   }
-  [g, w, h] = ctx2($('chLost'));
+  [g, w, h] = chartContext($('chLost'));
   g.clearRect(0, 0, w, h);
   const L = S.lostHist;
   g.strokeStyle = '#3a4b52';
@@ -272,7 +272,7 @@ function realityUI() {
       .join('') +
     '</tbody>';
 }
-export const ACT = {
+export const ACTIVITY_TEXT = {
     rest: 'Too weak to roam; lying still to save energy',
     play: 'Playing',
     nurse: 'Going back to nurse the kittens',
@@ -296,7 +296,7 @@ export const ACT = {
     fetch: 'Fetching a kitten to move it',
     trap: 'Sniffing at a trap',
   },
-  FL = {
+  FLEE_TEXT = {
     sleep: 'Asleep',
     hum: 'Keeping away from a person',
     care: 'Getting hand-fed',
@@ -651,7 +651,7 @@ export function ui() {
               ((c.age / DAY) | 0) +
               ' days old';
           return `<div class="card" data-cid="${c.id}"><header><i style="background:${m.coat}"></i><div><h3>${m.name}${c.nick && !m.name.includes(c.nick) ? ' “' + c.nick + '”' : ''}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ''} ${c.fem ? 'queen' : 'tom'}</div></div></header>
-      <div class="st">${status}${PA(c) ? ' · plot armor' : ''} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? '' : `<div class="ty">${c.sleep ? (c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep') : FL[c.fl] || ACT[c.tgt && c.tgt.k] || 'Settling in'}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
+      <div class="st">${status}${PA(c) ? ' · plot armor' : ''} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? '' : `<div class="ty">${c.sleep ? (c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep') : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Settling in'}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
       <div class="kv"><span>Fights won / lost</span><span>${g('won')} / ${g('lost')}</span><span>Meals taken / given up</span><span>${g('took')} / ${g('backed')}</span><span>Meals shared</span><span>${g('shared')}</span><span>Alliance stands won / lost</span><span>${g('allyWin')} / ${g('allyLoss')}</span><span>Health</span><span>${[c.uri > 0 ? 'cat flu' : '', c.felv ? 'FeLV+' : '', c.fiv ? 'FIV+' : '', c.vacc ? 'vaccinated' : '', c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '', c.old > 0 ? 'elderly' : '', c.estrus > 0 ? 'in heat' : '', c.preg > 0 ? 'pregnant' : ''].filter(Boolean).join(', ') || 'healthy'}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? ' (starving)' : (c.bc ?? 1) < 0.6 ? ' (underweight)' : (c.bc ?? 1) > 1.1 ? ' (well padded)' : ''}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ''}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${g('caught')} / ${g('missed')}</span><span>Play sessions</span><span>${g('plays')}</span><span>Places known: bowls / water</span><span>${(() => {
         let b = 0,
           w = 0;

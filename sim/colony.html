@@ -1074,9 +1074,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const day = dayN(), yd = 1 / (4 * P.slen);
     cr.yrs = (cr.yrs ?? cr.age0) + yd;
     if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
-      const fr2 = S.nbrs.filter((n) => n.ti === cr.ti && n.tol * (1 - n.grudge) >= 1.6);
-      if (fr2.length && SR() < 0.35) {
-        const n = fr2[Math.floor(SR() * fr2.length)];
+      const fr = S.nbrs.filter((n) => n.ti === cr.ti && n.tol * (1 - n.grudge) >= 1.6);
+      if (fr.length && SR() < 0.35) {
+        const n = fr[Math.floor(SR() * fr.length)];
         cr.nbFeed = n.name;
         S.nbFeeds = (S.nbFeeds || 0) + 1;
         caretakerLog(cr, "Neighbor " + n.name + " started putting some food out");
@@ -1996,9 +1996,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if (c.fem && c.litter && litterOf(c).some((k) => k.age < WEAN_A)) p += (1 - p) * 0.4;
       if (P.hier) {
-        let mx2 = -1e9;
-        for (const o of group) if (o !== c) mx2 = Math.max(mx2, o.dom);
-        if (c.dom < mx2 - 1) p *= c.tr.learn;
+        let mx = -1e9;
+        for (const o of group) if (o !== c) mx = Math.max(mx, o.dom);
+        if (c.dom < mx - 1) p *= c.tr.learn;
       }
       {
         let worst = 0, fam = 1, strange = 0;
@@ -3331,16 +3331,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     };
     const roadDir = () => {
       if (!RP.length) return { horiz: rg() < 0.5, mx: 500, my: 325 };
-      let sx = 0, sy = 0, mx2 = 0, my = 0;
+      let sx = 0, sy = 0, mx = 0, my = 0;
       for (const p of RP) {
         const c = Math.cos(2 * p.a), s = Math.sin(2 * p.a);
         sx += c;
         sy += s;
-        mx2 += p.x;
+        mx += p.x;
         my += p.y;
       }
       const a = Math.atan2(sy, sx) / 2;
-      return { horiz: Math.abs(Math.cos(a)) > 0.7, mx: mx2 / RP.length, my: my / RP.length };
+      return { horiz: Math.abs(Math.cos(a)) > 0.7, mx: mx / RP.length, my: my / RP.length };
     };
     if (kind === "farm") {
       setHouse(houseByRoad(125, 175));
@@ -3899,11 +3899,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           STREAMS.push({ pts, br });
           carve(pts, 0.35, 110);
           for (let j = 1; j < pts.length; j++) stampSeg(WM, pts[j - 1], pts[j], 8, 1);
-          let acc2 = 0;
+          let acc = 0;
           for (let j = 1; j < pts.length; j++) {
-            acc2 += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
-            if (acc2 > uniformWith(rg, 260, 420)) {
-              acc2 = 0;
+            acc += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+            if (acc > uniformWith(rg, 260, 420)) {
+              acc = 0;
               br.push(pts[j]);
               stampSeg(WM, pts[j], pts[j], 13, 0);
             }
@@ -4225,8 +4225,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if (through || kd === "farm" && rg() < 0.4) continue;
       const k = kd === "suburb" ? "street" : kd === "ind" ? "access" : "lane", c = [ox + R(330, 670), oy + R(220, 430)], a = (rg() < 0.5 ? 0 : Math.PI / 2) + R(-0.35, 0.35), d = [Math.cos(a), Math.sin(a)];
-      const stop = (x, y) => raw.some((r) => distToPolyline(r.pts, x, y) < 22), mx2 = kd === "farm" ? 1600 : K === 1 ? 700 : 900, wig = kd === "farm" ? 1.4 : 0.5;
-      const f = traceRoad(rg, c, d, null, stop, mx2, wig), b = traceRoad(rg, c, [-d[0], -d[1]], null, stop, mx2, wig);
+      const stop = (x, y) => raw.some((r) => distToPolyline(r.pts, x, y) < 22), mx = kd === "farm" ? 1600 : K === 1 ? 700 : 900, wig = kd === "farm" ? 1.4 : 0.5;
+      const f = traceRoad(rg, c, d, null, stop, mx, wig), b = traceRoad(rg, c, [-d[0], -d[1]], null, stop, mx, wig);
       raw.push(makeRoad(b.reverse().concat(f.slice(1)), k));
     }
     return raw;
@@ -5814,9 +5814,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.busy[i] = 0.995 * S.busy[i] + 5e-3 * cnt[i] * Math.min(1, 1100 / ROADS[i].len);
     }
     if (S.tick % (7 * DAY) === 0) {
-      const w = S.coyWeek, fr2 = w.nights ? w.fed / w.nights : 0, st = Math.max(1, Math.round(S.coyN * 0.25));
-      if (fr2 > 0.6 && SR() < 0.5) S.coyN = Math.min(4 * KK, S.coyN + st);
-      else if (fr2 < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - st);
+      const w = S.coyWeek, fr = w.nights ? w.fed / w.nights : 0, st = Math.max(1, Math.round(S.coyN * 0.25));
+      if (fr > 0.6 && SR() < 0.5) S.coyN = Math.min(4 * KK, S.coyN + st);
+      else if (fr < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - st);
       if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
       S.coyWeek = { nights: 0, fed: 0 };
     }
@@ -5934,11 +5934,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.coys = S.coys.filter((k) => !k.gone);
     if (S.tick % (7 * DAY) === 0 && S.tick)
       for (let ti = 0; ti < KK; ti++) {
-        const w = S.wweek[ti], fr2 = w.nights ? w.fed / w.nights : 0;
+        const w = S.wweek[ti], fr = w.nights ? w.fed / w.nights : 0;
         for (const k of [0, 1, 2]) {
           if (!(WPOP[LY[ti].kind] || WPOP.farm)[k]) continue;
-          if (fr2 > 0.6 && SR() < 0.5) S.wpop[ti][k] = Math.min(k === 0 ? 4 : 3, S.wpop[ti][k] + 1);
-          else if (fr2 < 0.3 && S.wpop[ti][k] > 0) S.wpop[ti][k]--;
+          if (fr > 0.6 && SR() < 0.5) S.wpop[ti][k] = Math.min(k === 0 ? 4 : 3, S.wpop[ti][k] + 1);
+          else if (fr < 0.3 && S.wpop[ti][k] > 0) S.wpop[ti][k]--;
           else if (!S.wpop[ti][k] && SR() < 0.25) S.wpop[ti][k] = 1;
         }
         const cr = S.carers && S.carers[ti];
@@ -8508,7 +8508,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:ui/looks.js
   var map = $("map");
-  var mx = map.getContext("2d");
+  var mapContext = map.getContext("2d");
   var bg = null;
   var scale = 1;
   var dpr = 1;
@@ -8529,11 +8529,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function setEco(value) {
     eco = value;
   }
-  var rgbC = (c, al2) => {
+  var cssColor = (c, al2) => {
     c = typeof c === "string" ? hexC(c) : c;
     return al2 == null ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${al2})`;
   };
-  var AUTC = ["#d08a2e", "#c0482b", "#e0b13a", "#b3652a"];
+  var AUTUMN_LEAF_COLORS = ["#d08a2e", "#c0482b", "#e0b13a", "#b3652a"];
   function seasonLook() {
     const yp = yearPh();
     if (yp < 0) return null;
@@ -8596,7 +8596,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.beginPath();
       g.arc(x + 5, y + 6, s, 0, 7);
       g.fill();
-      g.fillStyle = rgbC(mixC(SL.L.evc, [0, 0, 0], u * 0.15));
+      g.fillStyle = cssColor(mixC(SL.L.evc, [0, 0, 0], u * 0.15));
       g.beginPath();
       g.arc(x, y, s, 0, 7);
       g.fill();
@@ -8649,18 +8649,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
     if (den > 0.02) {
-      const col = mixC(SL.leaf, AUTC[Math.floor(v * AUTC.length) % AUTC.length], SL.aut), r = s * (0.55 + 0.45 * den);
+      const col = mixC(
+        SL.leaf,
+        AUTUMN_LEAF_COLORS[Math.floor(v * AUTUMN_LEAF_COLORS.length) % AUTUMN_LEAF_COLORS.length],
+        SL.aut
+      ), r = s * (0.55 + 0.45 * den);
       g.fillStyle = `rgba(0,0,0,${0.25 * den})`;
       g.beginPath();
       g.arc(x + 5, y + 6, r, 0, 7);
       g.fill();
       if (den >= 0.7) {
-        g.fillStyle = rgbC(mixC(col, [0, 0, 0], u * 0.12));
+        g.fillStyle = cssColor(mixC(col, [0, 0, 0], u * 0.12));
         g.beginPath();
         g.arc(x, y, r, 0, 7);
         g.fill();
       } else {
-        g.fillStyle = rgbC(col, 0.35 + 0.65 * den);
+        g.fillStyle = cssColor(col, 0.35 + 0.65 * den);
         for (let k = 0; k < 7; k++) {
           const a = k * 0.9 + u * 5, q = r * 0.5;
           g.beginPath();
@@ -8692,11 +8696,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     } else {
       const grd = g.createLinearGradient(0, 0, 0, TH);
-      grd.addColorStop(0, SL ? rgbC(SL.g0) : "#3f6a37");
-      grd.addColorStop(1, SL ? rgbC(SL.g1) : "#35592f");
+      grd.addColorStop(0, SL ? cssColor(SL.g0) : "#3f6a37");
+      grd.addColorStop(1, SL ? cssColor(SL.g1) : "#35592f");
       g.fillStyle = grd;
       g.fillRect(0, 0, TW, TH);
-      const s1 = SL ? rgbC(SL.sand ? "#6f7a45" : SL.sp1, 0.35) : "rgba(80,120,60,.35)", s2 = SL ? rgbC(SL.sand ? "#8a7a5a" : SL.sp2, 0.35) : "rgba(30,55,28,.35)";
+      const s1 = SL ? cssColor(SL.sand ? "#6f7a45" : SL.sp1, 0.35) : "rgba(80,120,60,.35)", s2 = SL ? cssColor(SL.sand ? "#8a7a5a" : SL.sp2, 0.35) : "rgba(30,55,28,.35)";
       for (let i = 0, n = small ? 220 : 900; i < n; i++) {
         g.fillStyle = r() < 0.5 ? s1 : s2;
         g.beginPath();
@@ -8706,7 +8710,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     for (const q of L.lawns || []) {
       if (q.k === "pasture") {
-        g.fillStyle = SL ? rgbC(SL.pasture) : "#4a7a3a";
+        g.fillStyle = SL ? cssColor(SL.pasture) : "#4a7a3a";
         g.fillRect(q.x, q.y, q.w, q.h);
         g.strokeStyle = "rgba(0,0,0,.08)";
         g.lineWidth = 1;
@@ -8717,7 +8721,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           g.stroke();
         }
       } else {
-        g.fillStyle = SL ? rgbC(SL.lawn) : "#5f9a48";
+        g.fillStyle = SL ? cssColor(SL.lawn) : "#5f9a48";
         g.fillRect(q.x, q.y, q.w, q.h);
         g.fillStyle = "rgba(255,255,255,.05)";
         const hz = q.w > q.h;
@@ -8775,7 +8779,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.stroke();
     }
     for (const m of L.meadows) {
-      g.fillStyle = SL ? rgbC(SL.meadow) : "#5a8a3e";
+      g.fillStyle = SL ? cssColor(SL.meadow) : "#5a8a3e";
       g.beginPath();
       if (m.rect) g.rect(m.x, m.y, m.w, m.h);
       else g.ellipse(m.cx, m.cy, m.rx, m.ry, 0, 0, 7);
@@ -8804,7 +8808,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.beginPath();
       h.forEach(([x, y], i) => i ? g.lineTo(x + 3, y + 4) : g.moveTo(x + 3, y + 4));
       g.stroke();
-      g.strokeStyle = SL ? rgbC(SL.hedge0) : "#29502c";
+      g.strokeStyle = SL ? cssColor(SL.hedge0) : "#29502c";
       g.lineWidth = 20;
       g.beginPath();
       h.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
@@ -8813,7 +8817,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const [a, b] = [h[i - 1], h[i]], n = Math.hypot(b[0] - a[0], b[1] - a[1]) / 9;
         for (let j = 0; j < n; j++) {
           const t = j / n;
-          g.fillStyle = SL ? r() < 0.5 ? rgbC(SL.hedgeA) : rgbC(SL.hedgeB) : r() < 0.5 ? "#356a37" : "#3f7a3f";
+          g.fillStyle = SL ? r() < 0.5 ? cssColor(SL.hedgeA) : cssColor(SL.hedgeB) : r() < 0.5 ? "#356a37" : "#3f7a3f";
           g.beginPath();
           g.arc(
             a[0] + (b[0] - a[0]) * t + (r() - 0.5) * 10,
@@ -8863,9 +8867,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (L.crop) {
       const c = L.crop, hv = S && S.harvested, cc = SL ? mixC(SL.crop, "#f2f6fa", 0.85 * SL.snow) : null;
-      g.fillStyle = cc ? rgbC(cc) : hv ? "#a39a74" : "#b9a24f";
+      g.fillStyle = cc ? cssColor(cc) : hv ? "#a39a74" : "#b9a24f";
       g.fillRect(c.x, c.y, c.w, c.h);
-      g.strokeStyle = cc ? rgbC(mixC(cc, [0, 0, 0], 0.22)) : hv ? "#8a8263" : "#8f7b33";
+      g.strokeStyle = cc ? cssColor(mixC(cc, [0, 0, 0], 0.22)) : hv ? "#8a8263" : "#8f7b33";
       g.lineWidth = 3;
       g.beginPath();
       if (c.ang) {
@@ -8975,7 +8979,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.beginPath();
       g.ellipse(w.cx, w.cy, w.rx + 8, w.ry + 8, 0, 0, 7);
       g.fill();
-      g.fillStyle = SL ? rgbC(mixC(SL.lawn, "#f2f6fa", 0.8 * SL.snow)) : "#5f9a48";
+      g.fillStyle = SL ? cssColor(mixC(SL.lawn, "#f2f6fa", 0.8 * SL.snow)) : "#5f9a48";
       g.beginPath();
       g.ellipse(w.cx, w.cy, w.rx, w.ry, 0, 0, 7);
       g.fill();
@@ -8995,7 +8999,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.restore();
       return;
     }
-    g.fillStyle = SL ? rgbC(SL.floor) : "#1f3a24";
+    g.fillStyle = SL ? cssColor(SL.floor) : "#1f3a24";
     g.beginPath();
     g.ellipse(w.cx, w.cy, w.rx, w.ry, 0, 0, 7);
     g.fill();
@@ -9377,15 +9381,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     g.restore();
   }
-  var lastRP = 0;
+  var lastRepaintT = 0;
   function seasonRepaint() {
     if (!S || busy) return;
     const yp = yearPh();
     if (yp < 0) return;
     const key = Math.floor(yp * 64) + "|" + Math.round((S.snow || 0) * 8) + "|" + climName() + "|" + !!S.harvested, now = performance.now();
-    if (key !== S._lk && now - lastRP > 1500) {
+    if (key !== S._lk && now - lastRepaintT > 1500) {
       S._lk = key;
-      lastRP = now;
+      lastRepaintT = now;
       paintBg();
     }
   }
@@ -9414,7 +9418,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   view.paintBg = paintBg;
 
   // colony:ui/draw.js
-  function marks(g, c, s, path) {
+  function drawCoatMarkings(g, c, s, path) {
     const C = c.coat;
     if (!C || !C.patch && !C.stripe && !C.white) return;
     g.save();
@@ -9513,7 +9517,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.fillStyle = base;
         body2();
         g.fill();
-        marks(g, c, r, body2);
+        drawCoatMarkings(g, c, r, body2);
         body2();
         g.stroke();
         g.fillStyle = base;
@@ -9535,7 +9539,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.fillStyle = base;
         body2();
         g.fill();
-        marks(g, c, r, body2);
+        drawCoatMarkings(g, c, r, body2);
         body2();
         g.stroke();
         g.fillStyle = base;
@@ -9569,7 +9573,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.fillStyle = base;
         body2();
         g.fill();
-        marks(g, c, r, body2);
+        drawCoatMarkings(g, c, r, body2);
         body2();
         g.stroke();
         g.beginPath();
@@ -9595,7 +9599,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.fillStyle = base;
     body();
     g.fill();
-    marks(g, c, s, body);
+    drawCoatMarkings(g, c, s, body);
     body();
     g.stroke();
     g.fillStyle = base;
@@ -9624,7 +9628,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     collar(g, c, s, -s * 0.02);
     g.restore();
   }
-  function dots(g, list, col, r) {
+  function drawDots(g, list, col, r) {
     g.fillStyle = col;
     g.beginPath();
     for (const o of list) {
@@ -9633,7 +9637,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     g.fill();
   }
-  var DCOL = {
+  var DEATH_COLORS = {
     Starved: "#d9a441",
     Dehydration: "#6ec1f0",
     "Hit by car": "#ff5d5d",
@@ -9658,13 +9662,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       overlayCanvas.height = overlayGrids.h;
       const cg = overlayCanvas.getContext("2d"), im = cg.createImageData(overlayGrids.w, overlayGrids.h), D = im.data, n = overlayGrids.w * overlayGrids.h;
       if (ovMode === "home") {
-        let mx2 = 0;
+        let mx = 0;
         const tot = new Float32Array(n);
         for (let i = 0; i < n; i++) {
           let s = 0;
           for (const A of overlayGrids.home) s += A[i];
           tot[i] = s;
-          if (s > mx2) mx2 = s;
+          if (s > mx) mx = s;
         }
         const RGB = TY.map((t) => [1, 3, 5].map((k) => parseInt(t.col.slice(k, k + 2), 16)));
         for (let i = 0; i < n; i++) {
@@ -9676,7 +9680,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               b = t;
             }
           });
-          const a = Math.sqrt(tot[i] / mx2), pur = bv / tot[i];
+          const a = Math.sqrt(tot[i] / mx), pur = bv / tot[i];
           D[i * 4] = RGB[b][0];
           D[i * 4 + 1] = RGB[b][1];
           D[i * 4 + 2] = RGB[b][2];
@@ -9684,11 +9688,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       } else {
         const A = ovMode === "eat" ? overlayGrids.eat : overlayGrids.sleep, col = ovMode === "eat" ? [255, 170, 40] : [120, 150, 255];
-        let mx2 = 0;
-        for (let i = 0; i < n; i++) if (A[i] > mx2) mx2 = A[i];
+        let mx = 0;
+        for (let i = 0; i < n; i++) if (A[i] > mx) mx = A[i];
         for (let i = 0; i < n; i++) {
           if (!A[i]) continue;
-          const a = Math.sqrt(A[i] / mx2);
+          const a = Math.sqrt(A[i] / mx);
           D[i * 4] = col[0];
           D[i * 4 + 1] = col[1] + Math.round(60 * a);
           D[i * 4 + 2] = col[2];
@@ -9715,7 +9719,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.strokeStyle = "rgba(0,0,0,.75)";
         g.lineWidth = px(d.kit ? 3.4 : 4.4);
         cross(d.x, d.y, r);
-        g.strokeStyle = DCOL[d.cause] || "#ffffff";
+        g.strokeStyle = DEATH_COLORS[d.cause] || "#ffffff";
         g.lineWidth = px(d.kit ? 1.6 : 2.2);
         cross(d.x, d.y, r);
       }
@@ -9730,7 +9734,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.drawImage(overlayCanvas, 0, 0, overlayGrids.w * OVERLAY_CELL, overlayGrids.h * OVERLAY_CELL);
     g.restore();
   }
-  var VOC = {
+  var CALL_STYLES = {
     hiss: ["hss!", "#ff6b5b"],
     yowl: ["yowl", "#ff9f1c"],
     mew: ["mew", "#f6a6c8"],
@@ -9738,16 +9742,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     meow: ["meow", "#ffd84d"],
     purr: ["prr", "#cdbbff"]
   };
-  var vocs = [];
+  var shownCalls = [];
   function say(c, kind) {
     if (!P.voc || busy || c.dead) return;
     const now = performance.now();
     if (c.vocT && now - c.vocT < 2500) return;
-    if (!c.mc && (SPEEDS[spdIx] > 3 || vocs.filter((v) => !v.c.mc && now - v.t < 1200).length >= 8 || vocs.some((v) => now - v.t < 1200 && Math.abs(v.c.x - c.x) < 45 && Math.abs(v.c.y - c.y) < 30)))
+    if (!c.mc && (SPEEDS[spdIx] > 3 || shownCalls.filter((v) => !v.c.mc && now - v.t < 1200).length >= 8 || shownCalls.some(
+      (v) => now - v.t < 1200 && Math.abs(v.c.x - c.x) < 45 && Math.abs(v.c.y - c.y) < 30
+    )))
       return;
     c.vocT = now;
-    vocs.push({ c, kind, t: now });
-    if (vocs.length > 40) vocs = vocs.slice(-40);
+    shownCalls.push({ c, kind, t: now });
+    if (shownCalls.length > 40) shownCalls = shownCalls.slice(-40);
   }
   var scuffles = [];
   function scuffle(cats) {
@@ -9771,7 +9777,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       cols: cats.map((c) => c.coat ? c.coat.base : "#9a7a5a")
     });
   }
-  function star(g, x, y, r) {
+  function drawStar(g, x, y, r) {
     g.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, q = i % 2 ? r * 0.42 : r;
@@ -9815,7 +9821,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.fillStyle = "#ffd84d";
       for (let i = 0; i < 2; i++) {
         const an = now / 230 + i * 3.14 + f.s;
-        star(g, Math.cos(an) * r * 1.15, Math.sin(an) * r * 0.85 - px(3), px(3.4));
+        drawStar(g, Math.cos(an) * r * 1.15, Math.sin(an) * r * 0.85 - px(3), px(3.4));
       }
       if (!small) {
         g.fillStyle = "#3a3026";
@@ -9829,14 +9835,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.globalAlpha = 1;
   }
   function drawVocs(g, small) {
-    if (!vocs.length) return;
+    if (!shownCalls.length) return;
     const now = performance.now();
-    vocs = vocs.filter((v) => now - v.t < 1200 && !v.c.dead);
+    shownCalls = shownCalls.filter((v) => now - v.t < 1200 && !v.c.dead);
     g.font = "600 11px Inter,system-ui,sans-serif";
     g.textAlign = "center";
-    for (const v of vocs) {
+    for (const v of shownCalls) {
       if (small && !v.c.mc) continue;
-      const [txt, col] = VOC[v.kind], a = 1 - Math.max(0, (now - v.t - 700) / 500), rise = (now - v.t) / 1200 * 6, x = v.c.x, y = v.c.y - (v.c.mc ? 20 : 15) - rise, w = g.measureText(txt).width + 10;
+      const [txt, col] = CALL_STYLES[v.kind], a = 1 - Math.max(0, (now - v.t - 700) / 500), rise = (now - v.t) / 1200 * 6, x = v.c.x, y = v.c.y - (v.c.mc ? 20 : 15) - rise, w = g.measureText(txt).width + 10;
       g.globalAlpha = a;
       g.fillStyle = "rgba(15,18,22,.82)";
       g.beginPath();
@@ -9854,7 +9860,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.textAlign = "left";
   }
   function draw() {
-    const g = mx, sc = scale, small = sc < 0.3, px = (v) => Math.max(v, v * 0.45 / sc);
+    const g = mapContext, sc = scale, small = sc < 0.3, px = (v) => Math.max(v, v * 0.45 / sc);
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (bg) g.drawImage(bg, 0, 0);
     else {
@@ -9935,19 +9941,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
     if (small) {
-      dots(
+      drawDots(
         g,
         S.prey.filter((p) => !p.bird && !p.rat && !p.gone),
         "#c9b79c",
         px(2.6)
       );
-      dots(
+      drawDots(
         g,
         S.prey.filter((p) => p.rat && !p.gone && !p.hid),
         "#5b4a3f",
         px(3.4)
       );
-      dots(
+      drawDots(
         g,
         S.prey.filter((p) => p.bird && !p.gone),
         "#c4462f",
@@ -10089,7 +10095,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (small)
       TY.forEach(
-        (t, i) => dots(
+        (t, i) => drawDots(
           g,
           S.cats.filter((c) => c.t === i && !c.mc),
           t.col,
@@ -10145,7 +10151,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           g.stroke();
         }
       }
-    for (const c of S.mcs) if (!c.mc.end) small ? dots(g, [c], c.mc.coat, px(6)) : drawCat(g, c);
+    for (const c of S.mcs) if (!c.mc.end) small ? drawDots(g, [c], c.mc.coat, px(6)) : drawCat(g, c);
     drawScuffles(g, small, px);
     drawVocs(g, small);
     const fs = Math.max(14, 12 / sc);
@@ -10211,7 +10217,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     for (const w of S.walk || []) {
       if (small) {
-        dots(g, [w], "#d98a3a", px(6));
+        drawDots(g, [w], "#d98a3a", px(6));
         continue;
       }
       g.save();
@@ -10237,7 +10243,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     for (const h of S.hum) {
       if (small) {
-        dots(g, [h], h.kind === "care" ? "#2f9e6e" : "#c25bd6", px(7));
+        drawDots(g, [h], h.kind === "care" ? "#2f9e6e" : "#c25bd6", px(7));
         continue;
       }
       g.save();
@@ -10364,7 +10370,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           g.restore();
         }
     }
-    if (small) dots(g, S.coys, "#c9a57a", px(7));
+    if (small) drawDots(g, S.coys, "#c9a57a", px(7));
     else
       for (const k of S.coys) {
         g.save();
@@ -10394,7 +10400,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.restore();
       }
     if (small) {
-      for (const a2 of S.wild) dots(g, [a2], WILD[a2.kind].col, px(6));
+      for (const a2 of S.wild) drawDots(g, [a2], WILD[a2.kind].col, px(6));
     } else
       for (const a2 of S.wild) {
         const A = WILD[a2.kind], k = a2.kind, z = k === "dog" ? 1.35 : k === "fox" ? 1.05 : 1;
@@ -10505,15 +10511,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   view.scuffle = scuffle;
 
   // colony:ui/inspect.js
-  var escH = (v) => String(v).replace(
+  var escapeHtml = (v) => String(v).replace(
     /[&<>"']/g,
     (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]
   );
-  function actOf(c) {
+  function activityText(c) {
     if (c.nest) return "In the nest";
     if (c.sleep) return c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep";
     if (c.perchOn && !c.moving) return "Up on a perch";
-    return FL[c.fl] || ACT[c.tgt && c.tgt.k] || "Looking around";
+    return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Looking around";
   }
   function updateInsp() {
     const el = $("insp"), c = SEL;
@@ -10524,11 +10530,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     el.hidden = false;
     const here = S.cats.includes(c), age = c.age / DAY | 0, bar = (lab, v, col, txt) => `<div class="ib"><span>${lab}</span><i><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%;background:${col}"></b></i><em>${txt}</em></div>`;
     let st;
-    if (here) st = actOf(c);
+    if (here) st = activityText(c);
     else if (c.dead)
       st = c.dead === "Adopted" ? "Adopted" : c.dead === "Dispersed" ? "Left the area" : c.dead === "Removed" ? "Removed by animal control" : "Died: " + String(c.dead).toLowerCase();
     else st = c.held ? "Trapped for neutering; back soon" : "Not on the map";
-    let h = `<h4>${escH(nm(c))}${c.nick && !nm(c).includes(c.nick) ? " “" + escH(c.nick) + "”" : ""}</h4><div class="ty">${escH(TY[c.t].k)} · ${escH(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escH(st)}</div>`;
+    let h = `<h4>${escapeHtml(nm(c))}${c.nick && !nm(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escapeHtml(st)}</div>`;
     if (here) {
       h += bar("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + bar(
         "Body",
@@ -10585,10 +10591,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.mom && !c.mom.dead && S.cats.includes(c.mom) ? "mom " + nm(c.mom) : "",
         kits ? kits + " kitten" + (kits > 1 ? "s" : "") : ""
       ].filter(Boolean).join(" · ");
-      h += `<div class="kv"><span>Health</span><span>${escH(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${fam ? `<span>Family</span><span>${escH(fam)}</span>` : ""}<span>Best friend</span><span>${bf ? escH(nm(bf)) : "none"}</span><span>Rival</span><span>${rv ? escH(nm(rv)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escH(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${kb} bowl${kb === 1 ? "" : "s"} · ${kw} water spot${kw === 1 ? "" : "s"}</span></div>`;
+      h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ""}<span>Best friend</span><span>${bf ? escapeHtml(nm(bf)) : "none"}</span><span>Rival</span><span>${rv ? escapeHtml(nm(rv)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${kb} bowl${kb === 1 ? "" : "s"} · ${kw} water spot${kw === 1 ? "" : "s"}</span></div>`;
     }
     $("inspB").innerHTML = h;
-    $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="cl">Lately</div><ol>' + c.lg.map((l) => `<li><span>Day ${l.d}</span>${escH(l.text)}</li>`).join("") + "</ol>" : "";
+    $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="cl">Lately</div><ol>' + c.lg.map((l) => `<li><span>Day ${l.d}</span>${escapeHtml(l.text)}</li>`).join("") + "</ol>" : "";
     $("inspTrack").hidden = !here || !!c.mc;
     $("inspCard").hidden = !c.mc;
     if (here && getComputedStyle(el).position === "absolute") {
@@ -10663,7 +10669,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function setINFO(value) {
     INFO = value;
   }
-  var WINFO = {
+  var WILDLIFE_INFO = {
     raccoon: [
       "Raccoon",
       "Bowl raider. Comes out at dusk from the woods or the scraps, eats cat food until full, and fights a cat that won't give way; kittens can die."
@@ -10711,7 +10717,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (k === "wild") {
       const A = WILD[o.kind], home = o.kind !== "dog" && !nt || o.age > o.life;
-      let [t, d] = WINFO[o.kind], st;
+      let [t, d] = WILDLIFE_INFO[o.kind], st;
       if (o.kind === "dog")
         st = (o.chase && !o.chase.dead ? "Chasing a cat" : o.leave ? "Moving on" : o.food && o.rest > 0 ? "Guarding the scraps" : o.rest > 0 ? "Resting" : "Wandering the streets") + " · " + (o.drive < 0.2 ? "mostly ignores cats" : o.drive < 0.5 ? "chases cats that run" : "keen chaser");
       else if (home) st = "Heading home";
@@ -10896,7 +10902,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       renderFam();
       if (id !== "fam") $("fam").scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
-  var LCOL = [
+  var LINE_COLORS = [
     "#ffd84d",
     "#6fc3df",
     "#e5483b",
@@ -10913,12 +10919,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (!by.has(a.line)) by.set(a.line, []);
       by.get(a.line).push(a);
     }
-    const fl = [...by.entries()].filter(([, L]) => L.length > 1).sort((x, y) => y[1].length - x[1].length), top = fl.slice(0, 8).map(([l]) => l), col = new Map(top.map((l, i) => [l, LCOL[i]]));
-    const [g, w, h] = ctx2($("chLines"));
+    const fl = [...by.entries()].filter(([, L]) => L.length > 1).sort((x, y) => y[1].length - x[1].length), top = fl.slice(0, 8).map(([l]) => l), col = new Map(top.map((l, i) => [l, LINE_COLORS[i]]));
+    const [g, w, h] = chartContext($("chLines"));
     g.clearRect(0, 0, w, h);
     const D = S.daily;
     if (D.length > 1) {
-      const mx2 = Math.max(1, ...D.map((r) => r.cats));
+      const mx = Math.max(1, ...D.map((r) => r.cats));
       const keys = [...top, "other"], val = (r, k) => k === "other" ? r.cats - top.reduce((s, l) => s + (r.lines[l] || 0), 0) : r.lines[k] || 0;
       let base = D.map(() => 0);
       for (const k of keys) {
@@ -10927,11 +10933,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.globalAlpha = k === "other" ? 1 : 0.85;
         g.beginPath();
         D.forEach((r, i) => {
-          const x = i / (D.length - 1) * w, y = h - yv[i] / mx2 * (h - 6);
+          const x = i / (D.length - 1) * w, y = h - yv[i] / mx * (h - 6);
           i ? g.lineTo(x, y) : g.moveTo(x, y);
         });
         for (let i = D.length - 1; i >= 0; i--) {
-          g.lineTo(i / (D.length - 1) * w, h - base[i] / mx2 * (h - 6));
+          g.lineTo(i / (D.length - 1) * w, h - base[i] / mx * (h - 6));
         }
         g.closePath();
         g.fill();
@@ -10972,7 +10978,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (const d of overlayGrids.deaths) cnt[d.cause] = (cnt[d.cause] || 0) + 1;
     const E = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
     $("ovNote").innerHTML = N.death + " " + E.map(
-      ([k]) => `<span style="white-space:nowrap"><b style="color:${DCOL[k] || "#fff"};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${k}</span>`
+      ([k]) => `<span style="white-space:nowrap"><b style="color:${DEATH_COLORS[k] || "#fff"};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${k}</span>`
     ).join("");
     const sel = $("ovCause");
     if (!force && document.activeElement === sel) return;
@@ -10989,7 +10995,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
 
   // colony:ui/charts-and-panels.js
-  function ctx2(cv) {
+  function chartContext(cv) {
     const r = Math.min(2, window.devicePixelRatio || 1);
     const w = cv.clientWidth, h = cv.clientHeight;
     cv.width = w * r;
@@ -11000,7 +11006,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function drawCharts() {
     {
-      const [g2, w2, h2] = ctx2($("chTnr"));
+      const [g2, w2, h2] = chartContext($("chTnr"));
       g2.clearRect(0, 0, w2, h2);
       const T = S.nhist || [];
       if (P.tnrMode === "Campaign") {
@@ -11014,10 +11020,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g2.setLineDash([]);
       }
       if (T.length > 1) {
-        const mx2 = Math.max(1, ...T.map((r) => r[1]));
+        const mx = Math.max(1, ...T.map((r) => r[1]));
         for (const [k, col, sc] of [
           [0, "#7fd1a3", 1],
-          [1, "#ffd84d", 1 / mx2]
+          [1, "#ffd84d", 1 / mx]
         ]) {
           g2.strokeStyle = col;
           g2.lineWidth = 2;
@@ -11031,7 +11037,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
     {
-      const [g2, w2, h2] = ctx2($("chTr"));
+      const [g2, w2, h2] = chartContext($("chTr"));
       g2.clearRect(0, 0, w2, h2);
       const T = S.thist;
       g2.strokeStyle = "rgba(255,255,255,.12)";
@@ -11058,17 +11064,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         });
     }
     {
-      const [g2, w2, h2] = ctx2($("chMice"));
+      const [g2, w2, h2] = chartContext($("chMice"));
       g2.clearRect(0, 0, w2, h2);
       const M = S.mhist, Cn = S.hist.map((r) => r.reduce((a, b) => a + b, 0));
       const line = (A, col) => {
         if (A.length < 2) return;
-        const mx2 = Math.max(...A, 1);
+        const mx = Math.max(...A, 1);
         g2.strokeStyle = col;
         g2.lineWidth = 2;
         g2.beginPath();
         A.forEach((v, i) => {
-          const x = i / (A.length - 1) * w2, y = h2 - 4 - v / mx2 * (h2 - 8);
+          const x = i / (A.length - 1) * w2, y = h2 - 4 - v / mx * (h2 - 8);
           i ? g2.lineTo(x, y) : g2.moveTo(x, y);
         });
         g2.stroke();
@@ -11076,7 +11082,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       line(M, "#d8b88f");
       line(Cn, "#ffd84d");
     }
-    let [g, w, h] = ctx2($("chMix"));
+    let [g, w, h] = chartContext($("chMix"));
     g.clearRect(0, 0, w, h);
     const H_ = S.hist;
     if (H_.length > 1) {
@@ -11097,7 +11103,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.fill();
       }
     }
-    [g, w, h] = ctx2($("chLost"));
+    [g, w, h] = chartContext($("chLost"));
     g.clearRect(0, 0, w, h);
     const L = S.lostHist;
     g.strokeStyle = "#3a4b52";
@@ -11221,7 +11227,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return `<tr><td>${k}</td><td>${cell}</td><td>${txt}</td><td style="color:var(--mute)">${src}</td></tr>`;
     }).join("") + "</tbody>";
   }
-  var ACT = {
+  var ACTIVITY_TEXT = {
     rest: "Too weak to roam; lying still to save energy",
     play: "Playing",
     nurse: "Going back to nurse the kittens",
@@ -11245,7 +11251,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     fetch: "Fetching a kitten to move it",
     trap: "Sniffing at a trap"
   };
-  var FL = {
+  var FLEE_TEXT = {
     sleep: "Asleep",
     hum: "Keeping away from a person",
     care: "Getting hand-fed",
@@ -11486,7 +11492,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const m = c.mc, g = (k) => m.st[k] || 0;
       const status = m.end ? m.end.why === "Adopted" ? "Adopted on day " + m.end.d : "Died on day " + m.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
       return `<div class="card" data-cid="${c.id}"><header><i style="background:${m.coat}"></i><div><h3>${m.name}${c.nick && !m.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
-      <div class="st">${status}${PA(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FL[c.fl] || ACT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
+      <div class="st">${status}${PA(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
       <div class="kv"><span>Fights won / lost</span><span>${g("won")} / ${g("lost")}</span><span>Meals taken / given up</span><span>${g("took")} / ${g("backed")}</span><span>Meals shared</span><span>${g("shared")}</span><span>Alliance stands won / lost</span><span>${g("allyWin")} / ${g("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${g("caught")} / ${g("missed")}</span><span>Play sessions</span><span>${g("plays")}</span><span>Places known: bowls / water</span><span>${(() => {
         let b = 0, w = 0;
         for (const s of c.kn.keys()) Array.isArray(s) || s.kind ? w++ : b++;
@@ -11569,10 +11575,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const m = mean(a);
     return Math.sqrt(mean(a.map((v) => (v - m) ** 2)));
   };
-  var PA_ = null;
-  var bSame = true;
-  var BK = null;
-  var BSKIP = /* @__PURE__ */ new Set(["bruns", "bdays", "rix", "crQuit", "crRel"]);
+  var setupA = null;
+  var sameMapEveryRun = true;
+  var settingsBeforeBatch = null;
+  var BATCH_SKIP_SETTINGS = /* @__PURE__ */ new Set(["bruns", "bdays", "rix", "crQuit", "crRel"]);
   var setLabel = (k) => {
     const t = TOG.find((x) => x[0] === k);
     if (t) return t[1];
@@ -11589,38 +11595,38 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       rmap: "Random map"
     }[k] || k;
   };
-  var fmtV = (v) => typeof v === "boolean" ? v ? "on" : "off" : typeof v === "number" ? (+v.toFixed(2)).toString() : String(v);
-  function diffAB() {
-    if (!PA_) return [];
+  var formatSettingValue = (v) => typeof v === "boolean" ? v ? "on" : "off" : typeof v === "number" ? (+v.toFixed(2)).toString() : String(v);
+  function settingsDiffAB() {
+    if (!setupA) return [];
     const d = [];
     for (const k in P) {
-      if (BSKIP.has(k) || k === "armor" && !P.mc) continue;
-      if (JSON.stringify(PA_[k]) !== JSON.stringify(P[k]))
-        d.push(setLabel(k) + ": " + fmtV(PA_[k]) + " → " + fmtV(P[k]));
+      if (BATCH_SKIP_SETTINGS.has(k) || k === "armor" && !P.mc) continue;
+      if (JSON.stringify(setupA[k]) !== JSON.stringify(P[k]))
+        d.push(setLabel(k) + ": " + formatSettingValue(setupA[k]) + " → " + formatSettingValue(P[k]));
     }
     return d;
   }
-  function showA() {
-    const d = diffAB();
-    $("bab").disabled = !PA_ || !d.length;
-    $("bclr").hidden = !PA_;
-    $("bA").textContent = !PA_ ? "No setup saved as A yet." : d.length ? "B (the current settings) differs from A in: " + d.join("; ") + "." : "A is saved. Now change the settings you want to test; the current settings become B.";
+  function showSetupA() {
+    const d = settingsDiffAB();
+    $("bab").disabled = !setupA || !d.length;
+    $("bclr").hidden = !setupA;
+    $("bA").textContent = !setupA ? "No setup saved as A yet." : d.length ? "B (the current settings) differs from A in: " + d.join("; ") + "." : "A is saved. Now change the settings you want to test; the current settings become B.";
   }
   setInterval(() => {
-    if (PA_ && !busy) showA();
+    if (setupA && !busy) showSetupA();
   }, 800);
   $("bsame").onclick = () => {
-    bSame = !bSame;
-    $("bsame").classList.toggle("on", bSame);
-    $("bsame").textContent = bSame ? "Same map every run" : "A different map each run";
+    sameMapEveryRun = !sameMapEveryRun;
+    $("bsame").classList.toggle("on", sameMapEveryRun);
+    $("bsame").textContent = sameMapEveryRun ? "Same map every run" : "A different map each run";
   };
   $("bsave").onclick = () => {
-    PA_ = JSON.parse(JSON.stringify(P));
-    showA();
+    setupA = JSON.parse(JSON.stringify(P));
+    showSetupA();
   };
   $("bclr").onclick = () => {
-    PA_ = null;
-    showA();
+    setupA = null;
+    showSetupA();
   };
   var DGROUP = {
     "Illness (all kinds)": ["Disease", "Cat flu", "FeLV"],
@@ -11664,19 +11670,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     TY.forEach((t, i) => o["Share that are " + t.k + "s"] = n[i] / tot);
     return o;
   }
-  var PCT = (k) => /share|surviving|neutered|Deaths:/i.test(k) && !/Kittens born/.test(k);
-  var fmtM = (k, v) => PCT(k) ? Math.round(v * 100) + "%" : /^Average t|^Average a|per year|years/.test(k) ? v.toFixed(2) : Math.abs(v) >= 10 || Number.isInteger(v) ? Math.round(v).toString() : v.toFixed(1);
+  var isPercentMeasure = (k) => /share|surviving|neutered|Deaths:/i.test(k) && !/Kittens born/.test(k);
+  var formatMeasure = (k, v) => isPercentMeasure(k) ? Math.round(v * 100) + "%" : /^Average t|^Average a|per year|years/.test(k) ? v.toFixed(2) : Math.abs(v) >= 10 || Number.isInteger(v) ? Math.round(v).toString() : v.toFixed(1);
   function runBatch(cfgs) {
     if (busy) return;
     P.rix = 0;
-    const R = P.bruns, D = P.bdays, keep = BK = JSON.parse(JSON.stringify(P)), base = P.seed, res = cfgs.map(() => []), jobs = R * cfgs.length;
+    const R = P.bruns, D = P.bdays, keep = settingsBeforeBatch = JSON.parse(JSON.stringify(P)), base = P.seed, res = cfgs.map(() => []), jobs = R * cfgs.length;
     let j = 0, samples = [], doneT = 0;
-    const seedFor = (r) => bSame ? base : 1 + (base + r * 7919) % 99999;
+    const seedFor = (r) => sameMapEveryRun ? base : 1 + (base + r * 7919) % 99999;
     const start = () => {
       const ci = j % cfgs.length, r = Math.floor(j / cfgs.length);
       Object.assign(P, cfgs[ci], { bruns: keep.bruns, bdays: keep.bdays });
-      P.seed = bSame ? cfgs[ci].seed : seedFor(r);
-      P.rix = bSame ? r : 0;
+      P.seed = sameMapEveryRun ? cfgs[ci].seed : seedFor(r);
+      P.rix = sameMapEveryRun ? r : 0;
       reset();
       samples = [];
     };
@@ -11705,18 +11711,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       },
       () => {
         Object.assign(P, keep);
-        BK = null;
+        settingsBeforeBatch = null;
         $("bgo").hidden = $("bsave").hidden = $("bab").hidden = false;
         $("bstop").hidden = true;
         $("bprog").hidden = true;
-        showA();
-        const keys = Object.keys(res[0][0]), ms = (a) => `${fmtM("", 0) === "" ? "" : ""}`;
+        showSetupA();
+        const keys = Object.keys(res[0][0]), ms = (a) => `${formatMeasure("", 0) === "" ? "" : ""}`;
         const cell = (k, a) => {
           const m = mean(a), d = sd(a);
-          return fmtM(k, m) + ' <span style="color:var(--mute)">±' + fmtM(k, d) + "</span>";
+          return formatMeasure(k, m) + ' <span style="color:var(--mute)">±' + formatMeasure(k, d) + "</span>";
         };
         if (cfgs.length === 1) {
-          $("bstat").textContent = `${R} runs of ${D} days, ${K === 1 ? "1 colony" : K * K + " colonies"}, ${P.rmap ? bSame ? "map " + P.seed : "a different map each run" : "classic map"}, current settings.`;
+          $("bstat").textContent = `${R} runs of ${D} days, ${K === 1 ? "1 colony" : K * K + " colonies"}, ${P.rmap ? sameMapEveryRun ? "map " + P.seed : "a different map each run" : "classic map"}, current settings.`;
           $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${R} runs</th></tr></thead><tbody>${keys.map(
             (k) => `<tr><td>${k}</td><td>${cell(
               k,
@@ -11724,7 +11730,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             )}</td></tr>`
           ).join("")}</tbody></table></div>`;
         } else {
-          $("bstat").textContent = `${R} paired runs of ${D} days each for A and B. ${diffAB().length ? "B differs from A in: " + diffAB().join("; ") + "." : ""}`;
+          $("bstat").textContent = `${R} paired runs of ${D} days each for A and B. ${settingsDiffAB().length ? "B differs from A in: " + settingsDiffAB().join("; ") + "." : ""}`;
           const verdict = (k) => {
             const dd = res[1].map((o, i) => o[k] - res[0][i][k]), m = mean(dd), s_ = sd(dd) * Math.sqrt(dd.length / (dd.length - 1 || 1));
             if (!s_) return m ? ["Clear", "#7fd1a3"] : ["No difference", "var(--mute)"];
@@ -11733,7 +11739,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           };
           $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${keys.map((k) => {
             const a = res[0].map((o) => o[k]), b_ = res[1].map((o) => o[k]), dm = mean(b_) - mean(a), [v, col] = verdict(k);
-            return `<tr><td>${k}</td><td>${cell(k, a)}</td><td>${cell(k, b_)}</td><td>${dm > 0 ? "+" : ""}${fmtM(k, dm)}</td><td style="color:${col}">${v}</td></tr>`;
+            return `<tr><td>${k}</td><td>${cell(k, a)}</td><td>${cell(k, b_)}</td><td>${dm > 0 ? "+" : ""}${formatMeasure(k, dm)}</td><td style="color:${col}">${v}</td></tr>`;
           }).join("")}</tbody></table></div>
         <p class="note">± is the spread across runs (standard deviation). "Real difference?" compares the gap between each pair of runs with how much that gap varies from pair to pair: Clear means it's very unlikely to be luck, Likely means probably real, Can't tell means more runs (or a bigger effect) are needed.</p>`;
         }
@@ -11745,19 +11751,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   $("bgo").onclick = () => runBatch([JSON.parse(JSON.stringify(P))]);
   $("bab").onclick = () => {
-    if (PA_) runBatch([PA_, JSON.parse(JSON.stringify(P))]);
+    if (setupA) runBatch([setupA, JSON.parse(JSON.stringify(P))]);
   };
   $("bstop").onclick = () => {
     setBusyFlag(null);
-    if (BK) {
-      Object.assign(P, BK);
-      BK = null;
+    if (settingsBeforeBatch) {
+      Object.assign(P, settingsBeforeBatch);
+      settingsBeforeBatch = null;
     }
     $("bgo").hidden = $("bsave").hidden = $("bab").hidden = false;
     $("bstop").hidden = true;
     $("bprog").hidden = true;
     $("bstat").textContent = "Canceled.";
-    showA();
+    showSetupA();
     reset();
     ui();
     drawCharts();
@@ -11771,7 +11777,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       drawCharts();
     }
   };
-  var sl = [
+  var SLIDERS = [
     ["tnr", (v) => v],
     ["tgt", (v) => Math.round(v * 100) + "%"],
     ["dump", (v) => v],
@@ -11788,7 +11794,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     ["bruns", (v) => v],
     ["bdays", (v) => v]
   ];
-  sl.forEach(([id, f]) => {
+  SLIDERS.forEach(([id, f]) => {
     const el = $(id);
     el.value = P[id];
     const show = () => {
@@ -11814,35 +11820,41 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   btnGroup("tnrModes", { Off: 1, Steady: 1, Campaign: 1 }, "tnrMode");
   btnGroup("priors", PRIOR, "prior");
   var SETUP = ["land", "seed", "k", "n0", "preset", "mc", "season0", "climate"];
-  var NX = {};
-  SETUP.forEach((k) => NX[k] = P[k]);
-  var markPend = () => {
-    const d = SETUP.some((k) => NX[k] !== P[k]);
+  var nextSetup = {};
+  SETUP.forEach((k) => nextSetup[k] = P[k]);
+  var markPendingSetup = () => {
+    const d = SETUP.some((k) => nextSetup[k] !== P[k]);
     $("pend").hidden = !d;
     $("gen").classList.toggle("on", d);
-    $("mcBtn").classList.toggle("on", NX.mc);
-    $("seed").disabled = $("dice").disabled = NX.land === "Classic";
+    $("mcBtn").classList.toggle("on", nextSetup.mc);
+    $("seed").disabled = $("dice").disabled = nextSetup.land === "Classic";
   };
-  btnGroup("presets", PRESETS, "preset", markPend, NX);
-  btnGroup("seasons0", { Spring: 1, Summer: 1, Autumn: 1, Winter: 1 }, "season0", markPend, NX);
+  btnGroup("presets", PRESETS, "preset", markPendingSetup, nextSetup);
+  btnGroup(
+    "seasons0",
+    { Spring: 1, Summer: 1, Autumn: 1, Winter: 1 },
+    "season0",
+    markPendingSetup,
+    nextSetup
+  );
   var climNote = () => {
-    const mx2 = (!NX.climate || NX.climate === "Match landscape") && !CLIMDEF[LANDS[NX.land]];
-    if (mx2) {
+    const mx = (!nextSetup.climate || nextSetup.climate === "Match landscape") && !CLIMDEF[LANDS[nextSetup.land]];
+    if (mx) {
       $("climNote").textContent = "Matching the landscape: a mixed map takes the climate of whichever landscape covers most of it.";
       return;
     }
-    const n = NX.climate && NX.climate !== "Match landscape" ? NX.climate : CLIMDEF[LANDS[NX.land]];
-    $("climNote").textContent = (NX.climate === "Match landscape" ? "Matching the landscape: " : "") + n + ". " + CLIMS[n].note;
+    const n = nextSetup.climate && nextSetup.climate !== "Match landscape" ? nextSetup.climate : CLIMDEF[LANDS[nextSetup.land]];
+    $("climNote").textContent = (nextSetup.climate === "Match landscape" ? "Matching the landscape: " : "") + n + ". " + CLIMS[n].note;
   };
   btnGroup(
     "lands",
     LANDS,
     "land",
     () => {
-      markPend();
+      markPendingSetup();
       climNote();
     },
-    NX
+    nextSetup
   );
   btnGroup(
     "climates",
@@ -11858,55 +11870,55 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     },
     "climate",
     () => {
-      markPend();
+      markPendingSetup();
       climNote();
     },
-    NX
+    nextSetup
   );
   climNote();
-  var kf = (v) => v === 1 ? "1 colony" : `${v}×${v} = ${v * v} colonies`;
+  var mapSizeText = (v) => v === 1 ? "1 colony" : `${v}×${v} = ${v * v} colonies`;
   for (const [id, f] of [
-    ["k", kf],
+    ["k", mapSizeText],
     ["n0", (v) => v]
   ]) {
     const el = $(id);
-    el.value = NX[id];
+    el.value = nextSetup[id];
     const show = () => {
-      NX[id] = +el.value;
-      $("v_" + id).textContent = f(NX[id]);
-      markPend();
+      nextSetup[id] = +el.value;
+      $("v_" + id).textContent = f(nextSetup[id]);
+      markPendingSetup();
     };
     show();
     el.addEventListener("input", show);
   }
-  $("seed").value = NX.seed;
+  $("seed").value = nextSetup.seed;
   $("seed").addEventListener("input", () => {
     const v = Math.round(+$("seed").value);
     if (v >= 1) {
-      NX.seed = Math.min(99999, v);
+      nextSetup.seed = Math.min(99999, v);
     }
-    markPend();
+    markPendingSetup();
   });
   $("seed").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("gen").click();
   });
   $("dice").onclick = () => {
-    NX.seed = 1 + Math.floor(Math.random() * 99999);
-    $("seed").value = NX.seed;
-    markPend();
+    nextSetup.seed = 1 + Math.floor(Math.random() * 99999);
+    $("seed").value = nextSetup.seed;
+    markPendingSetup();
   };
   $("mcBtn").onclick = () => {
-    NX.mc = !NX.mc;
-    markPend();
+    nextSetup.mc = !nextSetup.mc;
+    markPendingSetup();
   };
   $("gen").onclick = () => {
     if (busy) return;
-    if (NX.mc && !P.mc) P.armor = true;
-    Object.assign(P, NX);
+    if (nextSetup.mc && !P.mc) P.armor = true;
+    Object.assign(P, nextSetup);
     P.rmap = P.land !== "Classic";
     $("seed").value = P.seed;
-    markT();
-    markPend();
+    markToggles();
+    markPendingSetup();
     restart();
   };
   ["tg_world", "tg_food", "tg_cats", "tg_people", "tg_tnr"].forEach((id) => {
@@ -11915,12 +11927,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const b = e.target.closest("button");
       if (!b) return;
       P[b.dataset.t] = !P[b.dataset.t];
-      markT();
+      markToggles();
     });
   });
-  var markT = () => TOG.forEach(([k]) => $("t_" + k).classList.toggle("on", P[k]));
-  markT();
-  markPend();
+  var markToggles = () => TOG.forEach(([k]) => $("t_" + k).classList.toggle("on", P[k]));
+  markToggles();
+  markPendingSetup();
   map.addEventListener("click", (e) => {
     if (busy) return;
     const r = map.getBoundingClientRect(), x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
@@ -11974,25 +11986,25 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   });
 
   // colony:ui/export-and-loop.js
-  var csvQ = (v) => {
+  var csvQuote = (v) => {
     if (v == null) return "";
     const t = String(v);
     return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   };
-  var toCSV = (head, rows) => [head.join(","), ...rows.map((r) => r.map(csvQ).join(","))].join("\n");
-  var DL = null;
+  var toCSV = (head, rows) => [head.join(","), ...rows.map((r) => r.map(csvQuote).join(","))].join("\n");
+  var claudeDownloads = null;
   try {
     if (window.claude && window.claude.use)
       window.claude.use("downloads").then((d) => {
-        DL = d;
+        claudeDownloads = d;
       }).catch(() => {
       });
   } catch (e) {
   }
   function saveCSV(name, text) {
     const fn = name + "-map" + P.seed + "-day" + dayN() + ".csv", note = $("csvNote");
-    if (DL) {
-      DL.save({ filename: fn, data: text }).then(() => {
+    if (claudeDownloads) {
+      claudeDownloads.save({ filename: fn, data: text }).then(() => {
         note.textContent = "Saved " + fn;
       }).catch((e) => {
         note.textContent = e && e.code === "declined" ? "Download canceled." : "Couldn't save the file here.";
@@ -12106,17 +12118,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     effAvg = SPEEDS[spdIx];
     $("spd").textContent = "Speed " + SPEEDS[spdIx] + "×";
   };
-  var lastW = 0;
-  var ro = new ResizeObserver(() => {
-    if (map.clientWidth !== lastW) {
-      lastW = map.clientWidth;
+  var lastMapWidth = 0;
+  var mapResizeObserver = new ResizeObserver(() => {
+    if (map.clientWidth !== lastMapWidth) {
+      lastMapWidth = map.clientWidth;
       resize();
       if (S) drawCharts();
     }
   });
-  ro.observe(map);
+  mapResizeObserver.observe(map);
   reset();
-  var fr = 0;
+  var frameCount = 0;
   var effAvg = 1;
   var ecoLabel = () => {
     $("eco").textContent = eco ? "Low power: on" : "Low power: off";
@@ -12130,7 +12142,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   } catch (e) {
   }
   var lastDraw = 0;
-  var acc = 0;
+  var stepsOwed = 0;
   function loop(now) {
     requestAnimationFrame(loop);
     if (busy || document.hidden) return;
@@ -12140,21 +12152,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     lastDraw = now;
     if (run) {
       const want = SPEEDS[spdIx];
-      acc += want * 60 * dt / 1e3;
+      stepsOwed += want * 60 * dt / 1e3;
       const t0 = performance.now(), budget = eco ? 14 : 26;
       let n = 0;
-      while (acc >= 1 && (n === 0 || performance.now() - t0 < budget)) {
+      while (stepsOwed >= 1 && (n === 0 || performance.now() - t0 < budget)) {
         step();
-        acc--;
+        stepsOwed--;
         n++;
       }
-      if (acc > want * 15) acc = 0;
+      if (stepsOwed > want * 15) stepsOwed = 0;
       effAvg = effAvg * 0.85 + n / (dt / 1e3) / 60 * 0.15;
       const lag = want > 1 && effAvg < want * 0.85;
       $("spd").textContent = "Speed " + want + "×" + (lag ? " (running at " + Math.max(1, Math.round(effAvg)) + "×)" : "");
     }
     if (mapSeen) draw();
-    if (++fr % (eco ? 4 : 8) === 0) {
+    if (++frameCount % (eco ? 4 : 8) === 0) {
       ui();
       drawCharts();
       updateInsp();

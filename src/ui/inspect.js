@@ -14,19 +14,19 @@ import { trustCap, carerOf, myTrust } from '../sim/trust.js';
 import { standing } from '../sim/contests.js';
 import { archiveName } from '../sim/archive.js';
 import { map, scale } from './looks.js';
-import { ACT, FL, ui } from './charts-and-panels.js';
+import { ACTIVITY_TEXT, FLEE_TEXT, ui } from './charts-and-panels.js';
 
 // ---------- inspect pane for the selected cat ----------
-const escH = v =>
+const escapeHtml = v =>
   String(v).replace(
     /[&<>"']/g,
     ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
   );
-function actOf(c) {
+function activityText(c) {
   if (c.nest) return 'In the nest';
   if (c.sleep) return c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep';
   if (c.perchOn && !c.moving) return 'Up on a perch';
-  return FL[c.fl] || ACT[c.tgt && c.tgt.k] || 'Looking around';
+  return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Looking around';
 }
 export function updateInsp() {
   const el = $('insp'),
@@ -41,7 +41,7 @@ export function updateInsp() {
     bar = (lab, v, col, txt) =>
       `<div class="ib"><span>${lab}</span><i><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%;background:${col}"></b></i><em>${txt}</em></div>`;
   let st;
-  if (here) st = actOf(c);
+  if (here) st = activityText(c);
   else if (c.dead)
     st =
       c.dead === 'Adopted'
@@ -52,7 +52,7 @@ export function updateInsp() {
             ? 'Removed by animal control'
             : 'Died: ' + String(c.dead).toLowerCase();
   else st = c.held ? 'Trapped for neutering; back soon' : 'Not on the map';
-  let h = `<h4>${escH(nm(c))}${c.nick && !nm(c).includes(c.nick) ? ' “' + escH(c.nick) + '”' : ''}</h4><div class="ty">${escH(TY[c.t].k)} · ${escH(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escH(st)}</div>`;
+  let h = `<h4>${escapeHtml(nm(c))}${c.nick && !nm(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(st)}</div>`;
   if (here) {
     h +=
       bar('Energy', c.E / 100, '#ffd84d', Math.round(c.E)) +
@@ -120,13 +120,13 @@ export function updateInsp() {
     ]
       .filter(Boolean)
       .join(' · ');
-    h += `<div class="kv"><span>Health</span><span>${escH(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${fam ? `<span>Family</span><span>${escH(fam)}</span>` : ''}<span>Best friend</span><span>${bf ? escH(nm(bf)) : 'none'}</span><span>Rival</span><span>${rv ? escH(nm(rv)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escH(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${kb} bowl${kb === 1 ? '' : 's'} · ${kw} water spot${kw === 1 ? '' : 's'}</span></div>`;
+    h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ''}<span>Best friend</span><span>${bf ? escapeHtml(nm(bf)) : 'none'}</span><span>Rival</span><span>${rv ? escapeHtml(nm(rv)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${kb} bowl${kb === 1 ? '' : 's'} · ${kw} water spot${kw === 1 ? '' : 's'}</span></div>`;
   }
   $('inspB').innerHTML = h;
   $('inspL').innerHTML =
     c.lg && c.lg.length
       ? '<div class="cl">Lately</div><ol>' +
-        c.lg.map(l => `<li><span>Day ${l.d}</span>${escH(l.text)}</li>`).join('') +
+        c.lg.map(l => `<li><span>Day ${l.d}</span>${escapeHtml(l.text)}</li>`).join('') +
         '</ol>'
       : '';
   $('inspTrack').hidden = !here || !!c.mc;
@@ -219,7 +219,7 @@ export let INFO = null;
 export function setINFO(value) {
   INFO = value;
 }
-const WINFO = {
+const WILDLIFE_INFO = {
   raccoon: [
     'Raccoon',
     "Bowl raider. Comes out at dusk from the woods or the scraps, eats cat food until full, and fights a cat that won't give way; kittens can die.",
@@ -294,7 +294,7 @@ function infoText(k, o) {
   if (k === 'wild') {
     const A = WILD[o.kind],
       home = (o.kind !== 'dog' && !nt) || o.age > o.life;
-    let [t, d] = WINFO[o.kind],
+    let [t, d] = WILDLIFE_INFO[o.kind],
       st;
     if (o.kind === 'dog')
       st =
