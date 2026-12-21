@@ -525,24 +525,28 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (mAt(WM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) === 1) return true;
     return false;
   }
-  var RG = 16;
-  var RGW = 0;
-  var RGH = 0;
-  var RGRID = null;
-  var RCACHE = /* @__PURE__ */ new Map();
-  var RGS = null;
-  var RPAR = null;
-  var RSTAMP = null;
-  var RCL = null;
-  var RGEN = 0;
+  var ROUTE_CELL = 16;
+  var routeGridW = 0;
+  var routeGridH = 0;
+  var routeWater = null;
+  var routeCache = /* @__PURE__ */ new Map();
+  var routeCost = null;
+  var routeParent = null;
+  var routeSeen = null;
+  var routeClosed = null;
+  var routeSearchId = 0;
   function routeGrid() {
-    if (RGRID && RGRID._wm === WM) return RGRID;
-    RGW = Math.ceil(W / RG);
-    RGH = Math.ceil(H / RG);
-    const n = RGW * RGH, g = new Uint8Array(n);
-    for (let y = 0; y < RGH; y++)
-      for (let x = 0; x < RGW; x++)
-        g[y * RGW + x] = mAt(WM, Math.min(W - 1, x * RG + RG / 2), Math.min(H - 1, y * RG + RG / 2)) === 1 ? 1 : 0;
+    if (routeWater && routeWater._wm === WM) return routeWater;
+    routeGridW = Math.ceil(W / ROUTE_CELL);
+    routeGridH = Math.ceil(H / ROUTE_CELL);
+    const n = routeGridW * routeGridH, g = new Uint8Array(n);
+    for (let y = 0; y < routeGridH; y++)
+      for (let x = 0; x < routeGridW; x++)
+        g[y * routeGridW + x] = mAt(
+          WM,
+          Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
+          Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2)
+        ) === 1 ? 1 : 0;
     const eb = new Uint8Array(n * 9), hit = (x1, y1, x2, y2) => {
       const d = Math.hypot(x2 - x1, y2 - y1), k = Math.ceil(d / 3);
       for (let i = 1; i < k; i++)
@@ -554,40 +558,49 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           return true;
       return false;
     };
-    for (let y = 0; y < RGH; y++)
-      for (let x = 0; x < RGW; x++) {
-        const i = y * RGW + x;
+    for (let y = 0; y < routeGridH; y++)
+      for (let x = 0; x < routeGridW; x++) {
+        const i = y * routeGridW + x;
         if (g[i]) continue;
-        const cx = Math.min(W - 1, x * RG + RG / 2), cy = Math.min(H - 1, y * RG + RG / 2);
+        const cx = Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2), cy = Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2);
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++) {
             if (!dx && !dy) continue;
             const X = x + dx, Y = y + dy;
-            if (X < 0 || Y < 0 || X >= RGW || Y >= RGH || g[Y * RGW + X]) continue;
-            if (hit(cx, cy, Math.min(W - 1, X * RG + RG / 2), Math.min(H - 1, Y * RG + RG / 2)))
+            if (X < 0 || Y < 0 || X >= routeGridW || Y >= routeGridH || g[Y * routeGridW + X])
+              continue;
+            if (hit(
+              cx,
+              cy,
+              Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
+              Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2)
+            ))
               eb[i * 9 + (dy + 1) * 3 + dx + 1] = 1;
           }
       }
     g._eb = eb;
     g._wm = WM;
-    RGRID = g;
-    RCACHE = /* @__PURE__ */ new Map();
-    RGS = new Float32Array(n);
-    RPAR = new Int32Array(n);
-    RSTAMP = new Uint32Array(n);
-    RCL = new Uint32Array(n);
-    RGEN = 0;
+    routeWater = g;
+    routeCache = /* @__PURE__ */ new Map();
+    routeCost = new Float32Array(n);
+    routeParent = new Int32Array(n);
+    routeSeen = new Uint32Array(n);
+    routeClosed = new Uint32Array(n);
+    routeSearchId = 0;
     return g;
   }
   function astar(x1, y1, x2, y2) {
-    const T0 = performance.now(), r = astar0(x1, y1, x2, y2);
+    const T0 = performance.now(), r = astarSearch(x1, y1, x2, y2);
     S.astarMs = (S.astarMs || 0) + performance.now() - T0;
     return r;
   }
-  function astar0(x1, y1, x2, y2) {
-    const g = routeGrid(), w = RGW, h = RGH;
+  function astarSearch(x1, y1, x2, y2) {
+    const g = routeGrid(), w = routeGridW, h = routeGridH;
     S.astarN = (S.astarN || 0) + 1;
-    const cell = (x, y) => [clamp(Math.floor(x / RG), 0, w - 1), clamp(Math.floor(y / RG), 0, h - 1)];
+    const cell = (x, y) => [
+      clamp(Math.floor(x / ROUTE_CELL), 0, w - 1),
+      clamp(Math.floor(y / ROUTE_CELL), 0, h - 1)
+    ];
     const dry = ([x, y], px, py) => {
       let alt = -1;
       for (let r = 0; r <= 3; r++)
@@ -599,8 +612,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (!crossesWater(
               px,
               py,
-              Math.min(W - 1, X * RG + RG / 2),
-              Math.min(H - 1, Y * RG + RG / 2)
+              Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
+              Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2)
             ))
               return Y * w + X;
             if (alt < 0) alt = Y * w + X;
@@ -610,7 +623,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const s = dry(cell(x1, y1), x1, y1), t = dry(cell(x2, y2), x2, y2);
     if (s < 0 || t < 0) return null;
     if (s === t) return { pts: [[x2, y2]], len: Math.hypot(x2 - x1, y2 - y1) };
-    const gen = ++RGEN, tx = t % w, ty = t / w | 0, hf = (i) => {
+    const gen = ++routeSearchId, tx = t % w, ty = t / w | 0, hf = (i) => {
       const dx = Math.abs(i % w - tx), dy = Math.abs((i / w | 0) - ty);
       return dx + dy - 0.586 * Math.min(dx, dy);
     };
@@ -647,9 +660,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       return top;
     };
-    RSTAMP[s] = gen;
-    RGS[s] = 0;
-    RPAR[s] = -1;
+    routeSeen[s] = gen;
+    routeCost[s] = 0;
+    routeParent[s] = -1;
     push(hf(s), s);
     let found = false, it = 0;
     while (N.length && it++ < 6e4) {
@@ -658,30 +671,33 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         found = true;
         break;
       }
-      if (RCL[i] === gen) continue;
-      RCL[i] = gen;
-      const x = i % w, y = i / w | 0, gi = RGS[i];
+      if (routeClosed[i] === gen) continue;
+      routeClosed[i] = gen;
+      const x = i % w, y = i / w | 0, gi = routeCost[i];
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const X = x + dx, Y = y + dy;
           if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
           const j = Y * w + X;
-          if (g[j] || RCL[j] === gen) continue;
+          if (g[j] || routeClosed[j] === gen) continue;
           if (dx && dy && (g[y * w + X] || g[Y * w + x])) continue;
           if (g._eb[i * 9 + (dy + 1) * 3 + dx + 1]) continue;
           const ng = gi + (dx && dy ? 1.414 : 1);
-          if (RSTAMP[j] === gen && RGS[j] <= ng) continue;
-          RSTAMP[j] = gen;
-          RGS[j] = ng;
-          RPAR[j] = i;
+          if (routeSeen[j] === gen && routeCost[j] <= ng) continue;
+          routeSeen[j] = gen;
+          routeCost[j] = ng;
+          routeParent[j] = i;
           push(ng + hf(j), j);
         }
     }
     if (!found) return null;
     const cells = [];
-    for (let i = t; i !== s && i >= 0; i = RPAR[i])
-      cells.push([i % w * RG + RG / 2, (i / w | 0) * RG + RG / 2]);
+    for (let i = t; i !== s && i >= 0; i = routeParent[i])
+      cells.push([
+        i % w * ROUTE_CELL + ROUTE_CELL / 2,
+        (i / w | 0) * ROUTE_CELL + ROUTE_CELL / 2
+      ]);
     cells.reverse();
     cells.push([x2, y2]);
     const pts = [];
@@ -700,18 +716,18 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function route(x1, y1, x2, y2, sres = 48) {
     routeGrid();
     const key = (x2 / 32 | 0) + "," + (y2 / 32 | 0) + "|" + sres + ":" + (x1 / sres | 0) + "," + (y1 / sres | 0);
-    if (RCACHE.size > 8e3) RCACHE.clear();
-    let r = RCACHE.get(key);
+    if (routeCache.size > 8e3) routeCache.clear();
+    let r = routeCache.get(key);
     if (r === void 0) {
       r = astar(x1, y1, x2, y2);
-      RCACHE.set(key, r);
+      routeCache.set(key, r);
       return r;
     }
     if (!r || !crossesWater(x1, y1, r.pts[0][0], r.pts[0][1])) return r;
     const k2 = key + "f" + (x1 / 16 | 0) + "," + (y1 / 16 | 0);
-    if (RCACHE.has(k2)) return RCACHE.get(k2);
+    if (routeCache.has(k2)) return routeCache.get(k2);
     r = astar(x1, y1, x2, y2);
-    RCACHE.set(k2, r);
+    routeCache.set(k2, r);
     return r;
   }
   var routeLen = (x1, y1, x2, y2) => {
@@ -726,11 +742,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     return 0;
   }
-  function inEll(e, x, y) {
+  function inEllipse(e, x, y) {
     return ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
   }
   var LT = (x, y) => LY[tileOf(x, y)];
-  var inWoods = (x, y) => inEll(LT(x, y).woods, lxx(x), ly(y));
+  var inWoods = (x, y) => inEllipse(LT(x, y).woods, lxx(x), ly(y));
   var water = (x, y) => mAt(S && S.flood ? FM : WM, x, y) === 1;
 
   // colony:sim/genetics.js
@@ -2991,7 +3007,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       drives: []
     };
     const wet = (x, y) => mAt(RM, ox + x, oy + y) || mAt(WM, ox + x, oy + y), grow = (e, d) => ({ cx: e.cx, cy: e.cy, rx: e.rx + d, ry: e.ry + d });
-    const free = (x, y, r) => !roadNear(ox + x, oy + y, r + RW / 2) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > r + o[2]) && !(L.woods && inEll(grow(L.woods, r * 0.6), x, y));
+    const free = (x, y, r) => !roadNear(ox + x, oy + y, r + RW / 2) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > r + o[2]) && !(L.woods && inEllipse(grow(L.woods, r * 0.6), x, y));
     const place = (r, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
       for (let i = 0; i < tries; i++) {
         const x = R(x0, x1), y = R(y0, y1);
@@ -2999,14 +3015,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       return null;
     };
-    const hh = (x, y) => hAt(ox + x, oy + y), inRect = (q, x, y, p = 0) => x > q.x - p && x < q.x + q.w + p && y > q.y - p && y < q.y + q.h + p, ovl = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const hh = (x, y) => heightAt(ox + x, oy + y), inRect = (q, x, y, p = 0) => x > q.x - p && x < q.x + q.w + p && y > q.y - p && y < q.y + q.h + p, ovl = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     const rectOK = (q, pad = 8) => {
       if (q.x < 0 || q.y < 0 || q.x + q.w > TW || q.y + q.h > TH) return false;
       for (let y = q.y - pad; y <= q.y + q.h + pad; y += 10)
         for (let x = q.x - pad; x <= q.x + q.w + pad; x += 10) {
           if (wet(x, y)) return false;
-          if (L.woods && inEll(L.woods, x, y)) return false;
-          if (L.pond && inEll(grow(L.pond, 10), x, y)) return false;
+          if (L.woods && inEllipse(L.woods, x, y)) return false;
+          if (L.pond && inEllipse(grow(L.pond, 10), x, y)) return false;
         }
       return obs.every(
         (o) => Math.hypot(o[0] - clamp(o[0], q.x, q.x + q.w), o[1] - clamp(o[1], q.y, q.y + q.h)) > o[2] * 0.85
@@ -3098,8 +3114,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       let best = null, bs = -1e9;
       for (let i = 0; i < 120; i++) {
         const rx = R(a0, a1), ry = R(b0, b1), cx = R(-0.15 * rx, TW + 0.15 * rx), cy = R(-0.15 * ry, TH + 0.15 * ry);
-        if (obs.some((o) => inEll({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) || [...L.sheds, ...L.lots].some(
-          (b) => inEll(grow({ cx, cy, rx, ry }, 10), clamp(cx, b.x, b.x + b.w), clamp(cy, b.y, b.y + b.h))
+        if (obs.some((o) => inEllipse({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) || [...L.sheds, ...L.lots].some(
+          (b) => inEllipse(
+            grow({ cx, cy, rx, ry }, 10),
+            clamp(cx, b.x, b.x + b.w),
+            clamp(cy, b.y, b.y + b.h)
+          )
         ))
           continue;
         let bad = 0, inT = 0;
@@ -3145,7 +3165,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         obs.push([p[0], p[1], 45]);
       }
     };
-    const lineOK = (x, y) => x >= 0 && x <= TW && y >= 0 && y <= TH && !roadNear(ox + x, oy + y, 14) && !(L.pond && inEll(grow(L.pond, 12), x, y)) && !(L.woods && inEll({ cx: L.woods.cx, cy: L.woods.cy, rx: L.woods.rx * 0.92, ry: L.woods.ry * 0.92 }, x, y)) && Math.hypot(x - L.house[0], y - L.house[1]) > 95 && L.sheds.every((s) => !inRect(s, x, y, 10)) && L.lots.every((b) => !inRect(b, x, y, 6)) && L.stn.every((s) => Math.hypot(x - s[0], y - s[1]) > 32) && L.drives.every((d) => segD(x, y, d[0], d[1]) > 14);
+    const lineOK = (x, y) => x >= 0 && x <= TW && y >= 0 && y <= TH && !roadNear(ox + x, oy + y, 14) && !(L.pond && inEllipse(grow(L.pond, 12), x, y)) && !(L.woods && inEllipse(
+      { cx: L.woods.cx, cy: L.woods.cy, rx: L.woods.rx * 0.92, ry: L.woods.ry * 0.92 },
+      x,
+      y
+    )) && Math.hypot(x - L.house[0], y - L.house[1]) > 95 && L.sheds.every((s) => !inRect(s, x, y, 10)) && L.lots.every((b) => !inRect(b, x, y, 6)) && L.stn.every((s) => Math.hypot(x - s[0], y - s[1]) > 32) && L.drives.every((d) => segD(x, y, d[0], d[1]) > 14);
     const runs = (a, b, ok = lineOK, minL = 60) => {
       const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / 10)), out = [];
       let cur = null;
@@ -3460,8 +3484,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
           if (e.cx - e.rx < -e.rx * 0.25 || e.cx + e.rx > TW + e.rx * 0.25 || e.cy - e.ry < -e.ry * 0.35 || e.cy + e.ry > TH + e.ry * 0.35)
             break;
-          if (!obs.some((o) => inEll(grow(e, o[2] + 6), o[0], o[1])) && !L.sheds.some(
-            (b) => inEll(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h))
+          if (!obs.some((o) => inEllipse(grow(e, o[2] + 6), o[0], o[1])) && !L.sheds.some(
+            (b) => inEllipse(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h))
           )) {
             L.woods = e;
             obs.push([e.cx, e.cy, Math.min(e.rx, e.ry) * 0.9 + 20]);
@@ -3522,7 +3546,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       );
       const curb = (p, side, d) => {
         const [x, y] = off(p, side, rw(p) / 2 + d);
-        return x > 12 && x < TW - 12 && y > 12 && y < TH - 12 && !wet(x, y) && !(L.woods && inEll(grow(L.woods, 6), x, y)) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 10) ? [x, y] : null;
+        return x > 12 && x < TW - 12 && y > 12 && y < TH - 12 && !wet(x, y) && !(L.woods && inEllipse(grow(L.woods, 6), x, y)) && obs.every((o) => Math.hypot(x - o[0], y - o[1]) > o[2] + 10) ? [x, y] : null;
       };
       for (let i = 0; i < 120 && !L.lots.length; i++) {
         const p = pickRP((q2) => q2.x > 120 && q2.x < 880 && q2.y > 100 && q2.y < 550);
@@ -3591,7 +3615,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (q.x < 2 || q.y < 2 || q.x + q.w > TW - 2 || q.y + q.h > TH - 2) return false;
         for (let y = q.y - 3; y <= q.y + q.h + 3; y += Math.min(12, q.h / 3))
           for (let x = q.x - 3; x <= q.x + q.w + 3; x += Math.min(12, q.w / 3))
-            if (wet(x, y) || inEll(grow(L.woods, 6), x, y)) return false;
+            if (wet(x, y) || inEllipse(grow(L.woods, 6), x, y)) return false;
         const gp = q.gap ?? 7;
         if (ovl(q, hr) || [...L.lots, ...L.blocks].some(
           (b) => ovl({ x: q.x - gp, y: q.y - gp, w: q.w + 2 * gp, h: q.h + 2 * gp }, b)
@@ -3793,19 +3817,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           let acc2 = 0;
           for (let j = 1; j < pts.length; j++) {
             acc2 += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
-            if (acc2 > R0(rg, 260, 420)) {
+            if (acc2 > uniformWith(rg, 260, 420)) {
               acc2 = 0;
               br.push(pts[j]);
               stampSeg(WM, pts[j], pts[j], 13, 0);
             }
           }
         }
-        normHT();
+        normalizeHeightField();
       }
     }
     const raw = P.rmap ? genRoads(rg, TT) : Array.from(
       { length: K },
-      (_, r) => mkRoad(
+      (_, r) => makeRoad(
         [
           [-60, r * TH + 488],
           [W + 60, r * TH + 488]
@@ -3818,7 +3842,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     ROADS.forEach((r, i) => {
       for (let j = 1; j < r.pts.length; j++) stampSeg(RM, r.pts[j - 1], r.pts[j], r.w / 2 + 1, i + 1);
       for (const p of [r.pts[0], r.pts[r.pts.length - 1]])
-        if (r.k !== "alley" && !outW(p[0], p[1], -15) && ROADS.every((o, k) => k === i || distPoly(o.pts, p[0], p[1]) > 30)) {
+        if (r.k !== "alley" && !outsideWorld(p[0], p[1], -15) && ROADS.every((o, k) => k === i || distToPolyline(o.pts, p[0], p[1]) > 30)) {
           r.cds.push(p);
           stampSeg(RM, p, p, r.w * 0.9, i + 1);
         }
@@ -3832,7 +3856,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           const a = r.pts[j - 1], b = r.pts[j];
           for (let t = 0; t <= 1; t += 0.1) {
             const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-            if (x > 0 && y > 0 && x < W && y < H && distPoly(st.pts, x, y) < 12 && BRIDGES.every((q) => Math.hypot(q[0] - x, q[1] - y) > 40))
+            if (x > 0 && y > 0 && x < W && y < H && distToPolyline(st.pts, x, y) < 12 && BRIDGES.every((q) => Math.hypot(q[0] - x, q[1] - y) > 40))
               BRIDGES.push([x, y]);
           }
         }
@@ -3848,7 +3872,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const [ox, oy] = tileO(ti);
       for (let Y = Math.max(0, Math.floor((oy + p.cy - p.ry) / MRES)); Y < Math.min(MH, Math.ceil((oy + p.cy + p.ry) / MRES)); Y++)
         for (let X = Math.max(0, Math.floor((ox + p.cx - p.rx) / MRES)); X < Math.min(MW, Math.ceil((ox + p.cx + p.rx) / MRES)); X++)
-          if (inEll(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
+          if (inEllipse(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
     }
     FM = WM.slice();
     for (let Y = 0; Y < MH; Y++)
@@ -3878,14 +3902,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           for (let X = Math.max(0, Math.floor((ox + x0) / MRES)); X < Math.min(MW, Math.ceil((ox + x1) / MRES)); X++) {
             const u = (X + 0.5) * MRES - ox, v = (Y + 0.5) * MRES - oy;
             if (u < 0 || v < 0 || u > TW || v > TH) continue;
-            if (m.rect || inEll(m, u, v)) MM[Y * MW + X] = 1;
+            if (m.rect || inEllipse(m, u, v)) MM[Y * MW + X] = 1;
           }
       }
       if (LY[ti].kind === "city") {
         const w = LY[ti].woods;
         for (let Y = oy / MRES; Y < (oy + TH) / MRES; Y++)
           for (let X = ox / MRES; X < (ox + TW) / MRES; X++)
-            if (!inEll(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
+            if (!inEllipse(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
       }
       for (const q of LY[ti].lots || [])
         for (let Y = Math.floor((oy + q.y) / MRES); Y < Math.ceil((oy + q.y + q.h) / MRES); Y++)
@@ -3917,69 +3941,71 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
     }
   }
-  var R0 = (rg, a, b) => a + rg() * (b - a);
-  var HG = 50;
-  var HT = null;
-  var HTW = 0;
-  var HTH = 0;
+  var uniformWith = (rg, a, b) => a + rg() * (b - a);
+  var HEIGHT_CELL = 50;
+  var heightField = null;
+  var heightFieldW = 0;
+  var heightFieldH = 0;
   function clearHeightField() {
-    HT = null;
+    heightField = null;
   }
   function genHeight(rg) {
-    HTW = Math.ceil(W / HG) + 2;
-    HTH = Math.ceil(H / HG) + 2;
-    HT = new Float32Array(HTW * HTH);
+    heightFieldW = Math.ceil(W / HEIGHT_CELL) + 2;
+    heightFieldH = Math.ceil(H / HEIGHT_CELL) + 2;
+    heightField = new Float32Array(heightFieldW * heightFieldH);
     for (const [sc, amp] of [
       [420, 1],
       [170, 0.45],
       [70, 0.18]
     ]) {
       const gw = Math.ceil(W / sc) + 3, g = Float32Array.from({ length: gw * (Math.ceil(H / sc) + 3) }, () => rg());
-      for (let j = 0; j < HTH; j++)
-        for (let i = 0; i < HTW; i++) {
-          const x = i * HG / sc, y = j * HG / sc, X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-          HT[j * HTW + i] += amp * (g[Y * gw + X] * (1 - sx) * (1 - sy) + g[Y * gw + X + 1] * sx * (1 - sy) + g[(Y + 1) * gw + X] * (1 - sx) * sy + g[(Y + 1) * gw + X + 1] * sx * sy);
+      for (let j = 0; j < heightFieldH; j++)
+        for (let i = 0; i < heightFieldW; i++) {
+          const x = i * HEIGHT_CELL / sc, y = j * HEIGHT_CELL / sc, X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+          heightField[j * heightFieldW + i] += amp * (g[Y * gw + X] * (1 - sx) * (1 - sy) + g[Y * gw + X + 1] * sx * (1 - sy) + g[(Y + 1) * gw + X] * (1 - sx) * sy + g[(Y + 1) * gw + X + 1] * sx * sy);
         }
     }
     const a = rg() * 6.28, tx = Math.cos(a), ty = Math.sin(a), sp = Math.max(W, H);
-    for (let j = 0; j < HTH; j++)
-      for (let i = 0; i < HTW; i++) HT[j * HTW + i] += 1.1 * (i * HG * tx + j * HG * ty) / sp;
-    normHT();
+    for (let j = 0; j < heightFieldH; j++)
+      for (let i = 0; i < heightFieldW; i++)
+        heightField[j * heightFieldW + i] += 1.1 * (i * HEIGHT_CELL * tx + j * HEIGHT_CELL * ty) / sp;
+    normalizeHeightField();
   }
-  function normHT() {
+  function normalizeHeightField() {
     let lo = 1e9, hi = -1e9;
-    for (const v of HT) {
+    for (const v of heightField) {
       lo = Math.min(lo, v);
       hi = Math.max(hi, v);
     }
-    for (let i = 0; i < HT.length; i++) HT[i] = (HT[i] - lo) / (hi - lo || 1);
+    for (let i = 0; i < heightField.length; i++)
+      heightField[i] = (heightField[i] - lo) / (hi - lo || 1);
   }
-  var hAt = (x, y) => {
-    if (!HT) return 0.5;
-    const fx = clamp(x / HG, 0, HTW - 1.001), fy = clamp(y / HG, 0, HTH - 1.001), X = Math.floor(fx), Y = Math.floor(fy), u = fx - X, v = fy - Y, i = Y * HTW + X;
-    return HT[i] * (1 - u) * (1 - v) + HT[i + 1] * u * (1 - v) + HT[i + HTW] * (1 - u) * v + HT[i + HTW + 1] * u * v;
+  var heightAt = (x, y) => {
+    if (!heightField) return 0.5;
+    const fx = clamp(x / HEIGHT_CELL, 0, heightFieldW - 1.001), fy = clamp(y / HEIGHT_CELL, 0, heightFieldH - 1.001), X = Math.floor(fx), Y = Math.floor(fy), u = fx - X, v = fy - Y, i = Y * heightFieldW + X;
+    return heightField[i] * (1 - u) * (1 - v) + heightField[i + 1] * u * (1 - v) + heightField[i + heightFieldW] * (1 - u) * v + heightField[i + heightFieldW + 1] * u * v;
   };
   function carve(pts, depth, sig) {
-    for (let j = 0; j < HTH; j++)
-      for (let i = 0; i < HTW; i++) {
-        const x = i * HG, y = j * HG;
+    for (let j = 0; j < heightFieldH; j++)
+      for (let i = 0; i < heightFieldW; i++) {
+        const x = i * HEIGHT_CELL, y = j * HEIGHT_CELL;
         let d = 1e12;
         for (let k = 0; k < pts.length; k += 2) {
           const q = pts[k], dd = (q[0] - x) ** 2 + (q[1] - y) ** 2;
           if (dd < d) d = dd;
         }
-        HT[j * HTW + i] -= depth * Math.exp(-d / (2 * sig * sig));
+        heightField[j * heightFieldW + i] -= depth * Math.exp(-d / (2 * sig * sig));
       }
   }
-  var outW = (x, y, m) => x < -m || y < -m || x > W + m || y > H + m;
-  var edgeAt = (rg, side, m) => side === 0 ? [rg() * W, -m] : side === 1 ? [W + m, rg() * H] : side === 2 ? [rg() * W, H + m] : [-m, rg() * H];
-  var INW = [
+  var outsideWorld = (x, y, m) => x < -m || y < -m || x > W + m || y > H + m;
+  var pointOnEdge = (rg, side, m) => side === 0 ? [rg() * W, -m] : side === 1 ? [W + m, rg() * H] : side === 2 ? [rg() * W, H + m] : [-m, rg() * H];
+  var INWARD = [
     [0, 1],
     [-1, 0],
     [0, -1],
     [1, 0]
   ];
-  function distPoly(pts, x, y) {
+  function distToPolyline(pts, x, y) {
     let d = 1e9;
     for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i]));
     return d;
@@ -3988,13 +4014,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (let at = 0; at < 6; at++) {
       let best = null, bh = -1;
       for (let i = 0; i < 14; i++) {
-        const sd3 = Math.floor(rg() * 4), p = edgeAt(rg, sd3, 0), h = hAt(clamp(p[0], 0, W), clamp(p[1], 0, H));
+        const sd3 = Math.floor(rg() * 4), p = pointOnEdge(rg, sd3, 0), h = heightAt(clamp(p[0], 0, W), clamp(p[1], 0, H));
         if (h > bh) {
           bh = h;
           best = [p, sd3];
         }
       }
-      let [[x, y], sd2] = best, [dx, dy] = INW[sd2];
+      let [[x, y], sd2] = best, [dx, dy] = INWARD[sd2];
       x -= dx * 20;
       y -= dy * 20;
       const pts = [[x, y]];
@@ -4004,14 +4030,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const ck = cell(x, y), pk = seen.get(ck);
         if (pk != null && k - pk > 4) break;
         if (pk == null) seen.set(ck, k);
-        const e = 30, gx = hAt(x + e, y) - hAt(x - e, y), gy = hAt(x, y + e) - hAt(x, y - e), gl = Math.hypot(gx, gy) || 1, j = (rg() - 0.5) * 0.5;
+        const e = 30, gx = heightAt(x + e, y) - heightAt(x - e, y), gy = heightAt(x, y + e) - heightAt(x, y - e), gl = Math.hypot(gx, gy) || 1, j = (rg() - 0.5) * 0.5;
         const nx = dx * 0.8 - gx / gl * 0.55 - dy * j, ny = dy * 0.8 - gy / gl * 0.55 + dx * j, nl = Math.hypot(nx, ny) || 1;
         dx = nx / nl;
         dy = ny / nl;
         x += dx * 25;
         y += dy * 25;
         pts.push([x, y]);
-        if (outW(x, y, 20)) {
+        if (outsideWorld(x, y, 20)) {
           ok = pts.length > Math.min(W, H) / 25 * 0.8 && pts.length < 2.2 * Math.max(W, H) / 25;
           break;
         }
@@ -4052,34 +4078,34 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         return pts;
       }
       if (stop && stop(x, y)) return pts;
-      if (outW(x, y, 60) || L > maxL) break;
+      if (outsideWorld(x, y, 60) || L > maxL) break;
     }
-    if (tgt && !outW(tgt[0], tgt[1], 0)) pts.push(tgt.slice());
+    if (tgt && !outsideWorld(tgt[0], tgt[1], 0)) pts.push(tgt.slice());
     return pts;
   }
-  var RKIND = {
+  var ROAD_KINDS = {
     main: { w: 40, tm: 1 },
     access: { w: 36, tm: 0.5 },
     street: { w: 32, tm: 0.3 },
     lane: { w: 24, tm: 0.12 },
     alley: { w: 24, tm: 0.08 }
   };
-  var mkRoad = (pts, k) => ({ pts, k, ...RKIND[k] });
+  var makeRoad = (pts, k) => ({ pts, k, ...ROAD_KINDS[k] });
   function genRoads(rg, TT) {
     const raw = [], R = (a, b) => a + rg() * (b - a), n = K === 1 ? rg() < 0.2 ? 0 : rg() < 0.75 ? 1 : 2 : K + Math.floor(rg() * K);
     for (let i = 0; i < n; i++) {
       if (raw.length && rg() < 0.5) {
         const base = finishRoad(raw[Math.floor(rg() * raw.length)].pts), [jx, jy] = roadAt(base, base.len * R(0.25, 0.75));
-        if (!outW(jx, jy, -40)) {
+        if (!outsideWorld(jx, jy, -40)) {
           const dists = [jy, W - jx, H - jy, jx], ord = [0, 1, 2, 3].sort((a, b) => dists[b] - dists[a]), sd2 = ord[rg() < 0.6 ? 0 : 1];
           const A2 = sd2 % 2 === 0 ? [clamp(jx + R(-0.3, 0.3) * W, 0, W), sd2 === 0 ? -60 : H + 60] : [sd2 === 1 ? W + 60 : -60, clamp(jy + R(-0.3, 0.3) * H, 0, H)];
-          raw.push(mkRoad(traceRoad(rg, A2, INW[sd2], [jx, jy], null, 3 * (W + H)), "main"));
+          raw.push(makeRoad(traceRoad(rg, A2, INWARD[sd2], [jx, jy], null, 3 * (W + H)), "main"));
           continue;
         }
       }
-      const s1 = Math.floor(rg() * 4), s2 = rg() < 0.6 ? (s1 + 2) % 4 : (s1 + 1 + Math.floor(rg() * 3)) % 4, A = edgeAt(rg, s1, 60), B = edgeAt(rg, s2, 60), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      const s1 = Math.floor(rg() * 4), s2 = rg() < 0.6 ? (s1 + 2) % 4 : (s1 + 1 + Math.floor(rg() * 3)) % 4, A = pointOnEdge(rg, s1, 60), B = pointOnEdge(rg, s2, 60), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
       raw.push(
-        mkRoad(
+        makeRoad(
           traceRoad(rg, A, [(B[0] - A[0]) / l, (B[1] - A[1]) / l], B, null, 3 * (W + H)),
           "main"
         )
@@ -4108,20 +4134,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           const f2 = traceRoad(rg, c2, d2, null, st, 1400, 0.8), b2 = traceRoad(rg, c2, [-d2[0], -d2[1]], null, st, 1400, 0.8), pts = b2.reverse().concat(f2.slice(1));
           pts[0] = cut(pts[0]);
           pts[pts.length - 1] = cut(pts[pts.length - 1]);
-          raw.push(mkRoad(pts, "alley"));
+          raw.push(makeRoad(pts, "alley"));
         }
         continue;
       }
       if (through || kd === "farm" && rg() < 0.4) continue;
       const k = kd === "suburb" ? "street" : kd === "ind" ? "access" : "lane", c = [ox + R(330, 670), oy + R(220, 430)], a = (rg() < 0.5 ? 0 : Math.PI / 2) + R(-0.35, 0.35), d = [Math.cos(a), Math.sin(a)];
-      const stop = (x, y) => raw.some((r) => distPoly(r.pts, x, y) < 22), mx2 = kd === "farm" ? 1600 : K === 1 ? 700 : 900, wig = kd === "farm" ? 1.4 : 0.5;
+      const stop = (x, y) => raw.some((r) => distToPolyline(r.pts, x, y) < 22), mx2 = kd === "farm" ? 1600 : K === 1 ? 700 : 900, wig = kd === "farm" ? 1.4 : 0.5;
       const f = traceRoad(rg, c, d, null, stop, mx2, wig), b = traceRoad(rg, c, [-d[0], -d[1]], null, stop, mx2, wig);
-      raw.push(mkRoad(b.reverse().concat(f.slice(1)), k));
+      raw.push(makeRoad(b.reverse().concat(f.slice(1)), k));
     }
     return raw;
   }
   function genStream(rg) {
-    const s1 = Math.floor(rg() * 4), s2 = (s1 + 2) % 4, A = edgeAt(rg, s1, 20), B = edgeAt(rg, s2, 20), L = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L, m = Math.ceil(L / 25), pts = [];
+    const s1 = Math.floor(rg() * 4), s2 = (s1 + 2) % 4, A = pointOnEdge(rg, s1, 20), B = pointOnEdge(rg, s2, 20), L = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L, m = Math.ceil(L / 25), pts = [];
     let o = 0, v = 0;
     for (let j = 0; j <= m; j++) {
       v += (rg() - 0.5) * 14 - o * 0.012;
@@ -4149,12 +4175,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const a = r.pts[lo], b = r.pts[hi], t = (s - c[lo]) / (c[hi] - c[lo] || 1);
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
   }
-  var RN_D = [[0, 0]];
+  var ROAD_PROBE_OFFSETS = [[0, 0]];
   for (const f of [1, 0.5])
-    for (let i = 0; i < 16; i++) RN_D.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
+    for (let i = 0; i < 16; i++)
+      ROAD_PROBE_OFFSETS.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
   var roadNear = (x, y, r) => {
     if (!RM) return false;
-    for (const [ux, uy] of RN_D) {
+    for (const [ux, uy] of ROAD_PROBE_OFFSETS) {
       const dx = ux * r, dy = uy * r;
       const X = Math.floor((x + dx) / MRES), Y = Math.floor((y + dy) / MRES);
       if (X >= 0 && Y >= 0 && X < MW && Y < MH && (RM[Y * MW + X] || WM && WM[Y * MW + X]))
@@ -4196,7 +4223,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     "Mix": "mix",
     "Classic": "classic"
   };
-  var KNAME = { farm: "farmstead", suburb: "suburban edge", ind: "industrial lot", city: "old city" };
+  var LAND_KIND_NAMES = {
+    farm: "farmstead",
+    suburb: "suburban edge",
+    ind: "industrial lot",
+    city: "old city"
+  };
 
   // colony:sim/wildlife.js
   var WPOP = {
@@ -11140,7 +11172,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     $("hPop").textContent = S.cats.length + " cats";
     $("hTime").textContent = night() ? "Night" : "Day";
     $("hWx").textContent = P.wx ? (S.snowing ? "Snow" : WXN[S.wxs]) + (S.flood ? " · flooding" : "") : "No weather";
-    $("hMap").textContent = (K === 1 ? "1 colony" : K * K + " colonies") + (P.rmap ? " · map " + P.seed + (K === 1 ? " · " + KNAME[LY[0].kind] : "") : " · classic map") + " · " + climName();
+    $("hMap").textContent = (K === 1 ? "1 colony" : K * K + " colonies") + (P.rmap ? " · map " + P.seed + (K === 1 ? " · " + LAND_KIND_NAMES[LY[0].kind] : "") : " · classic map") + " · " + climName();
     $("lostBig").textContent = S.lastLost == null ? "–" : Math.round(S.lastLost * 100) + "%";
     const hp = S.contests ? (S.hawkSum / S.contests).toFixed(2) : "–";
     const rows = [

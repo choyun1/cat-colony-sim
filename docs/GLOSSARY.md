@@ -26,7 +26,7 @@ marked "not yet described" still needs a reading.
 | `MRES` | cell size of the map grids (`RM`, `MM`, `WM`, `FM`): 10 | px |
 | `MW`, `MH` | map grid size | cells |
 | `CELL` | cell size of the spatial grid used to find nearby animals: 100 | px |
-| `RG` | cell size of the route grid used by A* around water: 16 | px |
+| `ROUTE_CELL` | cell size of the route grid used by A* around water: 16 | px |
 
 Distances in the code are in px. A cat walks about 2 px per tick (its `spd`
 trait).

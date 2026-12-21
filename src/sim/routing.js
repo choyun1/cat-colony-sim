@@ -35,26 +35,32 @@ export function crossesWater(x1, y1, x2, y2) {
 }
 // shared routes around water: cats know the way to places they know, so when water lies on the straight line the way round is planned once
 // (A* on a 16 px grid of dry ground, then pulled tight) and every cat going between the same spots uses it
-const RG = 16;
-let RGW = 0,
-  RGH = 0,
-  RGRID = null,
-  RCACHE = new Map(),
-  RGS = null,
-  RPAR = null,
-  RSTAMP = null,
-  RCL = null,
-  RGEN = 0;
+const ROUTE_CELL = 16;
+let routeGridW = 0,
+  routeGridH = 0,
+  routeWater = null,
+  routeCache = new Map(),
+  routeCost = null,
+  routeParent = null,
+  routeSeen = null,
+  routeClosed = null,
+  routeSearchId = 0;
 function routeGrid() {
-  if (RGRID && RGRID._wm === WM) return RGRID;
-  RGW = Math.ceil(W / RG);
-  RGH = Math.ceil(H / RG);
-  const n = RGW * RGH,
+  if (routeWater && routeWater._wm === WM) return routeWater;
+  routeGridW = Math.ceil(W / ROUTE_CELL);
+  routeGridH = Math.ceil(H / ROUTE_CELL);
+  const n = routeGridW * routeGridH,
     g = new Uint8Array(n);
-  for (let y = 0; y < RGH; y++)
-    for (let x = 0; x < RGW; x++)
-      g[y * RGW + x] =
-        mAt(WM, Math.min(W - 1, x * RG + RG / 2), Math.min(H - 1, y * RG + RG / 2)) === 1 ? 1 : 0;
+  for (let y = 0; y < routeGridH; y++)
+    for (let x = 0; x < routeGridW; x++)
+      g[y * routeGridW + x] =
+        mAt(
+          WM,
+          Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
+          Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2),
+        ) === 1
+          ? 1
+          : 0;
   // a step between two neighboring dry squares is blocked if the straight line between their centers touches water (thin or diagonal streams fall between square centers)
   const eb = new Uint8Array(n * 9),
     hit = (x1, y1, x2, y2) => {
@@ -71,45 +77,56 @@ function routeGrid() {
           return true;
       return false;
     };
-  for (let y = 0; y < RGH; y++)
-    for (let x = 0; x < RGW; x++) {
-      const i = y * RGW + x;
+  for (let y = 0; y < routeGridH; y++)
+    for (let x = 0; x < routeGridW; x++) {
+      const i = y * routeGridW + x;
       if (g[i]) continue;
-      const cx = Math.min(W - 1, x * RG + RG / 2),
-        cy = Math.min(H - 1, y * RG + RG / 2);
+      const cx = Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
+        cy = Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2);
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const X = x + dx,
             Y = y + dy;
-          if (X < 0 || Y < 0 || X >= RGW || Y >= RGH || g[Y * RGW + X]) continue;
-          if (hit(cx, cy, Math.min(W - 1, X * RG + RG / 2), Math.min(H - 1, Y * RG + RG / 2)))
+          if (X < 0 || Y < 0 || X >= routeGridW || Y >= routeGridH || g[Y * routeGridW + X])
+            continue;
+          if (
+            hit(
+              cx,
+              cy,
+              Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
+              Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2),
+            )
+          )
             eb[i * 9 + (dy + 1) * 3 + dx + 1] = 1;
         }
     }
   g._eb = eb;
   g._wm = WM;
-  RGRID = g;
-  RCACHE = new Map();
-  RGS = new Float32Array(n);
-  RPAR = new Int32Array(n);
-  RSTAMP = new Uint32Array(n);
-  RCL = new Uint32Array(n);
-  RGEN = 0;
+  routeWater = g;
+  routeCache = new Map();
+  routeCost = new Float32Array(n);
+  routeParent = new Int32Array(n);
+  routeSeen = new Uint32Array(n);
+  routeClosed = new Uint32Array(n);
+  routeSearchId = 0;
   return g;
 }
 function astar(x1, y1, x2, y2) {
   const T0 = performance.now(),
-    r = astar0(x1, y1, x2, y2);
+    r = astarSearch(x1, y1, x2, y2);
   S.astarMs = (S.astarMs || 0) + performance.now() - T0;
   return r;
 }
-function astar0(x1, y1, x2, y2) {
+function astarSearch(x1, y1, x2, y2) {
   const g = routeGrid(),
-    w = RGW,
-    h = RGH;
+    w = routeGridW,
+    h = routeGridH;
   S.astarN = (S.astarN || 0) + 1;
-  const cell = (x, y) => [clamp(Math.floor(x / RG), 0, w - 1), clamp(Math.floor(y / RG), 0, h - 1)];
+  const cell = (x, y) => [
+    clamp(Math.floor(x / ROUTE_CELL), 0, w - 1),
+    clamp(Math.floor(y / ROUTE_CELL), 0, h - 1),
+  ];
   // snap a point to a nearby dry square it can actually reach without wading (never to the far bank of a stream)
   const dry = ([x, y], px, py) => {
     let alt = -1;
@@ -124,8 +141,8 @@ function astar0(x1, y1, x2, y2) {
             !crossesWater(
               px,
               py,
-              Math.min(W - 1, X * RG + RG / 2),
-              Math.min(H - 1, Y * RG + RG / 2),
+              Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
+              Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2),
             )
           )
             return Y * w + X;
@@ -137,7 +154,7 @@ function astar0(x1, y1, x2, y2) {
     t = dry(cell(x2, y2), x2, y2);
   if (s < 0 || t < 0) return null;
   if (s === t) return { pts: [[x2, y2]], len: Math.hypot(x2 - x1, y2 - y1) };
-  const gen = ++RGEN,
+  const gen = ++routeSearchId,
     tx = t % w,
     ty = (t / w) | 0,
     hf = i => {
@@ -182,9 +199,9 @@ function astar0(x1, y1, x2, y2) {
     }
     return top;
   };
-  RSTAMP[s] = gen;
-  RGS[s] = 0;
-  RPAR[s] = -1;
+  routeSeen[s] = gen;
+  routeCost[s] = 0;
+  routeParent[s] = -1;
   push(hf(s), s);
   let found = false,
     it = 0;
@@ -194,11 +211,11 @@ function astar0(x1, y1, x2, y2) {
       found = true;
       break;
     }
-    if (RCL[i] === gen) continue;
-    RCL[i] = gen;
+    if (routeClosed[i] === gen) continue;
+    routeClosed[i] = gen;
     const x = i % w,
       y = (i / w) | 0,
-      gi = RGS[i];
+      gi = routeCost[i];
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
@@ -206,21 +223,24 @@ function astar0(x1, y1, x2, y2) {
           Y = y + dy;
         if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
         const j = Y * w + X;
-        if (g[j] || RCL[j] === gen) continue;
+        if (g[j] || routeClosed[j] === gen) continue;
         if (dx && dy && (g[y * w + X] || g[Y * w + x])) continue;
         if (g._eb[i * 9 + (dy + 1) * 3 + dx + 1]) continue;
         const ng = gi + (dx && dy ? 1.414 : 1);
-        if (RSTAMP[j] === gen && RGS[j] <= ng) continue;
-        RSTAMP[j] = gen;
-        RGS[j] = ng;
-        RPAR[j] = i;
+        if (routeSeen[j] === gen && routeCost[j] <= ng) continue;
+        routeSeen[j] = gen;
+        routeCost[j] = ng;
+        routeParent[j] = i;
         push(ng + hf(j), j);
       }
   }
   if (!found) return null;
   const cells = [];
-  for (let i = t; i !== s && i >= 0; i = RPAR[i])
-    cells.push([(i % w) * RG + RG / 2, ((i / w) | 0) * RG + RG / 2]);
+  for (let i = t; i !== s && i >= 0; i = routeParent[i])
+    cells.push([
+      (i % w) * ROUTE_CELL + ROUTE_CELL / 2,
+      ((i / w) | 0) * ROUTE_CELL + ROUTE_CELL / 2,
+    ]);
   cells.reverse();
   cells.push([x2, y2]);
   const pts = [];
@@ -252,19 +272,19 @@ export function route(x1, y1, x2, y2, sres = 48) {
     ((x1 / sres) | 0) +
     ',' +
     ((y1 / sres) | 0);
-  if (RCACHE.size > 8000) RCACHE.clear();
-  let r = RCACHE.get(key);
+  if (routeCache.size > 8000) routeCache.clear();
+  let r = routeCache.get(key);
   if (r === undefined) {
     r = astar(x1, y1, x2, y2);
-    RCACHE.set(key, r);
+    routeCache.set(key, r);
     return r;
   }
   // a shared route is only good if its first leg is reachable from here (a nearby start can be on the far bank of a stream)
   if (!r || !crossesWater(x1, y1, r.pts[0][0], r.pts[0][1])) return r;
   const k2 = key + 'f' + ((x1 / 16) | 0) + ',' + ((y1 / 16) | 0);
-  if (RCACHE.has(k2)) return RCACHE.get(k2);
+  if (routeCache.has(k2)) return routeCache.get(k2);
   r = astar(x1, y1, x2, y2);
-  RCACHE.set(k2, r);
+  routeCache.set(k2, r);
   return r;
 }
 export const routeLen = (x1, y1, x2, y2) => {
@@ -280,10 +300,9 @@ export function crossesRoad(x1, y1, x2, y2) {
   }
   return 0;
 }
-export function inEll(e, x, y) {
+export function inEllipse(e, x, y) {
   return ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
 }
-const _unused = (e, x, y) => ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
 export const LT = (x, y) => LY[tileOf(x, y)];
-export const inWoods = (x, y) => inEll(LT(x, y).woods, lxx(x), ly(y));
+export const inWoods = (x, y) => inEllipse(LT(x, y).woods, lxx(x), ly(y));
 export const water = (x, y) => mAt(S && S.flood ? FM : WM, x, y) === 1;

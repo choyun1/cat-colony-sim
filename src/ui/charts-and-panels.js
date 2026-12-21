@@ -5,7 +5,7 @@
 
 import { TY, DAY, P, $ } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
-import { KNAME } from '../sim/map/terrain.js';
+import { LAND_KIND_NAMES } from '../sim/map/terrain.js';
 import { LY, K } from '../sim/map/tiles.js';
 import { WXN, climName, SEAS, seas, night, dayN } from '../sim/weather.js';
 import { nm, PA } from '../sim/cats.js';
@@ -327,7 +327,9 @@ export function ui() {
     : 'No weather';
   $('hMap').textContent =
     (K === 1 ? '1 colony' : K * K + ' colonies') +
-    (P.rmap ? ' · map ' + P.seed + (K === 1 ? ' · ' + KNAME[LY[0].kind] : '') : ' · classic map') +
+    (P.rmap
+      ? ' · map ' + P.seed + (K === 1 ? ' · ' + LAND_KIND_NAMES[LY[0].kind] : '')
+      : ' · classic map') +
     ' · ' +
     climName();
   $('lostBig').textContent = S.lastLost == null ? '–' : Math.round(S.lastLost * 100) + '%';

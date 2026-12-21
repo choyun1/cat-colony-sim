@@ -27,21 +27,21 @@ export function stampSeg(M, a, b, rad, val) {
       }
   }
 }
-export const R0 = (rg, a, b) => a + rg() * (b - a);
+export const uniformWith = (rg, a, b) => a + rg() * (b - a);
 // ---------- terrain: a smooth height field (hills and hollows) plus a gentle overall tilt, so water has somewhere to run ----------
-const HG = 50;
-let HT = null,
-  HTW = 0,
-  HTH = 0;
+const HEIGHT_CELL = 50;
+let heightField = null,
+  heightFieldW = 0,
+  heightFieldH = 0;
 // buildMap drops the height field when the map has none (a module cannot
 // assign another module's variable)
 export function clearHeightField() {
-  HT = null;
+  heightField = null;
 }
 export function genHeight(rg) {
-  HTW = Math.ceil(W / HG) + 2;
-  HTH = Math.ceil(H / HG) + 2;
-  HT = new Float32Array(HTW * HTH);
+  heightFieldW = Math.ceil(W / HEIGHT_CELL) + 2;
+  heightFieldH = Math.ceil(H / HEIGHT_CELL) + 2;
+  heightField = new Float32Array(heightFieldW * heightFieldH);
   for (const [sc, amp] of [
     [420, 1],
     [170, 0.45],
@@ -49,17 +49,17 @@ export function genHeight(rg) {
   ]) {
     const gw = Math.ceil(W / sc) + 3,
       g = Float32Array.from({ length: gw * (Math.ceil(H / sc) + 3) }, () => rg());
-    for (let j = 0; j < HTH; j++)
-      for (let i = 0; i < HTW; i++) {
-        const x = (i * HG) / sc,
-          y = (j * HG) / sc,
+    for (let j = 0; j < heightFieldH; j++)
+      for (let i = 0; i < heightFieldW; i++) {
+        const x = (i * HEIGHT_CELL) / sc,
+          y = (j * HEIGHT_CELL) / sc,
           X = Math.floor(x),
           Y = Math.floor(y),
           fx = x - X,
           fy = y - Y,
           sx = fx * fx * (3 - 2 * fx),
           sy = fy * fy * (3 - 2 * fy);
-        HT[j * HTW + i] +=
+        heightField[j * heightFieldW + i] +=
           amp *
           (g[Y * gw + X] * (1 - sx) * (1 - sy) +
             g[Y * gw + X + 1] * sx * (1 - sy) +
@@ -71,52 +71,55 @@ export function genHeight(rg) {
     tx = Math.cos(a),
     ty = Math.sin(a),
     sp = Math.max(W, H);
-  for (let j = 0; j < HTH; j++)
-    for (let i = 0; i < HTW; i++) HT[j * HTW + i] += (1.1 * (i * HG * tx + j * HG * ty)) / sp;
-  normHT();
+  for (let j = 0; j < heightFieldH; j++)
+    for (let i = 0; i < heightFieldW; i++)
+      heightField[j * heightFieldW + i] +=
+        (1.1 * (i * HEIGHT_CELL * tx + j * HEIGHT_CELL * ty)) / sp;
+  normalizeHeightField();
 }
-export function normHT() {
+export function normalizeHeightField() {
   let lo = 1e9,
     hi = -1e9;
-  for (const v of HT) {
+  for (const v of heightField) {
     lo = Math.min(lo, v);
     hi = Math.max(hi, v);
   }
-  for (let i = 0; i < HT.length; i++) HT[i] = (HT[i] - lo) / (hi - lo || 1);
+  for (let i = 0; i < heightField.length; i++)
+    heightField[i] = (heightField[i] - lo) / (hi - lo || 1);
 }
-export const hAt = (x, y) => {
-  if (!HT) return 0.5;
-  const fx = clamp(x / HG, 0, HTW - 1.001),
-    fy = clamp(y / HG, 0, HTH - 1.001),
+export const heightAt = (x, y) => {
+  if (!heightField) return 0.5;
+  const fx = clamp(x / HEIGHT_CELL, 0, heightFieldW - 1.001),
+    fy = clamp(y / HEIGHT_CELL, 0, heightFieldH - 1.001),
     X = Math.floor(fx),
     Y = Math.floor(fy),
     u = fx - X,
     v = fy - Y,
-    i = Y * HTW + X;
+    i = Y * heightFieldW + X;
   return (
-    HT[i] * (1 - u) * (1 - v) +
-    HT[i + 1] * u * (1 - v) +
-    HT[i + HTW] * (1 - u) * v +
-    HT[i + HTW + 1] * u * v
+    heightField[i] * (1 - u) * (1 - v) +
+    heightField[i + 1] * u * (1 - v) +
+    heightField[i + heightFieldW] * (1 - u) * v +
+    heightField[i + heightFieldW + 1] * u * v
   );
 };
 // lower the ground along a stream so it sits in a valley
 export function carve(pts, depth, sig) {
-  for (let j = 0; j < HTH; j++)
-    for (let i = 0; i < HTW; i++) {
-      const x = i * HG,
-        y = j * HG;
+  for (let j = 0; j < heightFieldH; j++)
+    for (let i = 0; i < heightFieldW; i++) {
+      const x = i * HEIGHT_CELL,
+        y = j * HEIGHT_CELL;
       let d = 1e12;
       for (let k = 0; k < pts.length; k += 2) {
         const q = pts[k],
           dd = (q[0] - x) ** 2 + (q[1] - y) ** 2;
         if (dd < d) d = dd;
       }
-      HT[j * HTW + i] -= depth * Math.exp(-d / (2 * sig * sig));
+      heightField[j * heightFieldW + i] -= depth * Math.exp(-d / (2 * sig * sig));
     }
 }
-export const outW = (x, y, m) => x < -m || y < -m || x > W + m || y > H + m;
-const edgeAt = (rg, side, m) =>
+export const outsideWorld = (x, y, m) => x < -m || y < -m || x > W + m || y > H + m;
+const pointOnEdge = (rg, side, m) =>
   side === 0
     ? [rg() * W, -m]
     : side === 1
@@ -124,13 +127,13 @@ const edgeAt = (rg, side, m) =>
       : side === 2
         ? [rg() * W, H + m]
         : [-m, rg() * H];
-const INW = [
+const INWARD = [
   [0, 1],
   [-1, 0],
   [0, -1],
   [1, 0],
 ];
-export function distPoly(pts, x, y) {
+export function distToPolyline(pts, x, y) {
   let d = 1e9;
   for (let i = 1; i < pts.length; i++) d = Math.min(d, segD(x, y, pts[i - 1], pts[i]));
   return d;
@@ -142,15 +145,15 @@ export function traceStream(rg) {
       bh = -1;
     for (let i = 0; i < 14; i++) {
       const sd = Math.floor(rg() * 4),
-        p = edgeAt(rg, sd, 0),
-        h = hAt(clamp(p[0], 0, W), clamp(p[1], 0, H));
+        p = pointOnEdge(rg, sd, 0),
+        h = heightAt(clamp(p[0], 0, W), clamp(p[1], 0, H));
       if (h > bh) {
         bh = h;
         best = [p, sd];
       }
     }
     let [[x, y], sd] = best,
-      [dx, dy] = INW[sd];
+      [dx, dy] = INWARD[sd];
     x -= dx * 20;
     y -= dy * 20;
     const pts = [[x, y]];
@@ -164,8 +167,8 @@ export function traceStream(rg) {
       if (pk != null && k - pk > 4) break;
       if (pk == null) seen.set(ck, k);
       const e = 30,
-        gx = hAt(x + e, y) - hAt(x - e, y),
-        gy = hAt(x, y + e) - hAt(x, y - e),
+        gx = heightAt(x + e, y) - heightAt(x - e, y),
+        gy = heightAt(x, y + e) - heightAt(x, y - e),
         gl = Math.hypot(gx, gy) || 1,
         j = (rg() - 0.5) * 0.5;
       const nx = dx * 0.8 - (gx / gl) * 0.55 - dy * j,
@@ -176,7 +179,7 @@ export function traceStream(rg) {
       x += dx * 25;
       y += dy * 25;
       pts.push([x, y]);
-      if (outW(x, y, 20)) {
+      if (outsideWorld(x, y, 20)) {
         ok = pts.length > (Math.min(W, H) / 25) * 0.8 && pts.length < (2.2 * Math.max(W, H)) / 25;
         break;
       }
@@ -228,19 +231,19 @@ function traceRoad(rg, A, dir, tgt, stop, maxL, wig = 1) {
       return pts;
     }
     if (stop && stop(x, y)) return pts;
-    if (outW(x, y, 60) || L > maxL) break;
+    if (outsideWorld(x, y, 60) || L > maxL) break;
   }
-  if (tgt && !outW(tgt[0], tgt[1], 0)) pts.push(tgt.slice());
+  if (tgt && !outsideWorld(tgt[0], tgt[1], 0)) pts.push(tgt.slice());
   return pts;
 }
-const RKIND = {
+const ROAD_KINDS = {
   main: { w: 40, tm: 1 },
   access: { w: 36, tm: 0.5 },
   street: { w: 32, tm: 0.3 },
   lane: { w: 24, tm: 0.12 },
   alley: { w: 24, tm: 0.08 },
 };
-export const mkRoad = (pts, k) => ({ pts, k, ...RKIND[k] });
+export const makeRoad = (pts, k) => ({ pts, k, ...ROAD_KINDS[k] });
 // main roads cross the whole map, some end at a T-junction with another road; then each patch that needs one gets its own
 // street, access road or farm lane, which runs from the patch until it meets a road or the map edge, or ends in a turnaround
 export function genRoads(rg, TT) {
@@ -251,7 +254,7 @@ export function genRoads(rg, TT) {
     if (raw.length && rg() < 0.5) {
       const base = finishRoad(raw[Math.floor(rg() * raw.length)].pts),
         [jx, jy] = roadAt(base, base.len * R(0.25, 0.75));
-      if (!outW(jx, jy, -40)) {
+      if (!outsideWorld(jx, jy, -40)) {
         const dists = [jy, W - jx, H - jy, jx],
           ord = [0, 1, 2, 3].sort((a, b) => dists[b] - dists[a]),
           sd = ord[rg() < 0.6 ? 0 : 1];
@@ -259,17 +262,17 @@ export function genRoads(rg, TT) {
           sd % 2 === 0
             ? [clamp(jx + R(-0.3, 0.3) * W, 0, W), sd === 0 ? -60 : H + 60]
             : [sd === 1 ? W + 60 : -60, clamp(jy + R(-0.3, 0.3) * H, 0, H)];
-        raw.push(mkRoad(traceRoad(rg, A, INW[sd], [jx, jy], null, 3 * (W + H)), 'main'));
+        raw.push(makeRoad(traceRoad(rg, A, INWARD[sd], [jx, jy], null, 3 * (W + H)), 'main'));
         continue;
       }
     }
     const s1 = Math.floor(rg() * 4),
       s2 = rg() < 0.6 ? (s1 + 2) % 4 : (s1 + 1 + Math.floor(rg() * 3)) % 4,
-      A = edgeAt(rg, s1, 60),
-      B = edgeAt(rg, s2, 60),
+      A = pointOnEdge(rg, s1, 60),
+      B = pointOnEdge(rg, s2, 60),
       l = Math.hypot(B[0] - A[0], B[1] - A[1]);
     raw.push(
-      mkRoad(
+      makeRoad(
         traceRoad(rg, A, [(B[0] - A[0]) / l, (B[1] - A[1]) / l], B, null, 3 * (W + H)),
         'main',
       ),
@@ -306,7 +309,7 @@ export function genRoads(rg, TT) {
           pts = b.reverse().concat(f.slice(1));
         pts[0] = cut(pts[0]);
         pts[pts.length - 1] = cut(pts[pts.length - 1]);
-        raw.push(mkRoad(pts, 'alley'));
+        raw.push(makeRoad(pts, 'alley'));
       }
       continue;
     }
@@ -315,20 +318,20 @@ export function genRoads(rg, TT) {
       c = [ox + R(330, 670), oy + R(220, 430)],
       a = (rg() < 0.5 ? 0 : Math.PI / 2) + R(-0.35, 0.35),
       d = [Math.cos(a), Math.sin(a)];
-    const stop = (x, y) => raw.some(r => distPoly(r.pts, x, y) < 22),
+    const stop = (x, y) => raw.some(r => distToPolyline(r.pts, x, y) < 22),
       mx = kd === 'farm' ? 1600 : K === 1 ? 700 : 900,
       wig = kd === 'farm' ? 1.4 : 0.5;
     const f = traceRoad(rg, c, d, null, stop, mx, wig),
       b = traceRoad(rg, c, [-d[0], -d[1]], null, stop, mx, wig);
-    raw.push(mkRoad(b.reverse().concat(f.slice(1)), k));
+    raw.push(makeRoad(b.reverse().concat(f.slice(1)), k));
   }
   return raw;
 }
 export function genStream(rg) {
   const s1 = Math.floor(rg() * 4),
     s2 = (s1 + 2) % 4,
-    A = edgeAt(rg, s1, 20),
-    B = edgeAt(rg, s2, 20),
+    A = pointOnEdge(rg, s1, 20),
+    B = pointOnEdge(rg, s2, 20),
     L = Math.hypot(B[0] - A[0], B[1] - A[1]),
     nx = -(B[1] - A[1]) / L,
     ny = (B[0] - A[0]) / L,
@@ -365,12 +368,13 @@ export function roadAt(r, s) {
     t = (s - c[lo]) / (c[hi] - c[lo] || 1);
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
 }
-const RN_D = [[0, 0]];
+const ROAD_PROBE_OFFSETS = [[0, 0]];
 for (const f of [1, 0.5])
-  for (let i = 0; i < 16; i++) RN_D.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
+  for (let i = 0; i < 16; i++)
+    ROAD_PROBE_OFFSETS.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
 export const roadNear = (x, y, r) => {
   if (!RM) return false;
-  for (const [ux, uy] of RN_D) {
+  for (const [ux, uy] of ROAD_PROBE_OFFSETS) {
     const dx = ux * r,
       dy = uy * r;
     const X = Math.floor((x + dx) / MRES),
@@ -414,4 +418,9 @@ export const LANDS = {
     'Mix': 'mix',
     'Classic': 'classic',
   },
-  KNAME = { farm: 'farmstead', suburb: 'suburban edge', ind: 'industrial lot', city: 'old city' };
+  LAND_KIND_NAMES = {
+    farm: 'farmstead',
+    suburb: 'suburban edge',
+    ind: 'industrial lot',
+    city: 'old city',
+  };

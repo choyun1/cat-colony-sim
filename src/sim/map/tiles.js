@@ -8,16 +8,16 @@ import { TW, TH, RW, P, clamp, mulberry } from '../constants.js';
 import {
   MRES,
   stampSeg,
-  R0,
+  uniformWith,
   clearHeightField,
   genHeight,
-  normHT,
-  hAt,
+  normalizeHeightField,
+  heightAt,
   carve,
-  outW,
-  distPoly,
+  outsideWorld,
+  distToPolyline,
   traceStream,
-  mkRoad,
+  makeRoad,
   genRoads,
   genStream,
   finishRoad,
@@ -26,7 +26,7 @@ import {
   classicTile,
   LANDS,
 } from './terrain.js';
-import { tileO, mAt, crossesWater, crossesRoad, inEll } from '../routing.js';
+import { tileO, mAt, crossesWater, crossesRoad, inEllipse } from '../routing.js';
 import { segD } from '../weather.js';
 
 // The map as built by buildMap: layers (LY), roads, streams, bridges, the
@@ -79,7 +79,7 @@ function genTile(rg, ti, kind) {
   const free = (x, y, r) =>
     !roadNear(ox + x, oy + y, r + RW / 2) &&
     obs.every(o => Math.hypot(x - o[0], y - o[1]) > r + o[2]) &&
-    !(L.woods && inEll(grow(L.woods, r * 0.6), x, y));
+    !(L.woods && inEllipse(grow(L.woods, r * 0.6), x, y));
   const place = (r, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
     for (let i = 0; i < tries; i++) {
       const x = R(x0, x1),
@@ -88,7 +88,7 @@ function genTile(rg, ti, kind) {
     }
     return null;
   };
-  const hh = (x, y) => hAt(ox + x, oy + y),
+  const hh = (x, y) => heightAt(ox + x, oy + y),
     inRect = (q, x, y, p = 0) =>
       x > q.x - p && x < q.x + q.w + p && y > q.y - p && y < q.y + q.h + p,
     ovl = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -98,8 +98,8 @@ function genTile(rg, ti, kind) {
     for (let y = q.y - pad; y <= q.y + q.h + pad; y += 10)
       for (let x = q.x - pad; x <= q.x + q.w + pad; x += 10) {
         if (wet(x, y)) return false;
-        if (L.woods && inEll(L.woods, x, y)) return false;
-        if (L.pond && inEll(grow(L.pond, 10), x, y)) return false;
+        if (L.woods && inEllipse(L.woods, x, y)) return false;
+        if (L.pond && inEllipse(grow(L.pond, 10), x, y)) return false;
       }
     return (
       obs.every(
@@ -211,9 +211,13 @@ function genTile(rg, ti, kind) {
         cx = R(-0.15 * rx, TW + 0.15 * rx),
         cy = R(-0.15 * ry, TH + 0.15 * ry);
       if (
-        obs.some(o => inEll({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) ||
+        obs.some(o => inEllipse({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) ||
         [...L.sheds, ...L.lots].some(b =>
-          inEll(grow({ cx, cy, rx, ry }, 10), clamp(cx, b.x, b.x + b.w), clamp(cy, b.y, b.y + b.h)),
+          inEllipse(
+            grow({ cx, cy, rx, ry }, 10),
+            clamp(cx, b.x, b.x + b.w),
+            clamp(cy, b.y, b.y + b.h),
+          ),
         )
       )
         continue;
@@ -286,10 +290,14 @@ function genTile(rg, ti, kind) {
     y >= 0 &&
     y <= TH &&
     !roadNear(ox + x, oy + y, 14) &&
-    !(L.pond && inEll(grow(L.pond, 12), x, y)) &&
+    !(L.pond && inEllipse(grow(L.pond, 12), x, y)) &&
     !(
       L.woods &&
-      inEll({ cx: L.woods.cx, cy: L.woods.cy, rx: L.woods.rx * 0.92, ry: L.woods.ry * 0.92 }, x, y)
+      inEllipse(
+        { cx: L.woods.cx, cy: L.woods.cy, rx: L.woods.rx * 0.92, ry: L.woods.ry * 0.92 },
+        x,
+        y,
+      )
     ) &&
     Math.hypot(x - L.house[0], y - L.house[1]) > 95 &&
     L.sheds.every(s => !inRect(s, x, y, 10)) &&
@@ -734,9 +742,9 @@ function genTile(rg, ti, kind) {
         )
           break;
         if (
-          !obs.some(o => inEll(grow(e, o[2] + 6), o[0], o[1])) &&
+          !obs.some(o => inEllipse(grow(e, o[2] + 6), o[0], o[1])) &&
           !L.sheds.some(b =>
-            inEll(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h)),
+            inEllipse(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h)),
           )
         ) {
           L.woods = e;
@@ -814,7 +822,7 @@ function genTile(rg, ti, kind) {
         y > 12 &&
         y < TH - 12 &&
         !wet(x, y) &&
-        !(L.woods && inEll(grow(L.woods, 6), x, y)) &&
+        !(L.woods && inEllipse(grow(L.woods, 6), x, y)) &&
         obs.every(o => Math.hypot(x - o[0], y - o[1]) > o[2] + 10)
         ? [x, y]
         : null;
@@ -903,7 +911,7 @@ function genTile(rg, ti, kind) {
         if (q.x < 2 || q.y < 2 || q.x + q.w > TW - 2 || q.y + q.h > TH - 2) return false;
         for (let y = q.y - 3; y <= q.y + q.h + 3; y += Math.min(12, q.h / 3))
           for (let x = q.x - 3; x <= q.x + q.w + 3; x += Math.min(12, q.w / 3))
-            if (wet(x, y) || inEll(grow(L.woods, 6), x, y)) return false;
+            if (wet(x, y) || inEllipse(grow(L.woods, 6), x, y)) return false;
         const gp = q.gap ?? 7;
         if (
           ovl(q, hr) ||
@@ -1178,21 +1186,21 @@ export function buildMap() {
         let acc = 0;
         for (let j = 1; j < pts.length; j++) {
           acc += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
-          if (acc > R0(rg, 260, 420)) {
+          if (acc > uniformWith(rg, 260, 420)) {
             acc = 0;
             br.push(pts[j]);
             stampSeg(WM, pts[j], pts[j], 13, 0);
           }
         }
       }
-      normHT();
+      normalizeHeightField();
     }
   }
   // layer 3: roads, which keep off the water where they can
   const raw = P.rmap
     ? genRoads(rg, TT)
     : Array.from({ length: K }, (_, r) =>
-        mkRoad(
+        makeRoad(
           [
             [-60, r * TH + 488],
             [W + 60, r * TH + 488],
@@ -1208,8 +1216,8 @@ export function buildMap() {
     for (const p of [r.pts[0], r.pts[r.pts.length - 1]])
       if (
         r.k !== 'alley' &&
-        !outW(p[0], p[1], -15) &&
-        ROADS.every((o, k) => k === i || distPoly(o.pts, p[0], p[1]) > 30)
+        !outsideWorld(p[0], p[1], -15) &&
+        ROADS.every((o, k) => k === i || distToPolyline(o.pts, p[0], p[1]) > 30)
       ) {
         r.cds.push(p);
         stampSeg(RM, p, p, r.w * 0.9, i + 1);
@@ -1232,7 +1240,7 @@ export function buildMap() {
             y > 0 &&
             x < W &&
             y < H &&
-            distPoly(st.pts, x, y) < 12 &&
+            distToPolyline(st.pts, x, y) < 12 &&
             BRIDGES.every(q => Math.hypot(q[0] - x, q[1] - y) > 40)
           )
             BRIDGES.push([x, y]);
@@ -1259,7 +1267,7 @@ export function buildMap() {
         X < Math.min(MW, Math.ceil((ox + p.cx + p.rx) / MRES));
         X++
       )
-        if (inEll(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
+        if (inEllipse(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
   }
   FM = WM.slice();
   for (let Y = 0; Y < MH; Y++)
@@ -1302,14 +1310,14 @@ export function buildMap() {
           const u = (X + 0.5) * MRES - ox,
             v = (Y + 0.5) * MRES - oy;
           if (u < 0 || v < 0 || u > TW || v > TH) continue;
-          if (m.rect || inEll(m, u, v)) MM[Y * MW + X] = 1;
+          if (m.rect || inEllipse(m, u, v)) MM[Y * MW + X] = 1;
         }
     }
     if (LY[ti].kind === 'city') {
       const w = LY[ti].woods;
       for (let Y = oy / MRES; Y < (oy + TH) / MRES; Y++)
         for (let X = ox / MRES; X < (ox + TW) / MRES; X++)
-          if (!inEll(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
+          if (!inEllipse(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
     }
     for (const q of LY[ti].lots || [])
       for (let Y = Math.floor((oy + q.y) / MRES); Y < Math.ceil((oy + q.y + q.h) / MRES); Y++)
