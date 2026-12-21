@@ -65,6 +65,10 @@ How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
   page helper used by both.
 - **File notes.** Lines at the top of a file that start with `//#` say
   what the file holds; the build leaves them out.
+- **Formatting.** Files are being reformatted with Prettier
+  (`.prettierrc.json`) one area at a time; `.prettierignore` lists the
+  ones not done yet. Run `npx prettier --write <file>` after editing a
+  reformatted file; CI fails if one drifts from Prettier's format.
 
 `index.template.html` is the page around the script (head, help text,
 controls); `styles.css` is its style sheet.

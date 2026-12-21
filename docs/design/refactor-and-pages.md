@@ -374,3 +374,9 @@ Today 7 papers are cited in the code and most rates have no source.
   browser's runs. Cho chose to run batches in headless Chromium:
   `tools/batch.mjs` runs maps in pages like the trace tool and compares
   two batches paired by map (PR 18).
+- 2026-12-21: PR 18 merged. Prettier pass started (PR 22):
+  `sim/map/terrain.js`, `sim/map/tiles.js` and `sim/routing.js`
+  reformatted (print width 100, single quotes, quoted object keys left as
+  written). `tools/same-code.mjs` checks that the built page's code is
+  token for token the same; files not yet reformatted are listed in
+  `.prettierignore`.
