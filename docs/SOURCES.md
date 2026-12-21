@@ -208,7 +208,7 @@ month is YEAR / 12, 2,000 ticks.
 | Kittens stay with their mother | `step` (`c.mom` cleared at `ADULT`) | until 0.45 YEAR | 5.4 months | cited: about four months (Ahola 2017). A little long. |
 | Heat length | `step` | 0.02 YEAR | 7.3 days | cited: 5.8 ± 3.3 days (Little 2012). |
 | Pregnancy | `step` | 0.17 YEAR | 62 days | cited: 62 to 74 days, 65 to 67 on average (Little 2012). The code is at the short end. |
-| Coming into heat | `step` | per tick: `breed`[season] x `BREED` (1.95) x fertility x (1 - 0.8 x crowding) / (`DAY` x `P.slen` / 10) | mean wait in New England spring at full fertility: about 6,400 ticks, 3.2 months | direction cited: long-day breeder, peak in spring (Little 2012, Nutter 2004). The seasonal values per climate (`CLIMS`, `sim/weather.js`), `BREED` and the crowding term are tuning guesses. See difference 1. |
+| Coming into heat | `step` | per tick: `breed`[season] x `BREED` (6.0, was 1.95) x fertility x (1 - 0.8 x crowding) / (`DAY` x `P.slen` / 10) | mean wait in New England spring at full fertility: about 2,100 ticks, 1 month (was 3.2 months at 1.95) | direction cited: long-day breeder, peak in spring (Little 2012, Nutter 2004). `BREED` set from litters per queen-year (difference 1). The seasonal values per climate (`CLIMS`, `sim/weather.js`) and the crowding term are tuning guesses. |
 | No heat while nursing | `step` (`c.litter` kept until the youngest is weaned) | | 8.3 weeks after birth | direction cited: lactational anestrus is common (Little 2012), though a nursing queen can come into heat. |
 | Rest after a heat with no tom | `step` (`c.cool`) | 400 ticks | 6.1 days | cited: interestrus about 7 days (Little 2012). |
 | Pregnant without a tom seen | `step` | 50% of heats with no suitor | | uncited: tuning guess (stands for toms from outside the map). |
@@ -234,6 +234,11 @@ month is YEAR / 12, 2,000 ticks.
    size, so it needs its own 32-map test. Recommendation: try a `BREED`
    that gives about 1.4 litters per queen-year, and report the paired
    change.
+   *Changed 2026-12-21 (Cho):* `BREED` 1.95 to 6.0, giving 1.32 litters
+   per queen-year overall and 1.36 on the Mid-Atlantic map, the closest
+   climate to Nutter's North Carolina. Higher values add little (3.0
+   gave 1.20), because the breeding season limits the litters a year
+   holds. See `notes/NOTES.md`, 2026-12-21.
 2. **Small timing offsets, all within the sources' ranges.** Pregnancy
    is 62 days against an average of 65 to 67; weaning is at 8.3 weeks,
    the late end of 4 to 8; adulthood at 5.4 months is the early end of
