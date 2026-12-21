@@ -69,7 +69,9 @@ own checks.
   refactor changed nothing. A behavior change is expected to fail it;
   say so, then record new traces (`record` instead of `check`) in the
   same PR. The fuzz test's baseline is not yet `ISSUES {}`: it reports
-  `stalled` (thin cats that stay put for days; not yet diagnosed). Report any new kind of
+  `stalled` once (a thin cat resting by a bowl while it recovers, not
+  stuck; see `notes/NOTES.md`, 2026-12-21). A `stalled` flag means a thin
+  cat stayed within 20 px of one spot for two days. Report any new kind of
   issue. For behavior changes, also run the 32-map Default test (about
   10 minutes) on the version before and after the change and report the
   paired differences ± SE:
