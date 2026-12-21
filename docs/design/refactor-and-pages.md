@@ -380,3 +380,7 @@ Today 7 papers are cited in the code and most rates have no source.
   written). `tools/same-code.mjs` checks that the built page's code is
   token for token the same; files not yet reformatted are listed in
   `.prettierignore`.
+- 2026-12-21: PR 22 merged. Prettier, second area (PR 23): constants,
+  view hooks, shared state, weather, spatial grid, cats, genetics, toms
+  and queens, wildlife, disease and life cycle. Same code token for
+  token.

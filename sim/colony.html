@@ -282,12 +282,72 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 (() => {
   // colony:sim/constants.js
   var TY = [
-    { k: "Bully", tame: 0.35, esc: 1, cau: 0.35, soc: 0, spd: 1.85, learn: 0.1, sen: 0.9, col: "#e5483b" },
-    { k: "Gremlin", tame: 0.55, esc: 0.7, cau: 0.08, soc: 0.5, spd: 2.5, learn: 0.45, sen: 0.8, col: "#ff9f1c" },
-    { k: "Bold", tame: 0.7, esc: 0.6, cau: 0.3, soc: 0.6, spd: 2.3, learn: 0.1, sen: 0.95, col: "#ffd84d" },
-    { k: "Mellow", tame: 0.9, esc: 0.2, cau: 0.5, soc: 0.8, spd: 2, learn: 0.1, sen: 1, col: "#f6efe0" },
-    { k: "Loner", tame: 0.2, esc: 0.1, cau: 0.6, soc: -0.7, spd: 2.15, learn: 0.1, sen: 1.15, col: "#a78bfa" },
-    { k: "Hider", tame: 0.08, esc: 0, cau: 0.95, soc: 0.1, spd: 2.2, learn: 0.1, sen: 1.3, col: "#6fc3df" }
+    {
+      k: "Bully",
+      tame: 0.35,
+      esc: 1,
+      cau: 0.35,
+      soc: 0,
+      spd: 1.85,
+      learn: 0.1,
+      sen: 0.9,
+      col: "#e5483b"
+    },
+    {
+      k: "Gremlin",
+      tame: 0.55,
+      esc: 0.7,
+      cau: 0.08,
+      soc: 0.5,
+      spd: 2.5,
+      learn: 0.45,
+      sen: 0.8,
+      col: "#ff9f1c"
+    },
+    {
+      k: "Bold",
+      tame: 0.7,
+      esc: 0.6,
+      cau: 0.3,
+      soc: 0.6,
+      spd: 2.3,
+      learn: 0.1,
+      sen: 0.95,
+      col: "#ffd84d"
+    },
+    {
+      k: "Mellow",
+      tame: 0.9,
+      esc: 0.2,
+      cau: 0.5,
+      soc: 0.8,
+      spd: 2,
+      learn: 0.1,
+      sen: 1,
+      col: "#f6efe0"
+    },
+    {
+      k: "Loner",
+      tame: 0.2,
+      esc: 0.1,
+      cau: 0.6,
+      soc: -0.7,
+      spd: 2.15,
+      learn: 0.1,
+      sen: 1.15,
+      col: "#a78bfa"
+    },
+    {
+      k: "Hider",
+      tame: 0.08,
+      esc: 0,
+      cau: 0.95,
+      soc: 0.1,
+      spd: 2.2,
+      learn: 0.1,
+      sen: 1.3,
+      col: "#6fc3df"
+    }
   ];
   var TW = 1e3;
   var TH = 650;
@@ -297,11 +357,98 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var BOUT = 8;
   var CELL = 100;
   var MK = 310;
-  var P = { k: 1, rmap: true, land: "Mix", seed: 1 + Math.floor(Math.random() * 99999), n0: 36, food: 1, share: 0.6, st: 2, cost: 2, dodge: 0.5, traf: 1, wx: true, rain: 0.35, seasons: true, slen: 10, hier: true, ally: true, road: true, coyote: true, gens: true, care: true, adopt: true, rate: 2, tnr: 4, tnrMode: "Steady", tgt: 0.75, kitadopt: true, ac: true, dump: 1, imm: 1, prior: "Equal", mc: false, armor: true, birds: true, scraps: true, pref: "Affectionate", preset: "Equal mix", bruns: 6, bdays: 60, dis: true, raid: true, pred: true, life: true, heat: true, rats: true, voc: true, dust: true, season0: "Spring", climate: "Match landscape" };
-  var TOG = [["wx", "Weather", "world"], ["raid", "Bowl raiders", "world"], ["pred", "Other predators", "world"], ["seasons", "Seasons", "world"], ["road", "Traffic", "world"], ["coyote", "Coyotes", "world"], ["heat", "Summer heat and thirst", "world"], ["rats", "Rats", "world"], ["birds", "Birds", "world"], ["scraps", "Scraps", "food"], ["hier", "Hierarchy", "cats"], ["ally", "Alliances", "cats"], ["gens", "Kittens", "cats"], ["voc", "Cat calls", "cats"], ["dust", "Fight clouds", "cats"], ["armor", "Plot armor", "cats"], ["care", "Caretakers and passers-by", "people"], ["life", "Caretaker life events", "people"], ["adopt", "Adopters", "people"], ["ac", "Animal control", "people"], ["kitadopt", "Adopt out tame kittens", "tnr"], ["dis", "Contagious disease", "cats"]];
-  var PRIOR = { "Equal": [1, 1, 1, 1, 1, 1], "Dumped pets": [0.3, 0.8, 1, 2, 0.3, 0.6], "Roaming toms": [2, 1, 1.5, 0.4, 0.6, 0.4], "Feral-born": [0.6, 0.6, 0.8, 0.6, 1.2, 2] };
-  var PREF = { "Affectionate": [0.3, 0.6, 1, 1.5, 0.3, 0.3], "Playful": [0.5, 1.5, 1.2, 0.5, 0.3, 0.3], "Soft spot for shy cats": [0.2, 0.3, 0.4, 0.6, 1.2, 1.5], "No preference": [1, 1, 1, 1, 1, 1] };
-  var PRESETS = { "Equal mix": () => [1, 1, 1, 1, 1, 1], "Peaceful + 1 bully": () => [0, 0, 0, 1, 1, 1], "Bully-heavy": () => [3, 1, 1, 1, 1, 1] };
+  var P = {
+    k: 1,
+    rmap: true,
+    land: "Mix",
+    seed: 1 + Math.floor(Math.random() * 99999),
+    n0: 36,
+    food: 1,
+    share: 0.6,
+    st: 2,
+    cost: 2,
+    dodge: 0.5,
+    traf: 1,
+    wx: true,
+    rain: 0.35,
+    seasons: true,
+    slen: 10,
+    hier: true,
+    ally: true,
+    road: true,
+    coyote: true,
+    gens: true,
+    care: true,
+    adopt: true,
+    rate: 2,
+    tnr: 4,
+    tnrMode: "Steady",
+    tgt: 0.75,
+    kitadopt: true,
+    ac: true,
+    dump: 1,
+    imm: 1,
+    prior: "Equal",
+    mc: false,
+    armor: true,
+    birds: true,
+    scraps: true,
+    pref: "Affectionate",
+    preset: "Equal mix",
+    bruns: 6,
+    bdays: 60,
+    dis: true,
+    raid: true,
+    pred: true,
+    life: true,
+    heat: true,
+    rats: true,
+    voc: true,
+    dust: true,
+    season0: "Spring",
+    climate: "Match landscape"
+  };
+  var TOG = [
+    ["wx", "Weather", "world"],
+    ["raid", "Bowl raiders", "world"],
+    ["pred", "Other predators", "world"],
+    ["seasons", "Seasons", "world"],
+    ["road", "Traffic", "world"],
+    ["coyote", "Coyotes", "world"],
+    ["heat", "Summer heat and thirst", "world"],
+    ["rats", "Rats", "world"],
+    ["birds", "Birds", "world"],
+    ["scraps", "Scraps", "food"],
+    ["hier", "Hierarchy", "cats"],
+    ["ally", "Alliances", "cats"],
+    ["gens", "Kittens", "cats"],
+    ["voc", "Cat calls", "cats"],
+    ["dust", "Fight clouds", "cats"],
+    ["armor", "Plot armor", "cats"],
+    ["care", "Caretakers and passers-by", "people"],
+    ["life", "Caretaker life events", "people"],
+    ["adopt", "Adopters", "people"],
+    ["ac", "Animal control", "people"],
+    ["kitadopt", "Adopt out tame kittens", "tnr"],
+    ["dis", "Contagious disease", "cats"]
+  ];
+  var PRIOR = {
+    "Equal": [1, 1, 1, 1, 1, 1],
+    "Dumped pets": [0.3, 0.8, 1, 2, 0.3, 0.6],
+    "Roaming toms": [2, 1, 1.5, 0.4, 0.6, 0.4],
+    "Feral-born": [0.6, 0.6, 0.8, 0.6, 1.2, 2]
+  };
+  var PREF = {
+    "Affectionate": [0.3, 0.6, 1, 1.5, 0.3, 0.3],
+    "Playful": [0.5, 1.5, 1.2, 0.5, 0.3, 0.3],
+    "Soft spot for shy cats": [0.2, 0.3, 0.4, 0.6, 1.2, 1.5],
+    "No preference": [1, 1, 1, 1, 1, 1]
+  };
+  var PRESETS = {
+    "Equal mix": () => [1, 1, 1, 1, 1, 1],
+    "Peaceful + 1 bully": () => [0, 0, 0, 1, 1, 1],
+    "Bully-heavy": () => [3, 1, 1, 1, 1, 1]
+  };
   var $ = (id) => document.getElementById(id);
   var SR = Math.random;
   function setSR(next) {
@@ -587,7 +734,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var water = (x, y) => mAt(S && S.flood ? FM : WM, x, y) === 1;
 
   // colony:sim/genetics.js
-  var TRAITS = { esc: [0.08, 0, 1], cau: [0.07, 0, 1], soc: [0.1, -1, 1], tame: [0.06, 0, 1], spd: [0.1, 1.3, 2.9], sen: [0.05, 0.6, 1.5], learn: [0.04, 0.02, 0.6], play: [0.08, 0, 1.3], ab: [0.12, 0.45, 1.7] };
+  var TRAITS = {
+    esc: [0.08, 0, 1],
+    cau: [0.07, 0, 1],
+    soc: [0.1, -1, 1],
+    tame: [0.06, 0, 1],
+    spd: [0.1, 1.3, 2.9],
+    sen: [0.05, 0.6, 1.5],
+    learn: [0.04, 0.02, 0.6],
+    play: [0.08, 0, 1.3],
+    ab: [0.12, 0.45, 1.7]
+  };
   var H2 = 0.45;
   var ENV = Math.sqrt((1 - H2) / H2);
   var typeMean = (t, k) => k === "play" ? PLAYF[t] : k === "ab" ? 1 : TY[t][k];
@@ -603,7 +760,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     let best = 0, bd = 1e9;
     TY.forEach((T, i) => {
       let d = 0;
-      for (const k of ["esc", "cau", "soc", "tame", "spd", "sen", "play"]) d += ((tr[k] - typeMean(i, k)) / TRAITS[k][0]) ** 2;
+      for (const k of ["esc", "cau", "soc", "tame", "spd", "sen", "play"])
+        d += ((tr[k] - typeMean(i, k)) / TRAITS[k][0]) ** 2;
       if (d < bd) {
         bd = d;
         best = i;
@@ -624,10 +782,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var AF = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 };
   var al = (f) => SR() < f ? 1 : 0;
   var pickA = (p) => p[SR() < 0.5 ? 0 : p.length - 1];
-  var founderCoat = (fem) => ({ O: fem ? [al(AF.O), al(AF.O)] : [al(AF.O)], A: [al(AF.A), al(AF.A)], D: [al(AF.D), al(AF.D)], S: [al(AF.S), al(AF.S)], T: [al(AF.T), al(AF.T)] });
+  var founderCoat = (fem) => ({
+    O: fem ? [al(AF.O), al(AF.O)] : [al(AF.O)],
+    A: [al(AF.A), al(AF.A)],
+    D: [al(AF.D), al(AF.D)],
+    S: [al(AF.S), al(AF.S)],
+    T: [al(AF.T), al(AF.T)]
+  });
   var kidCoat = (m, f, fem) => {
     const g = (k) => [pickA(m[k]), pickA(f[k])];
-    return { O: fem ? [pickA(m.O), f.O[0]] : [pickA(m.O)], A: g("A"), D: g("D"), S: g("S"), T: g("T") };
+    return {
+      O: fem ? [pickA(m.O), f.O[0]] : [pickA(m.O)],
+      A: g("A"),
+      D: g("D"),
+      S: g("S"),
+      T: g("T")
+    };
   };
   function coatOf(cg) {
     const orange = cg.O.every((x) => x), tort = cg.O.length === 2 && cg.O[0] !== cg.O[1], dil = !cg.D[0] && !cg.D[1], tabby = !!(cg.A[0] || cg.A[1]), white = cg.S[0] + cg.S[1], mack = !!(cg.T[0] || cg.T[1]);
@@ -699,15 +869,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function near(g, x, y, r, fn) {
     const x0 = clamp((x - r) / CELL | 0, 0, GC - 1), x1 = clamp((x + r) / CELL | 0, 0, GC - 1), y0 = clamp((y - r) / CELL | 0, 0, GR - 1), y1 = clamp((y + r) / CELL | 0, 0, GR - 1), r2 = r * r;
-    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
-      const a = g[cy * GC + cx];
-      for (let i = 0; i < a.length; i++) {
-        const o = a[i];
-        if (o.dead || o.gone) continue;
-        const dx = o.x - x, dy = o.y - y, d2 = dx * dx + dy * dy;
-        if (d2 <= r2 && fn(o, d2) === false) return;
+    for (let cy = y0; cy <= y1; cy++)
+      for (let cx = x0; cx <= x1; cx++) {
+        const a = g[cy * GC + cx];
+        for (let i = 0; i < a.length; i++) {
+          const o = a[i];
+          if (o.dead || o.gone) continue;
+          const dx = o.x - x, dy = o.y - y, d2 = dx * dx + dy * dy;
+          if (d2 <= r2 && fn(o, d2) === false) return;
+        }
       }
-    }
   }
 
   // colony:sim/people.js
@@ -1365,7 +1536,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:sim/cats.js
   var sightR = (c, nt) => 220 * c.tr.sen * (nt ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (c._pe && !c.moving ? 1.3 : 1);
   var hearR = (c) => 70 * c.tr.sen * (1 - 0.5 * wetNow());
-  var stillR = (c, nt, p) => Math.max((110 + 70 * c.tr.cau) * c.tr.sen * (nt ? 0.75 : 1) * (inMeadow(p.x, p.y) ? sv([0.7, 0.65, 0.85, 1], 0.7) : inCrop(p.x, p.y) ? S.harvested ? 1 : 0.55 : 1) * (1 - 0.5 * S.snow) * (p.hid ? 0.2 : 1) * (p.nest ? 0.4 : 1), 45 * c.tr.sen * (p.hid ? 0.2 : 1) * (p.nest ? 0.5 : 1));
+  var stillR = (c, nt, p) => Math.max(
+    (110 + 70 * c.tr.cau) * c.tr.sen * (nt ? 0.75 : 1) * (inMeadow(p.x, p.y) ? sv([0.7, 0.65, 0.85, 1], 0.7) : inCrop(p.x, p.y) ? S.harvested ? 1 : 0.55 : 1) * (1 - 0.5 * S.snow) * (p.hid ? 0.2 : 1) * (p.nest ? 0.4 : 1),
+    45 * c.tr.sen * (p.hid ? 0.2 : 1) * (p.nest ? 0.5 : 1)
+  );
   var tiredOf = (c) => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1);
   var debtOf = (c) => Math.min(1, c.sd || 0);
   var threatR = (c, nt) => Math.max(sightR(c, nt) * 0.6, hearR(c)) * (0.5 + c.tr.cau) * (PA(c) ? 1.4 : 1) * (1 - 0.3 * tiredOf(c));
@@ -1389,7 +1563,134 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return false;
   }
   function newCat(t, x, y, E, ab, G, cg, fem) {
-    const c = { id: S.nid++, joinT: S.tick || 0, rec: /* @__PURE__ */ new Map(), kn: /* @__PURE__ */ new Map(), t, x, y, E: E ?? rnd(60, 90), ab: ab ?? clamp(1 + gauss() * 0.25, 0.45, 1.7), dom: 0, age: Math.floor(ADULT + SR() ** 1.6 * 5 * YEAR), life: rnd(9, 15) * YEAR, cool: Math.floor(rnd(0, 1100)), neut: false, hx: x, hy: y, tgt: null, dec: Math.floor(rnd(0, 15)), fr: /* @__PURE__ */ new Map(), mem: /* @__PURE__ */ new Map(), looked: null, rf: 0, nm: -1e9, wait: 0, sp: rnd(0, 0.6), sleep: false, pile: 0, dead: null, head: rnd(0, 6.28), chase: 0, sk: clamp(0.55 + gauss() * 0.15, 0.15, 0.95), pl: 0, pcool: 0, para: rnd(0.2, 0.6), wc: 0, gr: 0, grO: null, grq: null, ateT: -99, fem: fem ?? SR() < 0.5, bc: 1, _et: null, _ex: 0, _ey: 0, _sh: false, _tr: false, _wd: false, abscess: false, amb: null, av: 0, avL: 0, avN: 0, avT: 0, carryK: null, carryT: 0, carryV: 0, court: null, courtCool: 0, crossFrom: null, dadId: null, dadName: null, momName: null, dads: null, estrus: 0, fl: null, froze: 0, fedT: 0, felv: 0, felvEnd: 0, felvImm: false, fiv: 0, grRole: null, hc: 0, held: false, hs: null, ign: null, inH: false, inTrap: null, lastNurse: 0, leaveX: 0, leaveY: 0, leaving: false, litter: null, margin: null, mates: null, mc: null, mom: null, moving: false, nOff: null, naps: 0, nest: null, nestHid: false, nestPos: null, nick: null, nurseT: 0, old: 0, pet: false, pose: null, preg: 0, ref: 0, ref2: 0, shel: null, sprayed: 0, starving: false, suitors: null, trapShy: false, uri: 0, uriImm: 0, ux: null, uy: null, v: 0, vacc: false, wetT: 0, woke: 0, via: null, _vt: null, emi: 0, kin: null, hero: false, line: 0, wound: 0, G: null, tr: null, cg: null, coat: null, tame0: 0 };
+    const c = {
+      id: S.nid++,
+      joinT: S.tick || 0,
+      rec: /* @__PURE__ */ new Map(),
+      kn: /* @__PURE__ */ new Map(),
+      t,
+      x,
+      y,
+      E: E ?? rnd(60, 90),
+      ab: ab ?? clamp(1 + gauss() * 0.25, 0.45, 1.7),
+      dom: 0,
+      age: Math.floor(ADULT + SR() ** 1.6 * 5 * YEAR),
+      life: rnd(9, 15) * YEAR,
+      cool: Math.floor(rnd(0, 1100)),
+      neut: false,
+      hx: x,
+      hy: y,
+      tgt: null,
+      dec: Math.floor(rnd(0, 15)),
+      fr: /* @__PURE__ */ new Map(),
+      mem: /* @__PURE__ */ new Map(),
+      looked: null,
+      rf: 0,
+      nm: -1e9,
+      wait: 0,
+      sp: rnd(0, 0.6),
+      sleep: false,
+      pile: 0,
+      dead: null,
+      head: rnd(0, 6.28),
+      chase: 0,
+      sk: clamp(0.55 + gauss() * 0.15, 0.15, 0.95),
+      pl: 0,
+      pcool: 0,
+      para: rnd(0.2, 0.6),
+      wc: 0,
+      gr: 0,
+      grO: null,
+      grq: null,
+      ateT: -99,
+      fem: fem ?? SR() < 0.5,
+      bc: 1,
+      _et: null,
+      _ex: 0,
+      _ey: 0,
+      _sh: false,
+      _tr: false,
+      _wd: false,
+      abscess: false,
+      amb: null,
+      av: 0,
+      avL: 0,
+      avN: 0,
+      avT: 0,
+      carryK: null,
+      carryT: 0,
+      carryV: 0,
+      court: null,
+      courtCool: 0,
+      crossFrom: null,
+      dadId: null,
+      dadName: null,
+      momName: null,
+      dads: null,
+      estrus: 0,
+      fl: null,
+      froze: 0,
+      fedT: 0,
+      felv: 0,
+      felvEnd: 0,
+      felvImm: false,
+      fiv: 0,
+      grRole: null,
+      hc: 0,
+      held: false,
+      hs: null,
+      ign: null,
+      inH: false,
+      inTrap: null,
+      lastNurse: 0,
+      leaveX: 0,
+      leaveY: 0,
+      leaving: false,
+      litter: null,
+      margin: null,
+      mates: null,
+      mc: null,
+      mom: null,
+      moving: false,
+      nOff: null,
+      naps: 0,
+      nest: null,
+      nestHid: false,
+      nestPos: null,
+      nick: null,
+      nurseT: 0,
+      old: 0,
+      pet: false,
+      pose: null,
+      preg: 0,
+      ref: 0,
+      ref2: 0,
+      shel: null,
+      sprayed: 0,
+      starving: false,
+      suitors: null,
+      trapShy: false,
+      uri: 0,
+      uriImm: 0,
+      ux: null,
+      uy: null,
+      v: 0,
+      vacc: false,
+      wetT: 0,
+      woke: 0,
+      via: null,
+      _vt: null,
+      emi: 0,
+      kin: null,
+      hero: false,
+      line: 0,
+      wound: 0,
+      G: null,
+      tr: null,
+      cg: null,
+      coat: null,
+      tame0: 0
+    };
     c.G = G || founderGenes(t);
     c.tr = express(c);
     if (!c.fem) c.tr.ab = Math.min(1.9, c.tr.ab * 1.15);
@@ -1420,7 +1721,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     for (let i = 0; i < 30; i++) {
       const [x, y] = fieldSpot(ti);
-      if (!(inWoods(x, y) && SR() < 0.7) && (TY[t].soc >= 0 || Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) > 250)) return [x, y];
+      if (!(inWoods(x, y) && SR() < 0.7) && (TY[t].soc >= 0 || Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) > 250))
+        return [x, y];
     }
     return fieldSpot(ti);
   }
@@ -1457,7 +1759,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.prey.push(newPrey(x, y, rnd(0, 0.2)));
   }
   function newPrey(x, y, fear, bird) {
-    return { x, y, id: S.nid++, h: bird ? 0 : rnd(0, 6.28), stam: 60, wx: x, wy: y, fear: fear || 0, run: 0, hid: false, hedge: false, nest: false, z: null, gone: 0, bird: !!bird, life: 0 };
+    return {
+      x,
+      y,
+      id: S.nid++,
+      h: bird ? 0 : rnd(0, 6.28),
+      stam: 60,
+      wx: x,
+      wy: y,
+      fear: fear || 0,
+      run: 0,
+      hid: false,
+      hedge: false,
+      nest: false,
+      z: null,
+      gone: 0,
+      bird: !!bird,
+      life: 0
+    };
   }
   var nm = (o) => o.mc ? o.mc.name : TY[o.t].k + " #" + o.id;
   function ev(c, key, text, stat) {
@@ -1668,18 +1987,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function tomFight(toms, q) {
     nbNoise(toms[0].x, toms[0].y, 5);
-    const hawks = toms.filter((o) => SR() < (o.tr.esc * 1.3 + 0.15 * despOf(o)) * (toms.some((t) => t !== o && standing(o, t) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((t) => t !== o).map((t) => familiar(o, t)))));
+    const hawks = toms.filter(
+      (o) => SR() < (o.tr.esc * 1.3 + 0.15 * despOf(o)) * (toms.some((t) => t !== o && standing(o, t) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((t) => t !== o).map((t) => familiar(o, t))))
+    );
     for (const o of hawks) view.say(o, "yowl");
     S.tomFights = (S.tomFights || 0) + 1;
     if (hawks.length < 2) {
       const h = hawks[0];
       if (h) {
         q.suitors.set(h, (q.suitors.get(h) || 0) + 2);
-        for (const o of toms) if (o !== h) {
-          o.court = null;
-          o.courtCool = S.tick + 200;
-          ev(o, "tomback", "Backed off from another tom over a queen");
-        }
+        for (const o of toms)
+          if (o !== h) {
+            o.court = null;
+            o.courtCool = S.tick + 200;
+            ev(o, "tomback", "Backed off from another tom over a queen");
+          }
       }
       return;
     }
@@ -1701,15 +2023,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     q.suitors.set(win, (q.suitors.get(win) || 0) + 4);
     win.dom += 0.5;
     ev(win, "tomwin", "Won a fight with another tom over " + nm(q), "won");
-    for (const l of hawks) if (l !== win) {
-      hurt(l, 2 * BOUT, BOUT);
-      bite(win, l);
-      l.dom -= 0.5;
-      noteWin(win, l, 1);
-      l.court = null;
-      l.courtCool = S.tick + 300;
-      ev(l, "tomloss", "Lost a fight with " + nm(win) + " over a queen", "lost");
-    }
+    for (const l of hawks)
+      if (l !== win) {
+        hurt(l, 2 * BOUT, BOUT);
+        bite(win, l);
+        l.dom -= 0.5;
+        noteWin(win, l, 1);
+        l.court = null;
+        l.courtCool = S.tick + 300;
+        ev(l, "tomloss", "Lost a fight with " + nm(win) + " over a queen", "lost");
+      }
   }
 
   // colony:sim/archive.js
@@ -1956,8 +2279,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var immuno = (c) => (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
   function contact(a, b, w) {
     if (!P.dis) return;
-    for (const [x, y] of [[a, b], [b, a]]) {
-      if (x.uri > 0 && SR() < 0.08 * w * (y.age < ADULT ? 2 : 1) * (y.vacc ? 0.4 : 1) * (0.6 + 0.8 * (1 - y.bc)) * immuno(y)) infectURI(y, x);
+    for (const [x, y] of [
+      [a, b],
+      [b, a]
+    ]) {
+      if (x.uri > 0 && SR() < 0.08 * w * (y.age < ADULT ? 2 : 1) * (y.vacc ? 0.4 : 1) * (0.6 + 0.8 * (1 - y.bc)) * immuno(y))
+        infectURI(y, x);
       if (x.felv && SR() < 0.012 * (w >= 1 ? 1 : w >= 0.5 ? 0.5 : w >= 0.2 ? 0.1 : w)) infectFeLV(y);
     }
   }
@@ -1997,12 +2324,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.moveNest = null;
       return;
     }
-    for (const k of litterOf(c)) if (k.nest && k.age < NEST_A) {
-      k.carriedBy = null;
-      k.nest = mv.to;
-      k.nOff = [rnd(-5, 5), rnd(-4, 4)];
-      k.nestHid = mv.hid;
-    }
+    for (const k of litterOf(c))
+      if (k.nest && k.age < NEST_A) {
+        k.carriedBy = null;
+        k.nest = mv.to;
+        k.nOff = [rnd(-5, 5), rnd(-4, 4)];
+        k.nestHid = mv.hid;
+      }
     c.carryKit = null;
     c.nestPos = mv.to;
     c.moveNest = null;
@@ -2018,7 +2346,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     nbNoise(c.x, c.y, 3);
     if (o.t != null) {
       const tom = o;
-      tom.tgt = { k: "wander", x: clamp(tom.x + ux * 140, 8, W - 8), y: clamp(tom.y + uy * 140, 8, H - 8) };
+      tom.tgt = {
+        k: "wander",
+        x: clamp(tom.x + ux * 140, 8, W - 8),
+        y: clamp(tom.y + uy * 140, 8, H - 8)
+      };
       tom.dec = 60;
       tom.avoidT = S.tick + DAY;
       S.fights++;
@@ -2047,7 +2379,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.wound = Math.min(1, (c.wound || 0) + rnd(0.15, 0.45));
       S.momHurt = (S.momHurt || 0) + 1;
     }
-    ev(c, "defend", "Drove a " + (a.kind === "raccoon" ? "raccoon" : a.kind) + " away from her kittens");
+    ev(
+      c,
+      "defend",
+      "Drove a " + (a.kind === "raccoon" ? "raccoon" : a.kind) + " away from her kittens"
+    );
   }
   function findNest(c, avoid) {
     const ti = tileOf(c.x, c.y), [ox, oy] = tileO(ti), L = LY[ti];
@@ -2066,12 +2402,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         best = [x, y];
       }
     };
-    for (const o of S.cats) if (o !== c && o.nestPos && sameLine(o, c) && Math.hypot(o.nestPos[0] - c.x, o.nestPos[1] - c.y) < 260) tryP(o.nestPos[0] + rnd(-4, 4), o.nestPos[1] + rnd(-4, 4), 1.4);
-    for (const q of L.sheds) tryP(ox + q.x + q.w / 2 + rnd(-q.w * 0.25, q.w * 0.25), oy + q.y + q.h / 2 + rnd(-q.h * 0.25, q.h * 0.25), 1);
+    for (const o of S.cats)
+      if (o !== c && o.nestPos && sameLine(o, c) && Math.hypot(o.nestPos[0] - c.x, o.nestPos[1] - c.y) < 260)
+        tryP(o.nestPos[0] + rnd(-4, 4), o.nestPos[1] + rnd(-4, 4), 1.4);
+    for (const q of L.sheds)
+      tryP(
+        ox + q.x + q.w / 2 + rnd(-q.w * 0.25, q.w * 0.25),
+        oy + q.y + q.h / 2 + rnd(-q.h * 0.25, q.h * 0.25),
+        1
+      );
     for (const p of L.piles) tryP(ox + p[0] + p[2] + 4, oy + p[1], 0.8);
     {
       const w = L.woods, a = Math.atan2(c.y - oy - w.cy, c.x - ox - w.cx);
-      tryP(ox + w.cx + Math.cos(a) * w.rx * 0.8, oy + w.cy + Math.sin(a) * w.ry * 0.8, L.kind === "city" ? 0.55 : 0.7);
+      tryP(
+        ox + w.cx + Math.cos(a) * w.rx * 0.8,
+        oy + w.cy + Math.sin(a) * w.ry * 0.8,
+        L.kind === "city" ? 0.55 : 0.7
+      );
     }
     for (const h of L.hedges) for (const p of h) tryP(ox + p[0], oy + p[1], 0.6);
     if (!best) return null;
@@ -2112,11 +2459,71 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const pa = PA(c);
     c.grq = "tense";
     c.E -= C * (pa ? 0.5 : 1);
-    c.wound = Math.min(1, (c.wound || 0) + rnd(0.15, 0.45) * Math.min(1.5, C / prize / 2) * (pa ? 0.5 : 1));
+    c.wound = Math.min(
+      1,
+      (c.wound || 0) + rnd(0.15, 0.45) * Math.min(1.5, C / prize / 2) * (pa ? 0.5 : 1)
+    );
     if (SR() < 15e-4 * C / prize * (pa ? 0.1 : 1)) c.dead = "Fight injury";
   }
-  var HUMAN_NAMES = ["Rosa", "Walt", "Priya", "Dot", "Hank", "Mei", "Agnes", "Luis", "June", "Otis", "Fern", "Sal", "Noor", "Gus", "Ida", "Ray", "Bea", "Tomás", "Vera", "Abe", "Lena", "Cal", "Wren", "Hal", "Ines"];
-  var CAT_NAMES = ["Biscuit", "Pepper", "Smudge", "Tiger", "Ghost", "Mittens", "Rusty", "Patches", "Shadow", "Pumpkin", "Oreo", "Socks", "Ginger", "Bandit", "Whiskers", "Peanut", "Maple", "Pickles", "Scout", "Clementine", "Waffles", "Boots", "Tater", "Olive", "Mochi", "Taco", "Beans", "Muffin", "Sardine", "Butters"];
+  var HUMAN_NAMES = [
+    "Rosa",
+    "Walt",
+    "Priya",
+    "Dot",
+    "Hank",
+    "Mei",
+    "Agnes",
+    "Luis",
+    "June",
+    "Otis",
+    "Fern",
+    "Sal",
+    "Noor",
+    "Gus",
+    "Ida",
+    "Ray",
+    "Bea",
+    "Tomás",
+    "Vera",
+    "Abe",
+    "Lena",
+    "Cal",
+    "Wren",
+    "Hal",
+    "Ines"
+  ];
+  var CAT_NAMES = [
+    "Biscuit",
+    "Pepper",
+    "Smudge",
+    "Tiger",
+    "Ghost",
+    "Mittens",
+    "Rusty",
+    "Patches",
+    "Shadow",
+    "Pumpkin",
+    "Oreo",
+    "Socks",
+    "Ginger",
+    "Bandit",
+    "Whiskers",
+    "Peanut",
+    "Maple",
+    "Pickles",
+    "Scout",
+    "Clementine",
+    "Waffles",
+    "Boots",
+    "Tater",
+    "Olive",
+    "Mochi",
+    "Taco",
+    "Beans",
+    "Muffin",
+    "Sardine",
+    "Butters"
+  ];
   var STOCKCAP = 1500;
 
   // colony:sim/weather.js
@@ -2130,10 +2537,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (S.tick % 60) return;
     const sp = S.sp, el = sp.len - sp.left;
     if (sp.wet) {
-      if (el < 90 || sp.left < 90) S.wxs = 2;
-      else if (SR() < 0.2) S.wxs = clamp(sp.pk + (SR() < 0.5 ? -1 : 0), 2, 4);
+      if (el < 90 || sp.left < 90)
+        S.wxs = 2;
+      else if (SR() < 0.2)
+        S.wxs = clamp(sp.pk + (SR() < 0.5 ? -1 : 0), 2, 4);
       else if (S.wxs < 2 || SR() < 0.3) S.wxs = sp.pk;
-    } else S.wxs = sp.left < DAY * 0.25 || el < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * r ? 1 : 0;
+    } else
+      S.wxs = sp.left < DAY * 0.25 || el < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * r ? 1 : 0;
   }
   var WXN = ["Clear", "Overcast", "Drizzle", "Rain", "Storm"];
   var WXI = [0, 0, 0.3, 0.65, 1];
@@ -2238,7 +2648,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       note: "Very hot, dry summers with a short stormy monsoon and cool, dry winters; water is the hard part."
     }
   };
-  var CLIMDEF = { farm: "New England", suburb: "Midwest", ind: "Mid-Atlantic", city: "Mediterranean" };
+  var CLIMDEF = {
+    farm: "New England",
+    suburb: "Midwest",
+    ind: "Mid-Atlantic",
+    city: "Mediterranean"
+  };
   var climMain = () => {
     if (!LY || !LY.length) return null;
     if (LY[0]._cm !== void 0) return LY[0]._cm;
@@ -2258,7 +2673,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!base) return 0;
     const ph = S.tick % DAY / DAY;
     if (ph < 0.05 || ph > 0.65) return 0;
-    return clamp(base * Math.sin(Math.PI * (ph - 0.05) / 0.6) * (1 - 0.7 * wetNow()) * (S.hw > 0 ? 1.5 : 1), 0, 1);
+    return clamp(
+      base * Math.sin(Math.PI * (ph - 0.05) / 0.6) * (1 - 0.7 * wetNow()) * (S.hw > 0 ? 1.5 : 1),
+      0,
+      1
+    );
   };
   var RATK = { farm: 20, suburb: 8, ind: 30, city: 45 };
   var inCrop = (x, y) => mAt(MM, x, y) === 2 && !inRoad(x, y);
@@ -2273,15 +2692,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   var inHedge = (x, y) => {
     const L = LT(x, y), u = lxx(x), v = ly(y);
-    for (const h of L.hedges) for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 10) return true;
-    for (const h of L.walls) for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 7) return true;
+    for (const h of L.hedges)
+      for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 10) return true;
+    for (const h of L.walls)
+      for (let i = 1; i < h.length; i++) if (segD(u, v, h[i - 1], h[i]) < 7) return true;
     return false;
   };
   var nearBuilt = (x, y, R) => {
     const L = LT(x, y), u = lxx(x), v = ly(y);
     if (L.house && Math.hypot(u - L.house[0], v - L.house[1]) < R + 60) return true;
-    for (const s of L.sheds) if (u > s.x - R && u < s.x + s.w + R && v > s.y - R && v < s.y + s.h + R) return true;
-    for (const b of L.blocks || []) if (u > b.x - R && u < b.x + b.w + R && v > b.y - R && v < b.y + b.h + R) return true;
+    for (const s of L.sheds)
+      if (u > s.x - R && u < s.x + s.w + R && v > s.y - R && v < s.y + s.h + R) return true;
+    for (const b of L.blocks || [])
+      if (u > b.x - R && u < b.x + b.w + R && v > b.y - R && v < b.y + b.h + R) return true;
     return false;
   };
   var wildGround = (x, y) => !inRoad(x, y) && !water(x, y) && (inWoods(x, y) || inMeadow(x, y) || inCrop(x, y) || !nearBuilt(x, y, 90));
@@ -2345,7 +2768,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!P.seasons || !S) return -1;
     return (S.tick / (P.slen * DAY) + Math.max(0, SEAS.indexOf(P.season0))) / 4 % 1;
   };
-  var CLAT = { "New England": 42.4, "Midwest": 41.9, "Mid-Atlantic": 39.9, "Mediterranean": 38, "Pacific Northwest": 47.6, "Gulf South": 29.9, "Desert Southwest": 33.4 };
+  var CLAT = {
+    "New England": 42.4,
+    "Midwest": 41.9,
+    "Mid-Atlantic": 39.9,
+    "Mediterranean": 38,
+    "Pacific Northwest": 47.6,
+    "Gulf South": 29.9,
+    "Desert Southwest": 33.4
+  };
   var dayLenH = (yp) => {
     const lat = (CLAT[climName()] || 42) * Math.PI / 180, dec = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * yp);
     return 24 / Math.PI * Math.acos(clamp(-Math.tan(lat) * Math.tan(dec), -1, 1)) + 1;
@@ -2374,7 +2805,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const [ox, oy] = tileO(ti);
     for (let i = 0; i < 60; i++) {
       const x = ox + 20 + rg() * 960, y = oy + 20 + rg() * 610;
-      if (!water(x, y) && !roadNear(x, y, RW / 2 + 6) && (meadowOk || i > 40 || !inMeadow(x, y))) return [x, y];
+      if (!water(x, y) && !roadNear(x, y, RW / 2 + 6) && (meadowOk || i > 40 || !inMeadow(x, y)))
+        return [x, y];
     }
     return [ox + 500, oy + 325];
   }
@@ -3626,9 +4058,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var KNAME = { farm: "farmstead", suburb: "suburban edge", ind: "industrial lot", city: "old city" };
 
   // colony:sim/wildlife.js
-  var WPOP = { farm: [2, 1, 1, 1, 0], suburb: [2, 1, 1, 1, 0], ind: [2, 1, 0, 1, 0], city: [0, 0, 0, 0, 3] };
+  var WPOP = {
+    farm: [2, 1, 1, 1, 0],
+    suburb: [2, 1, 1, 1, 0],
+    ind: [2, 1, 0, 1, 0],
+    city: [0, 0, 0, 0, 3]
+  };
   var WK = ["raccoon", "opossum", "skunk", "fox", "dog"];
-  var WILD = { raccoon: { sp: 1.5, eat: 0.3, need: 22, r: 45, col: "#7d7a76" }, opossum: { sp: 1.1, eat: 0.15, need: 14, r: 0, col: "#d9d4cc" }, skunk: { sp: 1.1, eat: 0.15, need: 12, r: 32, col: "#1c1c1e" }, fox: { sp: 2.4, col: "#c8642a" }, dog: { sp: 2.7, col: "#a07850" } };
+  var WILD = {
+    raccoon: { sp: 1.5, eat: 0.3, need: 22, r: 45, col: "#7d7a76" },
+    opossum: { sp: 1.1, eat: 0.15, need: 14, r: 0, col: "#d9d4cc" },
+    skunk: { sp: 1.1, eat: 0.15, need: 12, r: 32, col: "#1c1c1e" },
+    fox: { sp: 2.4, col: "#c8642a" },
+    dog: { sp: 2.7, col: "#a07850" }
+  };
   var coverNear = (x, y, R, ti) => {
     let best = null, bd = 1e9;
     for (let i = 0; i < 18; i++) {
@@ -3652,7 +4095,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (c) return c;
       }
     }
-    if (kind === "raccoon" && SR() < 0.4) return [ox + L.dump[0] + rnd(-30, 30), oy + L.dump[1] + rnd(-30, 30)];
+    if (kind === "raccoon" && SR() < 0.4)
+      return [ox + L.dump[0] + rnd(-30, 30), oy + L.dump[1] + rnd(-30, 30)];
     const w = L.woods, a = rnd(0, 6.28);
     let x = ox + w.cx + Math.cos(a) * w.rx * 0.85, y = oy + w.cy + Math.sin(a) * w.ry * 0.85;
     x = clamp(x, 8, W - 8);
@@ -3662,7 +4106,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function spawnWild(kind, ti, x, y, life) {
     const [ox, oy] = tileO(ti);
-    S.wild.push({ kind, ti, x, y, hx: x, hy: y, ox, oy, wx: ox + rnd(80, 920), wy: oy + rnd(60, 590), full: 0, age: 0, life: life || 1e9, id: S.nid++, h: 0 });
+    S.wild.push({
+      kind,
+      ti,
+      x,
+      y,
+      hx: x,
+      hy: y,
+      ox,
+      oy,
+      wx: ox + rnd(80, 920),
+      wy: oy + rnd(60, 590),
+      full: 0,
+      age: 0,
+      life: life || 1e9,
+      id: S.nid++,
+      h: 0
+    });
     if (kind === "dog") {
       const a = S.wild[S.wild.length - 1], u = SR();
       a.drive = LY[ti].kind === "city" ? 0.05 + 0.6 * u * u : 0.35 + 0.65 * u;
