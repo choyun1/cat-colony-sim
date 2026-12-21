@@ -1,12 +1,6 @@
 # Files not yet reformatted with Prettier. The refactor reformats one area
 # per PR and removes its lines here (docs/design/refactor-and-pages.md).
 src/index.template.html
-src/sim/archive.js
-src/sim/contests.js
-src/sim/decisions.js
-src/sim/movement.js
-src/sim/overlays-and-records.js
-src/sim/step.js
 src/styles.css
 src/ui/batch.js
 src/ui/charts-and-panels.js

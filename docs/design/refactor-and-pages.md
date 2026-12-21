@@ -389,3 +389,6 @@ Today 7 papers are cited in the code and most rates have no source.
   smoke runs on each reformat PR overkill: from PR 25 on, reformat PRs
   get only the same-code and format checks, and traces and smoke run
   once after the last file.
+- 2026-12-21: PR 24 merged. Fourth area (PR 25): contests, decisions,
+  movement, step, archive, overlays and records; every file in `sim/` is
+  now reformatted.
