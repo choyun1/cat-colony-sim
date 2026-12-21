@@ -5,11 +5,13 @@
 //# notes and are left out of the built page.
 
 import { TW, TH, RW, P, clamp, mulberry } from '../sim/constants.js';
+import { view } from '../sim/view-hooks.js';
 import { S, busy } from '../sim/shared-state.js';
 import { LY, ROADS, STREAMS, W, K } from '../sim/map/tiles.js';
 import { tileOf, tileO } from '../sim/routing.js';
 import { climName, yearPh } from '../sim/weather.js';
-import { map, bg, scale, dpr, eco, setBg, setScale, setDpr, mixC, rgbC, seasonLook, drawTree } from './looks.js';
+import { mixC } from '../sim/season-looks.js';
+import { map, bg, scale, dpr, eco, setBg, setScale, setDpr, rgbC, seasonLook, drawTree } from './looks.js';
 
 function paintGround(g,ti,small){
   const[ox,oy]=tileO(ti),L=LY[ti],r=mulberry(ti*31+P.seed*7+1),SL=seasonLook();
@@ -102,3 +104,6 @@ let lastRP=0;export function seasonRepaint(){if(!S||busy)return;const yp=yearPh(
 export function paintBg(){if(!S)return;setBg(document.createElement('canvas'));bg.width=map.width;bg.height=map.height;const g=bg.getContext('2d');g.setTransform(dpr*scale,0,0,dpr*scale,0,0);const small=scale<.45;
   for(let ti=0;ti<K*K;ti++)paintGround(g,ti,small);paintStreams(g);if(P.road)paintRoads(g);for(let ti=0;ti<K*K;ti++)paintStructures(g,ti,small)}
 export function resize(){setDpr(eco?1:Math.min(2,window.devicePixelRatio||1));const w=map.clientWidth||800;map.width=Math.round(w*dpr);map.height=Math.round(w*.65*dpr);setScale(w/W);paintBg()}
+// the simulation asks for a resize after reset() and a repaint after the
+// harvest through these hooks (src/sim/view-hooks.js)
+view.resize=resize;view.paintBg=paintBg;

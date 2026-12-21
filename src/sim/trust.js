@@ -1,18 +1,17 @@
 //# Trust between cats and caretakers, and what a caretaker does with a
-//# trusting cat (vet, hand TNR, rehoming). This is simulation logic; it moves
-//# into sim/ in a later step.
+//# trusting cat (vet, hand TNR, rehoming).
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
-import { DAY, P, SR, rnd } from '../sim/constants.js';
-import { S } from '../sim/shared-state.js';
-import { tileOf } from '../sim/routing.js';
-import { dayN } from '../sim/weather.js';
-import { gCat, near } from '../sim/spatial-grid.js';
-import { nm, ev } from '../sim/cats.js';
-import { WEAN_A, ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
-import { clog } from '../sim/caretaker-lives.js';
+import { DAY, P, SR, rnd } from './constants.js';
+import { S } from './shared-state.js';
+import { tileOf } from './routing.js';
+import { dayN } from './weather.js';
+import { gCat, near } from './spatial-grid.js';
+import { nm, ev } from './cats.js';
+import { WEAN_A, ADULT, litterOf } from './disease-and-life-cycle.js';
+import { clog } from './caretaker-lives.js';
 
 // ---------- trust: a cat's bond with the caretaker of its patch ----------
 // trust runs from 0 up to a ceiling set by personality (a Hider never gets past wary; a Mellow cat can end up a lap cat)

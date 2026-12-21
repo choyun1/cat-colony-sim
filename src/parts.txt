@@ -1,4 +1,5 @@
 sim/constants.js
+sim/view-hooks.js
 sim/shared-state.js
 sim/map/terrain.js
 sim/map/tiles.js
@@ -14,6 +15,8 @@ sim/people.js
 sim/knowledge.js
 sim/rats.js
 sim/caretaker-lives.js
+sim/trust.js
+sim/season-looks.js
 sim/reset.js
 sim/contests.js
 sim/decisions.js
@@ -27,7 +30,6 @@ ui/draw.js
 ui/charts-and-panels.js
 ui/batch.js
 ui/controls.js
-ui/trust.js
 ui/inspect.js
 ui/family.js
 ui/overlay-controls.js

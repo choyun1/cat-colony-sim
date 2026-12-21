@@ -5,6 +5,7 @@
 //# notes and are left out of the built page.
 
 import { DAY, P, PRESETS, SR, setSR, rnd, mulberry } from './constants.js';
+import { view } from './view-hooks.js';
 import { S, busy, setSEL, setS, setFloodBg } from './shared-state.js';
 import { LY, ROADS, K, buildMap } from './map/tiles.js';
 import { tileO, water } from './routing.js';
@@ -18,7 +19,6 @@ import { makeNbrs, makeCarer } from './people.js';
 import { buildWater } from './knowledge.js';
 import { buildRats } from './rats.js';
 import { setOV, setOvStamp, setFamId, ovNew, record } from './overlays-and-records.js';
-import { resize } from '../ui/paint.js';
 
 export function reset(){setSR(mulberry((P.seed*2654435761+12345+(P.rix||0)*7777777)>>>0));setSEL(null);
   setLifeClock();buildMap();gInit();const KK=K*K;
@@ -45,7 +45,7 @@ export function reset(){setSR(mulberry((P.seed*2654435761+12345+(P.rix||0)*77777
   Object.assign(S,{snow:0,harvested:false,harvests:0,harvestKills:0,lastSeason:-1,wxs:0,sp:null,wet:0,soak:0,flood:false,rainDays:0,lastRainDay:-1,drowned:0,spoiled:0,wxHist:[]});setFloodBg(null);
   if(P.care)for(const s of S.stn)s.stock=s.q<P.st?7*P.food*P.share/P.st*DAY*.5:30;
   for(const s of S.stn)s.water=1;S.hw=0;S.kills={mouse:0,bird:0,rat:0};buildWater();buildRats();
-  if(!busy)resize();
+  if(!busy)view.resize();
   record();
 }
 

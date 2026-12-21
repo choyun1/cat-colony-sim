@@ -10,11 +10,11 @@ import { nm, ev, makeMC } from '../sim/cats.js';
 import { WILD } from '../sim/wildlife.js';
 import { WEAN_A, litterOf } from '../sim/disease-and-life-cycle.js';
 import { NB_CAUSE, nbThr, nbTot } from '../sim/people.js';
+import { trustCap, carerOf, myTrust } from '../sim/trust.js';
 import { standing } from '../sim/contests.js';
 import { archName } from '../sim/archive.js';
 import { map, scale } from './looks.js';
 import { ACT, FL, ui } from './charts-and-panels.js';
-import { trustCap, carerOf, myTrust } from './trust.js';
 
 // ---------- inspect pane for the selected cat ----------
 const escH=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));

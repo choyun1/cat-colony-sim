@@ -5,6 +5,7 @@
 //# notes and are left out of the built page.
 
 import { TY, DAY, P, clamp, SPEEDS } from '../sim/constants.js';
+import { view } from '../sim/view-hooks.js';
 import { SEL, S, floodBg, spdIx, busy, setFloodBg } from '../sim/shared-state.js';
 import { MRES } from '../sim/map/terrain.js';
 import { LY, WM, FM, MW, MH, W, H, K } from '../sim/map/tiles.js';
@@ -177,3 +178,6 @@ export function draw(){
   for(const w of S.swoops){const t=(S.tick-w.t)/45,x=w.x-60+120*t,y=w.y-30+60*t;g.save();g.translate(x,y);g.rotate(.46);g.globalAlpha=.45*(1-Math.abs(t-.5)*2)+.15;g.fillStyle=w.owl?'#3b3228':'#2a2420';
     g.beginPath();g.moveTo(0,-6);g.quadraticCurveTo(-12,-10,-24,-2);g.quadraticCurveTo(-10,0,0,4);g.quadraticCurveTo(10,0,24,-2);g.quadraticCurveTo(12,-10,0,-6);g.fill();g.beginPath();g.ellipse(0,0,3.5,9,0,0,7);g.fill();g.restore()}
 }
+// the simulation shows speech bubbles and fight clouds through these hooks
+// (src/sim/view-hooks.js)
+view.say=say;view.scuffle=scuffle;

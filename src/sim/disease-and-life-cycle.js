@@ -7,6 +7,7 @@
 //# notes and are left out of the built page.
 
 import { TW, TH, DAY, BOUT, P, SR, rnd, clamp } from './constants.js';
+import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { LY, W, H } from './map/tiles.js';
 import { tileOf, tileO, inRoad, water } from './routing.js';
@@ -16,7 +17,6 @@ import { RES } from './genetics.js';
 import { sameLine } from './toms-and-queens.js';
 import { nbNoise } from './people.js';
 import { OV, ovAdd } from './overlays-and-records.js';
-import { say, scuffle } from '../ui/draw.js';
 
 // ---------- contagious disease ----------
 export function infectURI(c,src){if(c.uri>0||c.uriImm>S.tick||c.dead)return;c.uri=Math.round(rnd(500,1200));S.uriCases=(S.uriCases||0)+1;ev(c,'uri','Caught cat flu'+(src?' from '+nm(src):''))}
@@ -45,8 +45,8 @@ export const setLifeClock=()=>{YEAR=4*P.slen*DAY;NEST_A=Math.round(.075*YEAR);WE
 export function finishMove(c){const mv=c.moveNest;if(!mv||mv.pending){c.moveNest=null;return}for(const k of litterOf(c))if(k.nest&&k.age<NEST_A){k.carriedBy=null;k.nest=mv.to;k.nOff=[rnd(-5,5),rnd(-4,4)];k.nestHid=mv.hid}c.carryKit=null;c.nestPos=mv.to;c.moveNest=null;if(c.tgt&&(c.tgt.k==='fetch'||c.tgt.k==='den'))c.tgt=null;c.dec=0;S.moveCut=(S.moveCut||0)+1}
 export const youngOf=c=>c.fem&&c.litter?litterOf(c).filter(k=>k.age<WEAN_A):[];
 // a mother confronting something near her kittens: it usually backs off; she risks a bite, and against a dog, rarely her life
-export function momConfront(c,o){const d=Math.hypot(o.x-c.x,o.y-c.y)||1,ux=(o.x-c.x)/d,uy=(o.y-c.y)/d;say(c,'hiss');S.momDefends=(S.momDefends||0)+1;nbNoise(c.x,c.y,3);
-  if(o.t!=null){const tom=o;tom.tgt={k:'wander',x:clamp(tom.x+ux*140,8,W-8),y:clamp(tom.y+uy*140,8,H-8)};tom.dec=60;tom.avoidT=S.tick+DAY;S.fights++;scuffle([c,tom]);
+export function momConfront(c,o){const d=Math.hypot(o.x-c.x,o.y-c.y)||1,ux=(o.x-c.x)/d,uy=(o.y-c.y)/d;view.say(c,'hiss');S.momDefends=(S.momDefends||0)+1;nbNoise(c.x,c.y,3);
+  if(o.t!=null){const tom=o;tom.tgt={k:'wander',x:clamp(tom.x+ux*140,8,W-8),y:clamp(tom.y+uy*140,8,H-8)};tom.dec=60;tom.avoidT=S.tick+DAY;S.fights++;view.scuffle([c,tom]);
     if(SR()<.2)hurt(tom,BOUT,BOUT*.5);if(SR()<.1){c.wound=Math.min(1,(c.wound||0)+rnd(.1,.3));S.momHurt=(S.momHurt||0)+1}ev(c,'defend','Drove '+nm(tom)+' away from her kittens');ev(tom,'chased','Driven off by '+nm(c)+', guarding her kittens');return}
   const a=o;a.scared=S.tick+DAY/2;a.chase=null;a.wx=clamp(a.x+ux*220,a.ox+20,a.ox+TW-20);a.wy=clamp(a.y+uy*220,a.oy+20,a.oy+TH-20);
   const risk={fox:[.15,0],dog:[.35,.04],raccoon:[.3,0]}[a.kind]||[.2,0];
