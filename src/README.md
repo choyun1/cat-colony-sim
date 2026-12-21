@@ -13,7 +13,8 @@ node tools/build.mjs --check    # does sim/colony.html match src/? (CI runs this
 Commit the rebuilt `sim/colony.html` together with the change to `src/`.
 
 Short names that the whole code uses (`P`, `S`, `TY`, `c.E`, `c.tr` and
-the like) are explained, with units, in `docs/GLOSSARY.md`.
+the like) are explained, with units, in `docs/GLOSSARY.md`. Where the
+simulator's rates come from is in `docs/SOURCES.md`.
 
 ## How the files fit together
 
