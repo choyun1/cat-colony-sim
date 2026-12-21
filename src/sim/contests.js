@@ -1,20 +1,27 @@
 //# Contest records, harassment and the range shift, familiarity, and contests
 //# over food (hawk-dove).
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { DAY, P, SR, clamp } from './constants.js';
+import { S } from './shared-state.js';
+import { tiredOf, nm, ev, abOf, friend } from './cats.js';
+import { bite, despOf, WEAN_A, litterOf, bump, gain, hurt } from './disease-and-life-cycle.js';
+import { nbNoise } from './people.js';
+import { say, scuffle } from '../ui/draw.js';
 
 // how a cat's dealings with another have gone lately: positive if it has been winning, negative if losing (older results fade out)
-const standing=(a,b)=>{const r=a.rec&&a.rec.get(b.id);if(!r)return 0;const age=S.tick-r.t;return age>8*DAY?0:(r.w-r.l)*(1-age/(8*DAY))};
-const noteWin=(w,l,v)=>{if(!w.rec)w.rec=new Map();if(!l.rec)l.rec=new Map();const a=w.rec.get(l.id)||{w:0,l:0,t:0},b=l.rec.get(w.id)||{w:0,l:0,t:0};a.w+=v;a.t=S.tick;b.l+=v;b.t=S.tick;w.rec.set(l.id,a);l.rec.set(w.id,b);
+export const standing=(a,b)=>{const r=a.rec&&a.rec.get(b.id);if(!r)return 0;const age=S.tick-r.t;return age>8*DAY?0:(r.w-r.l)*(1-age/(8*DAY))};
+export const noteWin=(w,l,v)=>{if(!w.rec)w.rec=new Map();if(!l.rec)l.rec=new Map();const a=w.rec.get(l.id)||{w:0,l:0,t:0},b=l.rec.get(w.id)||{w:0,l:0,t:0};a.w+=v;a.t=S.tick;b.l+=v;b.t=S.tick;w.rec.set(l.id,a);l.rec.set(w.id,b);
   // harassment: every lost contest adds to a fading score (half a point for backing down, one for losing a fight); a cat harried often enough shifts its haunts away from the cats harrying it
   {const dt=S.tick-(l.hsT||S.tick);l.hs=(l.hs||0)*Math.exp(-dt/(HS_D*DAY))+v;l.hsT=S.tick;l.hsM=Math.max(l.hsM||0,l.hs);const q=v/(l.hs||1);l.hwx=l.hwx==null?w.x:l.hwx*(1-q)+w.x*q;l.hwy=l.hwy==null?w.y:l.hwy*(1-q)+w.y*q;
    if(l.hs>=HS_T&&!(l.moveOffT>S.tick))l.pushedOut=w}
   if(v>=1)l.avoid={id:w.id,until:S.tick+2*DAY}};
 let HS_T=2,HS_D=10;
 // two cats are familiar once both have been around a few days; strangers get no such tolerance
-const familiar=(a,b)=>clamp((S.tick-Math.max(a.joinT||0,b.joinT||0))/(5*DAY),0,1);
-function resolve(group,prize){
+export const familiar=(a,b)=>clamp((S.tick-Math.max(a.joinT||0,b.joinT||0))/(5*DAY),0,1);
+export function resolve(group,prize){
   const C=P.cost*prize;S.contests++;S.win.prize+=prize;S.all.prize+=prize;
   const hawks=[],doves=[];
   for(const c of group){

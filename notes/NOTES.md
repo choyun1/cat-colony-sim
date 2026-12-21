@@ -363,3 +363,13 @@ each file's header for exactly what it does. No changes to
   assigning it, in its two places.
 - **Checks:** trace check all 32 cases identical, smoke `errors []`,
   fuzz only `stalled` 20 as before. Sim behavior is unchanged.
+
+
+## 2026-12-20 — contests, decisions, movement, step and archive become modules
+
+- Only import and export lines were added; no other code changed. Still
+  legacy pieces in `sim/`: `shared-state.js`, `reset.js`,
+  `overlays-and-records.js` (the UI files assign their variables too).
+- **Checks:** trace check all 32 cases identical, smoke `errors []`,
+  fuzz only `stalled` 3 (the baseline since PR 13's new definition).
+  Sim behavior is unchanged.

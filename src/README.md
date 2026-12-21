@@ -24,8 +24,8 @@ real JavaScript modules (step 2), one area at a time. So a file listed in
   A module cannot assign a variable it imported (modules forbid it), so a
   variable that other files replace gets a setter: `reset()` seeds the
   random generator with `setSR(...)` rather than `SR = ...`. Modules so
-  far: every file in `sim/` from `sim/constants.js` through
-  `sim/caretaker-lives.js` except `sim/shared-state.js` (see the table).
+  far: every file in `sim/` except `sim/shared-state.js`, `sim/reset.js`
+  and `sim/overlays-and-records.js` (see the table).
 - **A legacy piece** has no `import` or `export` lines. All legacy pieces
   are joined, in `parts.txt` order, into one "legacy chunk" that shares
   one scope, as the whole script did before: a function or variable
@@ -83,11 +83,11 @@ controls); `styles.css` is its style sheet.
 | `sim/rats.js` | Module. Rats: where they live and their nightly foraging (ratStep). |
 | `sim/caretaker-lives.js` | Module. Caretakers' lives: trips, illness, moving away, replacements (lifeDay, vacate). |
 | `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
-| `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
-| `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |
-| `sim/movement.js` | Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
-| `sim/step.js` | step(): one tick of the whole world. |
-| `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
+| `sim/contests.js` | Module. Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
+| `sim/decisions.js` | Module. choose(): what a cat does next, from what it can sense and remember. |
+| `sim/movement.js` | Module. Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
+| `sim/step.js` | Module. step(): one tick of the whole world. |
+| `sim/archive.js` | Module. The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, archRecord). |
 | `ui/looks.js` | Drawing, part 1: how the land looks through the year in each climate, and trees. |
 | `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; resizing. |
