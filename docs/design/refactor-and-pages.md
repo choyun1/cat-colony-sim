@@ -406,3 +406,7 @@ Today 7 papers are cited in the code and most rates have no source.
   locals are renamed only where code is touched later (Cho's choice).
   Citation audit started: `docs/SOURCES.md` with area 1, disease
   (PR 32). No rate changed.
+- 2026-12-21: Cho chose rate changes from area 1: FIV's illness effect
+  x2 to x1.2 (PR 33); cat flu's length tied to YEAR, no change at
+  default (PR 34). Area 2, life cycle and breeding, added to
+  `docs/SOURCES.md` (this PR); no rate changed.

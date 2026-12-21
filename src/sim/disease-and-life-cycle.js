@@ -106,6 +106,7 @@ export const desperation = c => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) *
 // kittenhood: in the nest until NEST_A ticks old (living on milk), weaning until WEAN_A (following mom), then on their own
 // the life cycle in fractions of a (simulated) year, so it scales with the season length: a simulated day is a real day of behavior,
 // but the year is compressed (four seasons), so growing up, pregnancy and lifespan are set as shares of that year
+// (sources for each value, in weeks and months of that year: docs/SOURCES.md, area 2)
 export let YEAR = 24000,
   NEST_A = 1800,
   WEAN_A = 3840,

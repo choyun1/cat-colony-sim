@@ -3667,6 +3667,7 @@ export function step() {
       else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, 'mew');
     }
     if (c.cool > 0) c.cool--;
+    // heat, pregnancy and litters (rates and sources: docs/SOURCES.md, area 2)
     if (
       P.gens &&
       c.fem &&
