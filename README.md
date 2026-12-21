@@ -56,7 +56,10 @@ from guesswork:
 - `tools/`: `batch_default.js`, `batch_scenarios.js`, `loaderr.js`,
   `diag/*.js`. (`make_fuzz.py`, `ui4.js`, `fuzz.js` and `replay.js` were
   replaced on 2026-12-20 by new scripts with their own checks:
-  `make-test-page.mjs`, `smoke.mjs`, `fuzz.mjs` and `trace.mjs`.)
+  `make-test-page.mjs`, `smoke.mjs`, `fuzz.mjs` and `trace.mjs`.
+  `batch_default.js` and `cmp.py`'s paired comparison were replaced on
+  2026-12-21 by the new `tools/batch.mjs`, whose output format differs;
+  see its header.)
 - `analysis/`: `cmp.py`, `msum_all.py`, `aggregate.py`, `agg3.py`
 - `results/`: `exp4/` (v73) and `ftAJ/` (the v74 32-map Default
   baseline for the v75 route-fix test; `exp5/` is a different batch and

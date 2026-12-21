@@ -16,6 +16,9 @@ window.__colony={
   get map(){return {LY,ROADS,STREAMS,BRIDGES,RM,MM,WM,FM,W,H,K}},
   get year(){return YEAR},
   get weanAge(){return WEAN_A},
+  get adultAge(){return ADULT},
+  // the page's own end-of-run summary (the in-page batch table), for tools/batch.mjs
+  runStats:(samples)=>runStats(samples),
   pauseUi(){busy=true},
   // drawing-on mode for the smoke test: the page's loop keeps drawing but
   // does not step, and the visual effects stay on, so a script can call

@@ -368,3 +368,9 @@ Today 7 papers are cited in the code and most rates have no source.
   simulation calls the page's speech bubbles, fight clouds, resize and
   repaint through `sim/view-hooks.js`, which the page fills in. The build
   now fails if a file in `sim/` imports from `ui/` (PR 17).
+- 2026-12-21: PR 17 merged (step 3). Step 4, batch runs: plain Node and
+  Chromium round `Math.sin`, `exp`, `log` and similar functions
+  differently in the last bit, so a Node runner cannot reproduce the
+  browser's runs. Cho chose to run batches in headless Chromium:
+  `tools/batch.mjs` runs maps in pages like the trace tool and compares
+  two batches paired by map (PR 18).

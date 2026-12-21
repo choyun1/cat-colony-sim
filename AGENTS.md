@@ -70,9 +70,15 @@ own checks.
   say so, then record new traces (`record` instead of `check`) in the
   same PR. The fuzz test's baseline is not yet `ISSUES {}`: it reports
   `stalled` (thin cats that stay put for days; not yet diagnosed). Report any new kind of
-  issue. For behavior changes, also run the 32-map Default test against
-  the last baseline and report differences ± SE (the batch tools are not
-  rebuilt yet; until they are, say so).
+  issue. For behavior changes, also run the 32-map Default test (about
+  10 minutes) on the version before and after the change and report the
+  paired differences ± SE:
+
+  ```
+  node tools/batch.mjs run <before html> before.jsonl
+  node tools/batch.mjs run sim/colony.html after.jsonl
+  node tools/batch.mjs compare before.jsonl after.jsonl
+  ```
 - **No silent behavior changes.** Every change that can move a number gets
   an entry in `notes/NOTES.md`: what changed, why, the source, the test run
   and its result.

@@ -415,3 +415,29 @@ each file's header for exactly what it does. No changes to
     the simulation can run without a page.
 - **Checks:** trace check all 32 cases identical, smoke `errors []`,
   fuzz only `stalled` 3. Sim behavior is unchanged.
+
+
+## 2026-12-21 — batch runner in headless Chromium (refactor step 4)
+
+- **Finding:** Node and the Chromium the tests use (Playwright's
+  Chromium 158) give different last bits for `Math.sin`, `cos`, `tan`,
+  `exp`, `log`, `atan2`, `cbrt` and similar functions on 3 to 11% of
+  inputs (20,000 random inputs per function; Node 22 and Node 24 both
+  differ; `sqrt`, `hypot` agree). Running the golden-trace farm case from
+  `src/sim/` in Node gives the same random draw count but a different
+  state hash from day 0 (a caretaker's home x 695.9252852043797 in
+  Chromium, ...796 in Node), and the colony then drifts apart. So a run
+  is reproducible only on the same engine version: other browsers or
+  Chrome versions can give a different colony for the same seed.
+- Cho chose (decision card) to run batches in headless Chromium.
+  `tools/batch.mjs` is a new tool, not the lost `batch_default.js`:
+  `run` runs maps (default: the 32-map Default test, 4 landscapes x seeds
+  1001 to 1008, 6 years each; about 10 minutes with 4 workers) and writes
+  one JSON line per map with the page's own end-of-run summary, yearly
+  cumulative counters and seasonal headcounts; `compare` pairs two
+  batches by landscape and seed and prints mean ± standard error of the
+  differences. Only tools change; sim behavior is unchanged.
+- **Checks:** the same 2 maps run twice give identical summaries
+  (all differences 0 ± 0). Farmstead and Old city, seed 1001, 1 year
+  end with 45 and 56 cats, the same counts the golden traces record at
+  day 40. The tool also runs v74's page (old hook layout).
