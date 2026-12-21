@@ -355,3 +355,10 @@ Today 7 papers are cited in the code and most rates have no source.
   as legacy pieces in `sim/`: `shared-state.js`, `reset.js` and
   `overlays-and-records.js`, whose variables the UI files also assign
   (PR 15).
+- 2026-12-21: PR 15 merged. The last files became modules: shared state,
+  reset, overlays and records, and all of `ui/`. The 19 variables that
+  one file declares and others assign (`SEL`, `S`, `busy`, overlay and
+  family-tree state, `INFO`, `bg`, `scale`, `dpr`, `eco`, ...) got setters
+  beside their declarations; the 36 assignments call them. Every file in
+  `src/` is now a module, and step 2 is done. The load-order check now
+  treats event handlers and timers as not running at load (PR 16).

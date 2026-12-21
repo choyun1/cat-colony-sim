@@ -36,9 +36,9 @@ The owner is **Cho** (Adrian Cho). He reviews and merges every change.
 ## 2. What is in the repo
 
 See `README.md` for the layout and `src/README.md` for which file holds
-what. The simulator's source is in `src/`: some files are real modules,
-the rest are legacy pieces that still share one scope (`src/README.md`
-explains both). `node tools/build.mjs` (after `npm ci`) checks them and
+what. The simulator's source is in `src/`, as JavaScript modules
+(`src/README.md` explains how they fit together, including the setters
+used where one file changes another's variable). `node tools/build.mjs` (after `npm ci`) checks them and
 bundles them with esbuild into the one self-contained page
 `sim/colony.html`. Edit `src/`, never `sim/colony.html` by hand, and
 commit the rebuilt page with the change (CI checks that they match).

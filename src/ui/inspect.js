@@ -1,12 +1,25 @@
 //# The inspect pane for the selected cat, info cards, following a cat.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, DAY, $, clamp } from '../sim/constants.js';
+import { SEL, S, setSEL } from '../sim/shared-state.js';
+import { night } from '../sim/weather.js';
+import { nm, ev, makeMC } from '../sim/cats.js';
+import { WILD } from '../sim/wildlife.js';
+import { WEAN_A, litterOf } from '../sim/disease-and-life-cycle.js';
+import { NB_CAUSE, nbThr, nbTot } from '../sim/people.js';
+import { standing } from '../sim/contests.js';
+import { archName } from '../sim/archive.js';
+import { map, scale } from './looks.js';
+import { ACT, FL, ui } from './charts-and-panels.js';
+import { trustCap, carerOf, myTrust } from './trust.js';
 
 // ---------- inspect pane for the selected cat ----------
 const escH=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function actOf(c){if(c.nest)return'In the nest';if(c.sleep)return c.pile?'Asleep in a pile of '+(c.pile+1):'Asleep';if(c.perchOn&&!c.moving)return'Up on a perch';return FL[c.fl]||ACT[c.tgt&&c.tgt.k]||'Looking around'}
-function updateInsp(){const el=$('insp'),c=SEL;if(!c||!S){el.hidden=true;return}el.hidden=false;
+export function updateInsp(){const el=$('insp'),c=SEL;if(!c||!S){el.hidden=true;return}el.hidden=false;
   const here=S.cats.includes(c),age=(c.age/DAY)|0,bar=(lab,v,col,txt)=>`<div class="ib"><span>${lab}</span><i><b style="width:${Math.round(clamp(v,0,1)*100)}%;background:${col}"></b></i><em>${txt}</em></div>`;
   let st;if(here)st=actOf(c);else if(c.dead)st=c.dead==='Adopted'?'Adopted':c.dead==='Dispersed'?'Left the area':c.dead==='Removed'?'Removed by animal control':'Died: '+String(c.dead).toLowerCase();else st=c.held?'Trapped for neutering; back soon':'Not on the map';
   let h=`<h4>${escH(nm(c))}${c.nick&&!nm(c).includes(c.nick)?' “'+escH(c.nick)+'”':''}</h4><div class="ty">${escH(TY[c.t].k)} · ${escH(c.coat?c.coat.name:'')} ${c.fem?'queen':'tom'} · ${age<WEAN_A/DAY?age+' days old (kitten)':age+' days old'}</div><div class="st">${escH(st)}</div>`;
@@ -31,12 +44,15 @@ function updateInsp(){const el=$('insp'),c=SEL;if(!c||!S){el.hidden=true;return}
   g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.beginPath();for(let d=Math.ceil((S.tick-span)/DAY)*DAY;d<=S.tick;d+=DAY){const x=Math.round(X(d))+.5;g.moveTo(x,0);g.lineTo(x,hh)}g.stroke();
   g.strokeStyle='rgba(255,255,255,.12)';g.setLineDash([3,3]);g.beginPath();g.moveTo(0,Y(40));g.lineTo(w,Y(40));g.stroke();g.setLineDash([]);
   const e=c.eh||[];if(e.length>1){g.strokeStyle='#ffd84d';g.lineWidth=1.6;g.beginPath();e.forEach((v,i)=>{const x=X(last-(e.length-1-i)*25);i?g.lineTo(x,Y(v)):g.moveTo(x,Y(v))});g.stroke()}}
-$('inspX').onclick=()=>{SEL=null;updateInsp()};
+$('inspX').onclick=()=>{setSEL(null);updateInsp()};
 $('inspTrack').onclick=()=>{if(SEL&&S.cats.includes(SEL)&&!SEL.mc){followCat(SEL);updateInsp()}};
 $('inspCard').onclick=()=>{if(!SEL)return;ui();const el=document.querySelector(`#cards .card[data-cid="${SEL.id}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(SEL||INFO)){SEL=null;INFO=null;$('info').hidden=true;updateInsp()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(SEL||INFO)){setSEL(null);INFO=null;$('info').hidden=true;updateInsp()}});
 // ---------- info card for anything that isn't a cat ----------
-let INFO=null;
+export let INFO=null;
+// setters for INFO,
+// which other files change (a module cannot assign another module's variable)
+export function setINFO(value){INFO=value}
 const WINFO={raccoon:['Raccoon','Bowl raider. Comes out at dusk from the woods or the scraps, eats cat food until full, and fights a cat that won\'t give way; kittens can die.'],
   opossum:['Opossum','Bowl raider. Slow and mild: eats cat food at night and gives way to cats.'],skunk:['Skunk','Bowl raider. Eats cat food at night and sprays a cat that won\'t give way.'],
   fox:['Red fox','Hunts mice, young rats and kittens at night, an unguarded nest included, and backs off from a bold adult cat.'],dog:['Stray dog','Lives on the streets. Chases cats; one that can\'t reach cover in time can be killed.']};
@@ -60,9 +76,9 @@ function infoText(k,o){const nt=night();
   if(o.rat)return[o.big?'Rat (grown)':'Rat (young)',o.hid?'In its burrow':o.run?'Running for home':'Foraging','Lives around trash, sheds and the cat bowls, eats cat food at night and kills newborn kittens left alone. Grown rats bite back; few cats take them on.'];
   if(o.bird)return['Bird','Visiting to peck around','Flies in by day and leaves; spots a running cat from far off, so cats have to creep up.'];
   return['Mouse',o.nest?'Lying low in its nest':o.run?'Bolting':'Foraging'+((o.fear||0)>.4?', jumpy':''),'Breeds in the fields, meadow, hedges and woods. Hunted by cats, foxes, coyotes, owls and hawks.']}
-function showInfo(){const el=$('info');if(!INFO){el.hidden=true;return}const{k,o}=INFO,gone=o.gone||(k==='body'&&!(S.bodies||[]).includes(o))||(k==='left'&&!(S.left||[]).includes(o))||(k==='hum'&&(o.done||o.inside))||(k==='coy'&&!S.coys.includes(o))||(k==='wild'&&!S.wild.includes(o));
+export function showInfo(){const el=$('info');if(!INFO){el.hidden=true;return}const{k,o}=INFO,gone=o.gone||(k==='body'&&!(S.bodies||[]).includes(o))||(k==='left'&&!(S.left||[]).includes(o))||(k==='hum'&&(o.done||o.inside))||(k==='coy'&&!S.coys.includes(o))||(k==='wild'&&!S.wild.includes(o));
   const[t,st,d]=gone?[infoText(k,o)[0],'Gone from the map',infoText(k,o)[2]]:infoText(k,o);el.replaceChildren();const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Close');b.onclick=()=>{INFO=null;el.hidden=true};
   const h=document.createElement('h4');h.textContent=t;const s1=document.createElement('div');s1.className='st';s1.textContent=st;const p=document.createElement('p');p.textContent=d;el.append(b,h,s1,p);el.hidden=false;
   const W_=map.clientWidth,H_=map.clientHeight,px_=o.x*scale,py_=o.y*scale;el.style.left=Math.min(Math.max(6,px_+14),W_-el.offsetWidth-6)+'px';el.style.top=Math.min(Math.max(6,py_-10),H_-el.offsetHeight-6)+'px'}
-function followCat(best){S.memo=null;if(S.extra&&S.mcs.includes(S.extra)){S.mcs.splice(S.mcs.indexOf(S.extra),1);if(!S.extra.mc.end)S.extra.mc=null}
+export function followCat(best){S.memo=null;if(S.extra&&S.mcs.includes(S.extra)){S.mcs.splice(S.mcs.indexOf(S.extra),1);if(!S.extra.mc.end)S.extra.mc=null}
   makeMC(best,TY[best.t].k+' #'+best.id,TY[best.t].col);ev(best,'start','You started following this cat');S.extra=best;S.mcs.push(best);ui()}

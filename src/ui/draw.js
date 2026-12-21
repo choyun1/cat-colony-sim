@@ -1,8 +1,20 @@
 //# Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds,
 //# and draw().
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, DAY, P, clamp, SPEEDS } from '../sim/constants.js';
+import { SEL, S, floodBg, spdIx, busy, setFloodBg } from '../sim/shared-state.js';
+import { MRES } from '../sim/map/terrain.js';
+import { LY, WM, FM, MW, MH, W, H, K } from '../sim/map/tiles.js';
+import { tileO } from '../sim/routing.js';
+import { seas, nStart, night } from '../sim/weather.js';
+import { WILD } from '../sim/wildlife.js';
+import { ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
+import { nbThr, nbTot } from '../sim/people.js';
+import { OV, ovMode, ovCause, ovCv, ovStamp, OVR, setOvCv, setOvStamp } from '../sim/overlays-and-records.js';
+import { map, mx, bg, scale, dpr } from './looks.js';
 
 // coat markings, clipped to the body outline: tortie patches, tabby stripes (thin mackerel bars or a classic blotch), white chest or mostly white
 function marks(g,c,s,path){const C=c.coat;if(!C||(!C.patch&&!C.stripe&&!C.white))return;g.save();path();g.clip();
@@ -36,10 +48,10 @@ function drawCat(g,c){
   collar(g,c,s,-s*.02);g.restore()}
 function dots(g,list,col,r){g.fillStyle=col;g.beginPath();for(const o of list){g.moveTo(o.x+r,o.y);g.arc(o.x,o.y,r,0,7)}g.fill()}
 // heat layers are rebuilt about once a second into a small image and stretched over the map
-const DCOL={Starved:'#d9a441',Dehydration:'#6ec1f0','Hit by car':'#ff5d5d',Coyote:'#b07cff','Taken by a fox':'#ff9f1c','Taken by a hawk or owl':'#c9a0ff','Killed by a dog':'#e07b39','Killed by a raccoon':'#a0a0a0','Killed by a tom':'#ff7eb6','Killed by a rat':'#8a6f66','Fight injury':'#ff8f6b',Disease:'#7fd1a3','Cat flu':'#9be3c6',FeLV:'#e5483b','Old age':'#dddddd'};
+export const DCOL={Starved:'#d9a441',Dehydration:'#6ec1f0','Hit by car':'#ff5d5d',Coyote:'#b07cff','Taken by a fox':'#ff9f1c','Taken by a hawk or owl':'#c9a0ff','Killed by a dog':'#e07b39','Killed by a raccoon':'#a0a0a0','Killed by a tom':'#ff7eb6','Killed by a rat':'#8a6f66','Fight injury':'#ff8f6b',Disease:'#7fd1a3','Cat flu':'#9be3c6',FeLV:'#e5483b','Old age':'#dddddd'};
 function drawOverlay(g,small,px){
-  if(ovMode!=='death'&&(!ovCv||S.tick-ovStamp>=60||ovStamp<0||ovStamp>S.tick)){ovStamp=S.tick;
-    if(!ovCv)ovCv=document.createElement('canvas');ovCv.width=OV.w;ovCv.height=OV.h;const cg=ovCv.getContext('2d'),im=cg.createImageData(OV.w,OV.h),D=im.data,n=OV.w*OV.h;
+  if(ovMode!=='death'&&(!ovCv||S.tick-ovStamp>=60||ovStamp<0||ovStamp>S.tick)){setOvStamp(S.tick);
+    if(!ovCv)setOvCv(document.createElement('canvas'));ovCv.width=OV.w;ovCv.height=OV.h;const cg=ovCv.getContext('2d'),im=cg.createImageData(OV.w,OV.h),D=im.data,n=OV.w*OV.h;
     if(ovMode==='home'){let mx=0;const tot=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(const A of OV.home)s+=A[i];tot[i]=s;if(s>mx)mx=s}
       const RGB=TY.map(t=>[1,3,5].map(k=>parseInt(t.col.slice(k,k+2),16)));
       for(let i=0;i<n;i++){if(!tot[i])continue;let b=0,bv=-1;OV.home.forEach((A,t)=>{if(A[i]>bv){bv=A[i];b=t}});const a=Math.sqrt(tot[i]/mx),pur=bv/tot[i];
@@ -57,11 +69,11 @@ function drawOverlay(g,small,px){
 // ---------- cat calls: small speech bubbles for the moments worth hearing ----------
 // shown for about a second of real time; followed cats always get theirs, others only a few at once, and none at 8x/20x or zoomed far out
 const VOC={hiss:['hss!','#ff6b5b'],yowl:['yowl','#ff9f1c'],mew:['mew','#f6a6c8'],trill:['brrt','#7fd1a3'],meow:['meow','#ffd84d'],purr:['prr','#cdbbff']};let vocs=[];
-function say(c,kind){if(!P.voc||busy||c.dead)return;const now=performance.now();if(c.vocT&&now-c.vocT<2500)return;
+export function say(c,kind){if(!P.voc||busy||c.dead)return;const now=performance.now();if(c.vocT&&now-c.vocT<2500)return;
   if(!c.mc&&(SPEEDS[spdIx]>3||vocs.filter(v=>!v.c.mc&&now-v.t<1200).length>=8||vocs.some(v=>now-v.t<1200&&Math.abs(v.c.x-c.x)<45&&Math.abs(v.c.y-c.y)<30)))return;c.vocT=now;vocs.push({c,kind,t:now});if(vocs.length>40)vocs=vocs.slice(-40)}
 // ---------- fight clouds: a cartoon scuffle of dust, flying paws and stars where a real fight breaks out ----------
 let scuffles=[];
-function scuffle(cats){if(!P.dust||busy||cats.length<2)return;const now=performance.now();let x=0,y=0;for(const c of cats){x+=c.x;y+=c.y}x/=cats.length;y/=cats.length;
+export function scuffle(cats){if(!P.dust||busy||cats.length<2)return;const now=performance.now();let x=0,y=0;for(const c of cats){x+=c.x;y+=c.y}x/=cats.length;y/=cats.length;
   if(scuffles.some(f=>now-f.t<1400&&Math.hypot(f.x-x,f.y-y)<30))return;if(scuffles.length>=6)scuffles.shift();
   scuffles.push({x,y,t:now,n:cats.length,s:Math.random()*6.28,cols:cats.map(c=>c.coat?c.coat.base:'#9a7a5a')})}
 function star(g,x,y,r){g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fill()}
@@ -79,7 +91,7 @@ function drawVocs(g,small){if(!vocs.length)return;const now=performance.now();vo
   for(const v of vocs){if(small&&!v.c.mc)continue;const[txt,col]=VOC[v.kind],a=1-Math.max(0,(now-v.t-700)/500),rise=(now-v.t)/1200*6,x=v.c.x,y=v.c.y-(v.c.mc?20:15)-rise,w=g.measureText(txt).width+10;
     g.globalAlpha=a;g.fillStyle='rgba(15,18,22,.82)';g.beginPath();g.roundRect?g.roundRect(x-w/2,y-9,w,16,7):g.rect(x-w/2,y-9,w,16);g.fill();g.beginPath();g.moveTo(x-3,y+7);g.lineTo(x,y+11);g.lineTo(x+3,y+7);g.fill();
     g.fillStyle=col;g.fillText(txt,x,y+3)}g.globalAlpha=1;g.textAlign='left'}
-function draw(){
+export function draw(){
   const g=mx,sc=scale,small=sc<.3,px=v=>Math.max(v,v*.45/sc);
   g.setTransform(1,0,0,1,0,0);if(bg)g.drawImage(bg,0,0);else{g.fillStyle='#20341f';g.fillRect(0,0,map.width,map.height)}
   g.setTransform(dpr*sc,0,0,dpr*sc,0,0);
@@ -135,7 +147,7 @@ function draw(){
     g.font='600 13px Inter,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(h.kind==='care'?h.name:'Adopter',h.x,h.y-16);g.textAlign='left'}
   {const si=seas();if(si>=0){g.fillStyle=['rgba(120,210,90,.07)','rgba(210,190,80,.09)','rgba(200,110,40,.14)','rgba(190,200,215,.14)'][si];g.fillRect(0,0,W,H)}
    if(S.snowing){g.fillStyle='rgba(240,244,250,.12)';g.fillRect(0,0,W,H)}}
-  if(S.flood&&P.wx){if(!floodBg){floodBg=document.createElement('canvas');floodBg.width=MW;floodBg.height=MH;const fg=floodBg.getContext('2d'),id=fg.createImageData(MW,MH);for(let i=0;i<FM.length;i++)if(FM[i]&&!WM[i]){id.data[i*4]=70;id.data[i*4+1]=130;id.data[i*4+2]=170;id.data[i*4+3]=200}fg.putImageData(id,0,0)}g.imageSmoothingEnabled=true;g.drawImage(floodBg,0,0,MW*MRES,MH*MRES)}
+  if(S.flood&&P.wx){if(!floodBg){setFloodBg(document.createElement('canvas'));floodBg.width=MW;floodBg.height=MH;const fg=floodBg.getContext('2d'),id=fg.createImageData(MW,MH);for(let i=0;i<FM.length;i++)if(FM[i]&&!WM[i]){id.data[i*4]=70;id.data[i*4+1]=130;id.data[i*4+2]=170;id.data[i*4+3]=200}fg.putImageData(id,0,0)}g.imageSmoothingEnabled=true;g.drawImage(floodBg,0,0,MW*MRES,MH*MRES)}
   if(S.wet>.05){g.fillStyle=`rgba(40,52,70,${.28*S.wet})`;g.fillRect(0,0,W,H);g.strokeStyle=`rgba(200,215,235,${.25+.3*S.wet})`;g.lineWidth=1.2/Math.max(sc,.3);g.beginPath();
     const n=Math.round(260*S.wet*Math.min(4,K*K)),t=S.tick;for(let i=0;i<n;i++){const x=((i*7919+t*13*(1+i%3))%W+W)%W,y=((i*104729+t*41)%H+H)%H;if(seas()===3){g.moveTo(x+2,y);g.arc(x,y,2,0,7)}else{g.moveTo(x,y);g.lineTo(x-4,y+16)}}g.stroke()}
   const ph=(S.tick%DAY)/DAY;let a=0;{const n=nStart();if(ph>n-.07&&ph<n+.03)a=(ph-(n-.07))/.1;else if(ph>=n+.03&&ph<.92)a=1;else if(ph>=.92)a=1-(ph-.92)/.08}

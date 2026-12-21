@@ -1,10 +1,20 @@
 //# Buttons, sliders and map clicks.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { P, TOG, PRIOR, PREF, PRESETS, $ } from '../sim/constants.js';
+import { S, busy, setSEL } from '../sim/shared-state.js';
+import { LANDS } from '../sim/map/terrain.js';
+import { CLIMS, CLIMDEF } from '../sim/weather.js';
+import { reset } from '../sim/reset.js';
+import { setFamId, setFamT } from '../sim/overlays-and-records.js';
+import { map, scale } from './looks.js';
+import { drawCharts, ui } from './charts-and-panels.js';
+import { updateInsp, setINFO, showInfo } from './inspect.js';
 
 // ---------- controls ----------
-const restart=()=>{if(!busy){reset();ui();drawCharts()}};
+export const restart=()=>{if(!busy){reset();ui();drawCharts()}};
 const sl=[['tnr',v=>v],['tgt',v=>Math.round(v*100)+'%'],['dump',v=>v],['imm',v=>v],['rate',v=>v],['food',v=>v.toFixed(1)+'×'],['share',v=>Math.round(v*100)+'%'],['st',v=>v],['cost',v=>v+'×'],['dodge',v=>Math.round(v*100)+'%'],['traf',v=>v+'×'],['slen',v=>v+' days'],['rain',v=>v<.2?'Dry':v<.45?'Mixed':v<.7?'Wet':'Very wet'],['bruns',v=>v],['bdays',v=>v]];
 sl.forEach(([id,f])=>{const el=$(id);el.value=P[id];const show=()=>{P[id]=+el.value;$('v_'+id).textContent=f(P[id])};show();el.addEventListener('input',show)});
 const btnGroup=(id,obj,key,after,src=P)=>{$(id).innerHTML=Object.keys(obj).map(k=>`<button data-v="${k}">${k}</button>`).join('');const mark=()=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===src[key]));mark();
@@ -30,6 +40,6 @@ map.addEventListener('click',e=>{if(busy)return;const r=map.getBoundingClientRec
   // anything else nearby (wildlife, people, prey) wins only if it's clearly closer than the nearest cat
   let ob=null,od=Math.max(16,8/scale);const look=(k,L)=>{for(const o of L||[]){if(o.gone||(o.rat&&o.hid))continue;const d=Math.hypot(o.x-x,o.y-y);if(d<od){od=d;ob=[k,o]}}};
   look('body',S.bodies);if(P.ac)look('nbr',S.nbrs);look('left',S.left);look('wild',S.wild);look('coy',S.coys);look('hum',S.hum.filter(h=>!h.inside));look('walk',S.walk);look('prey',S.prey);
-  if(ob&&(!best||od<bd*.8)){INFO={k:ob[0],o:ob[1]};showInfo();return}
-  INFO=null;$('info').hidden=true;
-  if(!best){SEL=null;updateInsp();return}SEL=best;famId=best.id;famT=-1e9;ui();updateInsp()});
+  if(ob&&(!best||od<bd*.8)){setINFO({k:ob[0],o:ob[1]});showInfo();return}
+  setINFO(null);$('info').hidden=true;
+  if(!best){setSEL(null);updateInsp();return}setSEL(best);setFamId(best.id);setFamT(-1e9);ui();updateInsp()});

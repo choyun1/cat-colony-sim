@@ -1,12 +1,22 @@
 //# Map overlay counts and the per-day records (record, archRecord).
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, DAY, P, clamp } from './constants.js';
+import { S } from './shared-state.js';
+import { W, H } from './map/tiles.js';
+import { SEAS, seas, dayN } from './weather.js';
+import { ADULT } from './disease-and-life-cycle.js';
+import { archAdd } from './archive.js';
 
 // ---------- map overlays: where cats eat, sleep, live and die, on a 20 px grid for the whole run ----------
-let OV=null,ovMode='',ovCause='',ovCv=null,ovStamp=-1,famId=null,famT=-1e9,lastRows=[];const OVR=20;
-function ovNew(){const w=Math.ceil(W/OVR),h=Math.ceil(H/OVR);return{w,h,eat:new Float32Array(w*h),sleep:new Float32Array(w*h),home:TY.map(()=>new Float32Array(w*h)),deaths:[]}}
-function ovAdd(A,x,y,v){if(!OV||!A)return;const i=clamp((y/OVR)|0,0,OV.h-1)*OV.w+clamp((x/OVR)|0,0,OV.w-1);A[i]+=v}
+export let OV=null,ovMode='',ovCause='',ovCv=null,ovStamp=-1,famId=null,famT=-1e9,lastRows=[];export const OVR=20;
+// setters for OV, ovMode, ovCause, ovCv, ovStamp, famId, famT, lastRows,
+// which other files change (a module cannot assign another module's variable)
+export function setOV(value){OV=value}export function setOvMode(value){ovMode=value}export function setOvCause(value){ovCause=value}export function setOvCv(value){ovCv=value}export function setOvStamp(value){ovStamp=value}export function setFamId(value){famId=value}export function setFamT(value){famT=value}export function setLastRows(value){lastRows=value}
+export function ovNew(){const w=Math.ceil(W/OVR),h=Math.ceil(H/OVR);return{w,h,eat:new Float32Array(w*h),sleep:new Float32Array(w*h),home:TY.map(()=>new Float32Array(w*h)),deaths:[]}}
+export function ovAdd(A,x,y,v){if(!OV||!A)return;const i=clamp((y/OVR)|0,0,OV.h-1)*OV.w+clamp((x/OVR)|0,0,OV.w-1);A[i]+=v}
 function archRecord(){
   for(const c of S.cats){const a=archAdd(c);a.neut=!!c.neut;if(c.nick)a.nick=c.nick;if(c.mc&&!a.name)a.name=c.mc.name;a.age=c.age;if(OV){if(c.sleep)ovAdd(OV.sleep,c.x,c.y,1);ovAdd(OV.home[c.t],c.x,c.y,1)}}
   if(S.tick%DAY===0){const C=S.cats,ad=C.filter(c=>c.age>=ADULT),lines={},yl=4*P.slen,d=dayN()-1;for(const c of C)lines[c.line]=(lines[c.line]||0)+1;
@@ -19,7 +29,7 @@ function archRecord(){
       mice_killed_total:S.kills?S.kills.mouse:0,rats_killed_total:S.kills?S.kills.rat:0,birds_killed_total:S.kills?S.kills.bird:0,
       rain:S.wet>.2?'yes':'no',heatwave:S.hw>0?'yes':'no',caretakers_away:(S.carers||[]).filter(c=>c.away>=dayN()&&!c.vacant).length,houses_empty:(S.carers||[]).filter(c=>c.vacant).length,lines})}
 }
-function record(){
+export function record(){
   S.adT+=S.cats.filter(c=>c.age>=ADULT).length*120;
   S.queenT+=S.cats.filter(c=>c.fem&&!c.neut&&c.age>=ADULT).length*120;
   const n=TY.map(()=>0);for(const c of S.cats)n[c.t]++;

@@ -1,7 +1,22 @@
 //# CSV export, map labels and low-power mode, the animation loop and startup.
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
+
+import { TY, DAY, P, $, SPEEDS } from '../sim/constants.js';
+import { S, run, spdIx, busy, setRun, setSpdIx } from '../sim/shared-state.js';
+import { dayN } from '../sim/weather.js';
+import { TRAITS } from '../sim/genetics.js';
+import { reset } from '../sim/reset.js';
+import { step } from '../sim/step.js';
+import { archGen } from '../sim/archive.js';
+import { lastRows } from '../sim/overlays-and-records.js';
+import { map, eco, setEco } from './looks.js';
+import { seasonRepaint, resize } from './paint.js';
+import { draw } from './draw.js';
+import { drawCharts, realityRows, ui } from './charts-and-panels.js';
+import { restart } from './controls.js';
+import { updateInsp } from './inspect.js';
 
 // ---------- CSV export ----------
 const csvQ=v=>{if(v==null)return'';const t=String(v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t},toCSV=(head,rows)=>[head.join(','),...rows.map(r=>r.map(csvQ).join(','))].join('\n');
@@ -16,9 +31,9 @@ $('csvCats').onclick=()=>{const T=Object.keys(TRAITS),day=x=>Math.floor(x/DAY)+1
 $('csvDaily').onclick=()=>{const D=S.daily||[];if(!D.length)return;const H=Object.keys(D[0]).filter(k=>k!=='lines');saveCSV('daily-colony',toCSV(H,D.map(r=>H.map(k=>r[k]))))};
 $('csvStats').onclick=()=>{const strip=v=>String(v).replace(/<[^>]*>/g,'');saveCSV('stats',toCSV(['section','item','value','real_world_low','real_world_high','real_world','source'],
   [...lastRows.map(([k,v])=>['Stats',k,strip(v),'','','','']),...realityRows().map(([k,v,f,r,txt,src])=>['Reality check',k,v==null?'':f(v),r?r[0]:'',r?r[1]:'',txt,src])]))};
-$('play').onclick=()=>{run=!run;$('play').textContent=run?'Pause':'Play';$('play').classList.toggle('on',run)};
+$('play').onclick=()=>{setRun(!run);$('play').textContent=run?'Pause':'Play';$('play').classList.toggle('on',run)};
 $('reset').onclick=restart;
-$('spd').onclick=()=>{spdIx=(spdIx+1)%SPEEDS.length;effAvg=SPEEDS[spdIx];$('spd').textContent='Speed '+SPEEDS[spdIx]+'×'};
+$('spd').onclick=()=>{setSpdIx((spdIx+1)%SPEEDS.length);effAvg=SPEEDS[spdIx];$('spd').textContent='Speed '+SPEEDS[spdIx]+'×'};
 let lastW=0;const ro=new ResizeObserver(()=>{if(map.clientWidth!==lastW){lastW=map.clientWidth;resize();if(S)drawCharts()}});ro.observe(map);
 reset();
 let fr=0;
@@ -39,5 +54,5 @@ function loop(now){requestAnimationFrame(loop);if(busy||document.hidden)return;
 let hudOn=true;try{hudOn=localStorage.getItem('colonyHud')!=='0'}catch(e){}
 const hudLabel=()=>{$('hudb').textContent=hudOn?'Map labels: on':'Map labels: off';$('hudb').classList.toggle('on',hudOn);$('hud').classList.toggle('off',!hudOn);$('hudT').classList.toggle('off',!hudOn);$('hudT').textContent=hudOn?'Hide labels':'Labels'};
 $('hudb').onclick=$('hudT').onclick=()=>{hudOn=!hudOn;try{localStorage.setItem('colonyHud',hudOn?'1':'0')}catch(e){}hudLabel()};hudLabel();
-$('eco').onclick=()=>{eco=!eco;try{localStorage.setItem('colonyEco',eco?'1':'0')}catch(e){}ecoLabel();resize();if(S)drawCharts()};ecoLabel();if(eco){resize()}
+$('eco').onclick=()=>{setEco(!eco);try{localStorage.setItem('colonyEco',eco?'1':'0')}catch(e){}ecoLabel();resize();if(S)drawCharts()};ecoLabel();if(eco){resize()}
 ui();drawCharts();requestAnimationFrame(loop);

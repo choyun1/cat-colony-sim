@@ -1,10 +1,23 @@
 //# Charts, the reality-check table and the side panels (ui()).
 //#
-//# Part of the simulator script; see src/README.md. Lines starting with
-//# "//#" are file notes and are left out of the built page.
+//# A module; see src/README.md. Lines starting with "//#" are file
+//# notes and are left out of the built page.
 
-function ctx2(cv){const r=Math.min(2,window.devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);return[g,w,h]}
-function drawCharts(){
+import { TY, DAY, P, $ } from '../sim/constants.js';
+import { S } from '../sim/shared-state.js';
+import { KNAME } from '../sim/map/terrain.js';
+import { LY, K } from '../sim/map/tiles.js';
+import { WXN, climName, SEAS, seas, night, dayN } from '../sim/weather.js';
+import { nm, PA } from '../sim/cats.js';
+import { WEAN_A, ADULT } from '../sim/disease-and-life-cycle.js';
+import { ovMode, famT, setLastRows } from '../sim/overlays-and-records.js';
+import { myTrust } from './trust.js';
+import { INFO, showInfo } from './inspect.js';
+import { memoCard, renderFam, drawLines } from './family.js';
+import { ovInfo } from './overlay-controls.js';
+
+export function ctx2(cv){const r=Math.min(2,window.devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);return[g,w,h]}
+export function drawCharts(){
   {const[g,w,h]=ctx2($('chTnr'));g.clearRect(0,0,w,h);const T=S.nhist||[];if(P.tnrMode==='Campaign'){g.strokeStyle='rgba(127,209,163,.7)';g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(0,h-3-P.tgt*(h-6));g.lineTo(w,h-3-P.tgt*(h-6));g.stroke();g.setLineDash([])}
    if(T.length>1){const mx=Math.max(1,...T.map(r=>r[1]));for(const[k,col,sc]of[[0,'#7fd1a3',1],[1,'#ffd84d',1/mx]]){g.strokeStyle=col;g.lineWidth=2;g.beginPath();T.forEach((r,i)=>{const x=i/(T.length-1)*w,y=h-3-Math.min(1,r[k]*sc)*(h-6);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}}}
   {const[g,w,h]=ctx2($('chTr'));g.clearRect(0,0,w,h);const T=S.thist;g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;for(const v of[.25,.5,.75]){g.beginPath();g.moveTo(0,h-v*h);g.lineTo(w,h-v*h);g.stroke()}
@@ -24,7 +37,7 @@ function drawCharts(){
 // real-world figures: Nutter et al. 2004 (kitten survival, North Carolina colonies); Miller et al. 2014 model inputs from the literature (litters, litter size);
 // Warner 1985 (farm cats, Illinois: average survival 3 to 5 years); Burling et al. 2017 (FeLV and FIV in 62,301 cats in the US and Canada; feral subset);
 // Foley et al. 2005 and Andersen et al. 2004 (share neutered for a colony to decline)
-function realityRows(){const yr=4*P.slen*DAY,C=S.cats,n=C.length||1,still=C.filter(c=>c.age<ADULT).length,known=S.births-still,
+export function realityRows(){const yr=4*P.slen*DAY,C=S.cats,n=C.length||1,still=C.filter(c=>c.age<ADULT).length,known=S.births-still,
     toms=C.filter(c=>!c.fem&&c.age>=ADULT),queens=C.filter(c=>c.fem&&c.age>=ADULT),ad=C.filter(c=>c.age>=ADULT),fivT=toms.length?toms.filter(c=>c.fiv).length/toms.length:0,fivQ=queens.length?queens.filter(c=>c.fiv).length/queens.length:0;
   return[
    ['Kittens surviving to adulthood',known>=20?(known-S.kdead)/known:null,v=>Math.round(v*100)+'%',[.1,.4],'About 25%: 75% of kittens in managed free-roaming colonies died or disappeared before six months','Nutter et al. 2004'],
@@ -40,8 +53,8 @@ function realityRows(){const yr=4*P.slen*DAY,C=S.cats,n=C.length||1,still=C.filt
 function realityUI(){$('reality').innerHTML='<thead><tr><th>Measure</th><th>This run</th><th>Real world</th><th>Source</th></tr></thead><tbody>'+realityRows().map(([k,v,f,r,txt,src])=>{
     let cell='<span style="color:var(--mute)">not enough data yet</span>';if(v!=null){const ok=!r||(v>=r[0]&&v<=r[1]);cell=`<b style="color:${!r?'var(--ink)':ok?'#7fd1a3':'#e8a33c'}">${f(v)}</b>${r&&!ok?' <span style="color:#e8a33c">('+(v<r[0]?'low':'high')+')</span>':''}`}
     return`<tr><td>${k}</td><td>${cell}</td><td>${txt}</td><td style="color:var(--mute)">${src}</td></tr>`}).join('')+'</tbody>'}
-const ACT={rest:'Too weak to roam; lying still to save energy',play:'Playing',nurse:'Going back to nurse the kittens',follow:'Following mom',carry:'Carrying a mouse back for the kittens',shelter:'Sheltering from the rain',bed:'Heading off to sleep',breakfast:'Waiting for the caretaker',patrol:'Checking a favorite hunting spot',stn:'At or heading to a feeding station',prey:'Hunting',home:'Full, resting near home',wander:'Wandering its range',explore:'Exploring for food or water',drink:'Going for a drink',shade:'Heading for shade',perch:'Up on a perch, watching',leave:'Leaving the area',court:'Courting a queen',den:'Carrying a kitten to a new nest',fetch:'Fetching a kitten to move it',trap:'Sniffing at a trap'},FL={sleep:'Asleep',hum:'Keeping away from a person',care:'Getting hand-fed',coy:'Running from a coyote',road:'Waiting to cross the road'};
-function ui(){realityUI();
+export const ACT={rest:'Too weak to roam; lying still to save energy',play:'Playing',nurse:'Going back to nurse the kittens',follow:'Following mom',carry:'Carrying a mouse back for the kittens',shelter:'Sheltering from the rain',bed:'Heading off to sleep',breakfast:'Waiting for the caretaker',patrol:'Checking a favorite hunting spot',stn:'At or heading to a feeding station',prey:'Hunting',home:'Full, resting near home',wander:'Wandering its range',explore:'Exploring for food or water',drink:'Going for a drink',shade:'Heading for shade',perch:'Up on a perch, watching',leave:'Leaving the area',court:'Courting a queen',den:'Carrying a kitten to a new nest',fetch:'Fetching a kitten to move it',trap:'Sniffing at a trap'},FL={sleep:'Asleep',hum:'Keeping away from a person',care:'Getting hand-fed',coy:'Running from a coyote',road:'Waiting to cross the road'};
+export function ui(){realityUI();
   const n=TY.map(()=>0);for(const c of S.cats)n[c.t]++;
   $('legend').innerHTML='<span style="color:var(--mute)">Collar color = personality:</span>'+TY.map((t,i)=>`<span><i style="background:${t.col}"></i>${t.k} ${n[i]}</span>`).join('');
   {const yl=4*P.slen,d=dayN()-1;$('hDay').textContent='Year '+(Math.floor(d/yl)+1)+' · Day '+(d%yl+1)+(seas()>=0?' · '+SEAS[seas()]:'')}$('hPop').textContent=S.cats.length+' cats';$('hTime').textContent=night()?'Night':'Day';$('hWx').textContent=P.wx?(S.snowing?'Snow':WXN[S.wxs])+(S.flood?' · flooding':''):'No weather';$('hMap').textContent=(K===1?'1 colony':K*K+' colonies')+(P.rmap?' · map '+P.seed+(K===1?' · '+KNAME[LY[0].kind]:''):' · classic map')+' · '+climName();
@@ -58,7 +71,7 @@ function ui(){realityUI();
     ['Hunting skill, adults / kittens',(()=>{const a=S.cats.filter(c=>c.age>=ADULT),k=S.cats.filter(c=>c.age<ADULT),m=v=>v.length?Math.round(100*v.reduce((x,c)=>x+c.sk,0)/v.length)+'%':'–';return m(a)+' / '+m(k)})()],['Biggest sleeping pile',(S.maxPile||0)+1],['Stuck walkers lifted out',S.rescues||0],['Road crossings',S.cross],['Near misses with cars',S.near],['Birds that flew off',S.birdsGone],['Hand-fed treats',S.treats],['Snacks from passers-by (old city)',S.passFed||0],['Neutered (TNR)',S.neutered.reduce((a,b)=>a+b,0)],['Adults neutered now',Math.round(100*S.cov)+'%'],['TNR traps set / cats caught',S.trapsSet+' / '+S.trapCaught],['Kittens adopted out through TNR',S.kitAdopted],['Neighbor complaints: dead cats / noise / mess / too many cats',(S.cmpBody||0)+' / '+(S.cmpNoise||0)+' / '+(S.cmpMess||0)+' / '+(S.cmpCrowd||0)],['Complaints talked down / bowls moved',(S.talked||0)+' / '+(S.bowlsMoved||0)],['Animal control visits / removed / ear-tipped let go / neutered and returned / kittens to adoption',S.acVisits+' / '+S.acRemoved+' / '+S.acReleased+' / '+(S.acRTF||0)+' / '+(S.acKits||0)],['Abandoned pets dumped / still here',S.petsIn+' / '+S.cats.filter(c=>c.pet).length],['Arrived from outside',S.arrived.reduce((a,b)=>a+b,0)],['Adopted',S.adopted.reduce((a,b)=>a+b,0)],['Died as kittens',S.kdead],...Object.entries(S.deaths).map(([k,v])=>['Deaths: '+k.toLowerCase(),v])];
   if(INFO)showInfo();
   if(S.tick-famT>=300||famT>S.tick){renderFam();drawLines();if(ovMode==='death')ovInfo()}
-  lastRows=rows;$('ledger').innerHTML=rows.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('');
+  setLastRows(rows);$('ledger').innerHTML=rows.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('');
   const ranked=[...S.cats].sort((a,b)=>b.dom-a.dom);
   $('cards').innerHTML=S.mcs.length?S.mcs.map(c=>{const m=c.mc,g=k=>m.st[k]||0;
     const status=m.end?(m.end.why==='Adopted'?'Adopted on day '+m.end.d:'Died on day '+m.end.d):'Rank '+(ranked.indexOf(c)+1)+' of '+S.cats.length+(c.neut?' · neutered':'')+' · '+((c.age/DAY)|0)+' days old';
