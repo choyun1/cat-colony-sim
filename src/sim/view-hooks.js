@@ -12,4 +12,4 @@
 // draws a random number from SR or changes the colony state, except that
 // say() marks when a cat last called (c.vocT), a field kept out of the
 // golden traces for that reason.
-export const view={say(){},scuffle(){},resize(){},paintBg(){}};
+export const view = { say() {}, scuffle() {}, resize() {}, paintBg() {} };

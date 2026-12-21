@@ -3,12 +3,8 @@
 src/index.template.html
 src/sim/archive.js
 src/sim/caretaker-lives.js
-src/sim/cats.js
-src/sim/constants.js
 src/sim/contests.js
 src/sim/decisions.js
-src/sim/disease-and-life-cycle.js
-src/sim/genetics.js
 src/sim/knowledge.js
 src/sim/movement.js
 src/sim/overlays-and-records.js
@@ -16,14 +12,8 @@ src/sim/people.js
 src/sim/rats.js
 src/sim/reset.js
 src/sim/season-looks.js
-src/sim/shared-state.js
-src/sim/spatial-grid.js
 src/sim/step.js
-src/sim/toms-and-queens.js
 src/sim/trust.js
-src/sim/view-hooks.js
-src/sim/weather.js
-src/sim/wildlife.js
 src/styles.css
 src/ui/batch.js
 src/ui/charts-and-panels.js

@@ -19,66 +19,319 @@ import { nbNoise } from './people.js';
 import { OV, ovAdd } from './overlays-and-records.js';
 
 // ---------- contagious disease ----------
-export function infectURI(c,src){if(c.uri>0||c.uriImm>S.tick||c.dead)return;c.uri=Math.round(rnd(500,1200));S.uriCases=(S.uriCases||0)+1;ev(c,'uri','Caught cat flu'+(src?' from '+nm(src):''))}
-export function infectFeLV(c){if(c.felv||c.vacc||c.felvImm||c.dead)return;if(SR()<(c.age<WEAN_A?.7:c.age<ADULT?.4:.15)){c.felv=S.tick||1;
-  // most kittens infected before weaning fade within weeks to a few months; older cats live on for a year or more
-  c.felvEnd=S.tick+(c.age<WEAN_A&&SR()<.75?rnd(.04,.3):c.age<ADULT?rnd(.5,2.5):rnd(1,3))*YEAR;S.felvCases=(S.felvCases||0)+1;ev(c,'felv','Infected with FeLV')}else c.felvImm=true}
-function infectFIV(c){if(c.fiv||c.dead)return;c.fiv=S.tick||1;S.fivCases=(S.fivCases||0)+1;ev(c,'fiv','Infected with FIV from a bite')}
+export function infectURI(c, src) {
+  if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
+  c.uri = Math.round(rnd(500, 1200));
+  S.uriCases = (S.uriCases || 0) + 1;
+  ev(c, 'uri', 'Caught cat flu' + (src ? ' from ' + nm(src) : ''));
+}
+export function infectFeLV(c) {
+  if (c.felv || c.vacc || c.felvImm || c.dead) return;
+  if (SR() < (c.age < WEAN_A ? 0.7 : c.age < ADULT ? 0.4 : 0.15)) {
+    c.felv = S.tick || 1;
+    // most kittens infected before weaning fade within weeks to a few months; older cats live on for a year or more
+    c.felvEnd =
+      S.tick +
+      (c.age < WEAN_A && SR() < 0.75 ? rnd(0.04, 0.3) : c.age < ADULT ? rnd(0.5, 2.5) : rnd(1, 3)) *
+        YEAR;
+    S.felvCases = (S.felvCases || 0) + 1;
+    ev(c, 'felv', 'Infected with FeLV');
+  } else c.felvImm = true;
+}
+function infectFIV(c) {
+  if (c.fiv || c.dead) return;
+  c.fiv = S.tick || 1;
+  S.fivCases = (S.fivCases || 0) + 1;
+  ev(c, 'fiv', 'Infected with FIV from a bite');
+}
 // FeLV and (later on) FIV weaken the immune system
-export const immuno=c=>(c.felv&&S.tick-c.felv>.3*YEAR?3:1)*(c.fiv&&S.tick-c.fiv>3*YEAR?2:1);
+export const immuno = c =>
+  (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) * (c.fiv && S.tick - c.fiv > 3 * YEAR ? 2 : 1);
 // close contact between two cats: w is how close (1 grooming or nursing, .5 sleeping together, .2 just nearby, small for a shared bowl)
-export function contact(a,b,w){if(!P.dis)return;for(const[x,y]of[[a,b],[b,a]]){
-  if(x.uri>0&&SR()<.08*w*(y.age<ADULT?2:1)*(y.vacc?.4:1)*(.6+.8*(1-y.bc))*immuno(y))infectURI(y,x);
-  if(x.felv&&SR()<.012*(w>=1?1:w>=.5?.5:w>=.2?.1:w))infectFeLV(y)}}
-export function felvLoss(c){c.E-=15;c.cool=500;c.dads=null;S.felvLost=(S.felvLost||0)+1;ev(c,'kit','Lost her litter (FeLV)');return true}
-export function bite(win,los){if(!P.dis)return;if(win.felv&&SR()<.15)infectFeLV(los);if(los.felv&&SR()<.05)infectFeLV(win);if(win.fiv&&!los.fiv&&SR()<.12)infectFIV(los);if(los.fiv&&!win.fiv&&SR()<.03)infectFIV(win)}
-export const thinOf=c=>Math.max(0,1-c.bc),fatOf=c=>Math.max(0,c.bc-1);
+export function contact(a, b, w) {
+  if (!P.dis) return;
+  for (const [x, y] of [
+    [a, b],
+    [b, a],
+  ]) {
+    if (
+      x.uri > 0 &&
+      SR() <
+        0.08 *
+          w *
+          (y.age < ADULT ? 2 : 1) *
+          (y.vacc ? 0.4 : 1) *
+          (0.6 + 0.8 * (1 - y.bc)) *
+          immuno(y)
+    )
+      infectURI(y, x);
+    if (x.felv && SR() < 0.012 * (w >= 1 ? 1 : w >= 0.5 ? 0.5 : w >= 0.2 ? 0.1 : w)) infectFeLV(y);
+  }
+}
+export function felvLoss(c) {
+  c.E -= 15;
+  c.cool = 500;
+  c.dads = null;
+  S.felvLost = (S.felvLost || 0) + 1;
+  ev(c, 'kit', 'Lost her litter (FeLV)');
+  return true;
+}
+export function bite(win, los) {
+  if (!P.dis) return;
+  if (win.felv && SR() < 0.15) infectFeLV(los);
+  if (los.felv && SR() < 0.05) infectFeLV(win);
+  if (win.fiv && !los.fiv && SR() < 0.12) infectFIV(los);
+  if (los.fiv && !win.fiv && SR() < 0.03) infectFIV(win);
+}
+export const thinOf = c => Math.max(0, 1 - c.bc),
+  fatOf = c => Math.max(0, c.bc - 1);
 // how likely a queen is to come into heat, by her condition: none when clearly thin (40% reserves or less), rising in a straight line to full at 90% and above
-export const fecund=c=>clamp((Math.min(c.bc,1)-.4)/.5,0,1);
-export const despOf=c=>clamp((30-c.E)/30,0,1)*.5+thinOf(c)*.5;
+export const fecund = c => clamp((Math.min(c.bc, 1) - 0.4) / 0.5, 0, 1);
+export const despOf = c => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) * 0.5;
 // kittenhood: in the nest until NEST_A ticks old (living on milk), weaning until WEAN_A (following mom), then on their own
 // the life cycle in fractions of a (simulated) year, so it scales with the season length: a simulated day is a real day of behavior,
 // but the year is compressed (four seasons), so growing up, pregnancy and lifespan are set as shares of that year
-export let YEAR=24000,NEST_A=1800,WEAN_A=3840,ADULT=10800;export const BREED=1.95;
-export const setLifeClock=()=>{YEAR=4*P.slen*DAY;NEST_A=Math.round(.075*YEAR);WEAN_A=Math.round(.16*YEAR);ADULT=Math.round(.45*YEAR)};
+export let YEAR = 24000,
+  NEST_A = 1800,
+  WEAN_A = 3840,
+  ADULT = 10800;
+export const BREED = 1.95;
+export const setLifeClock = () => {
+  YEAR = 4 * P.slen * DAY;
+  NEST_A = Math.round(0.075 * YEAR);
+  WEAN_A = Math.round(0.16 * YEAR);
+  ADULT = Math.round(0.45 * YEAR);
+};
 // where a mother makes her nest: a shed or cat house, under a brush pile, just inside the woods, in a hedgerow, or failing that at home
-export function finishMove(c){const mv=c.moveNest;if(!mv||mv.pending){c.moveNest=null;return}for(const k of litterOf(c))if(k.nest&&k.age<NEST_A){k.carriedBy=null;k.nest=mv.to;k.nOff=[rnd(-5,5),rnd(-4,4)];k.nestHid=mv.hid}c.carryKit=null;c.nestPos=mv.to;c.moveNest=null;if(c.tgt&&(c.tgt.k==='fetch'||c.tgt.k==='den'))c.tgt=null;c.dec=0;S.moveCut=(S.moveCut||0)+1}
-export const youngOf=c=>c.fem&&c.litter?litterOf(c).filter(k=>k.age<WEAN_A):[];
+export function finishMove(c) {
+  const mv = c.moveNest;
+  if (!mv || mv.pending) {
+    c.moveNest = null;
+    return;
+  }
+  for (const k of litterOf(c))
+    if (k.nest && k.age < NEST_A) {
+      k.carriedBy = null;
+      k.nest = mv.to;
+      k.nOff = [rnd(-5, 5), rnd(-4, 4)];
+      k.nestHid = mv.hid;
+    }
+  c.carryKit = null;
+  c.nestPos = mv.to;
+  c.moveNest = null;
+  if (c.tgt && (c.tgt.k === 'fetch' || c.tgt.k === 'den')) c.tgt = null;
+  c.dec = 0;
+  S.moveCut = (S.moveCut || 0) + 1;
+}
+export const youngOf = c => (c.fem && c.litter ? litterOf(c).filter(k => k.age < WEAN_A) : []);
 // a mother confronting something near her kittens: it usually backs off; she risks a bite, and against a dog, rarely her life
-export function momConfront(c,o){const d=Math.hypot(o.x-c.x,o.y-c.y)||1,ux=(o.x-c.x)/d,uy=(o.y-c.y)/d;view.say(c,'hiss');S.momDefends=(S.momDefends||0)+1;nbNoise(c.x,c.y,3);
-  if(o.t!=null){const tom=o;tom.tgt={k:'wander',x:clamp(tom.x+ux*140,8,W-8),y:clamp(tom.y+uy*140,8,H-8)};tom.dec=60;tom.avoidT=S.tick+DAY;S.fights++;view.scuffle([c,tom]);
-    if(SR()<.2)hurt(tom,BOUT,BOUT*.5);if(SR()<.1){c.wound=Math.min(1,(c.wound||0)+rnd(.1,.3));S.momHurt=(S.momHurt||0)+1}ev(c,'defend','Drove '+nm(tom)+' away from her kittens');ev(tom,'chased','Driven off by '+nm(c)+', guarding her kittens');return}
-  const a=o;a.scared=S.tick+DAY/2;a.chase=null;a.wx=clamp(a.x+ux*220,a.ox+20,a.ox+TW-20);a.wy=clamp(a.y+uy*220,a.oy+20,a.oy+TH-20);
-  const risk={fox:[.15,0],dog:[.35,.04],raccoon:[.3,0]}[a.kind]||[.2,0];
-  if(!PA(c)&&SR()<risk[1]){c.dead='Killed by a dog';ev(c,'defend','Killed defending her kittens from a dog');return}
-  if(SR()<risk[0]){c.wound=Math.min(1,(c.wound||0)+rnd(.15,.45));S.momHurt=(S.momHurt||0)+1}ev(c,'defend','Drove a '+(a.kind==='raccoon'?'raccoon':a.kind)+' away from her kittens')}
-export function findNest(c,avoid){const ti=tileOf(c.x,c.y),[ox,oy]=tileO(ti),L=LY[ti];let best=[c.hx,c.hy],bs=-.1-Math.hypot(c.hx-c.x,c.hy-c.y)/900;
-  if(avoid&&Math.hypot(best[0]-avoid[0],best[1]-avoid[1])<70){best=null;bs=-1e9}
-  const tryP=(x,y,v)=>{x=clamp(x,12,W-12);y=clamp(y,12,H-12);if(avoid&&Math.hypot(x-avoid[0],y-avoid[1])<70)return;const sc=v-Math.hypot(x-c.x,y-c.y)/900;if(sc>bs&&!water(x,y)&&!inRoad(x,y)){bs=sc;best=[x,y]}};
-  for(const o of S.cats)if(o!==c&&o.nestPos&&sameLine(o,c)&&Math.hypot(o.nestPos[0]-c.x,o.nestPos[1]-c.y)<260)tryP(o.nestPos[0]+rnd(-4,4),o.nestPos[1]+rnd(-4,4),1.4);
-  for(const q of L.sheds)tryP(ox+q.x+q.w/2+rnd(-q.w*.25,q.w*.25),oy+q.y+q.h/2+rnd(-q.h*.25,q.h*.25),1);
-  for(const p of L.piles)tryP(ox+p[0]+p[2]+4,oy+p[1],.8);
-  {const w=L.woods,a=Math.atan2(c.y-oy-w.cy,c.x-ox-w.cx);tryP(ox+w.cx+Math.cos(a)*w.rx*.8,oy+w.cy+Math.sin(a)*w.ry*.8,L.kind==='city'?.55:.7)}
-  for(const h of L.hedges)for(const p of h)tryP(ox+p[0],oy+p[1],.6);
-  if(!best)return null;
-  return[clamp(best[0],12,W-12),clamp(best[1],12,H-12)]}
-export const litterOf=c=>c.litter?c.litter.filter(k=>!k.dead&&k.mom===c):[];
-export const idleT=c=>!c.tgt||c.tgt.k==='home'||c.tgt.k==='wander'
-export const playAge=c=>c.age<ADULT?4:c.age<ADULT*2?1.5:1;
+export function momConfront(c, o) {
+  const d = Math.hypot(o.x - c.x, o.y - c.y) || 1,
+    ux = (o.x - c.x) / d,
+    uy = (o.y - c.y) / d;
+  view.say(c, 'hiss');
+  S.momDefends = (S.momDefends || 0) + 1;
+  nbNoise(c.x, c.y, 3);
+  if (o.t != null) {
+    const tom = o;
+    tom.tgt = {
+      k: 'wander',
+      x: clamp(tom.x + ux * 140, 8, W - 8),
+      y: clamp(tom.y + uy * 140, 8, H - 8),
+    };
+    tom.dec = 60;
+    tom.avoidT = S.tick + DAY;
+    S.fights++;
+    view.scuffle([c, tom]);
+    if (SR() < 0.2) hurt(tom, BOUT, BOUT * 0.5);
+    if (SR() < 0.1) {
+      c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
+      S.momHurt = (S.momHurt || 0) + 1;
+    }
+    ev(c, 'defend', 'Drove ' + nm(tom) + ' away from her kittens');
+    ev(tom, 'chased', 'Driven off by ' + nm(c) + ', guarding her kittens');
+    return;
+  }
+  const a = o;
+  a.scared = S.tick + DAY / 2;
+  a.chase = null;
+  a.wx = clamp(a.x + ux * 220, a.ox + 20, a.ox + TW - 20);
+  a.wy = clamp(a.y + uy * 220, a.oy + 20, a.oy + TH - 20);
+  const risk = { fox: [0.15, 0], dog: [0.35, 0.04], raccoon: [0.3, 0] }[a.kind] || [0.2, 0];
+  if (!PA(c) && SR() < risk[1]) {
+    c.dead = 'Killed by a dog';
+    ev(c, 'defend', 'Killed defending her kittens from a dog');
+    return;
+  }
+  if (SR() < risk[0]) {
+    c.wound = Math.min(1, (c.wound || 0) + rnd(0.15, 0.45));
+    S.momHurt = (S.momHurt || 0) + 1;
+  }
+  ev(
+    c,
+    'defend',
+    'Drove a ' + (a.kind === 'raccoon' ? 'raccoon' : a.kind) + ' away from her kittens',
+  );
+}
+export function findNest(c, avoid) {
+  const ti = tileOf(c.x, c.y),
+    [ox, oy] = tileO(ti),
+    L = LY[ti];
+  let best = [c.hx, c.hy],
+    bs = -0.1 - Math.hypot(c.hx - c.x, c.hy - c.y) / 900;
+  if (avoid && Math.hypot(best[0] - avoid[0], best[1] - avoid[1]) < 70) {
+    best = null;
+    bs = -1e9;
+  }
+  const tryP = (x, y, v) => {
+    x = clamp(x, 12, W - 12);
+    y = clamp(y, 12, H - 12);
+    if (avoid && Math.hypot(x - avoid[0], y - avoid[1]) < 70) return;
+    const sc = v - Math.hypot(x - c.x, y - c.y) / 900;
+    if (sc > bs && !water(x, y) && !inRoad(x, y)) {
+      bs = sc;
+      best = [x, y];
+    }
+  };
+  for (const o of S.cats)
+    if (
+      o !== c &&
+      o.nestPos &&
+      sameLine(o, c) &&
+      Math.hypot(o.nestPos[0] - c.x, o.nestPos[1] - c.y) < 260
+    )
+      tryP(o.nestPos[0] + rnd(-4, 4), o.nestPos[1] + rnd(-4, 4), 1.4);
+  for (const q of L.sheds)
+    tryP(
+      ox + q.x + q.w / 2 + rnd(-q.w * 0.25, q.w * 0.25),
+      oy + q.y + q.h / 2 + rnd(-q.h * 0.25, q.h * 0.25),
+      1,
+    );
+  for (const p of L.piles) tryP(ox + p[0] + p[2] + 4, oy + p[1], 0.8);
+  {
+    const w = L.woods,
+      a = Math.atan2(c.y - oy - w.cy, c.x - ox - w.cx);
+    tryP(
+      ox + w.cx + Math.cos(a) * w.rx * 0.8,
+      oy + w.cy + Math.sin(a) * w.ry * 0.8,
+      L.kind === 'city' ? 0.55 : 0.7,
+    );
+  }
+  for (const h of L.hedges) for (const p of h) tryP(ox + p[0], oy + p[1], 0.6);
+  if (!best) return null;
+  return [clamp(best[0], 12, W - 12), clamp(best[1], 12, H - 12)];
+}
+export const litterOf = c => (c.litter ? c.litter.filter(k => !k.dead && k.mom === c) : []);
+export const idleT = c => !c.tgt || c.tgt.k === 'home' || c.tgt.k === 'wander';
+export const playAge = c => (c.age < ADULT ? 4 : c.age < ADULT * 2 ? 1.5 : 1);
 // how a cat lies when it sleeps: curled tight in the cold, a loaf when it's mild, sprawled out when it's warm (or worn out from play)
-export function poseFor(c,post){const ph=(S.tick%DAY)/DAY;let w=sv([.45,.68,.3,.05],.5)-.45*wetNow()+(inShed(c.x,c.y)?.15:0)+(ph>.3&&ph<.6?.18:0)-(night()?.2:0)+(post?.25:0)-(c.pile?.2:0);
-  return w>.62?'sprawl':w>.38?'loaf':'curl'}
-export function bump(a,b,v){a.fr.set(b.id,clamp(friend(a,b)+v,0,1));b.fr.set(a.id,clamp(friend(b,a)+v,0,1))}
+export function poseFor(c, post) {
+  const ph = (S.tick % DAY) / DAY;
+  let w =
+    sv([0.45, 0.68, 0.3, 0.05], 0.5) -
+    0.45 * wetNow() +
+    (inShed(c.x, c.y) ? 0.15 : 0) +
+    (ph > 0.3 && ph < 0.6 ? 0.18 : 0) -
+    (night() ? 0.2 : 0) +
+    (post ? 0.25 : 0) -
+    (c.pile ? 0.2 : 0);
+  return w > 0.62 ? 'sprawl' : w > 0.38 ? 'loaf' : 'curl';
+}
+export function bump(a, b, v) {
+  a.fr.set(b.id, clamp(friend(a, b) + v, 0, 1));
+  b.fr.set(a.id, clamp(friend(b, a) + v, 0, 1));
+}
 // How far past full a cat keeps eating depends on the food: dense, tasty food (kibble, scraps) overrides satiety; prey is bulky and
 // a full cat usually leaves most of a kill. Neutered cats have bigger appetites. Only food actually eaten past full is stored, at FAT_CONV.
-export const PAL={kibble:.7,treat:.8,mouse:.15,bird:.2,rat:.3},FAT_CONV=.6;export let FP=PAL.kibble;
+export const PAL = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, rat: 0.3 },
+  FAT_CONV = 0.6;
+export let FP = PAL.kibble;
 // the palatability of what a cat is eating now (FP), set by step() for
 // each meal; a module cannot assign another module's variable
-export function setFP(pal){FP=pal}
-export const appetite=(c,pal)=>Math.min(1,pal*(c.neut?1.3:1));
-export const gain=(c,e,pal=FP)=>{const over=c.E+e-100;if(over>0){const ate=Math.min(over,e)*appetite(c,pal);if(c.bc>=1)c.bc=Math.min(1.5,c.bc+ate*FAT_CONV/RES)}c.E=Math.min(100,c.E+e);if(e>=5){c.ateT=S.tick;ovAdd(OV&&OV.eat,c.x,c.y,1)}};
-export function hurt(c,C,prize){const pa=PA(c);c.grq='tense';c.E-=C*(pa?.5:1);c.wound=Math.min(1,(c.wound||0)+rnd(.15,.45)*Math.min(1.5,C/prize/2)*(pa?.5:1));if(SR()<.0015*C/prize*(pa?.1:1))c.dead='Fight injury'}
+export function setFP(pal) {
+  FP = pal;
+}
+export const appetite = (c, pal) => Math.min(1, pal * (c.neut ? 1.3 : 1));
+export const gain = (c, e, pal = FP) => {
+  const over = c.E + e - 100;
+  if (over > 0) {
+    const ate = Math.min(over, e) * appetite(c, pal);
+    if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + (ate * FAT_CONV) / RES);
+  }
+  c.E = Math.min(100, c.E + e);
+  if (e >= 5) {
+    c.ateT = S.tick;
+    ovAdd(OV && OV.eat, c.x, c.y, 1);
+  }
+};
+export function hurt(c, C, prize) {
+  const pa = PA(c);
+  c.grq = 'tense';
+  c.E -= C * (pa ? 0.5 : 1);
+  c.wound = Math.min(
+    1,
+    (c.wound || 0) + rnd(0.15, 0.45) * Math.min(1.5, C / prize / 2) * (pa ? 0.5 : 1),
+  );
+  if (SR() < ((0.0015 * C) / prize) * (pa ? 0.1 : 1)) c.dead = 'Fight injury';
+}
 
-export const HUMAN_NAMES=['Rosa','Walt','Priya','Dot','Hank','Mei','Agnes','Luis','June','Otis','Fern','Sal','Noor','Gus','Ida','Ray','Bea','Tomás','Vera','Abe','Lena','Cal','Wren','Hal','Ines'];
-export const CAT_NAMES=['Biscuit','Pepper','Smudge','Tiger','Ghost','Mittens','Rusty','Patches','Shadow','Pumpkin','Oreo','Socks','Ginger','Bandit','Whiskers','Peanut','Maple','Pickles','Scout','Clementine','Waffles','Boots','Tater','Olive','Mochi','Taco','Beans','Muffin','Sardine','Butters'];
-export const STOCKCAP=1500;
+export const HUMAN_NAMES = [
+  'Rosa',
+  'Walt',
+  'Priya',
+  'Dot',
+  'Hank',
+  'Mei',
+  'Agnes',
+  'Luis',
+  'June',
+  'Otis',
+  'Fern',
+  'Sal',
+  'Noor',
+  'Gus',
+  'Ida',
+  'Ray',
+  'Bea',
+  'Tomás',
+  'Vera',
+  'Abe',
+  'Lena',
+  'Cal',
+  'Wren',
+  'Hal',
+  'Ines',
+];
+export const CAT_NAMES = [
+  'Biscuit',
+  'Pepper',
+  'Smudge',
+  'Tiger',
+  'Ghost',
+  'Mittens',
+  'Rusty',
+  'Patches',
+  'Shadow',
+  'Pumpkin',
+  'Oreo',
+  'Socks',
+  'Ginger',
+  'Bandit',
+  'Whiskers',
+  'Peanut',
+  'Maple',
+  'Pickles',
+  'Scout',
+  'Clementine',
+  'Waffles',
+  'Boots',
+  'Tater',
+  'Olive',
+  'Mochi',
+  'Taco',
+  'Beans',
+  'Muffin',
+  'Sardine',
+  'Butters',
+];
+export const STOCKCAP = 1500;
