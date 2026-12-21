@@ -20,9 +20,20 @@ import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 
 // ---------- contagious disease ----------
 // Where each disease rate comes from, or that it is a tuning guess: docs/SOURCES.md, area 1.
+// Cat flu lasts 7 to 21 sim days (mean 14). Sick cats shed herpesvirus for up to 3 weeks (Thiry 2009;
+// docs/SOURCES.md, area 1), and a sim day is a real day of behavior. It used to last 500 to 1,200 ticks
+// (mean 850). The per-tick spread chance, death chance and energy drain are the old values times
+// CAT_FLU_RATE_SCALE, so that one illness still gives the same expected number of infections, the same
+// chance of death and the same total energy loss as before; only how long it is spread over changes
+// (NOTES.md, 2026-12-21).
+const CAT_FLU_MIN_DAYS = 7;
+const CAT_FLU_MAX_DAYS = 21;
+const OLD_CAT_FLU_MEAN_TICKS = 850;
+export const CAT_FLU_RATE_SCALE =
+  OLD_CAT_FLU_MEAN_TICKS / (0.5 * (CAT_FLU_MIN_DAYS + CAT_FLU_MAX_DAYS) * DAY);
 export function infectURI(c, src) {
   if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
-  c.uri = Math.round(rnd(500, 1200));
+  c.uri = Math.round(rnd(CAT_FLU_MIN_DAYS, CAT_FLU_MAX_DAYS) * DAY);
   S.uriCases = (S.uriCases || 0) + 1;
   logEvent(c, 'uri', 'Caught cat flu' + (src ? ' from ' + catName(src) : ''));
 }
@@ -64,6 +75,7 @@ export function contact(a, b, w) {
       x.uri > 0 &&
       SR() <
         0.08 *
+          CAT_FLU_RATE_SCALE *
           w *
           (y.age < ADULT ? 2 : 1) *
           (y.vacc ? 0.4 : 1) *
