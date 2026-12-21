@@ -167,11 +167,38 @@ const climMain = () => {
   LY[0]._cm = best;
   return best;
 };
-export const climName = () =>
+const climNameNow = () =>
   P.climate && P.climate !== 'Match landscape'
     ? P.climate
     : CLIMDEF[LANDS[P.land]] || CLIMDEF[climMain()] || 'New England';
-export const CL = () => CLIMS[climName()] || CLIMS['New England'];
+// climName() and CL() are called thousands of times a tick, so they keep
+// their last answer and work it out again only when something it depends on
+// has changed: the climate and landscape settings, or the map (LY, a new
+// array for each map, and its length). The answer is always the same as
+// working it out afresh (NOTES.md, 2026-12-21).
+const climMemo = {
+  climate: undefined,
+  land: undefined,
+  layout: undefined,
+  tiles: -1,
+  name: undefined,
+  profile: undefined,
+};
+const climMemoNow = () => {
+  const m = climMemo,
+    tiles = LY ? LY.length : -1;
+  if (m.climate !== P.climate || m.land !== P.land || m.layout !== LY || m.tiles !== tiles) {
+    m.climate = P.climate;
+    m.land = P.land;
+    m.layout = LY;
+    m.tiles = tiles;
+    m.name = climNameNow();
+    m.profile = CLIMS[m.name] || CLIMS['New England'];
+  }
+  return m;
+};
+export const climName = () => climMemoNow().name;
+export const CL = () => climMemoNow().profile;
 export const coldNow = () => sv(CL().cold, 0);
 // summer heat: zero at night and in winter, peaking mid-afternoon, strongest in summer; heatwaves push it higher, cloud and rain pull it down
 export const heatNow = () => {
@@ -285,10 +312,39 @@ export function refuge(c, maxd) {
   return best;
 }
 export const SEAS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-export const seas = () =>
+const seasNow = () =>
   P.seasons && S
     ? (Math.floor(S.tick / (P.slen * DAY)) + Math.max(0, SEAS.indexOf(P.season0))) % 4
     : -1;
+// seas() keeps its last answer the same way, until the tick, the colony or a
+// season setting changes (NOTES.md, 2026-12-21)
+const seasMemo = {
+  state: undefined,
+  tick: undefined,
+  on: undefined,
+  slen: undefined,
+  first: undefined,
+  season: -1,
+};
+export const seas = () => {
+  const m = seasMemo,
+    tick = S ? S.tick : undefined;
+  if (
+    m.state !== S ||
+    m.tick !== tick ||
+    m.on !== P.seasons ||
+    m.slen !== P.slen ||
+    m.first !== P.season0
+  ) {
+    m.state = S;
+    m.tick = tick;
+    m.on = P.seasons;
+    m.slen = P.slen;
+    m.first = P.season0;
+    m.season = seasNow();
+  }
+  return m.season;
+};
 export const sv = (a, none) => {
   const i = seas();
   return i < 0 ? none : a[i];
