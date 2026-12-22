@@ -15,16 +15,19 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+# Building and publishing are two jobs. As one job, the publish step often
+# looked for the uploaded site before GitHub listed it, found none and
+# failed. A retry of the failed job then uploaded a second copy and failed
+# on that. Now the publish job first waits until the upload is listed, and
+# retrying it alone does not upload again.
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the full history (the published version can be an older commit)
@@ -40,5 +43,25 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait until GitHub lists the uploaded site (up to 2 minutes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 24); do
+            count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages" --jq .total_count || echo 0)"
+            if [ "$count" = 1 ]; then exit 0; fi
+            echo "attempt ${attempt}: ${count} listed"
+            sleep 5
+          done
+          echo "expected 1 uploaded site, GitHub lists ${count}; start a new run (Run workflow) instead of re-running all jobs"
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v5
