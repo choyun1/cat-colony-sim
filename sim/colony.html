@@ -872,12 +872,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     walkerGrid = makeGrid();
     coyoteGrid = makeGrid();
   }
-  function nearList(g, x, y, r) {
-    const out = [];
-    near(g, x, y, r, (o) => {
-      out.push(o);
+  function nearList(grid, x, y, radius) {
+    const found = [];
+    near(grid, x, y, radius, (item) => {
+      found.push(item);
     });
-    return out;
+    return found;
   }
   function fillAgents() {
     fillGrid(wildGrid, S.wild || []);
@@ -885,23 +885,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     fillGrid(walkerGrid, S.walk || []);
     fillGrid(coyoteGrid, S.coys || []);
   }
-  function fillGrid(g, list) {
-    for (const a of g) if (a.length) a.length = 0;
-    for (const o of list) {
-      if (o.dead || o.gone) continue;
-      g[clamp(o.y / CELL | 0, 0, gridRows - 1) * gridCols + clamp(o.x / CELL | 0, 0, gridCols - 1)].push(o);
+  function fillGrid(grid, list) {
+    for (const cell of grid) if (cell.length) cell.length = 0;
+    for (const item of list) {
+      if (item.dead || item.gone) continue;
+      const row = clamp(item.y / CELL | 0, 0, gridRows - 1), col = clamp(item.x / CELL | 0, 0, gridCols - 1);
+      grid[row * gridCols + col].push(item);
     }
   }
-  function near(g, x, y, r, fn) {
-    const x0 = clamp((x - r) / CELL | 0, 0, gridCols - 1), x1 = clamp((x + r) / CELL | 0, 0, gridCols - 1), y0 = clamp((y - r) / CELL | 0, 0, gridRows - 1), y1 = clamp((y + r) / CELL | 0, 0, gridRows - 1), r2 = r * r;
-    for (let cy = y0; cy <= y1; cy++)
-      for (let cx = x0; cx <= x1; cx++) {
-        const a = g[cy * gridCols + cx];
-        for (let i = 0; i < a.length; i++) {
-          const o = a[i];
-          if (o.dead || o.gone) continue;
-          const dx = o.x - x, dy = o.y - y, d2 = dx * dx + dy * dy;
-          if (d2 <= r2 && fn(o, d2) === false) return;
+  function near(grid, x, y, radius, visit) {
+    const firstCol = clamp((x - radius) / CELL | 0, 0, gridCols - 1), lastCol = clamp((x + radius) / CELL | 0, 0, gridCols - 1), firstRow = clamp((y - radius) / CELL | 0, 0, gridRows - 1), lastRow = clamp((y + radius) / CELL | 0, 0, gridRows - 1), radiusSquared = radius * radius;
+    for (let row = firstRow; row <= lastRow; row++)
+      for (let col = firstCol; col <= lastCol; col++) {
+        const cell = grid[row * gridCols + col];
+        for (let i = 0; i < cell.length; i++) {
+          const item = cell[i];
+          if (item.dead || item.gone) continue;
+          const dx = item.x - x, dy = item.y - y, squaredDistance = dx * dx + dy * dy;
+          if (squaredDistance <= radiusSquared && visit(item, squaredDistance) === false) return;
         }
       }
   }
@@ -1079,76 +1080,78 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/caretaker-lives.js
-  function caretakerLifeDay(cr) {
-    const day = dayNumber(), yd = 1 / (4 * P.slen);
-    cr.yrs = (cr.yrs ?? cr.age0) + yd;
-    if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
-      const fr = S.nbrs.filter((n) => n.ti === cr.ti && n.tol * (1 - n.grudge) >= 1.6);
-      if (fr.length && SR() < 0.35) {
-        const n = fr[Math.floor(SR() * fr.length)];
-        cr.nbFeed = n.name;
+  function caretakerLifeDay(carer) {
+    const day = dayNumber(), yearFraction = 1 / (4 * P.slen);
+    carer.yrs = (carer.yrs ?? carer.age0) + yearFraction;
+    if (carer.vacant && !carer.noRepl && !carer.nbFeed && S.nbrs) {
+      const friendlyNeighbors = S.nbrs.filter(
+        (neighbor) => neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6
+      );
+      if (friendlyNeighbors.length && SR() < 0.35) {
+        const neighbor = friendlyNeighbors[Math.floor(SR() * friendlyNeighbors.length)];
+        carer.nbFeed = neighbor.name;
         S.nbFeeds = (S.nbFeeds || 0) + 1;
-        caretakerLog(cr, "Neighbor " + n.name + " started putting some food out");
+        caretakerLog(carer, "Neighbor " + neighbor.name + " started putting some food out");
       }
     }
-    if (cr.vacant) {
-      if (!cr.noRepl && SR() < 2 * yd) {
-        const n = makeCarer(cr.ti, (cr.gnum || 0) + 1);
-        n.today = day;
-        S.carers[cr.ti] = n;
+    if (carer.vacant) {
+      if (!carer.noRepl && SR() < 2 * yearFraction) {
+        const newcomer = makeCarer(carer.ti, (carer.gnum || 0) + 1);
+        newcomer.today = day;
+        S.carers[carer.ti] = newcomer;
         S.crNew = (S.crNew || 0) + 1;
-        caretakerLog(n, "Moved into the house and started putting food out");
+        caretakerLog(newcomer, "Moved into the house and started putting food out");
       }
       return;
     }
-    if (cr.away >= day) return;
-    const pStop = cr.yrs < 60 ? 0.01 : cr.yrs < 75 ? 0.05 : 0.15;
-    if (SR() < 0.08 * yd) {
-      vacateHouse(cr, "Moved away");
+    if (carer.away >= day) return;
+    const stopPerYear = carer.yrs < 60 ? 0.01 : carer.yrs < 75 ? 0.05 : 0.15;
+    if (SR() < 0.08 * yearFraction) {
+      vacateHouse(carer, "Moved away");
       S.crMoved = (S.crMoved || 0) + 1;
-    } else if (SR() < pStop * yd) {
-      vacateHouse(cr, cr.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
+    } else if (SR() < stopPerYear * yearFraction) {
+      vacateHouse(carer, carer.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
       S.crStopped = (S.crStopped || 0) + 1;
-    } else if (SR() < 1.5 * yd) {
-      const n = Math.round(rnd(1, 4)), trip = SR() < 0.6;
-      cr.away = day + n - 1;
-      S.crAway = (S.crAway || 0) + n;
-      cr.sub = SR() < (trip ? 0.7 : 0.3) * cr.rel;
-      let extra = false;
-      if (trip && !cr.sub && SR() < cr.rel) {
-        extra = true;
-        for (const s of S.act)
-          if (s.ti === cr.ti && s.q < P.st)
-            s.stock = Math.max(
-              s.stock,
+    } else if (SR() < 1.5 * yearFraction) {
+      const daysAway = Math.round(rnd(1, 4)), trip = SR() < 0.6;
+      carer.away = day + daysAway - 1;
+      S.crAway = (S.crAway || 0) + daysAway;
+      carer.sub = SR() < (trip ? 0.7 : 0.3) * carer.rel;
+      let leftExtra = false;
+      if (trip && !carer.sub && SR() < carer.rel) {
+        leftExtra = true;
+        for (const station of S.act)
+          if (station.ti === carer.ti && station.q < P.st)
+            station.stock = Math.max(
+              station.stock,
               Math.min(
                 STOCK_CAP * 1.6,
-                s.stock + Math.min(n, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * cr.gen
+                station.stock + Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * carer.gen
               )
             );
       }
-      if (cr.sub) S.crSub = (S.crSub || 0) + 1;
-      else if (extra) S.crExtra = (S.crExtra || 0) + 1;
+      if (carer.sub) S.crSub = (S.crSub || 0) + 1;
+      else if (leftExtra) S.crExtra = (S.crExtra || 0) + 1;
       caretakerLog(
-        cr,
-        (trip ? "Away on a trip" : "Laid up sick") + " for " + n + " day" + (n > 1 ? "s" : "") + (cr.sub ? "; a friend is feeding the cats" : extra ? "; left extra food out" : "; nobody fed the cats")
+        carer,
+        (trip ? "Away on a trip" : "Laid up sick") + " for " + daysAway + " day" + (daysAway > 1 ? "s" : "") + (carer.sub ? "; a friend is feeding the cats" : leftExtra ? "; left extra food out" : "; nobody fed the cats")
       );
     }
   }
-  function vacateHouse(cr, why) {
-    caretakerLog(cr, why);
-    cr.vacant = true;
-    cr.why = why;
-    cr.inside = true;
-    for (const [id, m] of cr.mem)
-      if (m.name) {
-        const c = S.cats.find((k) => k.id === id);
-        if (c && c.nick === m.name) c.nick = null;
+  function vacateHouse(carer, why) {
+    caretakerLog(carer, why);
+    carer.vacant = true;
+    carer.why = why;
+    carer.inside = true;
+    for (const [catId, memory] of carer.mem)
+      if (memory.name) {
+        const cat = S.cats.find((other) => other.id === catId);
+        if (cat && cat.nick === memory.name) cat.nick = null;
       }
   }
-  function caretakerLog(cr, text) {
-    cr.log.unshift({ d: dayNumber(), text });
-    if (cr.log.length > 7) cr.log.pop();
+  function caretakerLog(carer, text) {
+    carer.log.unshift({ d: dayNumber(), text });
+    if (carer.log.length > 7) carer.log.pop();
   }
 
   // colony:sim/trust.js
@@ -2142,68 +2145,68 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/toms-and-queens.js
-  var isTom = (c) => !c.fem && !c.neut && c.age > ADULT && !c.dead;
+  var isTom = (cat) => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
   var sameLine = (a, b) => a.line != null && a.line === b.line;
-  function pickDadFrom(m) {
-    const d = (m.dads || []).filter(([o]) => !o.dead);
-    if (!d.length) {
-      const t = Math.floor(rnd(0, 6));
-      return { G: founderGenes(t), cg: founderCoat(false), outside: true };
+  function pickDadFrom(mother) {
+    const livingDads = (mother.dads || []).filter(([tom]) => !tom.dead);
+    if (!livingDads.length) {
+      const outsideType = Math.floor(rnd(0, 6));
+      return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
     }
-    let tot = d.reduce((a, x) => a + x[1], 0), r = SR() * tot;
-    for (const [o, w] of d) {
-      r -= w;
-      if (r <= 0) return o;
+    let totalMatings = livingDads.reduce((sum, [, matings]) => sum + matings, 0), remaining = SR() * totalMatings;
+    for (const [tom, matings] of livingDads) {
+      remaining -= matings;
+      if (remaining <= 0) return tom;
     }
-    return d[0][0];
+    return livingDads[0][0];
   }
-  function tomFight(toms, q) {
+  function tomFight(toms, queen) {
     addNoise(toms[0].x, toms[0].y, 5);
-    const hawks = toms.filter(
-      (o) => SR() < (o.tr.esc * 1.3 + 0.15 * desperation(o)) * (toms.some((t) => t !== o && standing(o, t) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((t) => t !== o).map((t) => familiar(o, t))))
+    const fighters = toms.filter(
+      (tom) => SR() < (tom.tr.esc * 1.3 + 0.15 * desperation(tom)) * (toms.some((rival) => rival !== tom && standing(tom, rival) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((rival) => rival !== tom).map((rival) => familiar(tom, rival))))
     );
-    for (const o of hawks) view.say(o, "yowl");
+    for (const tom of fighters) view.say(tom, "yowl");
     S.tomFights = (S.tomFights || 0) + 1;
-    if (hawks.length < 2) {
-      const h = hawks[0];
-      if (h) {
-        q.suitors.set(h, (q.suitors.get(h) || 0) + 2);
-        for (const o of toms)
-          if (o !== h) {
-            o.court = null;
-            o.courtCool = S.tick + 200;
-            logEvent(o, "tomback", "Backed off from another tom over a queen");
+    if (fighters.length < 2) {
+      const bold = fighters[0];
+      if (bold) {
+        queen.suitors.set(bold, (queen.suitors.get(bold) || 0) + 2);
+        for (const tom of toms)
+          if (tom !== bold) {
+            tom.court = null;
+            tom.courtCool = S.tick + 200;
+            logEvent(tom, "tomback", "Backed off from another tom over a queen");
           }
       }
       return;
     }
-    view.scuffle(hawks);
-    let tot = 0;
-    const w = hawks.map((h) => {
-      const v = Math.exp(2.2 * fightAbility(h) + 0.15 * h.dom);
-      tot += v;
-      return v;
+    view.scuffle(fighters);
+    let totalWeight = 0;
+    const winWeights = fighters.map((tom) => {
+      const weight = Math.exp(2.2 * fightAbility(tom) + 0.15 * tom.dom);
+      totalWeight += weight;
+      return weight;
     });
-    let r = SR() * tot, win = hawks[0];
-    for (let i = 0; i < hawks.length; i++) {
-      r -= w[i];
-      if (r <= 0) {
-        win = hawks[i];
+    let remaining = SR() * totalWeight, winner = fighters[0];
+    for (let i = 0; i < fighters.length; i++) {
+      remaining -= winWeights[i];
+      if (remaining <= 0) {
+        winner = fighters[i];
         break;
       }
     }
-    q.suitors.set(win, (q.suitors.get(win) || 0) + 4);
-    win.dom += 0.5;
-    logEvent(win, "tomwin", "Won a fight with another tom over " + catName(q), "won");
-    for (const l of hawks)
-      if (l !== win) {
-        hurt(l, 2 * BOUT, BOUT);
-        bite(win, l);
-        l.dom -= 0.5;
-        noteWin(win, l, 1);
-        l.court = null;
-        l.courtCool = S.tick + 300;
-        logEvent(l, "tomloss", "Lost a fight with " + catName(win) + " over a queen", "lost");
+    queen.suitors.set(winner, (queen.suitors.get(winner) || 0) + 4);
+    winner.dom += 0.5;
+    logEvent(winner, "tomwin", "Won a fight with another tom over " + catName(queen), "won");
+    for (const loser of fighters)
+      if (loser !== winner) {
+        hurt(loser, 2 * BOUT, BOUT);
+        bite(winner, loser);
+        loser.dom -= 0.5;
+        noteWin(winner, loser, 1);
+        loser.court = null;
+        loser.courtCool = S.tick + 300;
+        logEvent(loser, "tomloss", "Lost a fight with " + catName(winner) + " over a queen", "lost");
       }
   }
 
@@ -4342,61 +4345,67 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     fox: { sp: 2.4, col: "#c8642a" },
     dog: { sp: 2.7, col: "#a07850" }
   };
-  var coverNear = (x, y, R, ti) => {
-    let best = null, bd = 1e9;
-    for (let i = 0; i < 18; i++) {
-      const a = rnd(0, 6.28), r = rnd(R * 0.25, R), px = clamp(x + Math.cos(a) * r, 8, W - 8), py = clamp(y + Math.sin(a) * r, 8, H - 8);
-      if (ti != null && tileOf(px, py) !== ti || water(px, py) || inRoad(px, py)) continue;
+  var coverNear = (x, y, radius, tileIndex) => {
+    let best = null, bestDistance = 1e9;
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const angle = rnd(0, 6.28), distance = rnd(radius * 0.25, radius), px = clamp(x + Math.cos(angle) * distance, 8, W - 8), py = clamp(y + Math.sin(angle) * distance, 8, H - 8);
+      if (tileIndex != null && tileOf(px, py) !== tileIndex || water(px, py) || inRoad(px, py))
+        continue;
       if (!(inPile(px, py) || inHedge(px, py) || inWoods(px, py) || nearBuilt(px, py, 4))) continue;
-      const d = Math.hypot(px - x, py - y);
-      if (d < bd) {
-        bd = d;
+      const fromCenter = Math.hypot(px - x, py - y);
+      if (fromCenter < bestDistance) {
+        bestDistance = fromCenter;
         best = [px, py];
       }
     }
     return best;
   };
-  function denSpot(ti, kind) {
-    const [ox, oy] = tileOrigin(ti), L = LY[ti];
+  function denSpot(tileIndex, kind) {
+    const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
     if (kind !== "fox" && SR() < 0.6) {
-      const f = S.act.concat(P.scraps ? S.dumps : []).filter((s) => s.ti === ti);
-      if (f.length) {
-        const s = f[Math.floor(rnd(0, f.length))], c = coverNear(s.x, s.y, 220, ti);
-        if (c) return c;
+      const foodSpots = S.act.concat(P.scraps ? S.dumps : []).filter((spot) => spot.ti === tileIndex);
+      if (foodSpots.length) {
+        const spot = foodSpots[Math.floor(rnd(0, foodSpots.length))], cover = coverNear(spot.x, spot.y, 220, tileIndex);
+        if (cover) return cover;
       }
     }
     if (kind === "raccoon" && SR() < 0.4)
-      return [ox + L.dump[0] + rnd(-30, 30), oy + L.dump[1] + rnd(-30, 30)];
-    const w = L.woods, a = rnd(0, 6.28);
-    let x = ox + w.cx + Math.cos(a) * w.rx * 0.85, y = oy + w.cy + Math.sin(a) * w.ry * 0.85;
+      return [originX + layout.dump[0] + rnd(-30, 30), originY + layout.dump[1] + rnd(-30, 30)];
+    const woods = layout.woods, angle = rnd(0, 6.28);
+    let x = originX + woods.cx + Math.cos(angle) * woods.rx * 0.85, y = originY + woods.cy + Math.sin(angle) * woods.ry * 0.85;
     x = clamp(x, 8, W - 8);
     y = clamp(y, 8, H - 8);
     if (water(x, y) || inRoad(x, y)) [x, y] = nearestDry(x, y);
     return [x, y];
   }
-  function spawnWild(kind, ti, x, y, life) {
-    const [ox, oy] = tileOrigin(ti);
+  function spawnWild(kind, tileIndex, x, y, life) {
+    const [originX, originY] = tileOrigin(tileIndex);
     S.wild.push({
       kind,
-      ti,
+      ti: tileIndex,
       x,
       y,
       hx: x,
+      // home (den)
       hy: y,
-      ox,
-      oy,
-      wx: ox + rnd(80, 920),
-      wy: oy + rnd(60, 590),
+      ox: originX,
+      // the patch's corner
+      oy: originY,
+      wx: originX + rnd(80, 920),
+      // first place to wander to
+      wy: originY + rnd(60, 590),
       full: 0,
+      // food eaten so far
       age: 0,
       life: life || 1e9,
       id: S.nid++,
       h: 0
+      // heading (radians)
     });
     if (kind === "dog") {
-      const a = S.wild[S.wild.length - 1], u = SR();
-      a.drive = LY[ti].kind === "city" ? 0.05 + 0.6 * u * u : 0.35 + 0.65 * u;
-      a.known = /* @__PURE__ */ new Map();
+      const dog = S.wild[S.wild.length - 1], draw2 = SR();
+      dog.drive = LY[tileIndex].kind === "city" ? 0.05 + 0.6 * draw2 * draw2 : 0.35 + 0.65 * draw2;
+      dog.known = /* @__PURE__ */ new Map();
     }
   }
 
