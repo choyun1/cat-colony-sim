@@ -1131,6 +1131,41 @@ each file's header for exactly what it does. No changes to
   test `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled`
   kind, 16 flags.
 
+## 2026-12-22 — the live site moves from v74 to commit 3cb5189
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 70 instead of v74. It brings the page redesign and every simulation
+  change since v74, listed in the entries above. The claude.ai artifact still
+  shows v74. Cho said to update the live site.
+- **Checks:** the published page is the one checked for PR 70 after merging
+  `main` (33 trace cases match, smoke test `errors []`). The site built from
+  it was opened at 1400 and 390 px: every tab opens, no page errors, and it
+  is never wider than the screen.
+
+## 2026-12-22 — the speed control becomes a slider
+
+- **What changed (page only):** Cho asked for the simulation speed to be a
+  sliding bar with fixed points. The Speed button, which stepped through the
+  speeds one click at a time, is now a slider that snaps to the same five
+  speeds: 0.5×, 1×, 3×, 8× and 20×. The stops are evenly spaced, so distance
+  along the bar is not proportional to speed. The numbers under the bar can
+  be clicked, and the arrow keys work. When the computer can't keep up,
+  "running at N×" still shows, now under the word Speed.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). The
+  smoke test now clicks every speed and tries the arrow key: `errors []`.
+  Fuzz (16 x 20 days, seed 1): only the known `stalled` kind, 16 flags.
+
+## 2026-12-22 — the live site moves to commit f46626a
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 74 instead of commit 3cb5189. It brings the speed slider and PR 71
+  (part of the simulation step split into named functions, same behavior).
+  The claude.ai artifact still shows v74. Cho said to update the live site.
+- **Checks:** the page's scripts are the ones checked for PR 74 (33 trace
+  cases match, smoke test `errors []`). The site built from it was opened at
+  1400 and 390 px: the slider works, no page errors, and it is never wider
+  than the screen.
+
 ## 2026-12-22 — step() split into named functions: 1.75x faster
 
 - **What changed (`src/sim/step.js`):** as part of the names-and-comments
