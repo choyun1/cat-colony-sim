@@ -161,7 +161,7 @@ import { standing, resolveContest } from './contests.js';
 import { choose } from './decisions.js';
 import { envOf, underCover, nearestDry, unstick, moveAround } from './movement.js';
 import { archiveAdd, leaveBody, bodyNear, archiveDeath } from './archive.js';
-import { overlayGrids, record } from './overlays-and-records.js';
+import { overlayGrids, record, RECORD_EVERY } from './overlays-and-records.js';
 
 // Comments below that give an amount, a chance or a time in ticks mean ticks
 // of a 600-tick day where the code uses TICK_SCALE, clockTicks() or one of
@@ -172,6 +172,15 @@ import { overlayGrids, record } from './overlays-and-records.js';
 const FEAR_LEFT = 0.998 ** TICK_SCALE, // a mouse's fear
   EMPTY_PLACE_LEFT = 0.99985 ** TICK_SCALE, // the pull of empty territory
   RANK_LEFT = 0.9995 ** TICK_SCALE; // a cat's rank
+
+// How long a coyote, fox, raccoon, opossum or skunk stays on the map at
+// night, as a share of the night, before it heads home. They only pass
+// through: when a day went from 600 to 1,200 ticks and they stayed all night,
+// they covered twice the ground and coyotes killed about 7 times as many cats
+// (NOTES.md, 2026-12-22). The share is a tuning guess.
+const NIGHT_OUT = 0.5;
+// one animal's stay, in ticks: 30% more or less than that
+const nightVisitTicks = () => NIGHT_OUT * rnd(0.7, 1.3) * (1 - nightStart()) * DAY;
 
 // Weather, snow, the harvest, rain days, floods, and rain spoiling
 // bowl food.
@@ -772,6 +781,7 @@ function updateCoyotes(isNight, dayShare, tileCount) {
         oy: originY,
         fb: rangeBottom,
         need: Math.round(6 * seasonValue(climateProfile().pred, 1)),
+        until: S.tick + nightVisitTicks(),
         wx: originX + rnd(150, 950),
         wy: originY + rnd(60, rangeBottom),
       });
@@ -782,7 +792,7 @@ function updateCoyotes(isNight, dayShare, tileCount) {
   if (!isNight) S.coyOut = false;
   // Each coyote, each tick. It walks 1.6 px a tick on wild ground and 2.4
   // off it (it looks again every 5 ticks), and heads home at 2.4 when fed,
-  // at dawn, or when coyotes are turned off.
+  // when its visit is over (coyote.until), at dawn, or when coyotes are turned off.
   for (const coyote of S.coys) {
     let goalX = coyote.wx,
       goalY = coyote.wy,
@@ -799,7 +809,7 @@ function updateCoyotes(isNight, dayShare, tileCount) {
       coyote.need <= 0 ? coyote.hy : coyote.wy,
       300,
     );
-    if (coyote.need <= 0 || !isNight || !P.coyote) {
+    if (coyote.need <= 0 || S.tick > coyote.until || !isNight || !P.coyote) {
       goalX = coyote.hx;
       goalY = coyote.hy;
       speed = 2.4;
@@ -988,14 +998,14 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
         for (let i = 0; i < S.wpop[tileIndex][kindIndex]; i++)
           if (SR() < (1 - 0.5 * wetNow()) * (1 - torpor)) {
             const [x, y] = denSpot(tileIndex, WILD_KINDS[kindIndex]);
-            spawnWild(WILD_KINDS[kindIndex], tileIndex, x, y);
+            spawnWild(WILD_KINDS[kindIndex], tileIndex, x, y, nightVisitTicks());
             outCount++;
             if (kindIndex === 0 && seas() === 2)
               S.wild[S.wild.length - 1].full = -WILD.raccoon.need * 0.4;
           }
         if (kindIndex === 3 && foxFactor > 1 && SR() < foxFactor - 1) {
           const [x, y] = denSpot(tileIndex, 'fox');
-          spawnWild('fox', tileIndex, x, y);
+          spawnWild('fox', tileIndex, x, y, nightVisitTicks());
         }
         if (kindIndex < 3) S.wweek[tileIndex].nights += outCount;
       }
@@ -1041,7 +1051,7 @@ function moveWildAnimals(isNight) {
       animal.gone = 1;
       continue;
     }
-    // At dawn (dogs: when their time is up) it goes home at 1.3x speed; a
+    // At dawn, or when its time is up (animal.life), it goes home at 1.3x speed; a
     // raider first picks the nearest cover within 200 px as its day bed.
     const home = (animal.kind !== 'dog' && !isNight) || animal.age > animal.life;
     if (home && raider && !animal.gtg) {
@@ -2752,20 +2762,24 @@ function beginCatTick(c) {
     c.tgt = null;
     c.dec = 0;
   }
-  // Energy cost per tick: 0.05, plus 0.012 x speed trait when moving; x0.7
+  // Energy cost: 30 a day (0.05 a tick of a 600-tick day), plus 0.018 x speed
+  // trait for each tick it moves. Moving is paid for by the distance, so it is
+  // not scaled by TICK_SCALE. It was 0.012 until 2026-12-22; at 1,200 ticks a
+  // day cats spend less of the day getting to food, almost none starved, and
+  // the colony grew by 40%. 0.018 brings starvation back (a tuning guess;
+  // NOTES.md, 2026-12-22). All of it x0.7
   // with plot armor; x(0.75 + 0.25 x reserves) when thin, x(1 + 0.5 x
   // excess) when fat; x0.8 neutered; x0.7 for kittens; x0.75 while resting.
   // Rain on a cat in the open costs 0.03 x rain (x1.5 for kittens, half in
   // a pile) and soaks its coat (c.wc); a wet coat costs 0.012 x wetness as
   // it dries.
   c.E -=
-    (0.05 + (c.moving ? 0.012 * traits.spd : 0)) *
+    (0.05 * TICK_SCALE + (c.moving ? 0.018 * traits.spd : 0)) *
     (hasPlotArmor(c) ? 0.7 : 1) *
     (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) *
     (c.neut ? 0.8 : 1) *
     (c.age < ADULT ? 0.7 : 1) *
-    (c.tgt && (c.tgt.k === 'rest' || (c.tgt.k === 'perch' && c.perchOn)) ? 0.75 : 1) *
-    TICK_SCALE;
+    (c.tgt && (c.tgt.k === 'rest' || (c.tgt.k === 'perch' && c.perchOn)) ? 0.75 : 1);
   if (S.wet > 0.25 && !underCover(c)) {
     c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1) * TICK_SCALE;
     c.wetT = (c.wetT || 0) + 1;
@@ -3843,15 +3857,18 @@ function actOnTarget(c, move) {
       move.x = c.x;
       move.y = c.y;
       move.speed = 0;
+      // Parasites removed per tick of grooming here and of nursing below: 2/3
+      // of what they were with a 600-tick day, as cats now spend about 1.5x as
+      // many ticks a day grooming (NOTES.md, 2026-12-22).
       if (other) {
         c.head = Math.atan2(other.y - c.y, other.x - c.x);
         if (c.grRole === 'give') {
-          other.para = Math.max(0, other.para - 0.009);
+          other.para = Math.max(0, other.para - 0.006);
           other.wc = Math.max(0, other.wc - 0.006);
           bump(c, other, 0.0012);
         }
       } else {
-        c.para = Math.max(0, c.para - 0.006);
+        c.para = Math.max(0, c.para - 0.004);
         c.wc = Math.max(0, c.wc - 0.01);
       }
       if (!c.gr) c.grO = null;
@@ -3881,7 +3898,7 @@ function actOnTarget(c, move) {
         kitten.E += milk;
         if (c.E > 15) c.E -= cost;
         else c.bc = Math.max(0.01, c.bc - cost / BODY_RESERVE);
-        kitten.para = Math.max(0, kitten.para - 0.006);
+        kitten.para = Math.max(0, kitten.para - 0.004);
         kitten.fedT = S.tick;
         if (kitten.mom !== c) S.communal = (S.communal || 0) + milk;
         if ((S.tick + kitten.id) % 20 === 0) contact(c, kitten, 1);
@@ -4815,7 +4832,8 @@ function breed(c) {
     c.estrus--;
     // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
     // every 15 ticks: toms within 320 px come courting; those within 30 px
-    // score as suitors (1 + 0.3 x rank each time) and fight each other
+    // score as suitors (1 + 0.3 x rank each time) and, every 60 ticks of a
+    // 600-tick day (30 until 2026-12-22), may fight each other
     if ((S.tick + c.id) % clockTicks(15) === 0) {
       near(catGrid, c.x, c.y, 320, tom => {
         if (isTom(tom) && !tom.court && !(tom.courtCool > S.tick) && !tom.leaving) {
@@ -4831,7 +4849,7 @@ function breed(c) {
       for (const tom of close)
         // @ts-expect-error: a queen in heat always has a list of suitors
         c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
-      if (close.length >= 2 && (S.tick + c.id) % clockTicks(30) === 0)
+      if (close.length >= 2 && (S.tick + c.id) % clockTicks(60) === 0)
         tomFight(close, /** @type {Cat & { suitors: Map<Cat, number> }} */ (c));
     }
     // at the end of heat she is pregnant (for 17% of a year) if she had
@@ -5257,5 +5275,5 @@ export function step() {
   updateRankAndFriendships();
   if (S.tick % 30 === 0) S.prey = S.prey.filter(prey => !prey.gone);
   recordDeaths();
-  if (S.tick % clockTicks(120) === 0) record();
+  if (S.tick % RECORD_EVERY === 0) record();
 }

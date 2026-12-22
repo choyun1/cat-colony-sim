@@ -14,7 +14,12 @@ decision 9).
 
 ## Terms
 
-- **tick**: one simulation step. `DAY` = 600 ticks.
+- **tick**: one simulation step. `DAY` = 1,200 ticks (600 until
+  2026-12-22). **Tick counts, year lengths in ticks and per-tick amounts on
+  this page are for the 600-tick day they were checked at.** Those that
+  belong to the clock keep their value per day through `TICK_SCALE` and
+  `clockTicks()`; times spent walking or doing something are still the same
+  number of ticks (`docs/design/longer-days.md`).
 - **YEAR**: the simulated year, 4 seasons x `P.slen` days (40 days at the
   default season length of 10 days, so 24,000 ticks). A simulated day is a
   real day of behavior, but the year is compressed, so ages, pregnancy and
@@ -381,7 +386,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Rate | Code | Value | What it means per DAY | Status and source |
 |---|---|---|---|---|
 | Energy use at rest | `step` | 0.05 per tick, x0.7 kittens, x0.8 neutered, x0.75 to 1.5 with body condition, x0.75 resting | about 30 energy a day for an intact adult at normal condition | neutered x0.8 cited: energy needed to hold weight fell 17.6% on average after neutering in 18 young cats (Merenda 2021), and spayed females needed 25% less than the National Research Council figure (Mitsuhashi 2011). In males, energy use had not fallen 9 days after neutering (Wei 2014). The other values are a tuning guess. |
-| Energy use moving | `step` | + 0.012 x type speed per tick | | uncited: tuning guess. |
+| Energy use moving | `step` | + 0.018 x type speed per tick of moving (was 0.012) | about 8 energy a day for an adult that moves 30% of the day | uncited: tuning guess. |
 | Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
 | Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
 | Bird, rat | `BIRD_VALUE`, `RAT_VALUE`, `BIG_RAT_VALUE` | 1.4, 1.5 and 2.5 mice | | uncited: tuning guess. Written as multiples of a mouse since 2026-12-21, so they scale with it. |
@@ -391,6 +396,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Pounce success | `step` | 1 - `P.dodge` (0.65 by default, was 0.5) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 35% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/hunting-2026-12-21; 47% before) | cited: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). Changed 2026-12-21 (difference 2). The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
 | Final rush at prey | `RUSH_SPEED` (`sim/constants.js`) | 2.4 x walking speed (was 1.6) | | direction cited: real cats gallop 5 to 7 times as fast as they walk (Verdugo 2013, Kim 2014). The value is a tuning guess. Changed 2026-12-22. |
 | Staying on a hunt | `choose` (`sim/decisions.js`) | up to +3 to the value of the prey already being chased, in proportion to hunger | | uncited: tuning guess. Added 2026-12-22. |
+| Fed cats hunt less | `FED_HUNTING` (`sim/decisions.js`) | prey is worth 0.1 as much to a cat with 35 energy or more as to one with 10 or less | | direction cited: owned cats that were poorly fed were more likely to prey on wild vertebrates, odds ratio 4.7 (Silva-Rodríguez & Sieving 2011, Conserv Biol 25:808-815, doi 10.1111/j.1523-1739.2011.01690.x; abstract read). The value is tuned to keep mammals killed inside the Loss 2013 range. Added 2026-12-22. |
 | Hunting skill | `step`, `newCat` | adults start clumsy to expert; +3% of the gap per catch, +1.5% per miss, kittens learn near a mother who hunts well and in play | up to about 20 points on pounce success | uncited: tuning guess. |
 | Mammals killed | outcome | | 166 per adult cat per year in the 32-map test (203 before the 2026-12-21 changes) | cited: 139 to 329 for unowned cats (Loss et al. 2013, reality-check panel). Inside the range. |
 | Body reserve | `BODY_RESERVE` (`sim/genetics.js`) | 180 energy (kittens 50) | about 6 days of resting use for an adult, under 2 for a kitten | uncited: tuning guess (no source read on how long a free-roaming cat survives without food). |
@@ -470,6 +476,7 @@ starvation 4. Illness is about 72% of kitten deaths and trauma 22%.
 | Rule | Code | Value | Status and source |
 |---|---|---|---|
 | Coyote reaching a cat | `step` | a coyote within 7 px of a cat it is chasing kills it (plot-armor cats escape 85%) | direction cited: coyotes kill cats, at night, more while raising pups (Grubbs 2009, 53% of interactions). Whether the sim's chases end in a kill as often was not measured. |
+| Night visits by coyotes, foxes, raccoons, opossums and skunks | `NIGHT_OUT` (`sim/step.js`) | each heads home after about half the night (35% to 65%); coyotes and foxes sooner if fed, raiders keep looking until then | uncited: tuning guess, set so that longer days don't raise what they take. Added 2026-12-22. |
 | Car hitting a cat | `step` | a cat struck survives badly hurt with chance 0.6 (main road) to 0.85 (lane or alley), +0.25 in the city, at most 0.95, halved if already badly wounded; otherwise dies | uncited: tuning guess. |
 | Foxes, hawks and owls, raccoons, dogs | `step`, `sim/wildlife.js` | kill chances on contact, mostly kittens; numbers per predator in the code | uncited: tuning guesses (predation on kittens is consistent with Nutter 2004's trauma finding, but no source gives per-predator rates). |
 | Cold, wet and heat | `step` | energy costs (area 3); no direct weather death | uncited: tuning guess. |

@@ -16,7 +16,7 @@ marked "not yet described" still needs a reading.
 | Name | Meaning | Unit |
 |---|---|---|
 | tick | one simulation step | |
-| `DAY` | ticks per day: 600 | ticks |
+| `DAY` | ticks per day: 1,200 (600 until 2026-12-22) | ticks |
 | season | `P.slen` days | days |
 | `YEAR` | ticks per year: 4 seasons x `P.slen` days x `DAY` | ticks |
 | `TW`, `TH` | width and height of one map patch (one colony's ground): 1000 x 650 | px |
@@ -42,7 +42,7 @@ trait).
 | `SR()` | the seeded random generator; `rnd(a, b)` is uniform in a to b, `gauss()` a standard normal draw; all sim randomness goes through these |
 | `LY` | the map's patches and their layers (house, yard, water, woods, stations, fields) |
 | `RM`, `MM`, `WM`, `FM` | map grids: road number, meadow, water, field (one value per `MRES` cell) |
-| `DG` | danger grid: where mice were killed or cats hunted, which mice avoid; +1 per kill, fades by 1.5% every 10 ticks (`DGW` x `DGH` cells of 50 px) |
+| `DG` | danger grid: where mice were killed or cats hunted, which mice avoid; +1 per kill, fades by 1.5% 60 times a day (`DGW` x `DGH` cells of 50 px) |
 | `LANDS` | landscapes: Farmstead, Suburban edge, Industrial lot, Old city, Mix, Classic |
 
 ## Personality traits (`TY[i]` means, and each cat's `c.tr`)
@@ -118,7 +118,7 @@ its type and meaning, is in `src/sim/types.js`.
 | `tgt` | current goal: `{k: kind, x, y, ...}`, for example `home`, `wander`, `drink`, `den` | |
 | `dec` | ticks until the cat next chooses a goal | ticks |
 | `hx`, `hy` | home spot | px |
-| `sleep`, `pile` | asleep; other sleeping cats within 16 px (counted every 60 ticks) | |
+| `sleep`, `pile` | asleep; other sleeping cats within 16 px (counted 10 times a day) | |
 | `sp`, `sd` | sleep pressure; sleep debt (from their use) | |
 | `sk` | hunting skill | 0 to 1 |
 | `rf` | road fear | 0 to 1 |

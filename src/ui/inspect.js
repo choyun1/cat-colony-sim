@@ -3,7 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
-import { TY, DAY, $, clamp } from '../sim/constants.js';
+import { TY, DAY, $, clamp, clockTicks } from '../sim/constants.js';
 import { SEL, S, setSEL } from '../sim/shared-state.js';
 import { night } from '../sim/weather.js';
 import { catName, logEvent, makeMC } from '../sim/cats.js';
@@ -165,7 +165,7 @@ export function updateInsp() {
     if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add('r');
     else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth) pane.classList.remove('r');
   }
-  // energy chart: one sample every 25 ticks, newest at the right; faint lines mark the start of each day,
+  // energy chart: one sample every 25 ticks of a 600-tick day (24 a day), newest at the right; faint lines mark the start of each day,
   // and a dashed line marks energy 40
   const chart = $('inspC'),
     pixelRatio = window.devicePixelRatio || 1,
@@ -181,7 +181,8 @@ export function updateInsp() {
   ctx.fillStyle = 'rgba(255,255,255,.06)';
   ctx.fillRect(0, 0, width, height);
   const shownSpan = 3 * DAY,
-    lastSample = Math.floor(S.tick / 25) * 25,
+    sampleTicks = clockTicks(25),
+    lastSample = Math.floor(S.tick / sampleTicks) * sampleTicks,
     xAt = t => width * (1 - (S.tick - t) / shownSpan),
     yAt = energy => height - 2 - (height - 4) * clamp(energy / 100, 0, 1);
   ctx.strokeStyle = 'rgba(255,255,255,.18)';
@@ -210,7 +211,7 @@ export function updateInsp() {
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     energyHistory.forEach((energy, i) => {
-      const x = xAt(lastSample - (energyHistory.length - 1 - i) * 25);
+      const x = xAt(lastSample - (energyHistory.length - 1 - i) * sampleTicks);
       i ? ctx.lineTo(x, yAt(energy)) : ctx.moveTo(x, yAt(energy));
     });
     ctx.stroke();
