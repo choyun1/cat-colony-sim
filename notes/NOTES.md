@@ -1429,3 +1429,76 @@ each file's header for exactly what it does. No changes to
   tests above ran before that change. On the merged version only the
   traces (re-recorded, 33 cases) and the smoke test were rerun, not the
   32 maps or the fuzz test.
+
+## 2026-12-22 — newcomers enter the archive when they arrive
+
+- **What was wrong:** the dashboard's sum (at the start + joined − left =
+  cats now) could be short for two reasons. (1) Kittens born here enter the
+  archive (`S.arch`) at birth, but abandoned pets, incoming toms and
+  immigrants entered it only at the next `record()`, every 120 ticks, so a
+  newcomer could be missing for up to 119 ticks (0.2 days). (2) A cat that a
+  caretaker picks up for the vet or neutering was subtracted as "away" one
+  tick before it left the map. The smoke test could fail by chance on this.
+- **What changed:** `addNewcomers` in `src/sim/step.js` archives each
+  newcomer as it arrives, and the dashboard counts a cat as away only once
+  it is off the map. The archive entry also starts with the cat's real
+  neutered state instead of "no" until the next `record()`.
+- **What it moves:** only the archive, which the panels and the CSV export
+  read and the simulation does not. A newcomer's `first_seen_day` in the
+  export is now its arrival (up to 0.2 days earlier).
+- **Checks:** with `S.arch` left out of the state hash, the page before and
+  after match in all 33 trace cases at every checkpoint. With it included,
+  243 of 287 checkpoint hashes differ, as expected, and random draws and cat
+  counts are the same at all 287, so new golden traces are recorded. The
+  smoke test has a new part: 20 days on one map (Suburban edge, seed 3003)
+  with 29 arrivals, 16 litters and 4 pickups, checking the sum after every
+  tick that changes who is on the map. The old page is wrong after 29 of
+  those changes, the new one after none; the whole smoke test gives
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  16 flags, as before. The 32-map test was not run, because the simulation
+  itself is unchanged.
+- **After merging main (up to PR 84):** the numbers above are from before
+  the merge. On the merged version, random draws and cat counts match
+  main's golden traces at all 287 checkpoints (236 hashes differ), and new
+  traces are recorded. The new smoke test part saw 54 arrivals, 17 litters
+  and 3 pickups with the sum never wrong; the whole smoke test gives
+  `errors []`. Fuzz: only `stalled`, 14 flags. The comparison without
+  `S.arch` was not repeated.
+
+## 2026-12-22 — toms on the map father kittens again
+
+- **The mistake:** in `breed` (`src/sim/step.js`) a mother's list of mates
+  (`c.dads`) was cleared just before her kittens were made, so
+  `pickDadFrom` always found it empty and made up a tom from outside. On 4
+  maps (one per landscape, seed 1001, 60 days) all 412 kittens had an
+  outside father, though 127 of the 130 litters had a mother who had mated
+  with a tom on the map. The published v74 has the same mistake. Two
+  things followed: kittens inherited nothing from the colony's toms, and
+  the rule that a tom spares the litters of queens he mated with never
+  applied. The type check of step.js (PR 79) found it.
+- **What changed:** the list is cleared after the kittens are made. Cho
+  said to fix and test it. This is what the help text already said, so the
+  help text and the rates are unchanged.
+- **Fathers now** (4 landscapes x 2 seeds x 80 days, 976 kittens in 290
+  litters): 74 kittens (8%) have a father from outside, because the queen
+  had no living mate from the map. Litters with several fathers:
+  Farmstead 44 of 64 (69%), Suburban edge 20 of 56 (36%), Industrial lot
+  37 of 59 (63%), Old city 67 of 111 (60%). Say 1999 found 70% to 83% in a
+  dense town and 0% to 22% in the country, so the town is a little low
+  and the farm far too high. Not changed; see docs/SOURCES.md, area 6.
+- **32-map Default test** (`results/kitten-fathers-2026-12-22/`, 6 years,
+  paired by map, both sides from before PR 80): cats on average over the
+  run 52.1 before, 53.2 after, +1.0 ± 1.4 (null); cats at the end 48.6 to
+  53.1, +4.5 ± 2.0; kittens born +0.7 ± 11.3 and kittens surviving to
+  adulthood -0.008 ± 0.015 (both null); kittens killed by a tom 0.8 to 1.1
+  per map, +0.3 ± 0.4 (null). Share of deaths from illness 0.628 to 0.659,
+  +0.031 ± 0.013, and from predators 0.217 to 0.193, -0.024 ± 0.011.
+  Mellows 0.155 to 0.120 of the cats, -0.035 ± 0.017; Hiders 0.136 to
+  0.177, +0.041 ± 0.019. No colony died out on either side. Of the 26
+  measures in the table 5 are at 2 SE or more, none above 2.4 SE; about 1
+  would be by chance alone, so treat each one as weak.
+- **Checks:** traces re-recorded, again after merging main up to PR 83.
+  Smoke test `errors []` on that merged version. Fuzz (16 x 20 days, seed
+  1): only the known `stalled` kind, 14 flags, run before PRs 76, 83 and
+  84 were merged in. The 32-map test was not repeated after merging.
+- Results are under review (produced with AI help).
