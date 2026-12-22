@@ -1,8 +1,10 @@
 # Lab notebook
 
-Running record of every version, change, test and result. Newest entries at
-the bottom. Each entry: date, version, what changed and why (with sources),
-what was run, and the result with ± SE where it applies.
+**This file is closed. Do not add to it.** Each change now gets its own file
+in this folder; [README.md](README.md) says how.
+
+Record of every version, change, test and result from 2026-12-19 to
+2026-12-22, newest at the bottom.
 
 Entries before 2026-12-19 were in an earlier copy of this file that did not
 survive the move to this repository. `docs/HANDOFF.md` sections 5 to 8

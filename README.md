@@ -100,7 +100,7 @@ node tools/build.mjs
 | [docs/SOURCES.md](docs/SOURCES.md) | Where each rate comes from |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Short names used in the code |
 | [docs/design/](docs/design) | Design notes for the larger changes |
-| [notes/NOTES.md](notes/NOTES.md) | Lab notebook: every change, test and result |
+| [notes/](notes/README.md) | Lab notebook: every change, test and result |
 | [results/](results) | Data from the test batches |
 | [tools/](tools) and [tests/](tests) | Build, test and batch scripts, and the recorded runs they check against |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Project history up to 2026-12-19, and [what was lost](docs/MISSING.md) from that time |
@@ -108,8 +108,8 @@ node tools/build.mjs
 ## Contributing
 
 Read [AGENTS.md](AGENTS.md) first: it has the rules for people and AI agents
-alike. Work on a branch, log changes in behavior in `notes/NOTES.md`, and open
-a pull request. Cho reviews and merges.
+alike. Work on a branch, log changes in behavior in a new file in
+[notes/](notes/README.md), and open a pull request. Cho reviews and merges.
 
 ## License
 

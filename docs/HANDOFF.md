@@ -223,5 +223,5 @@ The dashboard is a Dashboard-type artifact. Content is in its data store, manage
 - After every edit to colony.html: run make_fuzz, then `ui4` (errors []), then `fuzz` (ISSUES {}). For behavior changes, also run a 32-map test against the last baseline and report the differences.
 - Keep determinism: use `SR()`, never `Math.random`, in sim code.
 - Keep the UI text and help text in sync with behavior changes. Help text is in the page itself.
-- Log every change and result in `notes/NOTES.md`, using the same style as before.
+- Log every change and result in a new file in `notes/` (see `notes/README.md`; since 2026-12-22 `notes/NOTES.md` is closed).
 - Commit with clear messages. Use git history instead of versioned file copies.
