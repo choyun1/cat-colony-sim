@@ -130,9 +130,9 @@ import {
   appetite,
   gain,
   hurt,
-  CAT_NAMES,
   STOCK_CAP,
 } from './disease-and-life-cycle.js';
+import { CAT_NAMES } from './names.js';
 import {
   NEIGHBOR_RANGE,
   ANIMAL_CONTROL_POLICY,
