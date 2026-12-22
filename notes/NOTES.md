@@ -823,10 +823,10 @@ each file's header for exactly what it does. No changes to
   - Replacement toms arriving: 4.20 to 4.22 per 100 adult-years, +0.02 ±
     0.35 (null). Males leaving on coming of age: 5.31 to 5.29, -0.03 ±
     0.42 (null).
-  - Of the 25 measures in the standard comparison, two are past 2 SE:
+  - Of the 26 measures in the standard comparison, two are past 2 SE:
     litters per breeding queen per year, 1.35 to 1.32, -0.030 ± 0.012,
     and the share of cats that are Hiders, 0.171 to 0.142, -0.029 ±
-    0.012. With 25 measures about one is expected by chance; whether
+    0.012. With 26 measures about one is expected by chance; whether
     either is a real effect was not checked.
 - **Text only:** the reality-check panel's neutering row said "Models say
   71% to 94% must be neutered for a colony to shrink" and cited two
