@@ -7204,12 +7204,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ROADS.forEach((road, roadIndex) => {
         if (--S.nextCar[roadIndex] <= 0) {
           const direction = SR() < 0.5 ? 1 : -1;
-          S.cars.push({
-            ri: roadIndex,
-            s: direction > 0 ? 0 : road.len,
-            dir: direction,
-            col: ["#c8d3da", "#3b6fd8", "#b33b3b", "#eaeaea", "#2c2c2c"][Math.floor(rnd(0, 5))]
-          });
+          S.cars.push(
+            {
+              ri: roadIndex,
+              s: direction > 0 ? 0 : road.len,
+              dir: direction,
+              col: ["#c8d3da", "#3b6fd8", "#b33b3b", "#eaeaea", "#2c2c2c"][Math.floor(rnd(0, 5))]
+            }
+          );
           S.nextCar[roadIndex] = Math.ceil(
             rnd(25, 80) * Math.min(1, 1100 / road.len + 0.3) / (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (road.tm || 1))
           );
@@ -8966,8 +8968,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           logEvent(c, "foster", "Orphaned, and taken in by " + catName(fosterMom));
         }
       }
-      if (water(c.nest[0] + c.nOff[0], c.nest[1] + c.nOff[1])) {
-        const drySpot = nearestDry(c.nest[0], c.nest[1]);
+      if (water(
+        c.nest[0] + c.nOff[0],
+        c.nest[1] + c.nOff[1]
+      )) {
+        const drySpot = nearestDry(
+          c.nest[0],
+          c.nest[1]
+        );
         for (const kitten of c.mom ? litterOf(c.mom) : [c]) if (kitten.nest) kitten.nest = drySpot;
         if (c.mom) c.mom.nestPos = drySpot;
         c.nest = drySpot;
@@ -8986,7 +8994,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (S.tick - c.fedT > 650) c.E -= 0.08;
       return true;
     }
-    if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0 && (S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70) || S.walk && S.walk.some((walker) => Math.hypot(walker.x - c.x, walker.y - c.y) < 50)))
+    if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0 && (S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70) || S.walk && S.walk.some(
+      (walker) => Math.hypot(walker.x - c.x, walker.y - c.y) < 50
+    )))
       c.hc = (c.hc || 0) + 1;
     if (c.age === WEAN_A && c.hc) {
       const tameBoost = 0.3 * Math.min(1, c.hc / 40);
@@ -9008,7 +9018,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function sleepOrWake(c, isNight) {
     if (c.sleep) {
       c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1);
-      if (c.sd > 0) c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
+      if (c.sd > 0)
+        c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
       else c.sp -= 1 / (0.45 * DAY);
       c.moving = false;
       c.v = 0;
@@ -9193,7 +9204,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function chooseWhenDue(c, isNight) {
     const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= 0.3 && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((kitten) => kitten.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
     if (!commit) {
-      if (c.commitT >= 600 || c.drinkT >= 500) c.dec = 0;
+      if (c.commitT >= 600 || c.drinkT >= 500)
+        c.dec = 0;
       c.commitT = 0;
       c.drinkT = 0;
     }
@@ -9271,7 +9283,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
     } else if (c.carryKit && c.moveNest && !c.moveNest.pending && c.tgt.k !== "den") {
-      c.tgt = { k: "den", x: c.moveNest.to[0], y: c.moveNest.to[1] };
+      c.tgt = {
+        k: "den",
+        x: c.moveNest.to[0],
+        y: c.moveNest.to[1]
+      };
     } else if (c.tgt.k === "perch") {
       if (Math.hypot(move.x - c.x, move.y - c.y) < 6) {
         move.speed = 0;
@@ -9322,7 +9338,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     } else if (c.tgt.k === "defend") {
       const other = c.tgt.o;
-      if (!other || other.dead || other.scared > S.tick && other.t == null || ++c.tgt.t > 80 || Math.hypot(other.x - c.tgt.kx, other.y - c.tgt.ky) > 120) {
+      if (!other || other.dead || other.scared > S.tick && other.t == null || ++c.tgt.t > 80 || Math.hypot(
+        other.x - c.tgt.kx,
+        other.y - c.tgt.ky
+      ) > 120) {
         c.tgt = null;
         c.dec = 0;
       } else {
@@ -9352,7 +9371,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       } else if (Math.hypot(kitten.x - c.x, kitten.y - c.y) < 14) {
         kitten.carriedBy = c;
         c.carryKit = kitten;
-        c.tgt = { k: "den", x: c.moveNest.to[0], y: c.moveNest.to[1] };
+        c.tgt = {
+          k: "den",
+          x: c.moveNest.to[0],
+          y: c.moveNest.to[1]
+        };
         view.say(c, "trill");
       }
     } else if (c.tgt.k === "den") {
@@ -9907,7 +9930,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         });
         for (const tom of close)
           c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
-        if (close.length >= 2 && (S.tick + c.id) % 30 === 0) tomFight(close, c);
+        if (close.length >= 2 && (S.tick + c.id) % 30 === 0)
+          tomFight(close, c);
       }
       if (c.estrus === 0) {
         c.dads = [...c.suitors].filter(([tom]) => !tom.dead);
@@ -9921,7 +9945,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (c.preg > 0 && --c.preg === 0 && P.gens && !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))) {
       const litterSize = Math.max(
         1,
-        Math.round((2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c)))
+        Math.round(
+          (2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c))
+        )
       ), nest = findNest(c);
       c.E -= 30;
       c.cool = 500;
@@ -9985,7 +10011,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function startCatFlu(tileCount) {
-    if (P.dis && S.cats.length && SR() < K * K / (2.5 * DAY) * (1 + S.wet + (seas() === 3 ? 1 : 0)) * (1 + 2 * ((S.crowd || []).reduce((sum2, crowding) => sum2 + crowding, 0) / tileCount))) {
+    if (P.dis && S.cats.length && SR() < K * K / (2.5 * DAY) * (1 + S.wet + (seas() === 3 ? 1 : 0)) * (1 + 2 * ((S.crowd || []).reduce(
+      (sum2, crowding) => sum2 + crowding,
+      0
+    ) / tileCount))) {
       const cat = S.cats[Math.floor(rnd(0, S.cats.length))];
       if (!cat.nest) infectURI(cat, null);
     }
