@@ -27,35 +27,56 @@ import { envOf } from './movement.js';
 // Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain or storm), then dry again.
 // Each spell's length is random (exponential), with a mean set by the Wetness slider and the season.
 // Default climate: wet spells average about half a day, dry spells about two days.
+// The sky (S.wxs, an index into WEATHER_NAMES) changes every 60 ticks:
+// - a wet spell's peak is set when it starts: storm with chance
+//   0.1 + 0.35 x wetness, else rain 55% of the time, else drizzle. It is
+//   drizzle for its first and last 90 ticks; in between, each change has
+//   a 20% chance to ease to the peak or one step below, else it goes (or
+//   stays) at the peak (from a dry sky always, otherwise 30%);
+// - a dry spell is overcast for its first 60 ticks and its last quarter
+//   day; in between, overcast stays overcast 90% of the time, and clear
+//   clouds over with chance 0.15 + 0.3 x wetness.
+// Wetness is the slider plus the season's tilt for the climate, 0 to 1.
+// A spell lasts at least 90 ticks; its mean length is
+// (0.25 + 0.75 x wetness) days when wet and (3 - 2.6 x wetness) days
+// when dry.
 export function weatherStep() {
-  const r = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
+  const wetness = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
   if (!S.sp || --S.sp.left <= 0) {
     const wet = S.sp ? !S.sp.wet : false,
-      mean = DAY * (wet ? 0.25 + 0.75 * r : 3 - 2.6 * r);
-    const len = Math.max(90, Math.round(-Math.log(1 - SR()) * mean));
-    S.sp = { wet, left: len, len, pk: wet ? (SR() < 0.1 + 0.35 * r ? 4 : SR() < 0.55 ? 3 : 2) : 0 };
+      mean = DAY * (wet ? 0.25 + 0.75 * wetness : 3 - 2.6 * wetness);
+    const length = Math.max(90, Math.round(-Math.log(1 - SR()) * mean)); // exponential draw
+    S.sp = {
+      wet,
+      left: length,
+      len: length,
+      pk: wet ? (SR() < 0.1 + 0.35 * wetness ? 4 : SR() < 0.55 ? 3 : 2) : 0,
+    };
   }
   if (S.tick % 60) return;
-  const sp = S.sp,
-    el = sp.len - sp.left;
-  if (sp.wet) {
-    if (el < 90 || sp.left < 90)
+  const spell = S.sp,
+    elapsed = spell.len - spell.left;
+  if (spell.wet) {
+    if (elapsed < 90 || spell.left < 90)
       S.wxs = 2; // starts and ends as drizzle
     else if (SR() < 0.2)
-      S.wxs = clamp(sp.pk + (SR() < 0.5 ? -1 : 0), 2, 4); // eases off now and then
-    else if (S.wxs < 2 || SR() < 0.3) S.wxs = sp.pk;
+      S.wxs = clamp(spell.pk + (SR() < 0.5 ? -1 : 0), 2, 4); // eases off now and then
+    else if (S.wxs < 2 || SR() < 0.3) S.wxs = spell.pk;
   } else
     S.wxs =
-      sp.left < DAY * 0.25 || el < 60
+      spell.left < DAY * 0.25 || elapsed < 60
         ? 1
         : S.wxs === 1 && SR() < 0.9
           ? 1
-          : SR() < 0.15 + 0.3 * r
+          : SR() < 0.15 + 0.3 * wetness
             ? 1
             : 0; // clouds build before rain
 }
+// names of the skies, and how wet each makes things (0 dry to 1 soaked)
 export const WEATHER_NAMES = ['Clear', 'Overcast', 'Drizzle', 'Rain', 'Storm'],
   WEATHER_WETNESS = [0, 0, 0.3, 0.65, 1];
+// how wet it is now, 0 to 1 (0 with weather off); S.wet eases toward the
+// sky's wetness
 export const wetNow = () => (P.wx && S ? S.wet : 0);
 // climate: one per map (a region), with a default per landscape. Each profile sets the seasonal values the rest of the model reads.
 // cold: extra energy cats burn per tick from cold; heat: how hot afternoons get; rain: tilt toward wet (+) or dry (-);
@@ -168,16 +189,20 @@ export const CLIMDEF = {
   ind: 'Mid-Atlantic',
   city: 'Mediterranean',
 };
+// the most common kind of patch on the map (stored on the first patch);
+// a tie goes to the kind counted first
 const climMain = () => {
   if (!LY || !LY.length) return null;
   if (LY[0]._cm !== undefined) return LY[0]._cm;
-  const n = {};
-  for (const L of LY) n[L.kind] = (n[L.kind] || 0) + 1;
+  const countByKind = {};
+  for (const layout of LY) countByKind[layout.kind] = (countByKind[layout.kind] || 0) + 1;
   let best = null;
-  for (const k in n) if (!best || n[k] > n[best]) best = k;
+  for (const kind in countByKind) if (!best || countByKind[kind] > countByKind[best]) best = kind;
   LY[0]._cm = best;
   return best;
 };
+// the climate setting, or for "Match landscape" the default for the
+// landscape (for a mixed landscape, for its most common kind of patch)
 const climNameNow = () =>
   P.climate && P.climate !== 'Match landscape'
     ? P.climate
@@ -196,133 +221,190 @@ const climMemo = {
   profile: undefined,
 };
 const climMemoNow = () => {
-  const m = climMemo,
+  const memo = climMemo,
     tiles = LY ? LY.length : -1;
-  if (m.climate !== P.climate || m.land !== P.land || m.layout !== LY || m.tiles !== tiles) {
-    m.climate = P.climate;
-    m.land = P.land;
-    m.layout = LY;
-    m.tiles = tiles;
-    m.name = climNameNow();
-    m.profile = CLIMS[m.name] || CLIMS['New England'];
+  if (
+    memo.climate !== P.climate ||
+    memo.land !== P.land ||
+    memo.layout !== LY ||
+    memo.tiles !== tiles
+  ) {
+    memo.climate = P.climate;
+    memo.land = P.land;
+    memo.layout = LY;
+    memo.tiles = tiles;
+    memo.name = climNameNow();
+    memo.profile = CLIMS[memo.name] || CLIMS['New England'];
   }
-  return m;
+  return memo;
 };
 export const climName = () => climMemoNow().name;
 export const climateProfile = () => climMemoNow().profile;
+// extra energy a cat burns per tick from cold, this season
 export const coldNow = () => seasonValue(climateProfile().cold, 0);
-// summer heat: zero at night and in winter, peaking mid-afternoon, strongest in summer; heatwaves push it higher, cloud and rain pull it down
+// summer heat: zero at night and in winter, peaking mid-afternoon, strongest in summer; heatwaves push it higher, cloud and rain pull it down.
+// 0 to 1: the season's heat for the climate times a sine hump that rises
+// from 5% of the day, peaks at 35% and is back to zero at 65%; down to
+// x0.3 in a storm (1 - 0.7 x wetness); x1.5 in a heatwave.
 export const heatNow = () => {
   if (!P.heat || !S || !P.seasons) return 0;
   const base = climateProfile().heat[seas()];
   if (!base) return 0;
-  const ph = (S.tick % DAY) / DAY;
-  if (ph < 0.05 || ph > 0.65) return 0;
+  const dayShare = (S.tick % DAY) / DAY;
+  if (dayShare < 0.05 || dayShare > 0.65) return 0;
   return clamp(
-    base * Math.sin((Math.PI * (ph - 0.05)) / 0.6) * (1 - 0.7 * wetNow()) * (S.hw > 0 ? 1.5 : 1),
+    base *
+      Math.sin((Math.PI * (dayShare - 0.05)) / 0.6) *
+      (1 - 0.7 * wetNow()) *
+      (S.hw > 0 ? 1.5 : 1),
     0,
     1,
   );
 };
+// most rats a patch of each kind can hold
 export const RAT_CAPACITY = { farm: 20, suburb: 8, ind: 30, city: 45 };
+// in a crop field (meadow-grid cells marked 2, the crop; not on a road)
 export const inCrop = (x, y) => gridAt(MM, x, y) === 2 && !inRoad(x, y);
+// inside one of the patch's piles (each pile is [x, y, radius])
 export const inPile = (x, y) => {
-  const u = localX(x),
-    v = localY(y);
-  return patchAt(x, y).piles.some(p => Math.hypot(p[0] - u, p[1] - v) < p[2]);
+  const patchX = localX(x),
+    patchY = localY(y);
+  return patchAt(x, y).piles.some(pile => Math.hypot(pile[0] - patchX, pile[1] - patchY) < pile[2]);
 };
+// index of the 50 px cell of the drinking grid that holds (x, y)
 export const drinkGridIndex = (x, y) =>
   clamp((y / 50) | 0, 0, DGH - 1) * DGW + clamp((x / 50) | 0, 0, DGW - 1);
+// Distance from point (px, py) to the segment a-b. t is how far along a-b
+// the nearest point lies (0 at a, 1 at b), found by projecting the point
+// onto the line and clamping to the segment.
 export function distToSegment(px, py, a, b) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     t = clamp(((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
   return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
 }
+// within 10 px of a hedgerow or 7 px of a fence or wall
 export const inHedge = (x, y) => {
-  const L = patchAt(x, y),
-    u = localX(x),
-    v = localY(y);
-  for (const h of L.hedges)
-    for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 10) return true;
-  for (const h of L.walls)
-    for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 7) return true;
+  const layout = patchAt(x, y),
+    patchX = localX(x),
+    patchY = localY(y);
+  for (const hedge of layout.hedges)
+    for (let i = 1; i < hedge.length; i++)
+      if (distToSegment(patchX, patchY, hedge[i - 1], hedge[i]) < 10) return true;
+  for (const wall of layout.walls)
+    for (let i = 1; i < wall.length; i++)
+      if (distToSegment(patchX, patchY, wall[i - 1], wall[i]) < 7) return true;
   return false;
 };
-// coyotes keep to wild ground (woods, meadows, fields, open ground away from buildings) and cross yards and streets quickly
-export const nearBuilt = (x, y, R) => {
-  const L = patchAt(x, y),
-    u = localX(x),
-    v = localY(y);
-  if (L.house && Math.hypot(u - L.house[0], v - L.house[1]) < R + 60) return true;
-  for (const s of L.sheds)
-    if (u > s.x - R && u < s.x + s.w + R && v > s.y - R && v < s.y + s.h + R) return true;
-  for (const b of L.blocks || [])
-    if (u > b.x - R && u < b.x + b.w + R && v > b.y - R && v < b.y + b.h + R) return true;
+// coyotes keep to wild ground (woods, meadows, fields, open ground away from buildings) and cross yards and streets quickly.
+// nearBuilt: within `margin` px of a shed or city building, or within
+// margin + 60 px of the house's center.
+export const nearBuilt = (x, y, margin) => {
+  const layout = patchAt(x, y),
+    patchX = localX(x),
+    patchY = localY(y);
+  if (layout.house && Math.hypot(patchX - layout.house[0], patchY - layout.house[1]) < margin + 60)
+    return true;
+  for (const shed of layout.sheds)
+    if (
+      patchX > shed.x - margin &&
+      patchX < shed.x + shed.w + margin &&
+      patchY > shed.y - margin &&
+      patchY < shed.y + shed.h + margin
+    )
+      return true;
+  for (const block of layout.blocks || [])
+    if (
+      patchX > block.x - margin &&
+      patchX < block.x + block.w + margin &&
+      patchY > block.y - margin &&
+      patchY < block.y + block.h + margin
+    )
+      return true;
   return false;
 };
+// wild ground: off roads and water, and in woods, meadow or crop, or
+// more than 90 px from buildings
 export const wildGround = (x, y) =>
   !inRoad(x, y) &&
   !water(x, y) &&
   (inWoods(x, y) || inMeadow(x, y) || inCrop(x, y) || !nearBuilt(x, y, 90));
-export const coyoteWaypoint = k => {
+// Picks a coyote's next waypoint on its patch: x 150 to 950 px across,
+// y from 60 px down to its limit (fb). Up to 14 tries to land on wild
+// ground; after that the last try is kept.
+export const coyoteWaypoint = coyote => {
   let x, y;
-  for (let i = 0; i < 14; i++) {
-    x = k.ox + rnd(150, 950);
-    y = k.oy + rnd(60, k.fb);
+  for (let attempt = 0; attempt < 14; attempt++) {
+    x = coyote.ox + rnd(150, 950);
+    y = coyote.oy + rnd(60, coyote.fb);
     if (wildGround(x, y)) break;
   }
-  k.wx = x;
-  k.wy = y;
+  coyote.wx = x;
+  coyote.wy = y;
 };
+// inside a shed
 export const inShed = (x, y) => {
-  const u = localX(x),
-    v = localY(y);
-  return patchAt(x, y).sheds.some(s => u > s.x && u < s.x + s.w && v > s.y && v < s.y + s.h);
+  const patchX = localX(x),
+    patchY = localY(y);
+  return patchAt(x, y).sheds.some(
+    shed =>
+      patchX > shed.x && patchX < shed.x + shed.w && patchY > shed.y && patchY < shed.y + shed.h,
+  );
 };
+// within 9 px (each way) of a tree trunk
 export const atTree = (x, y) => {
-  const u = localX(x),
-    v = localY(y);
-  return patchAt(x, y).trees.some(t => Math.abs(t[0] - u) < 9 && Math.abs(t[1] - v) < 9);
+  const patchX = localX(x),
+    patchY = localY(y);
+  return patchAt(x, y).trees.some(
+    tree => Math.abs(tree[0] - patchX) < 9 && Math.abs(tree[1] - patchY) < 9,
+  );
 };
-export const safeSpot = c => {
-  if (c.inTrap) return true;
-  if (c.t == null) return inShed(c.x, c.y) || atTree(c.x, c.y);
-  envOf(c);
-  return c._sh || c._tr || (c._pe && c.age >= WEAN_A);
+// Safe from a predator: in a trap; or, for an animal with no cat type,
+// in a shed or at a tree; or, for a cat, in a shed, up a tree, or (once
+// weaned) on a perch.
+export const safeSpot = animal => {
+  if (animal.inTrap) return true;
+  if (animal.t == null) return inShed(animal.x, animal.y) || atTree(animal.x, animal.y);
+  envOf(animal);
+  return animal._sh || animal._tr || (animal._pe && animal.age >= WEAN_A);
 };
-export function refuge(c, maxd) {
-  const ti = tileOf(c.x, c.y),
-    [ox, oy] = tileOrigin(ti),
-    L = LY[ti];
+// The nearest place to escape to on the cat's patch, closer than
+// maxDist px: a perch (weaned cats only), a tree, or the middle of a
+// shed. Returns [x, y], or null.
+export function refuge(cat, maxDist) {
+  const tileIndex = tileOf(cat.x, cat.y),
+    [originX, originY] = tileOrigin(tileIndex),
+    layout = LY[tileIndex];
   let best = null,
-    bd = maxd;
-  if (c.age >= WEAN_A) {
-    const p = perchNear(c.x, c.y, maxd);
-    if (p) {
-      bd = Math.hypot(p.x - c.x, p.y - c.y);
-      best = [p.x, p.y];
+    bestDist = maxDist;
+  if (cat.age >= WEAN_A) {
+    const perch = perchNear(cat.x, cat.y, maxDist);
+    if (perch) {
+      bestDist = Math.hypot(perch.x - cat.x, perch.y - cat.y);
+      best = [perch.x, perch.y];
     }
   }
-  for (const t of L.trees) {
-    const d = Math.hypot(ox + t[0] - c.x, oy + t[1] - c.y);
-    if (d < bd) {
-      bd = d;
-      best = [ox + t[0], oy + t[1]];
+  for (const tree of layout.trees) {
+    const dist = Math.hypot(originX + tree[0] - cat.x, originY + tree[1] - cat.y);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = [originX + tree[0], originY + tree[1]];
     }
   }
-  for (const s of L.sheds) {
-    const x = ox + s.x + s.w / 2,
-      y = oy + s.y + s.h / 2,
-      d = Math.hypot(x - c.x, y - c.y);
-    if (d < bd) {
-      bd = d;
+  for (const shed of layout.sheds) {
+    const x = originX + shed.x + shed.w / 2,
+      y = originY + shed.y + shed.h / 2,
+      dist = Math.hypot(x - cat.x, y - cat.y);
+    if (dist < bestDist) {
+      bestDist = dist;
       best = [x, y];
     }
   }
   return best;
 }
 export const SEAS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+// the season now, 0 to 3 in SEAS's order, counted from the starting
+// season, each P.slen days long; -1 with seasons off
 const seasNow = () =>
   P.seasons && S
     ? (Math.floor(S.tick / (P.slen * DAY)) + Math.max(0, SEAS.indexOf(P.season0))) % 4
@@ -338,27 +420,28 @@ const seasMemo = {
   season: -1,
 };
 export const seas = () => {
-  const m = seasMemo,
+  const memo = seasMemo,
     tick = S ? S.tick : undefined;
   if (
-    m.state !== S ||
-    m.tick !== tick ||
-    m.on !== P.seasons ||
-    m.slen !== P.slen ||
-    m.first !== P.season0
+    memo.state !== S ||
+    memo.tick !== tick ||
+    memo.on !== P.seasons ||
+    memo.slen !== P.slen ||
+    memo.first !== P.season0
   ) {
-    m.state = S;
-    m.tick = tick;
-    m.on = P.seasons;
-    m.slen = P.slen;
-    m.first = P.season0;
-    m.season = seasNow();
+    memo.state = S;
+    memo.tick = tick;
+    memo.on = P.seasons;
+    memo.slen = P.slen;
+    memo.first = P.season0;
+    memo.season = seasNow();
   }
-  return m.season;
+  return memo.season;
 };
-export const seasonValue = (a, none) => {
-  const i = seas();
-  return i < 0 ? none : a[i];
+// this season's entry of a four-season list, or `none` with seasons off
+export const seasonValue = (bySeason, none) => {
+  const season = seas();
+  return season < 0 ? none : bySeason[season];
 };
 // where we are in the year, smoothly: 0 = the spring equinox, .25 = midsummer's day, .5 = the autumn equinox, .75 = midwinter's day
 export const yearPhase = () => {
@@ -375,49 +458,76 @@ const CLIMATE_LATITUDE = {
   'Gulf South': 29.9,
   'Desert Southwest': 33.4,
 };
-const dayLenH = yp => {
-  const lat = ((CLIMATE_LATITUDE[climName()] || 42) * Math.PI) / 180,
-    dec = ((23.44 * Math.PI) / 180) * Math.sin(2 * Math.PI * yp);
-  return (24 / Math.PI) * Math.acos(clamp(-Math.tan(lat) * Math.tan(dec), -1, 1)) + 1;
+// Hours of daylight at this point in the year (yearShare from yearPhase),
+// by the standard sunrise equation: the sun's declination swings
+// +-23.44 degrees over the year, and daylight is
+// (24 / pi) x acos(-tan(latitude) x tan(declination)) hours; plus 1 hour
+// of twilight. At 42.4 degrees north (New England) that is about 9.9 hours
+// at midwinter and 16.1 at midsummer.
+const dayLenH = yearShare => {
+  const latitude = ((CLIMATE_LATITUDE[climName()] || 42) * Math.PI) / 180,
+    declination = ((23.44 * Math.PI) / 180) * Math.sin(2 * Math.PI * yearShare);
+  return (24 / Math.PI) * Math.acos(clamp(-Math.tan(latitude) * Math.tan(declination), -1, 1)) + 1;
 };
+// When night starts, as a share of the day. Night always ends at 0.97 of
+// the day, so it starts its length earlier: 1 - daylight/24, kept
+// between 0.2 and 0.65 of a day. Without seasons night starts at 0.62.
+// Worked out once per tick.
 export const nightStart = () => {
   if (!S) return 0.62;
   if (S._nsT === S.tick) return S._ns;
-  const yp = yearPhase();
+  const yearShare = yearPhase();
   S._nsT = S.tick;
-  return (S._ns = yp < 0 ? 0.62 : 0.97 - clamp(1 - dayLenH(yp) / 24, 0.2, 0.65));
+  return (S._ns = yearShare < 0 ? 0.62 : 0.97 - clamp(1 - dayLenH(yearShare) / 24, 0.2, 0.65));
 };
 export const night = () => {
-  const ph = (S.tick % DAY) / DAY;
-  return ph > nightStart() && ph < 0.97;
+  const dayShare = (S.tick % DAY) / DAY;
+  return dayShare > nightStart() && dayShare < 0.97;
 };
+// How keen cats are to hunt at this time of day: x1.6 at dusk (from 0.09
+// of a day before night until 0.06 after) and dawn (after 0.95 or before
+// 0.08), x1.15 through the rest of the night, x0.65 around midday
+// (within 0.115 of a day of the middle of daylight), x1 otherwise.
 export const huntTimeFactor = () => {
-  const ph = (S.tick % DAY) / DAY,
-    n = nightStart();
-  return (ph > n - 0.09 && ph < n + 0.06) || ph > 0.95 || ph < 0.08
+  const dayShare = (S.tick % DAY) / DAY,
+    nightAt = nightStart();
+  return (dayShare > nightAt - 0.09 && dayShare < nightAt + 0.06) ||
+    dayShare > 0.95 ||
+    dayShare < 0.08
     ? 1.6
-    : ph > n + 0.06 && ph < 0.95
+    : dayShare > nightAt + 0.06 && dayShare < 0.95
       ? 1.15
-      : Math.abs(ph - n / 2) < 0.115
+      : Math.abs(dayShare - nightAt / 2) < 0.115
         ? 0.65
         : 1;
 };
+// Road traffic now: x0.15 at night (0.62 to 0.97 of the day), x1.7 in
+// the two rush hours (0.08 to 0.2 and 0.45 to 0.57), x1 otherwise.
 export const trafficNow = () => {
-  const ph = (S.tick % DAY) / DAY;
-  return ph > 0.62 && ph < 0.97
+  const dayShare = (S.tick % DAY) / DAY;
+  return dayShare > 0.62 && dayShare < 0.97
     ? 0.15
-    : (ph > 0.08 && ph < 0.2) || (ph > 0.45 && ph < 0.57)
+    : (dayShare > 0.08 && dayShare < 0.2) || (dayShare > 0.45 && dayShare < 0.57)
       ? 1.7
       : 1;
 };
+// day 1, 2, 3...
 export const dayNumber = () => Math.floor(S.tick / DAY) + 1;
-export function fieldSpot(ti, rg = SR, meadowOk = false) {
-  const [ox, oy] = tileOrigin(ti);
-  for (let i = 0; i < 60; i++) {
-    const x = ox + 20 + rg() * 960,
-      y = oy + 20 + rg() * 610;
-    if (!water(x, y) && !roadNear(x, y, RW / 2 + 6) && (meadowOk || i > 40 || !inMeadow(x, y)))
+// A random open spot on a patch: at least 20 px in from the edges, not
+// in water, and not within half a road's width plus 6 px of a road. The
+// first 41 tries also avoid meadow unless meadowOk. After 60 tries, the
+// patch's middle. `random` is the random stream to draw from.
+export function fieldSpot(tileIndex, random = SR, meadowOk = false) {
+  const [originX, originY] = tileOrigin(tileIndex);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const x = originX + 20 + random() * 960,
+      y = originY + 20 + random() * 610;
+    if (
+      !water(x, y) &&
+      !roadNear(x, y, RW / 2 + 6) &&
+      (meadowOk || attempt > 40 || !inMeadow(x, y))
+    )
       return [x, y];
   }
-  return [ox + 500, oy + 325];
+  return [originX + 500, originY + 325];
 }
