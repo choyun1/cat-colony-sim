@@ -11,86 +11,116 @@ import { STOCK_CAP } from './disease-and-life-cycle.js';
 import { makeCarer } from './people.js';
 
 // caretakers' lives: a few days away now and then (a trip, a cold), and over the years some move away or stop
-// (failing health, death), more often the older they are (rates are tuning guesses: docs/SOURCES.md, area 5); an empty house may get someone new who starts feeding
-export function caretakerLifeDay(cr) {
+// (failing health, death), more often the older they are; an empty house may get someone new who starts feeding
+//
+// Runs once a sim day for each caretaker (from step). Yearly chances are
+// turned into daily ones by multiplying by yearFraction, the share of a
+// sim year that one sim day is (1/40 at the default season length).
+// All yearly rates below are tuning guesses (docs/SOURCES.md, area 5).
+export function caretakerLifeDay(carer) {
   const day = dayNumber(),
-    yd = 1 / (4 * P.slen);
-  cr.yrs = (cr.yrs ?? cr.age0) + yd;
-  if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
-    const fr = S.nbrs.filter(n => n.ti === cr.ti && n.tol * (1 - n.grudge) >= 1.6);
-    if (fr.length && SR() < 0.35) {
-      const n = fr[Math.floor(SR() * fr.length)];
-      cr.nbFeed = n.name;
+    yearFraction = 1 / (4 * P.slen);
+  carer.yrs = (carer.yrs ?? carer.age0) + yearFraction; // the caretaker's age in years
+
+  // An empty house: a friendly neighbor on the same patch (tolerance, less
+  // any grudge, at least 1.6) may start putting some food out, at most once.
+  if (carer.vacant && !carer.noRepl && !carer.nbFeed && S.nbrs) {
+    const friendlyNeighbors = S.nbrs.filter(
+      neighbor => neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6,
+    );
+    if (friendlyNeighbors.length && SR() < 0.35) {
+      const neighbor = friendlyNeighbors[Math.floor(SR() * friendlyNeighbors.length)];
+      carer.nbFeed = neighbor.name;
       S.nbFeeds = (S.nbFeeds || 0) + 1;
-      caretakerLog(cr, 'Neighbor ' + n.name + ' started putting some food out');
+      caretakerLog(carer, 'Neighbor ' + neighbor.name + ' started putting some food out');
     }
   }
-  if (cr.vacant) {
-    if (!cr.noRepl && SR() < 2 * yd) {
-      const n = makeCarer(cr.ti, (cr.gnum || 0) + 1);
-      n.today = day;
-      S.carers[cr.ti] = n;
+  // An empty house gets a new caretaker at 2 a year (so about 6 months
+  // empty on average), unless the setting says nobody takes over.
+  if (carer.vacant) {
+    if (!carer.noRepl && SR() < 2 * yearFraction) {
+      const newcomer = makeCarer(carer.ti, (carer.gnum || 0) + 1);
+      newcomer.today = day;
+      S.carers[carer.ti] = newcomer;
       S.crNew = (S.crNew || 0) + 1;
-      caretakerLog(n, 'Moved into the house and started putting food out');
+      caretakerLog(newcomer, 'Moved into the house and started putting food out');
     }
     return;
   }
-  if (cr.away >= day) return;
-  const pStop = cr.yrs < 60 ? 0.01 : cr.yrs < 75 ? 0.05 : 0.15;
-  if (SR() < 0.08 * yd) {
-    vacateHouse(cr, 'Moved away');
+  if (carer.away >= day) return; // still away
+
+  // At most one life event a day, checked in this order:
+  // moving away (8% a year), stopping for good (1% a year under 60,
+  // 5% at 60 to 74, 15% from 75; over 70, half of these are deaths),
+  // or a short absence (1.5 a year).
+  const stopPerYear = carer.yrs < 60 ? 0.01 : carer.yrs < 75 ? 0.05 : 0.15;
+  if (SR() < 0.08 * yearFraction) {
+    vacateHouse(carer, 'Moved away');
     S.crMoved = (S.crMoved || 0) + 1;
-  } else if (SR() < pStop * yd) {
-    vacateHouse(cr, cr.yrs > 70 && SR() < 0.5 ? 'Died' : 'Stopped feeding (failing health)');
+  } else if (SR() < stopPerYear * yearFraction) {
+    vacateHouse(carer, carer.yrs > 70 && SR() < 0.5 ? 'Died' : 'Stopped feeding (failing health)');
     S.crStopped = (S.crStopped || 0) + 1;
-  } else if (SR() < 1.5 * yd) {
-    const n = Math.round(rnd(1, 4)),
+  } else if (SR() < 1.5 * yearFraction) {
+    // A short absence of 1 to 4 days: a trip (60%) or being laid up sick.
+    const daysAway = Math.round(rnd(1, 4)),
       trip = SR() < 0.6;
-    cr.away = day + n - 1;
-    S.crAway = (S.crAway || 0) + n;
-    cr.sub = SR() < (trip ? 0.7 : 0.3) * cr.rel;
-    let extra = false;
-    if (trip && !cr.sub && SR() < cr.rel) {
-      extra = true;
-      for (const s of S.act)
-        if (s.ti === cr.ti && s.q < P.st)
-          s.stock = Math.max(
-            s.stock,
+    carer.away = day + daysAway - 1;
+    S.crAway = (S.crAway || 0) + daysAway;
+    // A substitute feeds the cats with chance 0.7 (trip) or 0.3 (sick),
+    // times the caretaker's reliability (rel, 0.75 to 1).
+    carer.sub = SR() < (trip ? 0.7 : 0.3) * carer.rel;
+    // With no substitute, someone going on a trip may leave extra food in
+    // each of the caretaker's bowls in use: 80% of a day's ration for each
+    // day away (at most 2), times the caretaker's generosity (gen), and no
+    // more than 1.6 times STOCK_CAP in a bowl.
+    let leftExtra = false;
+    if (trip && !carer.sub && SR() < carer.rel) {
+      leftExtra = true;
+      for (const station of S.act)
+        if (station.ti === carer.ti && station.q < P.st)
+          station.stock = Math.max(
+            station.stock,
             Math.min(
               STOCK_CAP * 1.6,
-              s.stock + ((Math.min(n, 2) * 0.8 * 7 * P.food * P.share) / P.st) * DAY * cr.gen,
+              station.stock +
+                ((Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share) / P.st) * DAY * carer.gen,
             ),
           );
     }
-    if (cr.sub) S.crSub = (S.crSub || 0) + 1;
-    else if (extra) S.crExtra = (S.crExtra || 0) + 1;
+    if (carer.sub) S.crSub = (S.crSub || 0) + 1;
+    else if (leftExtra) S.crExtra = (S.crExtra || 0) + 1;
     caretakerLog(
-      cr,
+      carer,
       (trip ? 'Away on a trip' : 'Laid up sick') +
         ' for ' +
-        n +
+        daysAway +
         ' day' +
-        (n > 1 ? 's' : '') +
-        (cr.sub
+        (daysAway > 1 ? 's' : '') +
+        (carer.sub
           ? '; a friend is feeding the cats'
-          : extra
+          : leftExtra
             ? '; left extra food out'
             : '; nobody fed the cats'),
     );
   }
 }
-export function vacateHouse(cr, why) {
-  caretakerLog(cr, why);
-  cr.vacant = true;
-  cr.why = why;
-  cr.inside = true;
-  for (const [id, m] of cr.mem)
-    if (m.name) {
-      const c = S.cats.find(k => k.id === id);
-      if (c && c.nick === m.name) c.nick = null;
+
+// The caretaker leaves the house (moved, stopped or died): the house is
+// marked empty, and the nicknames the caretaker gave cats are dropped.
+export function vacateHouse(carer, why) {
+  caretakerLog(carer, why);
+  carer.vacant = true;
+  carer.why = why;
+  carer.inside = true;
+  for (const [catId, memory] of carer.mem)
+    if (memory.name) {
+      const cat = S.cats.find(other => other.id === catId);
+      if (cat && cat.nick === memory.name) cat.nick = null;
     }
 }
-export function caretakerLog(cr, text) {
-  cr.log.unshift({ d: dayNumber(), text });
-  if (cr.log.length > 7) cr.log.pop();
+
+// Adds a line to the caretaker's diary shown in the page (the 7 latest).
+export function caretakerLog(carer, text) {
+  carer.log.unshift({ d: dayNumber(), text });
+  if (carer.log.length > 7) carer.log.pop();
 }

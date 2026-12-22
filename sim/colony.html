@@ -772,82 +772,84 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
   var HERITABILITY = 0.45;
   var ENV_NOISE = Math.sqrt((1 - HERITABILITY) / HERITABILITY);
-  var typeMean = (t, k) => k === "play" ? TYPE_PLAYFULNESS[t] : k === "ab" ? 1 : TY[t][k];
-  function express(c) {
-    const tr = {};
-    for (const k in TRAITS) {
-      const [sd2, lo, hi] = TRAITS[k];
-      tr[k] = clamp(c.G[k] + gauss() * sd2 * ENV_NOISE, lo, hi);
+  var typeMean = (typeIndex, trait) => trait === "play" ? TYPE_PLAYFULNESS[typeIndex] : trait === "ab" ? 1 : TY[typeIndex][trait];
+  function express(cat) {
+    const shown = {};
+    for (const trait in TRAITS) {
+      const [geneticSd, lowest, highest] = TRAITS[trait];
+      shown[trait] = clamp(cat.G[trait] + gauss() * geneticSd * ENV_NOISE, lowest, highest);
     }
-    return tr;
+    return shown;
   }
-  function classify(tr) {
-    let best = 0, bd = 1e9;
-    TY.forEach((T, i) => {
-      let d = 0;
-      for (const k of ["esc", "cau", "soc", "tame", "spd", "sen", "play"])
-        d += ((tr[k] - typeMean(i, k)) / TRAITS[k][0]) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = i;
+  function classify(shown) {
+    let closestType = 0, closestDistance = 1e9;
+    TY.forEach((type, typeIndex) => {
+      let distance = 0;
+      for (const trait of ["esc", "cau", "soc", "tame", "spd", "sen", "play"])
+        distance += ((shown[trait] - typeMean(typeIndex, trait)) / TRAITS[trait][0]) ** 2;
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestType = typeIndex;
       }
     });
-    return best;
+    return closestType;
   }
-  var founderGenes = (t) => {
-    const G = {};
-    for (const k in TRAITS) G[k] = typeMean(t, k) + gauss() * TRAITS[k][0];
-    return G;
+  var founderGenes = (typeIndex) => {
+    const genes = {};
+    for (const trait in TRAITS)
+      genes[trait] = typeMean(typeIndex, trait) + gauss() * TRAITS[trait][0];
+    return genes;
   };
-  var kidGenes = (m, f) => {
-    const G = {};
-    for (const k in TRAITS) G[k] = (m.G[k] + f.G[k]) / 2 + gauss() * TRAITS[k][0] / Math.SQRT2;
-    return G;
+  var kidGenes = (mother, father) => {
+    const genes = {};
+    for (const trait in TRAITS)
+      genes[trait] = (mother.G[trait] + father.G[trait]) / 2 + gauss() * TRAITS[trait][0] / Math.SQRT2;
+    return genes;
   };
   var ALLELE_FREQ = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 };
-  var randomAllele = (f) => SR() < f ? 1 : 0;
-  var pickAllele = (p) => p[SR() < 0.5 ? 0 : p.length - 1];
-  var founderCoat = (fem) => ({
-    O: fem ? [randomAllele(ALLELE_FREQ.O), randomAllele(ALLELE_FREQ.O)] : [randomAllele(ALLELE_FREQ.O)],
+  var randomAllele = (frequency) => SR() < frequency ? 1 : 0;
+  var pickAllele = (pair) => pair[SR() < 0.5 ? 0 : pair.length - 1];
+  var founderCoat = (female) => ({
+    O: female ? [randomAllele(ALLELE_FREQ.O), randomAllele(ALLELE_FREQ.O)] : [randomAllele(ALLELE_FREQ.O)],
     A: [randomAllele(ALLELE_FREQ.A), randomAllele(ALLELE_FREQ.A)],
     D: [randomAllele(ALLELE_FREQ.D), randomAllele(ALLELE_FREQ.D)],
     S: [randomAllele(ALLELE_FREQ.S), randomAllele(ALLELE_FREQ.S)],
     T: [randomAllele(ALLELE_FREQ.T), randomAllele(ALLELE_FREQ.T)]
   });
-  var kidCoat = (m, f, fem) => {
-    const g = (k) => [pickAllele(m[k]), pickAllele(f[k])];
+  var kidCoat = (mother, father, female) => {
+    const fromBoth = (gene) => [pickAllele(mother[gene]), pickAllele(father[gene])];
     return {
-      O: fem ? [pickAllele(m.O), f.O[0]] : [pickAllele(m.O)],
-      A: g("A"),
-      D: g("D"),
-      S: g("S"),
-      T: g("T")
+      O: female ? [pickAllele(mother.O), father.O[0]] : [pickAllele(mother.O)],
+      A: fromBoth("A"),
+      D: fromBoth("D"),
+      S: fromBoth("S"),
+      T: fromBoth("T")
     };
   };
-  function coatOf(cg) {
-    const orange = cg.O.every((x) => x), tort = cg.O.length === 2 && cg.O[0] !== cg.O[1], dil = !cg.D[0] && !cg.D[1], tabby = !!(cg.A[0] || cg.A[1]), white = cg.S[0] + cg.S[1], mack = !!(cg.T[0] || cg.T[1]);
-    const blk = dil ? "#7f8a95" : "#2b2623", org = dil ? "#eccf9c" : "#dd8636";
+  function coatOf(coatGenes) {
+    const orange = coatGenes.O.every((allele) => allele), tortie = coatGenes.O.length === 2 && coatGenes.O[0] !== coatGenes.O[1], dilute = !coatGenes.D[0] && !coatGenes.D[1], tabby = !!(coatGenes.A[0] || coatGenes.A[1]), white = coatGenes.S[0] + coatGenes.S[1], mackerel = !!(coatGenes.T[0] || coatGenes.T[1]);
+    const blackColor = dilute ? "#7f8a95" : "#2b2623", orangeColor = dilute ? "#eccf9c" : "#dd8636";
     let base, stripe = null, patch = null, name;
     if (orange) {
-      base = org;
-      stripe = dil ? "#cfa46a" : "#a9541f";
-      name = (dil ? "cream " : "orange ") + (mack ? "mackerel" : "classic") + " tabby";
-    } else if (tort) {
-      base = tabby ? dil ? "#9aa3ac" : "#7a5f45" : blk;
-      stripe = tabby ? dil ? "#66707a" : "#33261b" : null;
-      patch = org;
-      name = (dil ? "dilute " : "") + (tabby ? "torbie" : white ? "calico" : "tortie");
+      base = orangeColor;
+      stripe = dilute ? "#cfa46a" : "#a9541f";
+      name = (dilute ? "cream " : "orange ") + (mackerel ? "mackerel" : "classic") + " tabby";
+    } else if (tortie) {
+      base = tabby ? dilute ? "#9aa3ac" : "#7a5f45" : blackColor;
+      stripe = tabby ? dilute ? "#66707a" : "#33261b" : null;
+      patch = orangeColor;
+      name = (dilute ? "dilute " : "") + (tabby ? "torbie" : white ? "calico" : "tortie");
     } else if (tabby) {
-      base = dil ? "#9aa3ac" : "#86684a";
-      stripe = dil ? "#5f6973" : "#2f2419";
-      name = (dil ? "blue " : "brown ") + (mack ? "mackerel" : "classic") + " tabby";
+      base = dilute ? "#9aa3ac" : "#86684a";
+      stripe = dilute ? "#5f6973" : "#2f2419";
+      name = (dilute ? "blue " : "brown ") + (mackerel ? "mackerel" : "classic") + " tabby";
     } else {
-      base = blk;
-      name = dil ? "solid blue" : "solid black";
+      base = blackColor;
+      name = dilute ? "solid blue" : "solid black";
     }
     if (white === 2) name += ", mostly white";
-    else if (white === 1 && !(tort && !tabby)) name += " and white";
-    return { base, stripe, patch, white, mack, name };
+    else if (white === 1 && !(tortie && !tabby)) name += " and white";
+    return { base, stripe, patch, white, mack: mackerel, name };
   }
   var BODY_RESERVE = 180;
   var KITTEN_BODY_RESERVE = 50;
@@ -872,12 +874,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     walkerGrid = makeGrid();
     coyoteGrid = makeGrid();
   }
-  function nearList(g, x, y, r) {
-    const out = [];
-    near(g, x, y, r, (o) => {
-      out.push(o);
+  function nearList(grid, x, y, radius) {
+    const found = [];
+    near(grid, x, y, radius, (item) => {
+      found.push(item);
     });
-    return out;
+    return found;
   }
   function fillAgents() {
     fillGrid(wildGrid, S.wild || []);
@@ -885,23 +887,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     fillGrid(walkerGrid, S.walk || []);
     fillGrid(coyoteGrid, S.coys || []);
   }
-  function fillGrid(g, list) {
-    for (const a of g) if (a.length) a.length = 0;
-    for (const o of list) {
-      if (o.dead || o.gone) continue;
-      g[clamp(o.y / CELL | 0, 0, gridRows - 1) * gridCols + clamp(o.x / CELL | 0, 0, gridCols - 1)].push(o);
+  function fillGrid(grid, list) {
+    for (const cell of grid) if (cell.length) cell.length = 0;
+    for (const item of list) {
+      if (item.dead || item.gone) continue;
+      const row = clamp(item.y / CELL | 0, 0, gridRows - 1), col = clamp(item.x / CELL | 0, 0, gridCols - 1);
+      grid[row * gridCols + col].push(item);
     }
   }
-  function near(g, x, y, r, fn) {
-    const x0 = clamp((x - r) / CELL | 0, 0, gridCols - 1), x1 = clamp((x + r) / CELL | 0, 0, gridCols - 1), y0 = clamp((y - r) / CELL | 0, 0, gridRows - 1), y1 = clamp((y + r) / CELL | 0, 0, gridRows - 1), r2 = r * r;
-    for (let cy = y0; cy <= y1; cy++)
-      for (let cx = x0; cx <= x1; cx++) {
-        const a = g[cy * gridCols + cx];
-        for (let i = 0; i < a.length; i++) {
-          const o = a[i];
-          if (o.dead || o.gone) continue;
-          const dx = o.x - x, dy = o.y - y, d2 = dx * dx + dy * dy;
-          if (d2 <= r2 && fn(o, d2) === false) return;
+  function near(grid, x, y, radius, visit) {
+    const firstCol = clamp((x - radius) / CELL | 0, 0, gridCols - 1), lastCol = clamp((x + radius) / CELL | 0, 0, gridCols - 1), firstRow = clamp((y - radius) / CELL | 0, 0, gridRows - 1), lastRow = clamp((y + radius) / CELL | 0, 0, gridRows - 1), radiusSquared = radius * radius;
+    for (let row = firstRow; row <= lastRow; row++)
+      for (let col = firstCol; col <= lastCol; col++) {
+        const cell = grid[row * gridCols + col];
+        for (let i = 0; i < cell.length; i++) {
+          const item = cell[i];
+          if (item.dead || item.gone) continue;
+          const dx = item.x - x, dy = item.y - y, squaredDistance = dx * dx + dy * dy;
+          if (squaredDistance <= radiusSquared && visit(item, squaredDistance) === false) return;
         }
       }
   }
@@ -1079,161 +1082,177 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/caretaker-lives.js
-  function caretakerLifeDay(cr) {
-    const day = dayNumber(), yd = 1 / (4 * P.slen);
-    cr.yrs = (cr.yrs ?? cr.age0) + yd;
-    if (cr.vacant && !cr.noRepl && !cr.nbFeed && S.nbrs) {
-      const fr = S.nbrs.filter((n) => n.ti === cr.ti && n.tol * (1 - n.grudge) >= 1.6);
-      if (fr.length && SR() < 0.35) {
-        const n = fr[Math.floor(SR() * fr.length)];
-        cr.nbFeed = n.name;
+  function caretakerLifeDay(carer) {
+    const day = dayNumber(), yearFraction = 1 / (4 * P.slen);
+    carer.yrs = (carer.yrs ?? carer.age0) + yearFraction;
+    if (carer.vacant && !carer.noRepl && !carer.nbFeed && S.nbrs) {
+      const friendlyNeighbors = S.nbrs.filter(
+        (neighbor) => neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6
+      );
+      if (friendlyNeighbors.length && SR() < 0.35) {
+        const neighbor = friendlyNeighbors[Math.floor(SR() * friendlyNeighbors.length)];
+        carer.nbFeed = neighbor.name;
         S.nbFeeds = (S.nbFeeds || 0) + 1;
-        caretakerLog(cr, "Neighbor " + n.name + " started putting some food out");
+        caretakerLog(carer, "Neighbor " + neighbor.name + " started putting some food out");
       }
     }
-    if (cr.vacant) {
-      if (!cr.noRepl && SR() < 2 * yd) {
-        const n = makeCarer(cr.ti, (cr.gnum || 0) + 1);
-        n.today = day;
-        S.carers[cr.ti] = n;
+    if (carer.vacant) {
+      if (!carer.noRepl && SR() < 2 * yearFraction) {
+        const newcomer = makeCarer(carer.ti, (carer.gnum || 0) + 1);
+        newcomer.today = day;
+        S.carers[carer.ti] = newcomer;
         S.crNew = (S.crNew || 0) + 1;
-        caretakerLog(n, "Moved into the house and started putting food out");
+        caretakerLog(newcomer, "Moved into the house and started putting food out");
       }
       return;
     }
-    if (cr.away >= day) return;
-    const pStop = cr.yrs < 60 ? 0.01 : cr.yrs < 75 ? 0.05 : 0.15;
-    if (SR() < 0.08 * yd) {
-      vacateHouse(cr, "Moved away");
+    if (carer.away >= day) return;
+    const stopPerYear = carer.yrs < 60 ? 0.01 : carer.yrs < 75 ? 0.05 : 0.15;
+    if (SR() < 0.08 * yearFraction) {
+      vacateHouse(carer, "Moved away");
       S.crMoved = (S.crMoved || 0) + 1;
-    } else if (SR() < pStop * yd) {
-      vacateHouse(cr, cr.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
+    } else if (SR() < stopPerYear * yearFraction) {
+      vacateHouse(carer, carer.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
       S.crStopped = (S.crStopped || 0) + 1;
-    } else if (SR() < 1.5 * yd) {
-      const n = Math.round(rnd(1, 4)), trip = SR() < 0.6;
-      cr.away = day + n - 1;
-      S.crAway = (S.crAway || 0) + n;
-      cr.sub = SR() < (trip ? 0.7 : 0.3) * cr.rel;
-      let extra = false;
-      if (trip && !cr.sub && SR() < cr.rel) {
-        extra = true;
-        for (const s of S.act)
-          if (s.ti === cr.ti && s.q < P.st)
-            s.stock = Math.max(
-              s.stock,
+    } else if (SR() < 1.5 * yearFraction) {
+      const daysAway = Math.round(rnd(1, 4)), trip = SR() < 0.6;
+      carer.away = day + daysAway - 1;
+      S.crAway = (S.crAway || 0) + daysAway;
+      carer.sub = SR() < (trip ? 0.7 : 0.3) * carer.rel;
+      let leftExtra = false;
+      if (trip && !carer.sub && SR() < carer.rel) {
+        leftExtra = true;
+        for (const station of S.act)
+          if (station.ti === carer.ti && station.q < P.st)
+            station.stock = Math.max(
+              station.stock,
               Math.min(
                 STOCK_CAP * 1.6,
-                s.stock + Math.min(n, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * cr.gen
+                station.stock + Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * carer.gen
               )
             );
       }
-      if (cr.sub) S.crSub = (S.crSub || 0) + 1;
-      else if (extra) S.crExtra = (S.crExtra || 0) + 1;
+      if (carer.sub) S.crSub = (S.crSub || 0) + 1;
+      else if (leftExtra) S.crExtra = (S.crExtra || 0) + 1;
       caretakerLog(
-        cr,
-        (trip ? "Away on a trip" : "Laid up sick") + " for " + n + " day" + (n > 1 ? "s" : "") + (cr.sub ? "; a friend is feeding the cats" : extra ? "; left extra food out" : "; nobody fed the cats")
+        carer,
+        (trip ? "Away on a trip" : "Laid up sick") + " for " + daysAway + " day" + (daysAway > 1 ? "s" : "") + (carer.sub ? "; a friend is feeding the cats" : leftExtra ? "; left extra food out" : "; nobody fed the cats")
       );
     }
   }
-  function vacateHouse(cr, why) {
-    caretakerLog(cr, why);
-    cr.vacant = true;
-    cr.why = why;
-    cr.inside = true;
-    for (const [id, m] of cr.mem)
-      if (m.name) {
-        const c = S.cats.find((k) => k.id === id);
-        if (c && c.nick === m.name) c.nick = null;
+  function vacateHouse(carer, why) {
+    caretakerLog(carer, why);
+    carer.vacant = true;
+    carer.why = why;
+    carer.inside = true;
+    for (const [catId, memory] of carer.mem)
+      if (memory.name) {
+        const cat = S.cats.find((other) => other.id === catId);
+        if (cat && cat.nick === memory.name) cat.nick = null;
       }
   }
-  function caretakerLog(cr, text) {
-    cr.log.unshift({ d: dayNumber(), text });
-    if (cr.log.length > 7) cr.log.pop();
+  function caretakerLog(carer, text) {
+    carer.log.unshift({ d: dayNumber(), text });
+    if (carer.log.length > 7) carer.log.pop();
   }
 
   // colony:sim/trust.js
-  var trustCap = (c) => Math.min(1, 0.3 + 1.1 * c.tr.tame);
-  var carerOf = (c) => S.carers && S.carers[tileOf(c.hx ?? c.x, c.hy ?? c.y)];
-  var trustIn = (c, h) => {
-    const m = h && h.mem && h.mem.get(c.id);
-    return m && m.tr || 0;
+  var trustCap = (cat) => Math.min(1, 0.3 + 1.1 * cat.tr.tame);
+  var carerOf = (cat) => S.carers && S.carers[tileOf(cat.hx ?? cat.x, cat.hy ?? cat.y)];
+  var trustIn = (cat, person) => {
+    const memory = person && person.mem && person.mem.get(cat.id);
+    return memory && memory.tr || 0;
   };
-  var myTrust = (c) => trustIn(c, carerOf(c));
-  var tameTo = (c, h) => {
-    const t = c.tr.tame;
-    if (h && h.kind === "care") {
-      const tr = trustIn(c, h);
-      if (tr > 0) return t + (1 - t) * tr;
+  var myTrust = (cat) => trustIn(cat, carerOf(cat));
+  var tameTo = (cat, person) => {
+    const tameness = cat.tr.tame;
+    if (person && person.kind === "care") {
+      const trust = trustIn(cat, person);
+      if (trust > 0) return tameness + (1 - tameness) * trust;
     }
-    return t + 0.15 * (1 - t) * myTrust(c);
+    return tameness + 0.15 * (1 - tameness) * myTrust(cat);
   };
-  var trustAdd = (c, m, k) => {
-    const cap = trustCap(c);
-    if ((m.tr || 0) < cap) m.tr = (m.tr || 0) + k * (cap - (m.tr || 0));
+  var trustAdd = (cat, memory, rate) => {
+    const ceiling = trustCap(cat);
+    if ((memory.tr || 0) < ceiling)
+      memory.tr = (memory.tr || 0) + rate * (ceiling - (memory.tr || 0));
   };
-  var strangerNear = (c, x, y) => {
-    for (const h of S.hum) {
-      if (h.inside || Math.abs(h.x - x) > 100 || Math.abs(h.y - y) > 100) continue;
-      if (h.kind === "care" && tameTo(c, h) >= 0.5) continue;
+  var strangerNear = (cat, x, y) => {
+    for (const person of S.hum) {
+      if (person.inside || Math.abs(person.x - x) > 100 || Math.abs(person.y - y) > 100) continue;
+      if (person.kind === "care" && tameTo(cat, person) >= 0.5) continue;
       return true;
     }
-    for (const w of S.walk || []) if (Math.abs(w.x - x) < 100 && Math.abs(w.y - y) < 100) return true;
+    for (const walker of S.walk || [])
+      if (Math.abs(walker.x - x) < 100 && Math.abs(walker.y - y) < 100) return true;
     return false;
   };
-  function carerHands(h) {
+  function carerHands(carer) {
     const day = dayNumber();
-    near(catGrid, h.x, h.y, 40, (c) => {
-      if (c.nest || c.held || c.dead || c.inTrap || c.age < WEAN_A) return;
-      const m = h.mem.get(c.id);
-      if (!m || (m.tr || 0) < 0.65) return;
-      const nursing = litterOf(c).some((k) => k.age < WEAN_A && !k.dead);
-      if ((c.uri > 0 || c.abscess || c.wound > 0.3) && !(m.vet >= day - 3) && SR() < 0.5) {
-        m.vet = day;
-        m.tr -= 0.12;
+    near(catGrid, carer.x, carer.y, 40, (cat) => {
+      if (cat.nest || cat.held || cat.dead || cat.inTrap || cat.age < WEAN_A) return;
+      const memory = carer.mem.get(cat.id);
+      if (!memory || (memory.tr || 0) < 0.65) return;
+      const nursing = litterOf(cat).some((kitten) => kitten.age < WEAN_A && !kitten.dead);
+      if ((cat.uri > 0 || cat.abscess || cat.wound > 0.3) && !(memory.vet >= day - 3) && SR() < 0.5) {
+        memory.vet = day;
+        memory.tr -= 0.12;
         S.vetTrips = (S.vetTrips || 0) + 1;
-        c.uri = 0;
-        c.wound = 0;
-        c.abscess = false;
-        c.vacc = true;
-        if (!c.neut && P.tnrMode !== "Off" && !nursing) {
-          c.neut = true;
-          c.dom *= 0.5;
-          c.estrus = 0;
-          c.preg = 0;
-          c.suitors = null;
-          S.neutered[c.t]++;
+        cat.uri = 0;
+        cat.wound = 0;
+        cat.abscess = false;
+        cat.vacc = true;
+        if (!cat.neut && P.tnrMode !== "Off" && !nursing) {
+          cat.neut = true;
+          cat.dom *= 0.5;
+          cat.estrus = 0;
+          cat.preg = 0;
+          cat.suitors = null;
+          S.neutered[cat.t]++;
         }
-        S.held.push({ c, until: S.tick + Math.floor(rnd(1.5, 3) * DAY), x: h.x, y: h.y, why: "vet" });
-        c.held = true;
-        logEvent(c, "vet", h.name + " took " + (c.fem ? "her" : "him") + " to the vet");
-        caretakerLog(h, "Took " + catName(c) + " to the vet");
+        S.held.push({
+          c: cat,
+          until: S.tick + Math.floor(rnd(1.5, 3) * DAY),
+          x: carer.x,
+          y: carer.y,
+          why: "vet"
+        });
+        cat.held = true;
+        logEvent(cat, "vet", carer.name + " took " + (cat.fem ? "her" : "him") + " to the vet");
+        caretakerLog(carer, "Took " + catName(cat) + " to the vet");
         return false;
       }
-      if (P.tnrMode !== "Off" && !c.neut && c.age >= ADULT * 0.8 && !nursing && SR() < 0.5) {
-        m.tr -= 0.15;
+      if (P.tnrMode !== "Off" && !cat.neut && cat.age >= ADULT * 0.8 && !nursing && SR() < 0.5) {
+        memory.tr -= 0.15;
         S.handTNR = (S.handTNR || 0) + 1;
-        c.neut = true;
-        c.vacc = true;
-        c.dom *= 0.5;
-        c.estrus = 0;
-        c.preg = 0;
-        c.suitors = null;
-        S.neutered[c.t]++;
-        S.held.push({ c, until: S.tick + Math.floor(DAY * 0.6), x: h.x, y: h.y, why: "hand" });
-        c.held = true;
+        cat.neut = true;
+        cat.vacc = true;
+        cat.dom *= 0.5;
+        cat.estrus = 0;
+        cat.preg = 0;
+        cat.suitors = null;
+        S.neutered[cat.t]++;
+        S.held.push({
+          c: cat,
+          until: S.tick + Math.floor(DAY * 0.6),
+          x: carer.x,
+          y: carer.y,
+          why: "hand"
+        });
+        cat.held = true;
         logEvent(
-          c,
+          cat,
           "handtnr",
-          h.name + " picked " + (c.fem ? "her" : "him") + " up and took " + (c.fem ? "her" : "him") + " to be neutered"
+          carer.name + " picked " + (cat.fem ? "her" : "him") + " up and took " + (cat.fem ? "her" : "him") + " to be neutered"
         );
         return false;
       }
-      if ((m.tr || 0) >= 0.7 && !nursing && !c.hero && S.tick >= (h.rehomeT || 0) && SR() < 0.6) {
-        h.rehomeT = S.tick + Math.floor(rnd(16, 40) * DAY);
+      if ((memory.tr || 0) >= 0.7 && !nursing && !cat.hero && S.tick >= (carer.rehomeT || 0) && SR() < 0.6) {
+        carer.rehomeT = S.tick + Math.floor(rnd(16, 40) * DAY);
         S.rehomed = (S.rehomed || 0) + 1;
-        c.dead = "Adopted";
-        logEvent(c, "rehomed", h.name + " found " + (c.fem ? "her" : "him") + " a home");
-        caretakerLog(h, "Found a home for " + catName(c));
+        cat.dead = "Adopted";
+        logEvent(cat, "rehomed", carer.name + " found " + (cat.fem ? "her" : "him") + " a home");
+        caretakerLog(carer, "Found a home for " + catName(cat));
         return false;
       }
     });
@@ -2142,68 +2161,68 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/toms-and-queens.js
-  var isTom = (c) => !c.fem && !c.neut && c.age > ADULT && !c.dead;
+  var isTom = (cat) => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
   var sameLine = (a, b) => a.line != null && a.line === b.line;
-  function pickDadFrom(m) {
-    const d = (m.dads || []).filter(([o]) => !o.dead);
-    if (!d.length) {
-      const t = Math.floor(rnd(0, 6));
-      return { G: founderGenes(t), cg: founderCoat(false), outside: true };
+  function pickDadFrom(mother) {
+    const livingDads = (mother.dads || []).filter(([tom]) => !tom.dead);
+    if (!livingDads.length) {
+      const outsideType = Math.floor(rnd(0, 6));
+      return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
     }
-    let tot = d.reduce((a, x) => a + x[1], 0), r = SR() * tot;
-    for (const [o, w] of d) {
-      r -= w;
-      if (r <= 0) return o;
+    let totalMatings = livingDads.reduce((sum, [, matings]) => sum + matings, 0), remaining = SR() * totalMatings;
+    for (const [tom, matings] of livingDads) {
+      remaining -= matings;
+      if (remaining <= 0) return tom;
     }
-    return d[0][0];
+    return livingDads[0][0];
   }
-  function tomFight(toms, q) {
+  function tomFight(toms, queen) {
     addNoise(toms[0].x, toms[0].y, 5);
-    const hawks = toms.filter(
-      (o) => SR() < (o.tr.esc * 1.3 + 0.15 * desperation(o)) * (toms.some((t) => t !== o && standing(o, t) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((t) => t !== o).map((t) => familiar(o, t))))
+    const fighters = toms.filter(
+      (tom) => SR() < (tom.tr.esc * 1.3 + 0.15 * desperation(tom)) * (toms.some((rival) => rival !== tom && standing(tom, rival) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((rival) => rival !== tom).map((rival) => familiar(tom, rival))))
     );
-    for (const o of hawks) view.say(o, "yowl");
+    for (const tom of fighters) view.say(tom, "yowl");
     S.tomFights = (S.tomFights || 0) + 1;
-    if (hawks.length < 2) {
-      const h = hawks[0];
-      if (h) {
-        q.suitors.set(h, (q.suitors.get(h) || 0) + 2);
-        for (const o of toms)
-          if (o !== h) {
-            o.court = null;
-            o.courtCool = S.tick + 200;
-            logEvent(o, "tomback", "Backed off from another tom over a queen");
+    if (fighters.length < 2) {
+      const bold = fighters[0];
+      if (bold) {
+        queen.suitors.set(bold, (queen.suitors.get(bold) || 0) + 2);
+        for (const tom of toms)
+          if (tom !== bold) {
+            tom.court = null;
+            tom.courtCool = S.tick + 200;
+            logEvent(tom, "tomback", "Backed off from another tom over a queen");
           }
       }
       return;
     }
-    view.scuffle(hawks);
-    let tot = 0;
-    const w = hawks.map((h) => {
-      const v = Math.exp(2.2 * fightAbility(h) + 0.15 * h.dom);
-      tot += v;
-      return v;
+    view.scuffle(fighters);
+    let totalWeight = 0;
+    const winWeights = fighters.map((tom) => {
+      const weight = Math.exp(2.2 * fightAbility(tom) + 0.15 * tom.dom);
+      totalWeight += weight;
+      return weight;
     });
-    let r = SR() * tot, win = hawks[0];
-    for (let i = 0; i < hawks.length; i++) {
-      r -= w[i];
-      if (r <= 0) {
-        win = hawks[i];
+    let remaining = SR() * totalWeight, winner = fighters[0];
+    for (let i = 0; i < fighters.length; i++) {
+      remaining -= winWeights[i];
+      if (remaining <= 0) {
+        winner = fighters[i];
         break;
       }
     }
-    q.suitors.set(win, (q.suitors.get(win) || 0) + 4);
-    win.dom += 0.5;
-    logEvent(win, "tomwin", "Won a fight with another tom over " + catName(q), "won");
-    for (const l of hawks)
-      if (l !== win) {
-        hurt(l, 2 * BOUT, BOUT);
-        bite(win, l);
-        l.dom -= 0.5;
-        noteWin(win, l, 1);
-        l.court = null;
-        l.courtCool = S.tick + 300;
-        logEvent(l, "tomloss", "Lost a fight with " + catName(win) + " over a queen", "lost");
+    queen.suitors.set(winner, (queen.suitors.get(winner) || 0) + 4);
+    winner.dom += 0.5;
+    logEvent(winner, "tomwin", "Won a fight with another tom over " + catName(queen), "won");
+    for (const loser of fighters)
+      if (loser !== winner) {
+        hurt(loser, 2 * BOUT, BOUT);
+        bite(winner, loser);
+        loser.dom -= 0.5;
+        noteWin(winner, loser, 1);
+        loser.court = null;
+        loser.courtCool = S.tick + 300;
+        logEvent(loser, "tomloss", "Lost a fight with " + catName(winner) + " over a queen", "lost");
       }
   }
 
@@ -4342,61 +4361,67 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     fox: { sp: 2.4, col: "#c8642a" },
     dog: { sp: 2.7, col: "#a07850" }
   };
-  var coverNear = (x, y, R, ti) => {
-    let best = null, bd = 1e9;
-    for (let i = 0; i < 18; i++) {
-      const a = rnd(0, 6.28), r = rnd(R * 0.25, R), px = clamp(x + Math.cos(a) * r, 8, W - 8), py = clamp(y + Math.sin(a) * r, 8, H - 8);
-      if (ti != null && tileOf(px, py) !== ti || water(px, py) || inRoad(px, py)) continue;
+  var coverNear = (x, y, radius, tileIndex) => {
+    let best = null, bestDistance = 1e9;
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const angle = rnd(0, 6.28), distance = rnd(radius * 0.25, radius), px = clamp(x + Math.cos(angle) * distance, 8, W - 8), py = clamp(y + Math.sin(angle) * distance, 8, H - 8);
+      if (tileIndex != null && tileOf(px, py) !== tileIndex || water(px, py) || inRoad(px, py))
+        continue;
       if (!(inPile(px, py) || inHedge(px, py) || inWoods(px, py) || nearBuilt(px, py, 4))) continue;
-      const d = Math.hypot(px - x, py - y);
-      if (d < bd) {
-        bd = d;
+      const fromCenter = Math.hypot(px - x, py - y);
+      if (fromCenter < bestDistance) {
+        bestDistance = fromCenter;
         best = [px, py];
       }
     }
     return best;
   };
-  function denSpot(ti, kind) {
-    const [ox, oy] = tileOrigin(ti), L = LY[ti];
+  function denSpot(tileIndex, kind) {
+    const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
     if (kind !== "fox" && SR() < 0.6) {
-      const f = S.act.concat(P.scraps ? S.dumps : []).filter((s) => s.ti === ti);
-      if (f.length) {
-        const s = f[Math.floor(rnd(0, f.length))], c = coverNear(s.x, s.y, 220, ti);
-        if (c) return c;
+      const foodSpots = S.act.concat(P.scraps ? S.dumps : []).filter((spot) => spot.ti === tileIndex);
+      if (foodSpots.length) {
+        const spot = foodSpots[Math.floor(rnd(0, foodSpots.length))], cover = coverNear(spot.x, spot.y, 220, tileIndex);
+        if (cover) return cover;
       }
     }
     if (kind === "raccoon" && SR() < 0.4)
-      return [ox + L.dump[0] + rnd(-30, 30), oy + L.dump[1] + rnd(-30, 30)];
-    const w = L.woods, a = rnd(0, 6.28);
-    let x = ox + w.cx + Math.cos(a) * w.rx * 0.85, y = oy + w.cy + Math.sin(a) * w.ry * 0.85;
+      return [originX + layout.dump[0] + rnd(-30, 30), originY + layout.dump[1] + rnd(-30, 30)];
+    const woods = layout.woods, angle = rnd(0, 6.28);
+    let x = originX + woods.cx + Math.cos(angle) * woods.rx * 0.85, y = originY + woods.cy + Math.sin(angle) * woods.ry * 0.85;
     x = clamp(x, 8, W - 8);
     y = clamp(y, 8, H - 8);
     if (water(x, y) || inRoad(x, y)) [x, y] = nearestDry(x, y);
     return [x, y];
   }
-  function spawnWild(kind, ti, x, y, life) {
-    const [ox, oy] = tileOrigin(ti);
+  function spawnWild(kind, tileIndex, x, y, life) {
+    const [originX, originY] = tileOrigin(tileIndex);
     S.wild.push({
       kind,
-      ti,
+      ti: tileIndex,
       x,
       y,
       hx: x,
+      // home (den)
       hy: y,
-      ox,
-      oy,
-      wx: ox + rnd(80, 920),
-      wy: oy + rnd(60, 590),
+      ox: originX,
+      // the patch's corner
+      oy: originY,
+      wx: originX + rnd(80, 920),
+      // first place to wander to
+      wy: originY + rnd(60, 590),
       full: 0,
+      // food eaten so far
       age: 0,
       life: life || 1e9,
       id: S.nid++,
       h: 0
+      // heading (radians)
     });
     if (kind === "dog") {
-      const a = S.wild[S.wild.length - 1], u = SR();
-      a.drive = LY[ti].kind === "city" ? 0.05 + 0.6 * u * u : 0.35 + 0.65 * u;
-      a.known = /* @__PURE__ */ new Map();
+      const dog = S.wild[S.wild.length - 1], draw2 = SR();
+      dog.drive = LY[tileIndex].kind === "city" ? 0.05 + 0.6 * draw2 * draw2 : 0.35 + 0.65 * draw2;
+      dog.known = /* @__PURE__ */ new Map();
     }
   }
 
