@@ -1388,3 +1388,38 @@ each file's header for exactly what it does. No changes to
   tests above ran before that change. On the merged version only the
   traces (re-recorded, 33 cases) and the smoke test were rerun, not the
   32 maps or the fuzz test.
+
+## 2026-12-22 — newcomers enter the archive when they arrive
+
+- **What was wrong:** the dashboard's sum (at the start + joined − left =
+  cats now) could be short for two reasons. (1) Kittens born here enter the
+  archive (`S.arch`) at birth, but abandoned pets, incoming toms and
+  immigrants entered it only at the next `record()`, every 120 ticks, so a
+  newcomer could be missing for up to 119 ticks (0.2 days). (2) A cat that a
+  caretaker picks up for the vet or neutering was subtracted as "away" one
+  tick before it left the map. The smoke test could fail by chance on this.
+- **What changed:** `addNewcomers` in `src/sim/step.js` archives each
+  newcomer as it arrives, and the dashboard counts a cat as away only once
+  it is off the map. The archive entry also starts with the cat's real
+  neutered state instead of "no" until the next `record()`.
+- **What it moves:** only the archive, which the panels and the CSV export
+  read and the simulation does not. A newcomer's `first_seen_day` in the
+  export is now its arrival (up to 0.2 days earlier).
+- **Checks:** with `S.arch` left out of the state hash, the page before and
+  after match in all 33 trace cases at every checkpoint. With it included,
+  243 of 287 checkpoint hashes differ, as expected, and random draws and cat
+  counts are the same at all 287, so new golden traces are recorded. The
+  smoke test has a new part: 20 days on one map (Suburban edge, seed 3003)
+  with 29 arrivals, 16 litters and 4 pickups, checking the sum after every
+  tick that changes who is on the map. The old page is wrong after 29 of
+  those changes, the new one after none; the whole smoke test gives
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  16 flags, as before. The 32-map test was not run, because the simulation
+  itself is unchanged.
+- **After merging main (up to PR 84):** the numbers above are from before
+  the merge. On the merged version, random draws and cat counts match
+  main's golden traces at all 287 checkpoints (236 hashes differ), and new
+  traces are recorded. The new smoke test part saw 54 arrivals, 17 litters
+  and 3 pickups with the sum never wrong; the whole smoke test gives
+  `errors []`. Fuzz: only `stalled`, 14 flags. The comparison without
+  `S.arch` was not repeated.
