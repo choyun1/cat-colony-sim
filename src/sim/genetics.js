@@ -8,7 +8,8 @@ import { TY, SR, clamp, gauss } from './constants.js';
 import { TYPE_PLAYFULNESS } from './cats.js';
 
 // ---------- genetics ----------
-// each personality trait has a genetic value per cat; what the cat shows is that plus its own environment (heritability about 0.45).
+// each personality trait has a genetic value per cat; what the cat shows is that plus its own environment (heritability about 0.45;
+// Salonen 2019 found 0.40 to 0.53 for behavior traits; docs/SOURCES.md, area 6).
 // a kitten's genes are the average of its mother's and father's plus random scatter; its type is whichever profile it most resembles
 //
 // For each trait: [spread of the genetic value between cats (SD), lowest

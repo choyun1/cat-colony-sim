@@ -416,3 +416,6 @@ Today 7 papers are cited in the code and most rates have no source.
 - 2026-12-22: PR 36 merged (area 3; a mouse 10 to 4 energy and Mouse
   dodge chance 0.5 to 0.65, Cho's choice). Area 4, deaths from cars,
   predators and weather, added to `docs/SOURCES.md`; no rate changed.
+- 2026-12-22: PR 37 merged (area 4). Areas 5, people, and 6, behavior,
+  added to `docs/SOURCES.md`, which completes the citation audit; no rate
+  changed. The open points are listed there under "Differences to decide".

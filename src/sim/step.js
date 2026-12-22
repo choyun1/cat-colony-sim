@@ -1243,7 +1243,7 @@ export function step() {
         }
       }
   if (S.swoops.length) S.swoops = S.swoops.filter(w => S.tick - w.t < 45);
-  // TNR and newcomers
+  // TNR and newcomers (sources for the rates: docs/SOURCES.md, area 5)
   // ---------- trapping: the TNR program and animal control set real traps by the bowls; hungry cats walk in ----------
   const tph = S.tick % DAY;
   if (tph === Math.floor(DAY * 0.1)) {
@@ -2177,6 +2177,7 @@ export function step() {
       if (c.wound === 0) c.abscess = false;
     }
     // young toms leave home: some move to another patch, some leave the area altogether
+    // (real toms leave later, mostly at 1 to 3 years: docs/SOURCES.md, area 6)
     if (
       !c.fem &&
       c.age === Math.round(ADULT * 1.6) &&

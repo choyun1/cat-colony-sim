@@ -47,6 +47,7 @@ let HARASS_THRESHOLD = 2,
 // two cats are familiar once both have been around a few days; strangers get no such tolerance
 export const familiar = (a, b) =>
   clamp((S.tick - Math.max(a.joinT || 0, b.joinT || 0)) / (5 * DAY), 0, 1);
+// a contest over food among the cats at a bowl or a kill (which values have a source: docs/SOURCES.md, area 6)
 export function resolveContest(group, prize) {
   const C = P.cost * prize;
   S.contests++;
