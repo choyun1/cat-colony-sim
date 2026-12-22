@@ -2,8 +2,8 @@
 
 Instructions for AI coding agents (Claude Code, Claude Projects, and others)
 working in this repository. `CLAUDE.md` points here. Read this file, then
-`docs/HANDOFF.md`, then the last ~150 lines of `notes/NOTES.md`, before
-touching anything.
+`docs/HANDOFF.md`, then the newest notes in `notes/` (`notes/README.md` has
+the command that lists them), before touching anything.
 
 The owner is **Cho** (Adrian Cho). He reviews and merges every change.
 
@@ -28,7 +28,8 @@ The owner is **Cho** (Adrian Cho). He reviews and merges every change.
    text, docs, commit messages.
 7. **Realism comes from the literature.** When adding or changing behavior,
    find and cite sources for rates instead of inventing them. Record the
-   citation in `notes/NOTES.md` and, where it helps, in a code comment.
+   citation in the change's note (section 3) and, where it helps, in a code
+   comment.
 8. **Look before a big run.** Before a long batch (more than the 32-map test),
    say what will run, on which version, how long it should take, and what
    will be compared. Wait for his go.
@@ -82,8 +83,10 @@ own checks.
   node tools/batch.mjs compare before.jsonl after.jsonl
   ```
 - **No silent behavior changes.** Every change that can move a number gets
-  an entry in `notes/NOTES.md`: what changed, why, the source, the test run
-  and its result.
+  a note: what changed, why, the source, the test run and its result. Put
+  it in a new file of its own, `notes/YYYY-MM-DD-short-topic.md`, so that
+  open pull requests do not conflict. Never add to `notes/NOTES.md`, which
+  is closed. See `notes/README.md`.
 - **Keep UI and help text in sync** with behavior. Help text lives in the
   page itself.
 - **Use git history, not versioned file copies** (no `colony.v76.html`).
@@ -106,7 +109,7 @@ own checks.
   Short names are fine for formula notation or names taken from a cited
   paper.
 - Say reasons in words in comments. A decision label is only a pointer:
-  `// range shift for harassed cats (NOTES.md, v74; Bradshaw 2012 ch. 8)`.
+  `// range shift for harassed cats (notes/2026-12-22-range-shift.md; Bradshaw 2012 ch. 8)`.
 - Every claim gets a test or an independent check.
 - Do not copy GPL or other incompatibly licensed code. Implement from papers
   and cite them.
@@ -149,4 +152,4 @@ own checks.
   State that AI was used. Cho reviews and merges every PR.
 - **Publishing** the simulator to its claude.ai artifact happens only after
   checks pass and Cho says go. Record the artifact version number in
-  `notes/NOTES.md` and in the commit or tag that matches it.
+  a new note and in the commit or tag that matches it.
