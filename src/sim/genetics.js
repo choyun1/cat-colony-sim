@@ -1,13 +1,11 @@
-//# Heritable traits, personality type from traits, coat color genes, choosing
-//# a father, starvation reserves.
+//# Heritable traits, personality type from traits, coat color genes,
+//# starvation reserves.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
-import { TY, SR, rnd, clamp, gauss } from './constants.js';
-import { S } from './shared-state.js';
+import { TY, SR, clamp, gauss } from './constants.js';
 import { TYPE_PLAYFULNESS } from './cats.js';
-import { ADULT } from './disease-and-life-cycle.js';
 
 // ---------- genetics ----------
 // each personality trait has a genetic value per cat; what the cat shows is that plus its own environment (heritability about 0.45).
@@ -166,36 +164,6 @@ export function coatOf(coatGenes) {
   if (white === 2) name += ', mostly white';
   else if (white === 1 && !(tortie && !tabby)) name += ' and white';
   return { base, stripe, patch, white, mack: mackerel, name };
-}
-
-// the father: an unneutered tom nearby, more often a dominant one; with none around, a tom from outside the colony
-// (Not called anywhere: kittens' fathers come from pickDadFrom in
-// toms-and-queens.js, which uses the queen's recorded matings.)
-function pickDad(mother) {
-  let totalWeight = 0;
-  const candidates = [];
-  for (const tom of S.cats)
-    if (
-      !tom.dead &&
-      !tom.fem &&
-      !tom.neut &&
-      tom.age > ADULT &&
-      Math.hypot(tom.x - mother.x, tom.y - mother.y) < 350
-    ) {
-      const weight = Math.exp(0.4 * clamp(tom.dom, -2, 2)) * (tom.E > 30 ? 1 : 0.3);
-      candidates.push([tom, weight]);
-      totalWeight += weight;
-    }
-  if (!totalWeight) {
-    const outsideType = Math.floor(rnd(0, 6));
-    return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
-  }
-  let remaining = SR() * totalWeight;
-  for (const [tom, weight] of candidates) {
-    remaining -= weight;
-    if (remaining <= 0) return tom;
-  }
-  return candidates[0][0];
 }
 
 // starvation: once energy runs out a cat lives off its body reserves (about a week for an adult, a few days for a kitten), getting weaker, until it eats enough to rebuild them, or dies
