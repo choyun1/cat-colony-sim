@@ -31,7 +31,7 @@ import { distToSegment } from '../weather.js';
 
 // The map as built by buildMap: layers (LY), roads, streams, bridges, the
 // grids for roads (RM), meadows (MM), water (WM) and fields (FM), the
-// drinking grid (DG, DGW by DGH cells), the grid size (MW by MH), the world
+// danger grid (DG, DGW by DGH cells), the grid size (MW by MH), the world
 // size in pixels (W by H) and K, patches per side.
 export let LY = [],
   ROADS = [],
@@ -51,11 +51,16 @@ export let LY = [],
   K = 1;
 
 // ---------- one patch, built in layers: house by the road, its yard, water, woods, feeding stations, then fields or lots and their edges ----------
-function genTile(rg, ti, kind) {
-  const [ox, oy] = tileOrigin(ti),
-    R = (a, b) => a + rg() * (b - a),
-    obs = [];
-  const L = {
+// Builds the layout of one patch of the given kind (farm, suburb, ind or
+// city), drawing from its own random stream. All positions in a layout
+// are measured from the patch's top-left corner (the patch is 1000 x
+// 650 px). `obstacles` collects [x, y, radius] circles around things
+// already placed, so later things keep clear of them.
+function genTile(random, tileIndex, kind) {
+  const [originX, originY] = tileOrigin(tileIndex),
+    between = (low, high) => low + random() * (high - low),
+    obstacles = [];
+  const layout = {
     kind,
     woods: null,
     house: null,
@@ -74,145 +79,205 @@ function genTile(rg, ti, kind) {
     lawns: [],
     drives: [],
   };
-  const wet = (x, y) => gridAt(RM, ox + x, oy + y) || gridAt(WM, ox + x, oy + y),
-    grow = (e, d) => ({ cx: e.cx, cy: e.cy, rx: e.rx + d, ry: e.ry + d });
-  const free = (x, y, r) =>
-    !roadNear(ox + x, oy + y, r + RW / 2) &&
-    obs.every(o => Math.hypot(x - o[0], y - o[1]) > r + o[2]) &&
-    !(L.woods && inEllipse(grow(L.woods, r * 0.6), x, y));
-  const place = (r, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
-    for (let i = 0; i < tries; i++) {
-      const x = R(x0, x1),
-        y = R(y0, y1);
-      if (free(x, y, r)) return [x, y];
+  // a road or water at this patch spot
+  const roadOrWater = (x, y) =>
+      gridAt(RM, originX + x, originY + y) || gridAt(WM, originX + x, originY + y),
+    // an ellipse made `margin` px bigger all round
+    grow = (ellipse, margin) => ({
+      cx: ellipse.cx,
+      cy: ellipse.cy,
+      rx: ellipse.rx + margin,
+      ry: ellipse.ry + margin,
+    });
+  // room for something of this radius here: clear of roads (and water) by
+  // radius + half a road, of every obstacle by radius + its own radius,
+  // and of the woods by 0.6 x radius
+  const free = (x, y, radius) =>
+    !roadNear(originX + x, originY + y, radius + RW / 2) &&
+    obstacles.every(o => Math.hypot(x - o[0], y - o[1]) > radius + o[2]) &&
+    !(layout.woods && inEllipse(grow(layout.woods, radius * 0.6), x, y));
+  // a random free spot for this radius in the box x0..x1, y0..y1, or null
+  // after `tries` tries
+  const place = (radius, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const x = between(x0, x1),
+        y = between(y0, y1);
+      if (free(x, y, radius)) return [x, y];
     }
     return null;
   };
-  const hh = (x, y) => heightAt(ox + x, oy + y),
-    inRect = (q, x, y, p = 0) =>
-      x > q.x - p && x < q.x + q.w + p && y > q.y - p && y < q.y + q.h + p,
-    ovl = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const heightHere = (x, y) => heightAt(originX + x, originY + y),
+    // inside a rectangle grown by `pad` px
+    inRect = (rect, x, y, pad = 0) =>
+      x > rect.x - pad &&
+      x < rect.x + rect.w + pad &&
+      y > rect.y - pad &&
+      y < rect.y + rect.h + pad,
+    overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   // is this rectangle clear of roads, water, woods, the pond, buildings, lots, fields and anything else already placed?
+  // Roads, water, woods and the pond are checked every 10 px over the
+  // rectangle grown by `pad`; obstacles must keep 85% of their radius
+  // from it.
   const rectOK = (q, pad = 8) => {
     if (q.x < 0 || q.y < 0 || q.x + q.w > TW || q.y + q.h > TH) return false;
     for (let y = q.y - pad; y <= q.y + q.h + pad; y += 10)
       for (let x = q.x - pad; x <= q.x + q.w + pad; x += 10) {
-        if (wet(x, y)) return false;
-        if (L.woods && inEllipse(L.woods, x, y)) return false;
-        if (L.pond && inEllipse(grow(L.pond, 10), x, y)) return false;
+        if (roadOrWater(x, y)) return false;
+        if (layout.woods && inEllipse(layout.woods, x, y)) return false;
+        if (layout.pond && inEllipse(grow(layout.pond, 10), x, y)) return false;
       }
     return (
-      obs.every(
+      obstacles.every(
         o =>
           Math.hypot(o[0] - clamp(o[0], q.x, q.x + q.w), o[1] - clamp(o[1], q.y, q.y + q.h)) >
           o[2] * 0.85,
       ) &&
       [
-        ...L.sheds,
-        ...L.lots,
-        ...L.meadows.filter(m => m.rect),
-        ...L.lawns.filter(m => m.k === 'pasture'),
-        ...(L.crop ? [L.crop] : []),
-      ].every(b => !ovl(q, b))
+        ...layout.sheds,
+        ...layout.lots,
+        ...layout.meadows.filter(m => m.rect),
+        ...layout.lawns.filter(m => m.k === 'pasture'),
+        ...(layout.crop ? [layout.crop] : []),
+      ].every(b => !overlaps(q, b))
     );
   };
-  // points along the roads inside this patch, with the road's direction
-  const RP = [];
-  ROADS.forEach((r, i) => {
-    for (let s = 0; s <= r.len; s += 20) {
-      const [x, y, a] = roadAt(r, s),
-        u = x - ox,
-        v = y - oy;
-      if (u > 20 && u < 980 && v > 20 && v < 630) RP.push({ x: u, y: v, a, ri: i, s });
+  // points along the roads inside this patch, with the road's direction.
+  // One every 20 px of road, at least 20 px in from the patch edges: x, y
+  // (patch coordinates), a (heading), ri (which road), s (distance along
+  // it).
+  const roadPoints = [];
+  ROADS.forEach((road, roadIndex) => {
+    for (let along = 0; along <= road.len; along += 20) {
+      const [x, y, heading] = roadAt(road, along),
+        patchX = x - originX,
+        patchY = y - originY;
+      if (patchX > 20 && patchX < 980 && patchY > 20 && patchY < 630)
+        roadPoints.push({ x: patchX, y: patchY, a: heading, ri: roadIndex, s: along });
     }
   });
-  const pickRP = f => {
-    const c = RP.filter(f);
-    return c.length ? c[Math.floor(rg() * c.length)] : null;
+  // a random road point that passes the test, or null
+  const pickRoadPoint = test => {
+    const candidates = roadPoints.filter(test);
+    return candidates.length ? candidates[Math.floor(random() * candidates.length)] : null;
   };
-  const off = (p, side, d) => [p.x - Math.sin(p.a) * side * d, p.y + Math.cos(p.a) * side * d];
-  const rw = p => ROADS[p.ri].w;
-  const drive = (x, y, p) => {
-    if (p)
-      L.drives.push([
+  // the spot `dist` px to one side (+1 or -1) of a road point, square to
+  // the road
+  const besideRoad = (point, side, dist) => [
+    point.x - Math.sin(point.a) * side * dist,
+    point.y + Math.cos(point.a) * side * dist,
+  ];
+  const roadWidth = point => ROADS[point.ri].w;
+  // a drive from (x, y) to a road point
+  const drive = (x, y, roadPoint) => {
+    if (roadPoint)
+      layout.drives.push([
         [x, y],
-        [p.x, p.y],
+        [roadPoint.x, roadPoint.y],
       ]);
   };
-  const houseByRoad = (s0, s1, near) => {
-    for (let i = 0; i < 160; i++) {
-      const p = pickRP(q => q.x > 140 && q.x < 860 && q.y > 110 && q.y < 540);
-      if (!p) return null;
-      const side = rg() < 0.5 ? 1 : -1,
-        [x, y] = off(p, side, R(s0, s1));
+  // A house spot set back minDist to maxDist px from a road, on a road
+  // point away from the patch edges (x 140 to 860, y 110 to 540), with
+  // room of radius 80 and no water between house and road. With `near`,
+  // the first 110 of the 160 tries must also be within `near` px of the
+  // patch's middle. Returns { x, y, p: the road point }, or null.
+  const houseByRoad = (minDist, maxDist, near) => {
+    for (let attempt = 0; attempt < 160; attempt++) {
+      const roadPoint = pickRoadPoint(q => q.x > 140 && q.x < 860 && q.y > 110 && q.y < 540);
+      if (!roadPoint) return null;
+      const side = random() < 0.5 ? 1 : -1,
+        [x, y] = besideRoad(roadPoint, side, between(minDist, maxDist));
       if (x < 90 || x > 910 || y < 60 || y > 590) continue;
-      if (near && i < 110 && Math.hypot(x - 500, y - 325) > near) continue;
-      if (free(x, y, 80) && !crossesWater(ox + x, oy + y, ox + p.x, oy + p.y)) return { x, y, p };
+      if (near && attempt < 110 && Math.hypot(x - 500, y - 325) > near) continue;
+      if (
+        free(x, y, 80) &&
+        !crossesWater(originX + x, originY + y, originX + roadPoint.x, originY + roadPoint.y)
+      )
+        return { x, y, p: roadPoint };
     }
     return null;
   };
+  // a house spot with no road near: the most room it can find (radius
+  // 85, then 65, 45, 30; 120 tries each), else any spot, else the middle
   const houseAnywhere = () => {
-    let h = null;
-    for (const hr of [85, 65, 45, 30]) {
-      for (let i = 0; i < 120 && !h; i++) {
-        const p = place(hr, 90, 910, 60, 590, 1);
-        if (p) h = p;
+    let spot = null;
+    for (const room of [85, 65, 45, 30]) {
+      for (let attempt = 0; attempt < 120 && !spot; attempt++) {
+        const tried = place(room, 90, 910, 60, 590, 1);
+        if (tried) spot = tried;
       }
-      if (h) break;
+      if (spot) break;
     }
-    return h || place(30) || place(15) || [500, 325];
+    return spot || place(30) || place(15) || [500, 325];
   };
-  const setHouse = hb => {
-    if (hb) {
-      L.house = [hb.x, hb.y];
-      drive(hb.x, hb.y, hb.p);
+  // Puts the house at the road spot found, with its drive; or, with none,
+  // anywhere, and a farmhouse then gets a straight drive to the nearest
+  // patch edge. The house keeps 80 px clear around it.
+  const setHouse = byRoad => {
+    if (byRoad) {
+      layout.house = [byRoad.x, byRoad.y];
+      drive(byRoad.x, byRoad.y, byRoad.p);
     } else {
-      L.house = houseAnywhere();
+      layout.house = houseAnywhere();
       if (kind === 'farm') {
-        const [x, y] = L.house,
-          e = [
+        const [x, y] = layout.house,
+          edgePoints = [
             [x, 0],
             [TW, y],
             [x, TH],
             [0, y],
           ],
-          ds = [y, TW - x, TH - y, x],
-          k = ds.indexOf(Math.min(...ds));
-        L.drives.push([[x, y], e[k]]);
+          edgeDistance = [y, TW - x, TH - y, x],
+          nearest = edgeDistance.indexOf(Math.min(...edgeDistance));
+        layout.drives.push([[x, y], edgePoints[nearest]]);
       }
     }
-    obs.push([L.house[0], L.house[1], 80]);
+    obstacles.push([layout.house[0], layout.house[1], 80]);
   };
-  const placePond = (a0, a1, b0, b1, score) => {
+  // The pond: of 50 tries (half-widths rx from rxMin to rxMax, ry from
+  // ryMin to ryMax, at a free spot fully on the patch), the one `score`
+  // rates highest. No pond if every try fails.
+  const placePond = (rxMin, rxMax, ryMin, ryMax, score) => {
     let best = null,
-      bs = -1e9;
-    for (let i = 0; i < 50; i++) {
-      const rx = R(a0, a1),
-        ry = R(b0, b1),
-        p = place(Math.max(rx, ry) + 10, rx + 20, TW - rx - 20, ry + 20, TH - ry - 20, 1);
-      if (!p) continue;
-      const s = score(p[0], p[1]);
-      if (s > bs) {
-        bs = s;
-        best = { cx: p[0], cy: p[1], rx, ry };
+      bestScore = -1e9;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const rx = between(rxMin, rxMax),
+        ry = between(ryMin, ryMax),
+        spot = place(Math.max(rx, ry) + 10, rx + 20, TW - rx - 20, ry + 20, TH - ry - 20, 1);
+      if (!spot) continue;
+      const spotScore = score(spot[0], spot[1]);
+      if (spotScore > bestScore) {
+        bestScore = spotScore;
+        best = { cx: spot[0], cy: spot[1], rx, ry };
       }
     }
     if (best) {
-      L.pond = best;
-      obs.push([best.cx, best.cy, Math.max(best.rx, best.ry) + 12]);
+      layout.pond = best;
+      obstacles.push([best.cx, best.cy, Math.max(best.rx, best.ry) + 12]);
     }
   };
-  const placeWoods = (a0, a1, b0, b1, score) => {
+  // The woods, an ellipse: 120 tries, each with half-widths from rxMin
+  // to rxMax and ryMin to ryMax, centered anywhere up to 15% of a
+  // half-width off the patch. A try is turned down if an obstacle lies
+  // inside it (grown by that obstacle's radius + 10), if it comes within
+  // 10 px of a building or lot, or if, of 50 random points in it, fewer
+  // than 25 are on the patch or more than 10% of those are road or water.
+  // The best try scores `score` + a random 0 to 0.3 + 1.2 x the share of
+  // points on the patch. If none passes, a random ellipse near the top
+  // left corner.
+  const placeWoods = (rxMin, rxMax, ryMin, ryMax, score) => {
     let best = null,
-      bs = -1e9;
-    for (let i = 0; i < 120; i++) {
-      const rx = R(a0, a1),
-        ry = R(b0, b1),
-        cx = R(-0.15 * rx, TW + 0.15 * rx),
-        cy = R(-0.15 * ry, TH + 0.15 * ry);
+      bestScore = -1e9;
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const rx = between(rxMin, rxMax),
+        ry = between(ryMin, ryMax),
+        cx = between(-0.15 * rx, TW + 0.15 * rx),
+        cy = between(-0.15 * ry, TH + 0.15 * ry);
       if (
-        obs.some(o => inEllipse({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])) ||
-        [...L.sheds, ...L.lots].some(b =>
+        obstacles.some(o =>
+          inEllipse({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1]),
+        ) ||
+        // the building's nearest point to the center
+        [...layout.sheds, ...layout.lots].some(b =>
           inEllipse(
             grow({ cx, cy, rx, ry }, 10),
             clamp(cx, b.x, b.x + b.w),
@@ -221,131 +286,170 @@ function genTile(rg, ti, kind) {
         )
       )
         continue;
-      let bad = 0,
-        inT = 0;
+      let wetPoints = 0,
+        onPatch = 0;
       for (let k = 0; k < 50; k++) {
-        const a = rg() * 6.28,
-          q = Math.sqrt(rg()),
-          x = cx + Math.cos(a) * rx * q,
-          y = cy + Math.sin(a) * ry * q;
+        const angle = random() * 6.28,
+          radiusShare = Math.sqrt(random()), // sqrt: even spread over the area
+          x = cx + Math.cos(angle) * rx * radiusShare,
+          y = cy + Math.sin(angle) * ry * radiusShare;
         if (x < 0 || x > TW || y < 0 || y > TH) continue;
-        inT++;
-        if (wet(x, y)) bad++;
+        onPatch++;
+        if (roadOrWater(x, y)) wetPoints++;
       }
-      if (inT < 25 || bad > inT * 0.1) continue;
-      const s = score({ cx, cy, rx, ry }) + rg() * 0.3 + (1.2 * inT) / 50;
-      if (s > bs) {
-        bs = s;
+      if (onPatch < 25 || wetPoints > onPatch * 0.1) continue;
+      const tryScore = score({ cx, cy, rx, ry }) + random() * 0.3 + (1.2 * onPatch) / 50;
+      if (tryScore > bestScore) {
+        bestScore = tryScore;
         best = { cx, cy, rx, ry };
       }
     }
-    L.woods = best || { cx: R(80, 220), cy: R(60, 160), rx: R(110, 170), ry: R(75, 120) };
-    obs.push([L.woods.cx, L.woods.cy, Math.min(L.woods.rx, L.woods.ry) * 0.9 + 20]);
+    layout.woods = best || {
+      cx: between(80, 220),
+      cy: between(60, 160),
+      rx: between(110, 170),
+      ry: between(75, 120),
+    };
+    obstacles.push([
+      layout.woods.cx,
+      layout.woods.cy,
+      Math.min(layout.woods.rx, layout.woods.ry) * 0.9 + 20,
+    ]);
   };
+  // how near the patch edge a spot is: 1 on the edge, 0 at 325 px in
   const edgeNess = (x, y) => 1 - Math.min(x, TW - x, y, TH - y) / 325;
   // feeding stations within a short walk of the house, on the caretaker's side of the road and the water; if the yard is crowded,
   // accept tighter spots before going further out, and only cross a quiet side road (never a main road) as a last resort
+  // Four stations. Each tries, in order (150 tries per step): room of 48
+  // px within 95 to 330 px of the house; 40 px within 360; 34 px within
+  // 400; and then 34 px within 400 across a side road. Never across
+  // water or inside a lot. Failing all, any free spot, else a fixed one.
   const stations = () => {
-    const [hx, hy] = L.house,
+    const [houseX, houseY] = layout.house,
       okRoad = (x, y, quiet) => {
-        const r = crossesRoad(ox + hx, oy + hy, ox + x, oy + y);
-        return !r || (quiet && ROADS[r - 1].k !== 'main');
+        const roadNumber = crossesRoad(
+          originX + houseX,
+          originY + houseY,
+          originX + x,
+          originY + y,
+        );
+        return !roadNumber || (quiet && ROADS[roadNumber - 1].k !== 'main');
       };
-    for (let q = 0; q < 4; q++) {
-      let p = null;
-      for (const [rr, d1, quiet] of [
+    for (let stationIndex = 0; stationIndex < 4; stationIndex++) {
+      let spot = null;
+      for (const [room, maxDist, quiet] of [
         [48, 330, 0],
         [40, 360, 0],
         [34, 400, 0],
         [34, 400, 1],
       ]) {
-        for (let i = 0; i < 150 && !p; i++) {
-          const a = R(0, 6.28),
-            d = R(95, d1),
-            x = hx + Math.cos(a) * d,
-            y = hy + Math.sin(a) * d;
+        for (let attempt = 0; attempt < 150 && !spot; attempt++) {
+          const angle = between(0, 6.28),
+            dist = between(95, maxDist),
+            x = houseX + Math.cos(angle) * dist,
+            y = houseY + Math.sin(angle) * dist;
           if (
             x > 40 &&
             x < 960 &&
             y > 40 &&
             y < 610 &&
-            free(x, y, rr) &&
+            free(x, y, room) &&
             okRoad(x, y, quiet) &&
-            !crossesWater(ox + hx, oy + hy, ox + x, oy + y) &&
-            !L.lots.some(b => inRect(b, x, y, -10))
+            !crossesWater(originX + houseX, originY + houseY, originX + x, originY + y) &&
+            !layout.lots.some(b => inRect(b, x, y, -10))
           )
-            p = [x, y];
+            spot = [x, y];
         }
-        if (p) break;
+        if (spot) break;
       }
-      p = p || place(40) || [200 + q * 180, 300];
-      L.stn.push(p);
-      obs.push([p[0], p[1], 45]);
+      spot = spot || place(40) || [200 + stationIndex * 180, 300];
+      layout.stn.push(spot);
+      obstacles.push([spot[0], spot[1], 45]);
     }
   };
-  // a straight line broken into the stretches that are clear of roads, water, the pond, the woods, the house and buildings
-  const lineOK = (x, y) =>
+  // a straight line broken into the stretches that are clear of roads, water, the pond, the woods, the house and buildings.
+  // lineClear: a spot a fence or hedge may pass: on the patch, 14 px from
+  // roads (and water), 12 px from the pond, outside the inner 92% of the
+  // woods, 95 px from the house, 10 px from sheds, 6 px from lots, 32 px
+  // from stations and 14 px from drives.
+  const lineClear = (x, y) =>
     x >= 0 &&
     x <= TW &&
     y >= 0 &&
     y <= TH &&
-    !roadNear(ox + x, oy + y, 14) &&
-    !(L.pond && inEllipse(grow(L.pond, 12), x, y)) &&
+    !roadNear(originX + x, originY + y, 14) &&
+    !(layout.pond && inEllipse(grow(layout.pond, 12), x, y)) &&
     !(
-      L.woods &&
+      layout.woods &&
       inEllipse(
-        { cx: L.woods.cx, cy: L.woods.cy, rx: L.woods.rx * 0.92, ry: L.woods.ry * 0.92 },
+        {
+          cx: layout.woods.cx,
+          cy: layout.woods.cy,
+          rx: layout.woods.rx * 0.92,
+          ry: layout.woods.ry * 0.92,
+        },
         x,
         y,
       )
     ) &&
-    Math.hypot(x - L.house[0], y - L.house[1]) > 95 &&
-    L.sheds.every(s => !inRect(s, x, y, 10)) &&
-    L.lots.every(b => !inRect(b, x, y, 6)) &&
-    L.stn.every(s => Math.hypot(x - s[0], y - s[1]) > 32) &&
-    L.drives.every(d => distToSegment(x, y, d[0], d[1]) > 14);
-  const runs = (a, b, ok = lineOK, minL = 60) => {
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      n = Math.max(1, Math.ceil(d / 10)),
-      out = [];
-    let cur = null;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n,
+    Math.hypot(x - layout.house[0], y - layout.house[1]) > 95 &&
+    layout.sheds.every(s => !inRect(s, x, y, 10)) &&
+    layout.lots.every(b => !inRect(b, x, y, 6)) &&
+    layout.stn.every(s => Math.hypot(x - s[0], y - s[1]) > 32) &&
+    layout.drives.every(d => distToSegment(x, y, d[0], d[1]) > 14);
+  // clearRuns: the stretches of the line a-b where `ok` holds, checked
+  // every 10 px, as [start, end] pairs; stretches shorter than minLength
+  // px are dropped
+  const clearRuns = (a, b, ok = lineClear, minLength = 60) => {
+    const dist = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      steps = Math.max(1, Math.ceil(dist / 10)),
+      runs = [];
+    let current = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps,
         x = a[0] + (b[0] - a[0]) * t,
         y = a[1] + (b[1] - a[1]) * t;
       if (ok(x, y)) {
-        if (!cur)
-          cur = [
+        if (!current)
+          current = [
             [x, y],
             [x, y],
           ];
-        cur[1] = [x, y];
-      } else if (cur) {
-        out.push(cur);
-        cur = null;
+        current[1] = [x, y];
+      } else if (current) {
+        runs.push(current);
+        current = null;
       }
     }
-    if (cur) out.push(cur);
-    return out.filter(r => Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]) >= minL);
+    if (current) runs.push(current);
+    return runs.filter(r => Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]) >= minLength);
   };
-  const jag = (a, b, j) => {
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-      n = Math.max(1, Math.round(d / 60)),
-      nx = -(b[1] - a[1]) / d,
-      ny = (b[0] - a[0]) / d,
-      pts = [a];
-    for (let i = 1; i < n; i++) {
-      const t = i / n,
-        o = R(-j, j);
-      pts.push([a[0] + (b[0] - a[0]) * t + nx * o, a[1] + (b[1] - a[1]) * t + ny * o]);
+  // the line a-b with a bend about every 60 px, each pushed up to
+  // `jitter` px to either side
+  const jaggedLine = (a, b, jitter) => {
+    const dist = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      pieces = Math.max(1, Math.round(dist / 60)),
+      normalX = -(b[1] - a[1]) / dist,
+      normalY = (b[0] - a[0]) / dist,
+      points = [a];
+    for (let i = 1; i < pieces; i++) {
+      const t = i / pieces,
+        offset = between(-jitter, jitter);
+      points.push([
+        a[0] + (b[0] - a[0]) * t + normalX * offset,
+        a[1] + (b[1] - a[1]) * t + normalY * offset,
+      ]);
     }
-    pts.push(b);
-    return pts;
+    points.push(b);
+    return points;
   };
-  const fence = (pts, k) => {
-    pts.k = k;
-    L.walls.push(pts);
+  // adds a fence or wall of the given kind along the points
+  const fence = (points, kind) => {
+    points.k = kind;
+    layout.walls.push(points);
   };
+  // adds a tree if there is room (radius r, clear of crops, lots and
+  // sheds); its obstacle radius is 14 px
   const addTree = (x, y, r = 16) => {
     if (
       x > 8 &&
@@ -353,386 +457,491 @@ function genTile(rg, ti, kind) {
       y > 8 &&
       y < TH - 8 &&
       free(x, y, r) &&
-      !(L.crop && inRect(L.crop, x, y, 8)) &&
-      !L.lots.some(b => inRect(b, x, y, 8)) &&
-      !L.sheds.some(b => inRect(b, x, y, 12))
+      !(layout.crop && inRect(layout.crop, x, y, 8)) &&
+      !layout.lots.some(b => inRect(b, x, y, 8)) &&
+      !layout.sheds.some(b => inRect(b, x, y, 12))
     ) {
-      L.trees.push([x, y]);
-      obs.push([x, y, 14]);
+      layout.trees.push([x, y]);
+      obstacles.push([x, y, 14]);
       return true;
     }
     return false;
   };
+  // adds a brush or rubble pile (radius 10 to 15 px) if there is room;
+  // at most 8 per patch
   const addPile = (x, y) => {
     if (
-      L.piles.length < 8 &&
+      layout.piles.length < 8 &&
       x > 15 &&
       x < TW - 15 &&
       y > 15 &&
       y < TH - 15 &&
       free(x, y, 14) &&
-      !(L.crop && inRect(L.crop, x, y, 6)) &&
-      !L.lots.some(b => inRect(b, x, y, 6)) &&
-      !L.sheds.some(b => inRect(b, x, y, 8))
+      !(layout.crop && inRect(layout.crop, x, y, 6)) &&
+      !layout.lots.some(b => inRect(b, x, y, 6)) &&
+      !layout.sheds.some(b => inRect(b, x, y, 8))
     ) {
-      L.piles.push([x, y, R(10, 15)]);
-      obs.push([x, y, 14]);
+      layout.piles.push([x, y, between(10, 15)]);
+      obstacles.push([x, y, 14]);
       return true;
     }
     return false;
   };
-  const woodsEdgePiles = n => {
-    const w = L.woods;
-    for (let i = 0, k = 0; i < 40 && k < n; i++) {
-      const a = R(0, 6.28);
-      if (addPile(w.cx + Math.cos(a) * (w.rx + 16), w.cy + Math.sin(a) * (w.ry + 16))) k++;
+  // up to `count` piles just outside the woods' edge (40 tries)
+  const woodsEdgePiles = count => {
+    const woods = layout.woods;
+    for (let attempt = 0, added = 0; attempt < 40 && added < count; attempt++) {
+      const angle = between(0, 6.28);
+      if (
+        addPile(
+          woods.cx + Math.cos(angle) * (woods.rx + 16),
+          woods.cy + Math.sin(angle) * (woods.ry + 16),
+        )
+      )
+        added++;
     }
   };
-  const randRect = (w0, w1, h0, h1, tries = 60) => {
-    for (let i = 0; i < tries; i++) {
-      const w = R(w0, w1),
-        h = R(h0, h1),
-        q = { x: R(10, TW - w - 10), y: R(10, TH - h - 10), w, h };
-      if (rectOK(q, 6)) return q;
+  // a random clear rectangle, minW to maxW by minH to maxH, or null
+  const randRect = (minW, maxW, minH, maxH, tries = 60) => {
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const w = between(minW, maxW),
+        h = between(minH, maxH),
+        rect = { x: between(10, TW - w - 10), y: between(10, TH - h - 10), w, h };
+      if (rectOK(rect, 6)) return rect;
     }
     return null;
   };
-  const streamTrees = n => {
-    for (const st of STREAMS) {
-      if (st.ditch) continue;
-      for (let k = 2, c = 0; k < st.pts.length - 1 && c < n; k += 3) {
-        const [x, y] = st.pts[k],
-          u = x - ox,
-          v = y - oy;
-        if (u < 0 || u > TW || v < 0 || v > TH || rg() > 0.4) continue;
-        const [px, py] = st.pts[k - 1],
-          l = Math.hypot(x - px, y - py) || 1,
-          s = rg() < 0.5 ? 1 : -1,
-          d = R(26, 40);
-        if (addTree(u - ((y - py) / l) * s * d, v + ((x - px) / l) * s * d)) c++;
+  // Up to `count` trees per stream (not ditches) on this patch: at every
+  // third stream point, 40% of the time, a tree 26 to 40 px to one side.
+  const streamTrees = count => {
+    for (const stream of STREAMS) {
+      if (stream.ditch) continue;
+      for (let k = 2, added = 0; k < stream.pts.length - 1 && added < count; k += 3) {
+        const [x, y] = stream.pts[k],
+          patchX = x - originX,
+          patchY = y - originY;
+        if (patchX < 0 || patchX > TW || patchY < 0 || patchY > TH || random() > 0.4) continue;
+        const [prevX, prevY] = stream.pts[k - 1],
+          stepLength = Math.hypot(x - prevX, y - prevY) || 1,
+          side = random() < 0.5 ? 1 : -1,
+          dist = between(26, 40);
+        if (
+          addTree(
+            patchX - ((y - prevY) / stepLength) * side * dist,
+            patchY + ((x - prevX) / stepLength) * side * dist,
+          )
+        )
+          added++;
       }
     }
   };
-  // the main road's direction through this patch, and which side of it has more room
+  // the main road's direction through this patch, and which side of it has more room.
+  // Returns horiz (the roads run mostly across: within about 45 degrees
+  // of level) and mx, my (the roads' average position). Headings are
+  // averaged as doubled angles so that a road and its reverse count the
+  // same. With no road: a coin flip, and the patch's middle.
   const roadDir = () => {
-    if (!RP.length) return { horiz: rg() < 0.5, mx: 500, my: 325 };
-    let sx = 0,
-      sy = 0,
-      mx = 0,
-      my = 0;
-    for (const p of RP) {
-      const c = Math.cos(2 * p.a),
-        s = Math.sin(2 * p.a);
-      sx += c;
-      sy += s;
-      mx += p.x;
-      my += p.y;
+    if (!roadPoints.length) return { horiz: random() < 0.5, mx: 500, my: 325 };
+    let sumCos = 0,
+      sumSin = 0,
+      sumX = 0,
+      sumY = 0;
+    for (const point of roadPoints) {
+      const doubledCos = Math.cos(2 * point.a),
+        doubledSin = Math.sin(2 * point.a);
+      sumCos += doubledCos;
+      sumSin += doubledSin;
+      sumX += point.x;
+      sumY += point.y;
     }
-    const a = Math.atan2(sy, sx) / 2;
-    return { horiz: Math.abs(Math.cos(a)) > 0.7, mx: mx / RP.length, my: my / RP.length };
+    const heading = Math.atan2(sumSin, sumCos) / 2;
+    return {
+      horiz: Math.abs(Math.cos(heading)) > 0.7,
+      mx: sumX / roadPoints.length,
+      my: sumY / roadPoints.length,
+    };
   };
 
   if (kind === 'farm') {
     // farmhouse set back from the road with a gravel drive; barn and maybe a shed around the farmyard; scraps behind the barn
+    // house 125 to 175 px from the road
     setHouse(houseByRoad(125, 175));
-    const [hx, hy] = L.house;
+    const [houseX, houseY] = layout.house;
+    // the barn (90-120 x 60-78 px), 120 to 190 px from the house, on the
+    // same side of roads and water (80 tries)
     let barn = null;
-    for (let i = 0; i < 80 && !barn; i++) {
-      const a = R(0, 6.28),
-        d = R(120, 190),
-        bw = R(90, 120),
-        bh = R(60, 78),
-        x = hx + Math.cos(a) * d,
-        y = hy + Math.sin(a) * d,
-        q = { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh };
+    for (let attempt = 0; attempt < 80 && !barn; attempt++) {
+      const angle = between(0, 6.28),
+        dist = between(120, 190),
+        barnW = between(90, 120),
+        barnH = between(60, 78),
+        x = houseX + Math.cos(angle) * dist,
+        y = houseY + Math.sin(angle) * dist,
+        rect = { x: x - barnW / 2, y: y - barnH / 2, w: barnW, h: barnH };
       if (
         x > 70 &&
         x < 930 &&
         y > 60 &&
         y < 590 &&
-        free(x, y, Math.max(bw, bh) / 2 + 4) &&
-        !crossesRoad(ox + hx, oy + hy, ox + x, oy + y) &&
-        !crossesWater(ox + hx, oy + hy, ox + x, oy + y)
+        free(x, y, Math.max(barnW, barnH) / 2 + 4) &&
+        !crossesRoad(originX + houseX, originY + houseY, originX + x, originY + y) &&
+        !crossesWater(originX + houseX, originY + houseY, originX + x, originY + y)
       ) {
-        barn = q;
-        L.sheds.push({ ...q, k: 'barn' });
-        obs.push([x, y, Math.max(bw, bh) / 2 + 6]);
+        barn = rect;
+        layout.sheds.push({ ...rect, k: 'barn' });
+        obstacles.push([x, y, Math.max(barnW, barnH) / 2 + 6]);
       }
     }
-    const bc = barn ? [barn.x + barn.w / 2, barn.y + barn.h / 2] : [hx, hy + 90];
-    if (rg() < 0.55)
-      for (let i = 0; i < 50; i++) {
-        const a = R(0, 6.28),
-          d = R(80, 130),
-          x = bc[0] + Math.cos(a) * d,
-          y = bc[1] + Math.sin(a) * d,
-          w = R(48, 62),
-          h = R(34, 44);
+    // the farmyard's middle: the barn's center, or 90 px below the house
+    const yardCenter = barn ? [barn.x + barn.w / 2, barn.y + barn.h / 2] : [houseX, houseY + 90];
+    // a shed (48-62 x 34-44 px) 80 to 130 px from it, 55% of the time
+    if (random() < 0.55)
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const angle = between(0, 6.28),
+          dist = between(80, 130),
+          x = yardCenter[0] + Math.cos(angle) * dist,
+          y = yardCenter[1] + Math.sin(angle) * dist,
+          w = between(48, 62),
+          h = between(34, 44);
         if (
           x > 40 &&
           x < 960 &&
           y > 40 &&
           y < 610 &&
           free(x, y, 36) &&
-          !crossesRoad(ox + hx, oy + hy, ox + x, oy + y)
+          !crossesRoad(originX + houseX, originY + houseY, originX + x, originY + y)
         ) {
-          L.sheds.push({ x: x - w / 2, y: y - h / 2, w, h, k: 'shed' });
-          obs.push([x, y, 36]);
+          layout.sheds.push({ x: x - w / 2, y: y - h / 2, w, h, k: 'shed' });
+          obstacles.push([x, y, 36]);
           break;
         }
       }
+    // the scrap pile behind the barn, seen from the house: 28 to 60 px
+    // past its edge, within 0.6 rad (34 degrees) of straight behind
     {
-      const vx = bc[0] - hx,
-        vy = bc[1] - hy,
-        l = Math.hypot(vx, vy) || 1;
-      for (let i = 0; i < 40 && !L.dump; i++) {
-        const d = (barn ? Math.max(barn.w, barn.h) / 2 : 0) + R(28, 60),
-          a = R(-0.6, 0.6),
-          c = Math.cos(a),
-          s = Math.sin(a),
-          x = bc[0] + ((vx * c - vy * s) / l) * d,
-          y = bc[1] + ((vx * s + vy * c) / l) * d;
-        if (x > 20 && x < 980 && y > 20 && y < 630 && free(x, y, 20)) L.dump = [x, y];
+      const awayX = yardCenter[0] - houseX,
+        awayY = yardCenter[1] - houseY,
+        awayLength = Math.hypot(awayX, awayY) || 1;
+      for (let attempt = 0; attempt < 40 && !layout.dump; attempt++) {
+        const dist = (barn ? Math.max(barn.w, barn.h) / 2 : 0) + between(28, 60),
+          angle = between(-0.6, 0.6),
+          rotCos = Math.cos(angle),
+          rotSin = Math.sin(angle),
+          x = yardCenter[0] + ((awayX * rotCos - awayY * rotSin) / awayLength) * dist,
+          y = yardCenter[1] + ((awayX * rotSin + awayY * rotCos) / awayLength) * dist;
+        if (x > 20 && x < 980 && y > 20 && y < 630 && free(x, y, 20)) layout.dump = [x, y];
       }
-      L.dump = L.dump || place(20) || [hx, hy + 90];
-      obs.push([L.dump[0], L.dump[1], 25]);
+      layout.dump = layout.dump || place(20) || [houseX, houseY + 90];
+      obstacles.push([layout.dump[0], layout.dump[1], 25]);
     }
-    // farm pond in a hollow; woodlot on the far, rough ground (very high or very low, toward the edge of the patch)
-    if (rg() < 0.65) placePond(45, 90, 30, 60, (x, y) => -hh(x, y) * 3);
+    // farm pond in a hollow; woodlot on the far, rough ground (very high or very low, toward the edge of the patch).
+    // Pond 65% of the time, 45-90 by 30-60 px half-widths, lowest ground
+    // preferred. Woods 130-210 by 85-145 px half-widths, scored by
+    // distance from the house (full marks at 450 px), nearness to the
+    // edge (x0.6) and how far its middle's height is from 0.5 (x1.5).
+    if (random() < 0.65) placePond(45, 90, 30, 60, (x, y) => -heightHere(x, y) * 3);
     placeWoods(
       130,
       210,
       85,
       145,
       e =>
-        Math.min(1, Math.hypot(e.cx - hx, e.cy - hy) / 450) +
+        Math.min(1, Math.hypot(e.cx - houseX, e.cy - houseY) / 450) +
         0.6 * edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) +
-        1.5 * Math.abs(hh(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) - 0.5),
+        1.5 * Math.abs(heightHere(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) - 0.5),
     );
     stations();
-    // fields on a rough grid: hay meadows, pasture and maybe a grain field, divided by stone walls and hedgerows
-    const gx = [0, R(280, 420), R(580, 720), TW],
-      gy = [0, R(250, 400), TH],
+    // fields on a rough grid: hay meadows, pasture and maybe a grain field, divided by stone walls and hedgerows.
+    // The grid is 3 columns (lines at x 280-420 and 580-720) by 2 rows
+    // (line at y 250-400). Each cell, inset 16 px, gets the largest clear
+    // field of ten shapes (the whole cell, halves, 60% pieces, the middle
+    // 70%), at least 120 x 90 px.
+    const gridX = [0, between(280, 420), between(580, 720), TW],
+      gridY = [0, between(250, 400), TH],
       fields = [];
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 2; j++) {
-        const c = {
-          x: gx[i] + 16,
-          y: gy[j] + 16,
-          w: gx[i + 1] - gx[i] - 32,
-          h: gy[j + 1] - gy[j] - 32,
+        const cell = {
+          x: gridX[i] + 16,
+          y: gridY[j] + 16,
+          w: gridX[i + 1] - gridX[i] - 32,
+          h: gridY[j + 1] - gridY[j] - 32,
         };
-        const opts = [
-          c,
-          { ...c, w: c.w / 2 },
-          { ...c, x: c.x + c.w / 2, w: c.w / 2 },
-          { ...c, h: c.h / 2 },
-          { ...c, y: c.y + c.h / 2, h: c.h / 2 },
-          { x: c.x + c.w * 0.15, y: c.y + c.h * 0.15, w: c.w * 0.7, h: c.h * 0.7 },
-          { ...c, w: c.w * 0.6 },
-          { ...c, x: c.x + c.w * 0.4, w: c.w * 0.6 },
-          { ...c, h: c.h * 0.6 },
-          { ...c, y: c.y + c.h * 0.4, h: c.h * 0.6 },
+        const shapes = [
+          cell,
+          { ...cell, w: cell.w / 2 },
+          { ...cell, x: cell.x + cell.w / 2, w: cell.w / 2 },
+          { ...cell, h: cell.h / 2 },
+          { ...cell, y: cell.y + cell.h / 2, h: cell.h / 2 },
+          {
+            x: cell.x + cell.w * 0.15,
+            y: cell.y + cell.h * 0.15,
+            w: cell.w * 0.7,
+            h: cell.h * 0.7,
+          },
+          { ...cell, w: cell.w * 0.6 },
+          { ...cell, x: cell.x + cell.w * 0.4, w: cell.w * 0.6 },
+          { ...cell, h: cell.h * 0.6 },
+          { ...cell, y: cell.y + cell.h * 0.4, h: cell.h * 0.6 },
         ];
         let best = null;
-        for (const q of opts)
-          if (q.w >= 120 && q.h >= 90 && (!best || q.w * q.h > best.w * best.h) && rectOK(q, 6))
-            best = q;
+        for (const shape of shapes)
+          if (
+            shape.w >= 120 &&
+            shape.h >= 90 &&
+            (!best || shape.w * shape.h > best.w * best.h) &&
+            rectOK(shape, 6)
+          )
+            best = shape;
         if (best) fields.push(best);
       }
-    let ci = -1;
-    if (rg() < 0.6) {
-      let bs = 0;
-      fields.forEach((q, i) => {
-        const s = q.w * q.h * (1.2 - Math.abs(hh(q.x + q.w / 2, q.y + q.h / 2) - 0.5));
-        if (q.w >= 150 && q.h >= 100 && s > bs) {
-          bs = s;
-          ci = i;
+    // 60% of farms grow a crop in the field (at least 150 x 100 px) with
+    // the best area x (1.2 - how far its height is from 0.5); of the
+    // rest, 60% are hay meadow and 40% pasture
+    let cropIndex = -1;
+    if (random() < 0.6) {
+      let bestScore = 0;
+      fields.forEach((field, i) => {
+        const fieldScore =
+          field.w *
+          field.h *
+          (1.2 - Math.abs(heightHere(field.x + field.w / 2, field.y + field.h / 2) - 0.5));
+        if (field.w >= 150 && field.h >= 100 && fieldScore > bestScore) {
+          bestScore = fieldScore;
+          cropIndex = i;
         }
       });
     }
-    fields.forEach((q, i) => {
-      if (i === ci) L.crop = { ...q, ang: q.w > q.h ? 0 : 1 };
-      else if (rg() < 0.6) L.meadows.push({ rect: true, ...q });
-      else L.lawns.push({ ...q, k: 'pasture' });
+    fields.forEach((field, i) => {
+      if (i === cropIndex) layout.crop = { ...field, ang: field.w > field.h ? 0 : 1 };
+      else if (random() < 0.6) layout.meadows.push({ rect: true, ...field });
+      else layout.lawns.push({ ...field, k: 'pasture' });
     });
-    const segs = [
+    // along the 7 grid lines: nothing 22% of the time, a stone wall 43%,
+    // a hedgerow 35%, on the clear stretches only
+    const gridLines = [
       [
-        [gx[1], 0],
-        [gx[1], gy[1]],
+        [gridX[1], 0],
+        [gridX[1], gridY[1]],
       ],
       [
-        [gx[1], gy[1]],
-        [gx[1], TH],
+        [gridX[1], gridY[1]],
+        [gridX[1], TH],
       ],
       [
-        [gx[2], 0],
-        [gx[2], gy[1]],
+        [gridX[2], 0],
+        [gridX[2], gridY[1]],
       ],
       [
-        [gx[2], gy[1]],
-        [gx[2], TH],
+        [gridX[2], gridY[1]],
+        [gridX[2], TH],
       ],
       [
-        [0, gy[1]],
-        [gx[1], gy[1]],
+        [0, gridY[1]],
+        [gridX[1], gridY[1]],
       ],
       [
-        [gx[1], gy[1]],
-        [gx[2], gy[1]],
+        [gridX[1], gridY[1]],
+        [gridX[2], gridY[1]],
       ],
       [
-        [gx[2], gy[1]],
-        [TW, gy[1]],
+        [gridX[2], gridY[1]],
+        [TW, gridY[1]],
       ],
     ];
-    for (const [a, b] of segs) {
-      const u = rg();
-      if (u < 0.22) continue;
-      for (const r of runs(a, b)) {
-        const pts = jag(r[0], r[1], u < 0.65 ? 2 : 4);
-        if (u < 0.65) fence(pts, 'stone');
-        else L.hedges.push(pts);
+    for (const [a, b] of gridLines) {
+      const roll = random();
+      if (roll < 0.22) continue;
+      for (const run of clearRuns(a, b)) {
+        const points = jaggedLine(run[0], run[1], roll < 0.65 ? 2 : 4);
+        if (roll < 0.65) fence(points, 'stone');
+        else layout.hedges.push(points);
       }
     }
-    // a stone wall along the road frontage
-    if (RP.length && rg() < 0.45)
+    // a stone wall along the road frontage.
+    // 45% of farms with a road; each side of the road 60% of the time; 22
+    // px beyond the road's edge, broken wherever the line is not clear or
+    // the road points jump (another road, or a gap over 25 px). Pieces of
+    // fewer than 4 points are dropped; every third point is kept.
+    if (roadPoints.length && random() < 0.45)
       for (const side of [1, -1]) {
-        if (rg() < 0.4) continue;
-        let cur = [];
+        if (random() < 0.4) continue;
+        let current = [];
         const flush = () => {
-          if (cur.length >= 4)
+          if (current.length >= 4)
             fence(
-              cur.filter((_, i) => i % 3 === 0 || i === cur.length - 1),
+              current.filter((_, i) => i % 3 === 0 || i === current.length - 1),
               'stone',
             );
-          cur = [];
+          current = [];
         };
         let last = null;
-        for (const p of RP) {
-          if (last && (p.ri !== last.ri || p.s - last.s > 25)) flush();
-          last = p;
-          const [x, y] = off(p, side, rw(p) / 2 + 22);
-          if (lineOK(x, y)) cur.push([x, y]);
+        for (const point of roadPoints) {
+          if (last && (point.ri !== last.ri || point.s - last.s > 25)) flush();
+          last = point;
+          const [x, y] = besideRoad(point, side, roadWidth(point) / 2 + 22);
+          if (lineClear(x, y)) current.push([x, y]);
           else flush();
         }
         flush();
       }
-    for (let i = 0; i < 40 && L.trees.length < 4; i++) {
-      const a = R(0, 6.28),
-        d = R(95, 150);
-      addTree(hx + Math.cos(a) * d, hy + Math.sin(a) * d);
+    // trees: up to 4 around the house (95 to 150 px out), on 30% of wall
+    // bends and 20% of hedge bends, along streams (5 each), and in 40% of
+    // meadows and pastures
+    for (let attempt = 0; attempt < 40 && layout.trees.length < 4; attempt++) {
+      const angle = between(0, 6.28),
+        dist = between(95, 150);
+      addTree(houseX + Math.cos(angle) * dist, houseY + Math.sin(angle) * dist);
     }
-    for (const w of L.walls)
-      for (let i = 1; i < w.length - 1; i++) if (rg() < 0.3) addTree(w[i][0], w[i][1]);
-    for (const h of L.hedges)
-      for (let i = 1; i < h.length - 1; i++) if (rg() < 0.2) addTree(h[i][0], h[i][1]);
+    for (const wall of layout.walls)
+      for (let i = 1; i < wall.length - 1; i++) if (random() < 0.3) addTree(wall[i][0], wall[i][1]);
+    for (const hedge of layout.hedges)
+      for (let i = 1; i < hedge.length - 1; i++)
+        if (random() < 0.2) addTree(hedge[i][0], hedge[i][1]);
     streamTrees(5);
-    for (const m of [...L.meadows, ...L.lawns])
-      if (rg() < 0.4) addTree(m.x + m.w * R(0.25, 0.75), m.y + m.h * R(0.25, 0.75));
-    woodsEdgePiles(2 + Math.floor(R(0, 2)));
-    for (const w of [...L.walls, ...L.hedges])
-      if (rg() < 0.5) {
-        const e = w[rg() < 0.5 ? 0 : w.length - 1];
-        addPile(e[0] + R(-18, 18), e[1] + R(-18, 18));
+    for (const field of [...layout.meadows, ...layout.lawns])
+      if (random() < 0.4)
+        addTree(field.x + field.w * between(0.25, 0.75), field.y + field.h * between(0.25, 0.75));
+    // brush piles: 2 or 3 at the woods' edge, one at an end of half the
+    // walls and hedges, and at least 3 by grid corners
+    woodsEdgePiles(2 + Math.floor(between(0, 2)));
+    for (const line of [...layout.walls, ...layout.hedges])
+      if (random() < 0.5) {
+        const end = line[random() < 0.5 ? 0 : line.length - 1];
+        addPile(end[0] + between(-18, 18), end[1] + between(-18, 18));
       }
-    for (let i = 0; i < 30 && L.piles.length < 3; i++)
-      addPile(gx[1 + Math.floor(R(0, 2))] + R(-30, 30), gy[1] + R(-30, 30));
+    for (let attempt = 0; attempt < 30 && layout.piles.length < 3; attempt++)
+      addPile(gridX[1 + Math.floor(between(0, 2))] + between(-30, 30), gridY[1] + between(-30, 30));
   } else if (kind === 'suburb') {
     // caretaker's house on the street; neighbors' houses either side, each with a driveway, a back lawn and a back fence
+    // the caretaker's house 125 to 150 px from the street, near the
+    // patch's middle (within 260 px) if it can be
     setHouse(houseByRoad(125, 150, 260));
-    const [hx, hy] = L.house;
+    const [houseX, houseY] = layout.house;
+    // Neighbors' houses along both sides of each road, one every 125 to
+    // 150 px of road (12% of spots left empty), set back 62 to 74 px
+    // past the road's edge; 80-96 by 54-62 px, long side along the road.
     const lots = [];
-    const byRoad = {};
-    for (const p of RP) (byRoad[p.ri] = byRoad[p.ri] || []).push(p);
-    for (const k in byRoad) {
-      const ps = byRoad[k];
+    const pointsByRoad = {};
+    for (const point of roadPoints)
+      (pointsByRoad[point.ri] = pointsByRoad[point.ri] || []).push(point);
+    for (const roadIndex in pointsByRoad) {
+      const points = pointsByRoad[roadIndex];
       for (const side of [1, -1]) {
-        let last = -1e9,
-          gap = R(125, 150);
-        for (const p of ps) {
-          if (p.s - last < gap) continue;
-          const horiz = Math.abs(Math.cos(p.a)) > 0.7,
-            sb = rw(p) / 2 + R(62, 74),
-            [x, y] = off(p, side, sb),
-            w = horiz ? R(80, 96) : R(54, 62),
-            h = horiz ? R(54, 62) : R(80, 96),
-            q = { x: x - w / 2, y: y - h / 2, w, h };
+        let lastAlong = -1e9,
+          gap = between(125, 150);
+        for (const point of points) {
+          if (point.s - lastAlong < gap) continue;
+          const horiz = Math.abs(Math.cos(point.a)) > 0.7,
+            setback = roadWidth(point) / 2 + between(62, 74),
+            [x, y] = besideRoad(point, side, setback),
+            w = horiz ? between(80, 96) : between(54, 62),
+            h = horiz ? between(54, 62) : between(80, 96),
+            rect = { x: x - w / 2, y: y - h / 2, w, h };
           if (
-            q.x < 8 ||
-            q.y < 8 ||
-            q.x + w > TW - 8 ||
-            q.y + h > TH - 8 ||
+            rect.x < 8 ||
+            rect.y < 8 ||
+            rect.x + w > TW - 8 ||
+            rect.y + h > TH - 8 ||
             !free(x, y, 44) ||
-            rg() < 0.12
+            random() < 0.12
           )
             continue;
-          last = p.s;
-          gap = R(125, 150);
-          L.sheds.push({ ...q, k: 'house', col: Math.floor(R(0, 5)) });
-          obs.push([x, y, 52]);
-          lots.push({ p, side, sb, x, y });
-          drive(x, y, p);
+          lastAlong = point.s;
+          gap = between(125, 150);
+          layout.sheds.push({ ...rect, k: 'house', col: Math.floor(between(0, 5)) });
+          obstacles.push([x, y, 52]);
+          lots.push({ p: point, side, sb: setback, x, y });
+          drive(x, y, point);
         }
       }
     }
-    const t = p => [Math.cos(p.a), Math.sin(p.a)];
-    for (const lt of lots) {
-      const { p, side, sb } = lt,
-        dep = R(150, 185),
-        [bx, by] = off(p, side, sb + dep),
-        [tx, ty] = t(p);
-      const lawnC = off(p, side, sb + dep / 2 + 22),
-        horiz = Math.abs(tx) > 0.7,
-        lw = horiz ? 110 : dep - 60,
-        lh = horiz ? dep - 60 : 110,
-        lq = { x: lawnC[0] - lw / 2, y: lawnC[1] - lh / 2, w: lw, h: lh, k: 'lawn' };
-      if (!wet(lawnC[0], lawnC[1])) L.lawns.push(lq);
+    // Each neighbor's back yard, 150 to 185 px deep: a lawn 110 px wide
+    // (if not on road or water); a back fence (75%) or hedge, 128 px long;
+    // a side fence or hedge 60% of the time; a garden shed 25% of the
+    // time.
+    const alongRoad = point => [Math.cos(point.a), Math.sin(point.a)];
+    for (const lot of lots) {
+      const { p: point, side, sb: setback } = lot,
+        depth = between(150, 185),
+        [backX, backY] = besideRoad(point, side, setback + depth),
+        [alongX, alongY] = alongRoad(point);
+      const lawnCenter = besideRoad(point, side, setback + depth / 2 + 22),
+        horiz = Math.abs(alongX) > 0.7,
+        lawnW = horiz ? 110 : depth - 60,
+        lawnH = horiz ? depth - 60 : 110,
+        lawn = {
+          x: lawnCenter[0] - lawnW / 2,
+          y: lawnCenter[1] - lawnH / 2,
+          w: lawnW,
+          h: lawnH,
+          k: 'lawn',
+        };
+      if (!roadOrWater(lawnCenter[0], lawnCenter[1])) layout.lawns.push(lawn);
+      // a yard fence may also run where only the house, roads and sheds
+      // are in the way
       const ok = (x, y) =>
-        lineOK(x, y) ||
-        (Math.hypot(x - L.house[0], y - L.house[1]) > 95 &&
+        lineClear(x, y) ||
+        (Math.hypot(x - layout.house[0], y - layout.house[1]) > 95 &&
           x >= 0 &&
           x <= TW &&
           y >= 0 &&
           y <= TH &&
-          !roadNear(ox + x, oy + y, 14) &&
-          L.sheds.every(s => !inRect(s, x, y, 8)));
-      const use = rg() < 0.75 ? 'fence' : 'hedge';
-      for (const r of runs([bx - tx * 64, by - ty * 64], [bx + tx * 64, by + ty * 64], ok, 40)) {
-        if (use === 'fence') fence([r[0], r[1]], 'fence');
-        else L.hedges.push([r[0], r[1]]);
+          !roadNear(originX + x, originY + y, 14) &&
+          layout.sheds.every(s => !inRect(s, x, y, 8)));
+      const use = random() < 0.75 ? 'fence' : 'hedge';
+      for (const run of clearRuns(
+        [backX - alongX * 64, backY - alongY * 64],
+        [backX + alongX * 64, backY + alongY * 64],
+        ok,
+        40,
+      )) {
+        if (use === 'fence') fence([run[0], run[1]], 'fence');
+        else layout.hedges.push([run[0], run[1]]);
       }
-      if (rg() < 0.6) {
-        const [sx, sy] = off(p, side, sb + 40),
-          [ex, ey] = off(p, side, sb + dep);
-        for (const r of runs([sx + tx * 62, sy + ty * 62], [ex + tx * 62, ey + ty * 62], ok, 40)) {
-          if (use === 'fence') fence([r[0], r[1]], 'fence');
-          else L.hedges.push([r[0], r[1]]);
+      if (random() < 0.6) {
+        const [startX, startY] = besideRoad(point, side, setback + 40),
+          [endX, endY] = besideRoad(point, side, setback + depth);
+        for (const run of clearRuns(
+          [startX + alongX * 62, startY + alongY * 62],
+          [endX + alongX * 62, endY + alongY * 62],
+          ok,
+          40,
+        )) {
+          if (use === 'fence') fence([run[0], run[1]], 'fence');
+          else layout.hedges.push([run[0], run[1]]);
         }
       }
-      if (rg() < 0.25) {
-        const [sx, sy] = off(p, side, sb + dep * 0.75),
-          w = R(34, 44),
-          h = R(26, 32);
-        if (free(sx, sy, 24)) {
-          L.sheds.push({ x: sx - w / 2, y: sy - h / 2, w, h, k: 'shed' });
-          obs.push([sx, sy, 26]);
+      if (random() < 0.25) {
+        const [shedX, shedY] = besideRoad(point, side, setback + depth * 0.75),
+          w = between(34, 44),
+          h = between(26, 32);
+        if (free(shedX, shedY, 24)) {
+          layout.sheds.push({ x: shedX - w / 2, y: shedY - h / 2, w, h, k: 'shed' });
+          obstacles.push([shedX, shedY, 26]);
         }
       }
     }
-    // a strip of woods behind the back row of houses, on the side of the street with more room
-    const rd = roadDir();
+    // a strip of woods behind the back row of houses, on the side of the street with more room.
+    // A long ellipse along the street (half-widths 320-480 by 70-105 px
+    // for a street running across), 260 px from the roads' average
+    // position, moved out 25 px a try (14 tries) until clear; it may hang
+    // 25% (along) or 35% (across) off the patch. Failing that, ordinary
+    // woods near the edge.
+    const roads = roadDir();
     {
       let done = false;
-      for (let i = 0; i < 14 && !done; i++) {
-        const far = i * 25,
-          e = rd.horiz ? { rx: R(320, 480), ry: R(70, 105) } : { rx: R(70, 105), ry: R(240, 330) };
-        if (rd.horiz) {
-          e.cx = R(300, 700);
-          e.cy = rd.my < 325 ? rd.my + 260 + far : rd.my - 260 - far;
+      for (let attempt = 0; attempt < 14 && !done; attempt++) {
+        const farther = attempt * 25,
+          e = roads.horiz
+            ? { rx: between(320, 480), ry: between(70, 105) }
+            : { rx: between(70, 105), ry: between(240, 330) };
+        if (roads.horiz) {
+          e.cx = between(300, 700);
+          e.cy = roads.my < 325 ? roads.my + 260 + farther : roads.my - 260 - farther;
         } else {
-          e.cy = R(220, 430);
-          e.cx = rd.mx < 500 ? rd.mx + 260 + far : rd.mx - 260 - far;
+          e.cy = between(220, 430);
+          e.cx = roads.mx < 500 ? roads.mx + 260 + farther : roads.mx - 260 - farther;
         }
         if (
           e.cx - e.rx < -e.rx * 0.25 ||
@@ -742,72 +951,84 @@ function genTile(rg, ti, kind) {
         )
           break;
         if (
-          !obs.some(o => inEllipse(grow(e, o[2] + 6), o[0], o[1])) &&
-          !L.sheds.some(b =>
+          !obstacles.some(o => inEllipse(grow(e, o[2] + 6), o[0], o[1])) &&
+          !layout.sheds.some(b =>
             inEllipse(grow(e, 6), clamp(e.cx, b.x, b.x + b.w), clamp(e.cy, b.y, b.y + b.h)),
           )
         ) {
-          L.woods = e;
-          obs.push([e.cx, e.cy, Math.min(e.rx, e.ry) * 0.9 + 20]);
+          layout.woods = e;
+          obstacles.push([e.cx, e.cy, Math.min(e.rx, e.ry) * 0.9 + 20]);
           done = true;
         }
       }
       if (!done)
         placeWoods(110, 200, 70, 120, e => edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)));
     }
-    if (rg() < 0.5)
+    // a pond half the time (40-75 by 28-50 px), low and away from roads
+    if (random() < 0.5)
       placePond(
         40,
         75,
         28,
         50,
-        (x, y) => -2 * hh(x, y) - Math.min(...RP.map(p => Math.hypot(p.x - x, p.y - y)), 400) / 300,
+        (x, y) =>
+          -2 * heightHere(x, y) -
+          Math.min(...roadPoints.map(p => Math.hypot(p.x - x, p.y - y)), 400) / 300,
       );
     stations();
+    // vacant lots gone to meadow: one 65% of the time, a second 30%
     {
-      const q = rg() < 0.65 && randRect(150, 230, 110, 170);
-      if (q) L.meadows.push({ rect: true, ...q });
+      const rect = random() < 0.65 && randRect(150, 230, 110, 170);
+      if (rect) layout.meadows.push({ rect: true, ...rect });
     }
     {
-      const q = rg() < 0.3 && randRect(120, 180, 90, 140);
-      if (q) L.meadows.push({ rect: true, ...q });
+      const rect = random() < 0.3 && randRect(120, 180, 90, 140);
+      if (rect) layout.meadows.push({ rect: true, ...rect });
     }
-    for (const p of RP)
-      if (Math.round(p.s / 20) % 4 === 0)
+    // street trees every 80 px of road, each side half the time, 16 px
+    // past the road's edge, clear of obstacles by 12 px and drives by 18;
+    // and a tree in 40% of back lawns
+    for (const point of roadPoints)
+      if (Math.round(point.s / 20) % 4 === 0)
         for (const side of [1, -1]) {
-          if (rg() > 0.5) continue;
-          const [x, y] = off(p, side, rw(p) / 2 + 16);
+          if (random() > 0.5) continue;
+          const [x, y] = besideRoad(point, side, roadWidth(point) / 2 + 16);
           if (
             x > 8 &&
             x < TW - 8 &&
             y > 8 &&
             y < TH - 8 &&
-            !wet(x, y) &&
-            obs.every(o => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) &&
-            L.drives.every(d => distToSegment(x, y, d[0], d[1]) > 18)
+            !roadOrWater(x, y) &&
+            obstacles.every(o => Math.hypot(x - o[0], y - o[1]) > o[2] + 12) &&
+            layout.drives.every(d => distToSegment(x, y, d[0], d[1]) > 18)
           ) {
-            L.trees.push([x, y]);
-            obs.push([x, y, 14]);
+            layout.trees.push([x, y]);
+            obstacles.push([x, y, 14]);
           }
         }
-    for (const lw of L.lawns)
-      if (rg() < 0.4) addTree(lw.x + lw.w * R(0.2, 0.8), lw.y + lw.h * R(0.2, 0.8));
-    for (let i = 0; i < 30 && !L.dump; i++) {
-      const x = hx + (rg() < 0.5 ? -1 : 1) * R(84, 100),
-        y = hy + R(-20, 30);
-      if (free(x, y, 18)) L.dump = [x, y];
+    for (const lawn of layout.lawns)
+      if (random() < 0.4)
+        addTree(lawn.x + lawn.w * between(0.2, 0.8), lawn.y + lawn.h * between(0.2, 0.8));
+    // the trash cans 84 to 100 px to one side of the house; 2 to 4 brush
+    // piles by the woods; up to 3 trees per stream
+    for (let attempt = 0; attempt < 30 && !layout.dump; attempt++) {
+      const x = houseX + (random() < 0.5 ? -1 : 1) * between(84, 100),
+        y = houseY + between(-20, 30);
+      if (free(x, y, 18)) layout.dump = [x, y];
     }
-    L.dump = L.dump || place(20) || [hx, hy + 90];
-    obs.push([L.dump[0], L.dump[1], 25]);
-    woodsEdgePiles(2 + Math.floor(R(0, 3)));
+    layout.dump = layout.dump || place(20) || [houseX, houseY + 90];
+    obstacles.push([layout.dump[0], layout.dump[1], 25]);
+    woodsEdgePiles(2 + Math.floor(between(0, 3)));
     streamTrees(3);
   } else if (kind === 'city') {
     // old city: the caretaker's apartment building on a street; a small park or mosque garden; a market square with food stalls;
     // cafés whose back doors give out scraps; little cat houses that residents put out along the streets; buildings packed in everywhere else
-    L.scraps = [];
-    L.blocks = [];
+    layout.scraps = [];
+    layout.blocks = [];
+    // the apartment building 105 to 140 px from the street; the park
+    // (80-130 by 60-100 px half-widths), near the patch's middle
     setHouse(houseByRoad(105, 140));
-    const [hx, hy] = L.house;
+    const [houseX, houseY] = layout.house;
     placeWoods(
       80,
       130,
@@ -815,423 +1036,535 @@ function genTile(rg, ti, kind) {
       100,
       e => 1 - Math.hypot(clamp(e.cx, 0, TW) - 500, clamp(e.cy, 0, TH) - 325) / 600,
     );
-    const curb = (p, side, d) => {
-      const [x, y] = off(p, side, rw(p) / 2 + d);
+    // a curbside spot `dist` px past a road's edge, if clear (of road,
+    // water, the park, and obstacles by 10 px), else null
+    const curb = (point, side, dist) => {
+      const [x, y] = besideRoad(point, side, roadWidth(point) / 2 + dist);
       return x > 12 &&
         x < TW - 12 &&
         y > 12 &&
         y < TH - 12 &&
-        !wet(x, y) &&
-        !(L.woods && inEllipse(grow(L.woods, 6), x, y)) &&
-        obs.every(o => Math.hypot(x - o[0], y - o[1]) > o[2] + 10)
+        !roadOrWater(x, y) &&
+        !(layout.woods && inEllipse(grow(layout.woods, 6), x, y)) &&
+        obstacles.every(o => Math.hypot(x - o[0], y - o[1]) > o[2] + 10)
         ? [x, y]
         : null;
     };
-    for (let i = 0; i < 120 && !L.lots.length; i++) {
-      const p = pickRP(q => q.x > 120 && q.x < 880 && q.y > 100 && q.y < 550);
-      if (!p) break;
-      const side = rg() < 0.5 ? 1 : -1,
-        horiz = Math.abs(Math.cos(p.a)) > 0.7,
-        w = R(130, 190),
-        h = R(90, 130),
-        dep = horiz ? h : w;
-      const [cx, cy] = off(p, side, rw(p) / 2 + 10 + dep / 2),
-        q = { x: cx - w / 2, y: cy - h / 2, w, h, k: 'square' };
-      if (!rectOK(q, 3)) continue;
-      L.lots.push(q);
+    // The market square (130-190 by 90-130 px) on a street away from
+    // the patch edges, with 4 stall spots along its street side (the 1st
+    // and 3rd always, the others half the time). 120 tries.
+    for (let attempt = 0; attempt < 120 && !layout.lots.length; attempt++) {
+      const point = pickRoadPoint(q => q.x > 120 && q.x < 880 && q.y > 100 && q.y < 550);
+      if (!point) break;
+      const side = random() < 0.5 ? 1 : -1,
+        horiz = Math.abs(Math.cos(point.a)) > 0.7,
+        w = between(130, 190),
+        h = between(90, 130),
+        depth = horiz ? h : w;
+      const [centerX, centerY] = besideRoad(point, side, roadWidth(point) / 2 + 10 + depth / 2),
+        square = { x: centerX - w / 2, y: centerY - h / 2, w, h, k: 'square' };
+      if (!rectOK(square, 3)) continue;
+      layout.lots.push(square);
       for (let k = 0; k < 4; k++) {
         const t = (k + 0.5) / 4,
-          sx = horiz ? q.x + q.w * t : cx < p.x ? q.x + q.w - 14 : q.x + 14,
-          sy = horiz ? (cy < p.y ? q.y + q.h - 14 : q.y + 14) : q.y + q.h * t;
-        if (k % 2 === 0 || rg() < 0.5) L.scraps.push([sx, sy, 'stall']);
+          stallX = horiz
+            ? square.x + square.w * t
+            : centerX < point.x
+              ? square.x + square.w - 14
+              : square.x + 14,
+          stallY = horiz
+            ? centerY < point.y
+              ? square.y + square.h - 14
+              : square.y + 14
+            : square.y + square.h * t;
+        if (k % 2 === 0 || random() < 0.5) layout.scraps.push([stallX, stallY, 'stall']);
       }
     }
-    for (let i = 0, k = 0; i < 80 && k < 3; i++) {
-      const p = pickRP(() => true);
-      if (!p) break;
-      const c = curb(p, rg() < 0.5 ? 1 : -1, 16);
-      if (c && L.scraps.every(q => Math.hypot(q[0] - c[0], q[1] - c[1]) > 120)) {
-        L.scraps.push([c[0], c[1], 'cafe']);
-        obs.push([c[0], c[1], 18]);
-        k++;
+    // 3 cafés at the curb, 120 px from other scrap spots (80 tries)
+    for (let attempt = 0, added = 0; attempt < 80 && added < 3; attempt++) {
+      const point = pickRoadPoint(() => true);
+      if (!point) break;
+      const spot = curb(point, random() < 0.5 ? 1 : -1, 16);
+      if (spot && layout.scraps.every(q => Math.hypot(q[0] - spot[0], q[1] - spot[1]) > 120)) {
+        layout.scraps.push([spot[0], spot[1], 'cafe']);
+        obstacles.push([spot[0], spot[1], 18]);
+        added++;
       }
     }
-    for (let i = 0, k = 0, n = 3 + Math.floor(R(0, 3)); i < 120 && k < n; i++) {
-      const p = pickRP(() => true);
-      if (!p) break;
-      const c = curb(p, rg() < 0.5 ? 1 : -1, 14);
-      if (c && L.sheds.every(q => Math.hypot(q.x + 11 - c[0], q.y + 8 - c[1]) > 110)) {
-        L.sheds.push({ x: c[0] - 11, y: c[1] - 8, w: 22, h: 16, k: 'cathouse' });
-        obs.push([c[0], c[1], 16]);
-        k++;
+    // 3 to 5 cat houses (22 x 16 px) at the curb, 110 px apart
+    for (
+      let attempt = 0, added = 0, wanted = 3 + Math.floor(between(0, 3));
+      attempt < 120 && added < wanted;
+      attempt++
+    ) {
+      const point = pickRoadPoint(() => true);
+      if (!point) break;
+      const spot = curb(point, random() < 0.5 ? 1 : -1, 14);
+      if (
+        spot &&
+        layout.sheds.every(q => Math.hypot(q.x + 11 - spot[0], q.y + 8 - spot[1]) > 110)
+      ) {
+        layout.sheds.push({ x: spot[0] - 11, y: spot[1] - 8, w: 22, h: 16, k: 'cathouse' });
+        obstacles.push([spot[0], spot[1], 16]);
+        added++;
       }
     }
-    for (let i = 0, k = 0, n = 4 + Math.floor(R(0, 3)); i < 150 && k < n; i++) {
-      const p = pickRP(() => true);
-      if (!p) break;
-      const c = curb(p, rg() < 0.5 ? 1 : -1, 10);
-      if (c && L.scraps.every(q => Math.hypot(q[0] - c[0], q[1] - c[1]) > 90)) {
-        L.scraps.push([c[0], c[1], 'bowl']);
-        obs.push([c[0], c[1], 12]);
-        k++;
+    // 4 to 6 residents' food bowls at the curb, 90 px from other scrap spots
+    for (
+      let attempt = 0, added = 0, wanted = 4 + Math.floor(between(0, 3));
+      attempt < 150 && added < wanted;
+      attempt++
+    ) {
+      const point = pickRoadPoint(() => true);
+      if (!point) break;
+      const spot = curb(point, random() < 0.5 ? 1 : -1, 10);
+      if (spot && layout.scraps.every(q => Math.hypot(q[0] - spot[0], q[1] - spot[1]) > 90)) {
+        layout.scraps.push([spot[0], spot[1], 'bowl']);
+        obstacles.push([spot[0], spot[1], 12]);
+        added++;
       }
     }
-    L.dump = L.scraps.length ? L.scraps[0].slice(0, 2) : place(20) || [hx, hy + 90];
-    obs.push([L.dump[0], L.dump[1], 20]);
+    // the scrap pile is the first scrap spot (else a free spot)
+    layout.dump = layout.scraps.length
+      ? layout.scraps[0].slice(0, 2)
+      : place(20) || [houseX, houseY + 90];
+    obstacles.push([layout.dump[0], layout.dump[1], 20]);
     stations();
-    for (const p of RP)
-      if (Math.round(p.s / 20) % 5 === 0 && rg() < 0.3) {
-        const c = curb(p, rg() < 0.5 ? 1 : -1, 12);
-        if (c) {
-          L.trees.push(c);
-          obs.push([c[0], c[1], 14]);
+    // street trees: at every 100 px of road, 30% of the time, at the curb
+    for (const point of roadPoints)
+      if (Math.round(point.s / 20) % 5 === 0 && random() < 0.3) {
+        const spot = curb(point, random() < 0.5 ? 1 : -1, 12);
+        if (spot) {
+          layout.trees.push(spot);
+          obstacles.push([spot[0], spot[1], 14]);
         }
       }
+    // up to 9 trees in the park, 30 px apart, between 39% and 89% of the
+    // way out from its middle
     {
-      const w = L.woods;
-      for (let i = 0, k = 0; i < 60 && k < 9; i++) {
-        const a = R(0, 6.28),
-          q = Math.sqrt(R(0.15, 0.8)),
-          x = w.cx + Math.cos(a) * w.rx * q,
-          y = w.cy + Math.sin(a) * w.ry * q;
+      const park = layout.woods;
+      for (let attempt = 0, added = 0; attempt < 60 && added < 9; attempt++) {
+        const angle = between(0, 6.28),
+          radiusShare = Math.sqrt(between(0.15, 0.8)),
+          x = park.cx + Math.cos(angle) * park.rx * radiusShare,
+          y = park.cy + Math.sin(angle) * park.ry * radiusShare;
         if (
           x > 8 &&
           x < TW - 8 &&
           y > 8 &&
           y < TH - 8 &&
-          L.trees.every(t => Math.hypot(t[0] - x, t[1] - y) > 30)
+          layout.trees.every(t => Math.hypot(t[0] - x, t[1] - y) > 30)
         ) {
-          L.trees.push([x, y]);
-          k++;
+          layout.trees.push([x, y]);
+          added++;
         }
       }
     }
-    const hr = { x: hx - 76, y: hy - 50, w: 152, h: 100 },
+    // A building fits if it is on the patch, clear of roads, water and
+    // the park (checked on a grid of at most 12 px), off the caretaker's
+    // building (152 x 100 px), `gap` px (default 7) from the square and
+    // other buildings, and clear of sheds' centers by 16 px, stations by
+    // 34, scrap spots by 18 and trees by 12.
+    const homeRect = { x: houseX - 76, y: houseY - 50, w: 152, h: 100 },
       blockOK = q => {
         if (q.x < 2 || q.y < 2 || q.x + q.w > TW - 2 || q.y + q.h > TH - 2) return false;
         for (let y = q.y - 3; y <= q.y + q.h + 3; y += Math.min(12, q.h / 3))
           for (let x = q.x - 3; x <= q.x + q.w + 3; x += Math.min(12, q.w / 3))
-            if (wet(x, y) || inEllipse(grow(L.woods, 6), x, y)) return false;
-        const gp = q.gap ?? 7;
+            if (roadOrWater(x, y) || inEllipse(grow(layout.woods, 6), x, y)) return false;
+        const gap = q.gap ?? 7;
         if (
-          ovl(q, hr) ||
-          [...L.lots, ...L.blocks].some(b =>
-            ovl({ x: q.x - gp, y: q.y - gp, w: q.w + 2 * gp, h: q.h + 2 * gp }, b),
+          overlaps(q, homeRect) ||
+          [...layout.lots, ...layout.blocks].some(b =>
+            overlaps({ x: q.x - gap, y: q.y - gap, w: q.w + 2 * gap, h: q.h + 2 * gap }, b),
           )
         )
           return false;
+        // distance from a point to the building
         const dRect = (x, y) =>
           Math.hypot(x - clamp(x, q.x, q.x + q.w), y - clamp(y, q.y, q.y + q.h));
         return (
-          L.sheds.every(b => dRect(b.x + b.w / 2, b.y + b.h / 2) > 16) &&
-          L.stn.every(s => dRect(s[0], s[1]) > 34) &&
-          L.scraps.every(s => dRect(s[0], s[1]) > 18) &&
-          L.trees.every(t => dRect(t[0], t[1]) > 12)
+          layout.sheds.every(b => dRect(b.x + b.w / 2, b.y + b.h / 2) > 16) &&
+          layout.stn.every(s => dRect(s[0], s[1]) > 34) &&
+          layout.scraps.every(s => dRect(s[0], s[1]) > 18) &&
+          layout.trees.every(t => dRect(t[0], t[1]) > 12)
         );
       };
-    // row buildings shoulder to shoulder along every street front, then smaller buildings filling in behind, leaving courtyards
-    const byR = {};
-    for (const p of RP) (byR[p.ri] = byR[p.ri] || []).push(p);
-    for (const k in byR)
+    // row buildings shoulder to shoulder along every street front, then smaller buildings filling in behind, leaving courtyards.
+    // Fronts are 38 to 78 px wide and 55 to 105 px deep, 13 px back from
+    // the road's edge, 2 px apart; where one does not fit, try again 10 px
+    // on. Then up to 7,000 random buildings (32-95 by 30-80 px, 5 px
+    // apart), until there are 240.
+    const pointsByRoad = {};
+    for (const point of roadPoints)
+      (pointsByRoad[point.ri] = pointsByRoad[point.ri] || []).push(point);
+    for (const roadIndex in pointsByRoad)
       for (const side of [1, -1]) {
-        let next = -1e9;
-        for (const p of byR[k]) {
-          if (p.s < next) continue;
-          const horiz = Math.abs(Math.cos(p.a)) > 0.7,
-            fw = R(38, 78),
-            dep = R(55, 105),
-            edge = rw(p) / 2 + 13;
+        let nextAlong = -1e9;
+        for (const point of pointsByRoad[roadIndex]) {
+          if (point.s < nextAlong) continue;
+          const horiz = Math.abs(Math.cos(point.a)) > 0.7,
+            frontWidth = between(38, 78),
+            depth = between(55, 105),
+            edge = roadWidth(point) / 2 + 13;
           const q = horiz
             ? {
-                x: p.x - fw / 2,
-                y: side * Math.cos(p.a) > 0 ? p.y + edge : p.y - edge - dep,
-                w: fw,
-                h: dep,
+                x: point.x - frontWidth / 2,
+                y: side * Math.cos(point.a) > 0 ? point.y + edge : point.y - edge - depth,
+                w: frontWidth,
+                h: depth,
               }
             : {
-                x: side * -Math.sin(p.a) > 0 ? p.x + edge : p.x - edge - dep,
-                y: p.y - fw / 2,
-                w: dep,
-                h: fw,
+                x: side * -Math.sin(point.a) > 0 ? point.x + edge : point.x - edge - depth,
+                y: point.y - frontWidth / 2,
+                w: depth,
+                h: frontWidth,
               };
-          q.c = Math.floor(R(0, 6));
+          q.c = Math.floor(between(0, 6));
           q.gap = 2;
           if (blockOK(q)) {
             delete q.gap;
-            L.blocks.push(q);
-            next = p.s + fw + 2;
-          } else next = p.s + 10;
+            layout.blocks.push(q);
+            nextAlong = point.s + frontWidth + 2;
+          } else nextAlong = point.s + 10;
         }
       }
-    for (let i = 0; i < 7000 && L.blocks.length < 240; i++) {
-      const w = R(32, 95),
-        h = R(30, 80),
-        q = { x: R(0, TW - w), y: R(0, TH - h), w, h, c: Math.floor(R(0, 6)), gap: 5 };
+    for (let attempt = 0; attempt < 7000 && layout.blocks.length < 240; attempt++) {
+      const w = between(32, 95),
+        h = between(30, 80),
+        q = {
+          x: between(0, TW - w),
+          y: between(0, TH - h),
+          w,
+          h,
+          c: Math.floor(between(0, 6)),
+          gap: 5,
+        };
       if (blockOK(q)) {
         delete q.gap;
-        L.blocks.push(q);
+        layout.blocks.push(q);
       }
     }
   } else {
     // industrial: an office by the access road; warehouses set back behind their parking lots; chain-link fences and pallets out back
+    // the office 125 to 155 px from the access road
     setHouse(houseByRoad(125, 155));
-    const [hx, hy] = L.house;
-    const whs = [],
-      nW = 2 + (rg() < 0.4);
-    for (let i = 0; i < 160 && whs.length < nW; i++) {
-      const p = pickRP(q => q.x > 90 && q.x < 910 && q.y > 70 && q.y < 580);
-      if (!p) break;
-      const side = rg() < 0.5 ? 1 : -1,
-        horiz = Math.abs(Math.cos(p.a)) > 0.7,
-        al = R(170, 240),
-        dp = R(100, 135),
-        w = horiz ? al : dp,
-        h = horiz ? dp : al;
-      const [cx, cy] = off(p, side, rw(p) / 2 + R(70, 110) + dp / 2),
-        q = { x: cx - w / 2, y: cy - h / 2, w, h };
+    const [houseX, houseY] = layout.house;
+    // Warehouses: 2, or 3 40% of the time (160 tries). Each is 170-240
+    // px along the road by 100-135 px deep, 70 to 110 px back from the
+    // road's edge. The parking lot fills the gap to the road (shrunk 8 px
+    // at a time, up to 12 times, until clear); with no room, a drive.
+    const warehouses = [],
+      wanted = 2 + (random() < 0.4);
+    for (let attempt = 0; attempt < 160 && warehouses.length < wanted; attempt++) {
+      const point = pickRoadPoint(q => q.x > 90 && q.x < 910 && q.y > 70 && q.y < 580);
+      if (!point) break;
+      const side = random() < 0.5 ? 1 : -1,
+        horiz = Math.abs(Math.cos(point.a)) > 0.7,
+        alongSize = between(170, 240),
+        depth = between(100, 135),
+        w = horiz ? alongSize : depth,
+        h = horiz ? depth : alongSize;
+      const [centerX, centerY] = besideRoad(
+          point,
+          side,
+          roadWidth(point) / 2 + between(70, 110) + depth / 2,
+        ),
+        q = { x: centerX - w / 2, y: centerY - h / 2, w, h };
       if (!rectOK(q, 10)) continue;
       let lot = null;
       if (horiz) {
-        const top = p.y < cy;
-        let y0 = top ? p.y + rw(p) / 2 + 12 : q.y + q.h + 4,
-          y1 = top ? q.y - 4 : p.y - rw(p) / 2 - 12;
+        const top = point.y < centerY;
+        let y0 = top ? point.y + roadWidth(point) / 2 + 12 : q.y + q.h + 4,
+          y1 = top ? q.y - 4 : point.y - roadWidth(point) / 2 - 12;
         for (let k = 0; k < 12 && y1 - y0 > 30; k++) {
-          const t = { x: q.x, y: y0, w: q.w, h: y1 - y0 };
-          if (rectOK(t, 2)) {
-            lot = t;
+          const trial = { x: q.x, y: y0, w: q.w, h: y1 - y0 };
+          if (rectOK(trial, 2)) {
+            lot = trial;
             break;
           }
           if (top) y0 += 8;
           else y1 -= 8;
         }
       } else {
-        const left = p.x < cx;
-        let x0 = left ? p.x + rw(p) / 2 + 12 : q.x + q.w + 4,
-          x1 = left ? q.x - 4 : p.x - rw(p) / 2 - 12;
+        const left = point.x < centerX;
+        let x0 = left ? point.x + roadWidth(point) / 2 + 12 : q.x + q.w + 4,
+          x1 = left ? q.x - 4 : point.x - roadWidth(point) / 2 - 12;
         for (let k = 0; k < 12 && x1 - x0 > 30; k++) {
-          const t = { x: x0, y: q.y, w: x1 - x0, h: q.h };
-          if (rectOK(t, 2)) {
-            lot = t;
+          const trial = { x: x0, y: q.y, w: x1 - x0, h: q.h };
+          if (rectOK(trial, 2)) {
+            lot = trial;
             break;
           }
           if (left) x0 += 8;
           else x1 -= 8;
         }
       }
-      L.sheds.push({ ...q, k: 'wh' });
-      obs.push([cx, cy, Math.min(w, h) * 0.5 + 4]);
-      if (lot) L.lots.push(lot);
+      layout.sheds.push({ ...q, k: 'wh' });
+      obstacles.push([centerX, centerY, Math.min(w, h) * 0.5 + 4]);
+      if (lot) layout.lots.push(lot);
       else
-        L.drives.push([
-          [cx, cy],
-          [p.x, p.y],
+        layout.drives.push([
+          [centerX, centerY],
+          [point.x, point.y],
         ]);
-      whs.push({ q, p, side, cx, cy, horiz });
+      warehouses.push({ q, p: point, side, cx: centerX, cy: centerY, horiz });
     }
-    for (const b of whs) {
-      const { q, side, horiz, p } = b,
-        bk = off(p, side, 1e3),
-        dx = Math.sign(bk[0] - p.x),
-        dy = Math.sign(bk[1] - p.y);
-      const backC = horiz
+    // Behind each warehouse: 2 pallet piles 26 px out (at 30% either side
+    // of its middle); the first that fits gets the dumpster, 30 px out;
+    // and 70% get a chain-link fence 48 px out, 60 px longer than the
+    // building's back.
+    for (const warehouse of warehouses) {
+      const { q, side, horiz, p: point } = warehouse,
+        farPoint = besideRoad(point, side, 1e3),
+        dx = Math.sign(farPoint[0] - point.x),
+        dy = Math.sign(farPoint[1] - point.y);
+      const backCenter = horiz
           ? [q.x + q.w / 2, dy > 0 ? q.y + q.h : q.y]
           : [dx > 0 ? q.x + q.w : q.x, q.y + q.h / 2],
-        ax = horiz ? [1, 0] : [0, 1],
-        nb = horiz ? [0, dy || 1] : [dx || 1, 0];
-      for (const f of [-0.3, 0.3])
+        along = horiz ? [1, 0] : [0, 1],
+        outward = horiz ? [0, dy || 1] : [dx || 1, 0];
+      for (const share of [-0.3, 0.3])
         addPile(
-          backC[0] + ax[0] * f * (horiz ? q.w : q.h) + nb[0] * 26,
-          backC[1] + ax[1] * f * (horiz ? q.w : q.h) + nb[1] * 26,
+          backCenter[0] + along[0] * share * (horiz ? q.w : q.h) + outward[0] * 26,
+          backCenter[1] + along[1] * share * (horiz ? q.w : q.h) + outward[1] * 26,
         );
-      if (!L.dump) {
-        const x = backC[0] + nb[0] * 30 + ax[0] * R(-40, 40),
-          y = backC[1] + nb[1] * 30 + ax[1] * R(-40, 40);
-        if (free(x, y, 18)) L.dump = [x, y];
+      if (!layout.dump) {
+        const x = backCenter[0] + outward[0] * 30 + along[0] * between(-40, 40),
+          y = backCenter[1] + outward[1] * 30 + along[1] * between(-40, 40);
+        if (free(x, y, 18)) layout.dump = [x, y];
       }
-      if (rg() < 0.7) {
-        const fc = [backC[0] + nb[0] * 48, backC[1] + nb[1] * 48],
+      if (random() < 0.7) {
+        const fenceCenter = [backCenter[0] + outward[0] * 48, backCenter[1] + outward[1] * 48],
           half = (horiz ? q.w : q.h) / 2 + 30,
           ok = (x, y) =>
-            lineOK(x, y) ||
+            lineClear(x, y) ||
             (x >= 0 &&
               x <= TW &&
               y >= 0 &&
               y <= TH &&
-              !roadNear(ox + x, oy + y, 14) &&
-              L.sheds.every(s => !inRect(s, x, y, 6)));
-        for (const r of runs(
-          [fc[0] - ax[0] * half, fc[1] - ax[1] * half],
-          [fc[0] + ax[0] * half, fc[1] + ax[1] * half],
+              !roadNear(originX + x, originY + y, 14) &&
+              layout.sheds.every(s => !inRect(s, x, y, 6)));
+        for (const run of clearRuns(
+          [fenceCenter[0] - along[0] * half, fenceCenter[1] - along[1] * half],
+          [fenceCenter[0] + along[0] * half, fenceCenter[1] + along[1] * half],
           ok,
           50,
         ))
-          fence([r[0], r[1]], 'chain');
+          fence([run[0], run[1]], 'chain');
       }
     }
-    L.dump = L.dump || place(20) || [hx, hy + 90];
-    obs.push([L.dump[0], L.dump[1], 25]);
-    // a drainage ditch behind the buildings, running with the road
-    if (rg() < 0.5) {
-      const rd = roadDir();
+    layout.dump = layout.dump || place(20) || [houseX, houseY + 90];
+    obstacles.push([layout.dump[0], layout.dump[1], 25]);
+    // a drainage ditch behind the buildings, running with the road.
+    // Half of industrial patches. Of 8 lines parallel to the roads, 230 to
+    // 330 px to either side, the longest clear stretch (at least 200 px).
+    // The ditch is 7 px wide in the water grid, with a crossing (a 10 px
+    // gap) at every second bend.
+    if (random() < 0.5) {
+      const roads = roadDir();
       let best = null;
-      for (let i = 0; i < 8; i++) {
-        const dd = R(230, 330) * (rg() < 0.5 ? 1 : -1),
-          a = rd.horiz ? [0, rd.my + dd] : [rd.mx + dd, 0],
-          b = rd.horiz ? [TW, rd.my + dd + R(-60, 60)] : [rd.mx + dd + R(-60, 60), TH];
-        for (const r of runs(a, b, lineOK, 200)) {
-          const l = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]);
-          if (!best || l > best.l) best = { r, l };
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const offset = between(230, 330) * (random() < 0.5 ? 1 : -1),
+          a = roads.horiz ? [0, roads.my + offset] : [roads.mx + offset, 0],
+          b = roads.horiz
+            ? [TW, roads.my + offset + between(-60, 60)]
+            : [roads.mx + offset + between(-60, 60), TH];
+        for (const run of clearRuns(a, b, lineClear, 200)) {
+          const runLength = Math.hypot(run[1][0] - run[0][0], run[1][1] - run[0][1]);
+          if (!best || runLength > best.l) best = { r: run, l: runLength };
         }
       }
       if (best) {
-        const pts = jag(best.r[0], best.r[1], 5).map(([x, y]) => [x + ox, y + oy]);
-        const br = [];
-        STREAMS.push({ pts, br, ditch: true });
-        for (let j = 1; j < pts.length; j++) stampSeg(WM, pts[j - 1], pts[j], 7, 1);
-        for (let j = 2; j < pts.length - 1; j += 2) {
-          br.push(pts[j]);
-          stampSeg(WM, pts[j], pts[j], 10, 0);
+        const points = jaggedLine(best.r[0], best.r[1], 5).map(([x, y]) => [
+          x + originX,
+          y + originY,
+        ]);
+        const crossings = [];
+        STREAMS.push({ pts: points, br: crossings, ditch: true });
+        for (let j = 1; j < points.length; j++) stampSeg(WM, points[j - 1], points[j], 7, 1);
+        for (let j = 2; j < points.length - 1; j += 2) {
+          crossings.push(points[j]);
+          stampSeg(WM, points[j], points[j], 10, 0);
         }
-        for (const p of pts) obs.push([p[0] - ox, p[1] - oy, 14]);
+        for (const point of points) obstacles.push([point[0] - originX, point[1] - originY, 14]);
       }
     }
+    // woods (110-190 by 70-125 px half-widths) toward the edge and away
+    // from roads (full marks at 400 px)
     placeWoods(110, 190, 70, 125, e => {
-      const c = [clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)];
+      const center = [clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)];
       return (
-        edgeNess(...c) +
-        Math.min(1, Math.min(400, ...RP.map(p => Math.hypot(p.x - c[0], p.y - c[1]))) / 400)
+        edgeNess(...center) +
+        Math.min(
+          1,
+          Math.min(400, ...roadPoints.map(p => Math.hypot(p.x - center[0], p.y - center[1]))) / 400,
+        )
       );
     });
-    if (rg() < 0.45)
+    // a retention pond 45% of the time, low and away from parking lots
+    if (random() < 0.45)
       placePond(
         45,
         80,
         30,
         50,
         (x, y) =>
-          -hh(x, y) -
+          -heightHere(x, y) -
           Math.min(
             400,
-            ...L.lots.map(b =>
+            ...layout.lots.map(b =>
               Math.hypot(x - clamp(x, b.x, b.x + b.w), y - clamp(y, b.y, b.y + b.h)),
             ),
           ) /
             300,
       );
     stations();
-    for (let i = 0, n = 1 + Math.floor(R(0, 3)); i < n; i++) {
-      const q = randRect(130, 220, 80, 150);
-      if (q) L.meadows.push({ rect: true, ...q });
+    // 1 to 3 weedy lots gone to meadow; 2 to 5 trees near the edges (more
+    // than 60% of the way out); a pile by the woods; up to 4 piles
+    for (let i = 0, count = 1 + Math.floor(between(0, 3)); i < count; i++) {
+      const rect = randRect(130, 220, 80, 150);
+      if (rect) layout.meadows.push({ rect: true, ...rect });
     }
-    for (let i = 0, n = Math.floor(R(2, 6)), k = 0; i < 40 && k < n; i++) {
-      const x = R(20, 980),
-        y = R(20, 630);
-      if (edgeNess(x, y) > 0.6 && addTree(x, y)) k++;
+    for (
+      let attempt = 0, wanted = Math.floor(between(2, 6)), added = 0;
+      attempt < 40 && added < wanted;
+      attempt++
+    ) {
+      const x = between(20, 980),
+        y = between(20, 630);
+      if (edgeNess(x, y) > 0.6 && addTree(x, y)) added++;
     }
     woodsEdgePiles(1);
-    for (let i = 0; i < 40 && L.piles.length < 4; i++) addPile(R(30, 970), R(30, 620));
+    for (let attempt = 0; attempt < 40 && layout.piles.length < 4; attempt++)
+      addPile(between(30, 970), between(30, 620));
   }
-  const w = L.woods,
-    [hx, hy] = L.house,
-    vx = w.cx - hx,
-    vy = w.cy - hy,
-    vl = Math.hypot(vx, vy) || 1;
-  L.den = [
-    clamp(w.cx + (vx / vl) * w.rx * 0.3, 20, 980),
-    clamp(w.cy + (vy / vl) * w.ry * 0.3, 15, 635),
+  // the predators' den: in the woods, 30% of the way from its middle to
+  // its edge, on the side away from the house
+  const woods = layout.woods,
+    [houseX, houseY] = layout.house,
+    awayX = woods.cx - houseX,
+    awayY = woods.cy - houseY,
+    awayLength = Math.hypot(awayX, awayY) || 1;
+  layout.den = [
+    clamp(woods.cx + (awayX / awayLength) * woods.rx * 0.3, 20, 980),
+    clamp(woods.cy + (awayY / awayLength) * woods.ry * 0.3, 15, 635),
   ];
-  return L;
+  return layout;
 }
+// Builds the whole map from the seed and settings, layer by layer:
+// patch kinds, the height field and streams, roads, each patch's layout,
+// ponds, the flood grid, and the meadow grid. Map randomness comes from
+// its own streams (seeded from P.seed), not the simulation's SR(), so the
+// same seed always gives the same map.
 export function buildMap() {
   K = P.k;
   W = K * TW;
   H = K * TH;
   MW = Math.ceil(W / MRES);
   MH = Math.ceil(H / MRES);
-  const rg = mulberry(P.seed * 9973 + 17);
-  // what kind of place each patch is
-  const TT = [];
-  for (let ti = 0; ti < K * K; ti++) {
-    const u = rg(),
-      l = LANDS[P.land] || 'mix';
-    TT.push(
+  const random = mulberry(P.seed * 9973 + 17);
+  // what kind of place each patch is.
+  // With a mixed landscape: farm 35%, suburb 25%, industrial 20%, city
+  // 20%. Random maps off: all farm.
+  const tileKinds = [];
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+    const roll = random(),
+      landKind = LANDS[P.land] || 'mix';
+    tileKinds.push(
       !P.rmap
         ? 'farm'
-        : l !== 'mix'
-          ? l
-          : u < 0.35
+        : landKind !== 'mix'
+          ? landKind
+          : roll < 0.35
             ? 'farm'
-            : u < 0.6
+            : roll < 0.6
               ? 'suburb'
-              : u < 0.8
+              : roll < 0.8
                 ? 'ind'
                 : 'city',
     );
   }
-  // layer 1: the lie of the land; layer 2: streams run downhill and cut valleys
+  // layer 1: the lie of the land; layer 2: streams run downhill and cut valleys.
+  // Half of maps have streams: 1 on a one-patch map, else 1 to K. Each
+  // is 8 px wide in the water grid, carves a valley 0.35 deep (sigma
+  // 110 px), and gets a footbridge (a 13 px gap) every 260 to 420 px.
   WM = new Uint8Array(MW * MH);
   STREAMS = [];
   clearHeightField();
   RM = null;
   if (P.rmap) {
-    genHeight(rg);
-    if (rg() < 0.5) {
-      for (let i = 0, n = K === 1 ? 1 : 1 + Math.floor(rg() * K); i < n; i++) {
-        const pts = traceStream(rg) || genStream(rg),
-          br = [];
-        STREAMS.push({ pts, br });
-        carve(pts, 0.35, 110);
-        for (let j = 1; j < pts.length; j++) stampSeg(WM, pts[j - 1], pts[j], 8, 1);
+    genHeight(random);
+    if (random() < 0.5) {
+      for (let i = 0, count = K === 1 ? 1 : 1 + Math.floor(random() * K); i < count; i++) {
+        const points = traceStream(random) || genStream(random),
+          bridges = [];
+        STREAMS.push({ pts: points, br: bridges });
+        carve(points, 0.35, 110);
+        for (let j = 1; j < points.length; j++) stampSeg(WM, points[j - 1], points[j], 8, 1);
         // footbridges every so often; roads cross on their own bridges
-        let acc = 0;
-        for (let j = 1; j < pts.length; j++) {
-          acc += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
-          if (acc > uniformWith(rg, 260, 420)) {
-            acc = 0;
-            br.push(pts[j]);
-            stampSeg(WM, pts[j], pts[j], 13, 0);
+        let sinceBridge = 0;
+        for (let j = 1; j < points.length; j++) {
+          sinceBridge += Math.hypot(
+            points[j][0] - points[j - 1][0],
+            points[j][1] - points[j - 1][1],
+          );
+          if (sinceBridge > uniformWith(random, 260, 420)) {
+            sinceBridge = 0;
+            bridges.push(points[j]);
+            stampSeg(WM, points[j], points[j], 13, 0);
           }
         }
       }
       normalizeHeightField();
     }
   }
-  // layer 3: roads, which keep off the water where they can
-  const raw = P.rmap
-    ? genRoads(rg, TT)
-    : Array.from({ length: K }, (_, r) =>
+  // layer 3: roads, which keep off the water where they can.
+  // Random maps off: one straight main road across each row of patches,
+  // 488 px down.
+  const roads = P.rmap
+    ? genRoads(random, tileKinds)
+    : Array.from({ length: K }, (_, row) =>
         makeRoad(
           [
-            [-60, r * TH + 488],
-            [W + 60, r * TH + 488],
+            [-60, row * TH + 488],
+            [W + 60, row * TH + 488],
           ],
           'main',
         ),
       );
-  ROADS = raw.map(r => Object.assign(finishRoad(r.pts), { k: r.k, w: r.w, tm: r.tm, cds: [] }));
+  ROADS = roads.map(road =>
+    Object.assign(finishRoad(road.pts), { k: road.k, w: road.w, tm: road.tm, cds: [] }),
+  );
+  // the road grid holds each road's number (from 1), over its width + 1 px
   RM = new Uint8Array(MW * MH);
-  ROADS.forEach((r, i) => {
-    for (let j = 1; j < r.pts.length; j++) stampSeg(RM, r.pts[j - 1], r.pts[j], r.w / 2 + 1, i + 1);
-    // a road that stops short of the edge and of any other road ends in a turnaround
-    for (const p of [r.pts[0], r.pts[r.pts.length - 1]])
+  ROADS.forEach((road, roadIndex) => {
+    for (let j = 1; j < road.pts.length; j++)
+      stampSeg(RM, road.pts[j - 1], road.pts[j], road.w / 2 + 1, roadIndex + 1);
+    // a road that stops short of the edge and of any other road ends in a turnaround.
+    // (an end more than 15 px inside the map and 30 px from other roads;
+    // not alleys; the turnaround's radius is 0.9 x the road's width)
+    for (const end of [road.pts[0], road.pts[road.pts.length - 1]])
       if (
-        r.k !== 'alley' &&
-        !outsideWorld(p[0], p[1], -15) &&
-        ROADS.every((o, k) => k === i || distToPolyline(o.pts, p[0], p[1]) > 30)
+        road.k !== 'alley' &&
+        !outsideWorld(end[0], end[1], -15) &&
+        ROADS.every((other, k) => k === roadIndex || distToPolyline(other.pts, end[0], end[1]) > 30)
       ) {
-        r.cds.push(p);
-        stampSeg(RM, p, p, r.w * 0.9, i + 1);
+        road.cds.push(end);
+        stampSeg(RM, end, end, road.w * 0.9, roadIndex + 1);
       }
   });
+  // roads run over water (on bridges)
   for (let i = 0; i < WM.length; i++) if (RM[i]) WM[i] = 0;
-  // crossing points for walkers: the footbridges, and every place a road crosses a stream
+  // crossing points for walkers: the footbridges, and every place a road crosses a stream.
+  // A road crossing is any point (checked every tenth of a segment)
+  // within 12 px of a stream and 40 px from other crossings.
   BRIDGES = [];
-  for (const st of STREAMS) {
-    for (const b of st.br) BRIDGES.push([b[0], b[1]]);
-    for (const r of ROADS)
-      for (let j = 1; j < r.pts.length; j++) {
-        const a = r.pts[j - 1],
-          b = r.pts[j];
+  for (const stream of STREAMS) {
+    for (const bridge of stream.br) BRIDGES.push([bridge[0], bridge[1]]);
+    for (const road of ROADS)
+      for (let j = 1; j < road.pts.length; j++) {
+        const a = road.pts[j - 1],
+          b = road.pts[j];
         for (let t = 0; t <= 1; t += 0.1) {
           const x = a[0] + (b[0] - a[0]) * t,
             y = a[1] + (b[1] - a[1]) * t;
@@ -1240,35 +1573,43 @@ export function buildMap() {
             y > 0 &&
             x < W &&
             y < H &&
-            distToPolyline(st.pts, x, y) < 12 &&
+            distToPolyline(stream.pts, x, y) < 12 &&
             BRIDGES.every(q => Math.hypot(q[0] - x, q[1] - y) > 40)
           )
             BRIDGES.push([x, y]);
         }
       }
   }
-  // layer 4: each patch, built around its road
+  // layer 4: each patch, built around its road (each with its own random
+  // stream)
   LY = [];
-  for (let ti = 0; ti < K * K; ti++)
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++)
     LY.push(
-      P.rmap ? genTile(mulberry(P.seed * 7919 + ti * 104729 + 3), ti, TT[ti]) : classicTile(),
+      P.rmap
+        ? genTile(mulberry(P.seed * 7919 + tileIndex * 104729 + 3), tileIndex, tileKinds[tileIndex])
+        : classicTile(),
     );
-  for (let ti = 0; ti < K * K; ti++) {
-    const p = LY[ti].pond;
-    if (!p) continue;
-    const [ox, oy] = tileOrigin(ti);
+  // ponds go into the water grid (cells whose centers are inside)
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+    const pond = LY[tileIndex].pond;
+    if (!pond) continue;
+    const [originX, originY] = tileOrigin(tileIndex);
     for (
-      let Y = Math.max(0, Math.floor((oy + p.cy - p.ry) / MRES));
-      Y < Math.min(MH, Math.ceil((oy + p.cy + p.ry) / MRES));
+      let Y = Math.max(0, Math.floor((originY + pond.cy - pond.ry) / MRES));
+      Y < Math.min(MH, Math.ceil((originY + pond.cy + pond.ry) / MRES));
       Y++
     )
       for (
-        let X = Math.max(0, Math.floor((ox + p.cx - p.rx) / MRES));
-        X < Math.min(MW, Math.ceil((ox + p.cx + p.rx) / MRES));
+        let X = Math.max(0, Math.floor((originX + pond.cx - pond.rx) / MRES));
+        X < Math.min(MW, Math.ceil((originX + pond.cx + pond.rx) / MRES));
         X++
       )
-        if (inEllipse(p, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) WM[Y * MW + X] = 1;
+        if (inEllipse(pond, (X + 0.5) * MRES - originX, (Y + 0.5) * MRES - originY))
+          WM[Y * MW + X] = 1;
   }
+  // The flood grid (used in floods): the water grid grown by one 10 px
+  // cell in all 8 directions, with the footbridges under water too
+  // (radius 13 px), but never over a road.
   FM = WM.slice();
   for (let Y = 0; Y < MH; Y++)
     for (let X = 0; X < MW; X++)
@@ -1287,48 +1628,69 @@ export function buildMap() {
             y = Y + dy;
           if (x >= 0 && y >= 0 && x < MW && y < MH && !RM[y * MW + x]) FM[y * MW + x] = 1;
         }
-  for (const st of STREAMS) for (const b of st.br) stampSeg(FM, b, b, 13, 1);
+  for (const stream of STREAMS) for (const bridge of stream.br) stampSeg(FM, bridge, bridge, 13, 1);
   for (let i = 0; i < FM.length; i++) if (RM[i]) FM[i] = 0;
+  // The meadow grid: 1 meadow grass, 2 crop, 3 paved (all of a city
+  // patch outside its park, and lots), 0 anything else.
   MM = new Uint8Array(MW * MH);
-  for (let ti = 0; ti < K * K; ti++) {
-    const [ox, oy] = tileOrigin(ti);
-    for (const m of LY[ti].meadows) {
-      const x0 = m.rect ? m.x : m.cx - m.rx,
-        x1 = m.rect ? m.x + m.w : m.cx + m.rx,
-        y0 = m.rect ? m.y : m.cy - m.ry,
-        y1 = m.rect ? m.y + m.h : m.cy + m.ry;
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+    const [originX, originY] = tileOrigin(tileIndex);
+    for (const meadow of LY[tileIndex].meadows) {
+      const x0 = meadow.rect ? meadow.x : meadow.cx - meadow.rx,
+        x1 = meadow.rect ? meadow.x + meadow.w : meadow.cx + meadow.rx,
+        y0 = meadow.rect ? meadow.y : meadow.cy - meadow.ry,
+        y1 = meadow.rect ? meadow.y + meadow.h : meadow.cy + meadow.ry;
       for (
-        let Y = Math.max(0, Math.floor((oy + y0) / MRES));
-        Y < Math.min(MH, Math.ceil((oy + y1) / MRES));
+        let Y = Math.max(0, Math.floor((originY + y0) / MRES));
+        Y < Math.min(MH, Math.ceil((originY + y1) / MRES));
         Y++
       )
         for (
-          let X = Math.max(0, Math.floor((ox + x0) / MRES));
-          X < Math.min(MW, Math.ceil((ox + x1) / MRES));
+          let X = Math.max(0, Math.floor((originX + x0) / MRES));
+          X < Math.min(MW, Math.ceil((originX + x1) / MRES));
           X++
         ) {
-          const u = (X + 0.5) * MRES - ox,
-            v = (Y + 0.5) * MRES - oy;
-          if (u < 0 || v < 0 || u > TW || v > TH) continue;
-          if (m.rect || inEllipse(m, u, v)) MM[Y * MW + X] = 1;
+          const patchX = (X + 0.5) * MRES - originX,
+            patchY = (Y + 0.5) * MRES - originY;
+          if (patchX < 0 || patchY < 0 || patchX > TW || patchY > TH) continue;
+          if (meadow.rect || inEllipse(meadow, patchX, patchY)) MM[Y * MW + X] = 1;
         }
     }
-    if (LY[ti].kind === 'city') {
-      const w = LY[ti].woods;
-      for (let Y = oy / MRES; Y < (oy + TH) / MRES; Y++)
-        for (let X = ox / MRES; X < (ox + TW) / MRES; X++)
-          if (!inEllipse(w, (X + 0.5) * MRES - ox, (Y + 0.5) * MRES - oy)) MM[Y * MW + X] = 3;
+    if (LY[tileIndex].kind === 'city') {
+      const park = LY[tileIndex].woods;
+      for (let Y = originY / MRES; Y < (originY + TH) / MRES; Y++)
+        for (let X = originX / MRES; X < (originX + TW) / MRES; X++)
+          if (!inEllipse(park, (X + 0.5) * MRES - originX, (Y + 0.5) * MRES - originY))
+            MM[Y * MW + X] = 3;
     }
-    for (const q of LY[ti].lots || [])
-      for (let Y = Math.floor((oy + q.y) / MRES); Y < Math.ceil((oy + q.y + q.h) / MRES); Y++)
-        for (let X = Math.floor((ox + q.x) / MRES); X < Math.ceil((ox + q.x + q.w) / MRES); X++)
+    for (const lot of LY[tileIndex].lots || [])
+      for (
+        let Y = Math.floor((originY + lot.y) / MRES);
+        Y < Math.ceil((originY + lot.y + lot.h) / MRES);
+        Y++
+      )
+        for (
+          let X = Math.floor((originX + lot.x) / MRES);
+          X < Math.ceil((originX + lot.x + lot.w) / MRES);
+          X++
+        )
           if (X >= 0 && Y >= 0 && X < MW && Y < MH) MM[Y * MW + X] = 3;
-    const c = LY[ti].crop;
-    if (c)
-      for (let Y = Math.floor((oy + c.y) / MRES); Y < Math.ceil((oy + c.y + c.h) / MRES); Y++)
-        for (let X = Math.floor((ox + c.x) / MRES); X < Math.ceil((ox + c.x + c.w) / MRES); X++)
+    const crop = LY[tileIndex].crop;
+    if (crop)
+      for (
+        let Y = Math.floor((originY + crop.y) / MRES);
+        Y < Math.ceil((originY + crop.y + crop.h) / MRES);
+        Y++
+      )
+        for (
+          let X = Math.floor((originX + crop.x) / MRES);
+          X < Math.ceil((originX + crop.x + crop.w) / MRES);
+          X++
+        )
           if (X >= 0 && Y >= 0 && X < MW && Y < MH) MM[Y * MW + X] = 2;
   }
+  // the danger grid: 50 px cells where mice have been killed or cats
+  // hunt, which mice avoid; it fades as the sim runs (see step.js)
   DGW = Math.ceil(W / 50);
   DGH = Math.ceil(H / 50);
   DG = new Float32Array(DGW * DGH);

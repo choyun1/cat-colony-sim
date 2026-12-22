@@ -42,7 +42,7 @@ trait).
 | `SR()` | the seeded random generator; `rnd(a, b)` is uniform in a to b, `gauss()` a standard normal draw; all sim randomness goes through these |
 | `LY` | the map's patches and their layers (house, yard, water, woods, stations, fields) |
 | `RM`, `MM`, `WM`, `FM` | map grids: road number, meadow, water, field (one value per `MRES` cell) |
-| `DG` | drinking grid: where water can be reached (`DGW` x `DGH` cells) |
+| `DG` | danger grid: where mice were killed or cats hunted, which mice avoid; +1 per kill, fades by 1.5% every 10 ticks (`DGW` x `DGH` cells of 50 px) |
 | `LANDS` | landscapes: Farmstead, Suburban edge, Industrial lot, Old city, Mix, Classic |
 
 ## Personality traits (`TY[i]` means, and each cat's `c.tr`)
