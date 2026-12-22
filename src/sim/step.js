@@ -1874,7 +1874,9 @@ function addNewcomers(tileCount) {
   }
   // Immigrants: P.imm per patch per week, plus the pull of empty territory
   // (S.vac). They come from a wild patch's den 35% of the time, else from
-  // the map edge; adults up to 3 years old, 30% of them female.
+  // the map edge; adults up to 3 years old, 30% of them female (a tuning
+  // guess: males move between groups more, but no source gives a share;
+  // docs/SOURCES.md, area 5).
   if ((P.imm > 0 || S.vac > 0.05) && SR() < (P.imm * tileCount + S.vac) / (7 * DAY)) {
     const typeOdds = PRIOR[P.prior],
       oddsTotal = typeOdds.reduce((sum, weight) => sum + weight, 0);
