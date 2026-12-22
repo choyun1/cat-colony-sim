@@ -1341,3 +1341,50 @@ each file's header for exactly what it does. No changes to
   same settings. The first 4 years are identical at all 6 rates for every
   seed. The share neutered per round came out at 9.7% to 51.8%, as set.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — mothers now notice coyotes near the nest
+
+- **What changed (`kittenStages` in `src/sim/step.js`):** every 10 ticks a
+  mother within 220 px of her young checks for danger near them. A coyote
+  within 90 px was meant to worry her, but the code looked for coyotes in
+  `S.wild` (foxes, dogs, bowl raiders) while they live in `S.coys`, so it
+  never happened. It now looks in the coyotes' own list. A worried mother
+  has the same 25% chance per check, at most once in 1.5 days, of moving a
+  litter that is still in the nest. She does not charge the coyote. The
+  25%, the 90 px and the 1.5 days are unchanged. Cho asked for the fix.
+- **Source:** cats move their nests several times before weaning, and
+  Feldman 1993 (Anim Behav 45, 13-23; only a summary of the abstract was
+  read) suggests this hides kittens from predators and infanticidal cats.
+  No source was found for moves triggered by a coyote; the values are
+  tuning guesses.
+- **How often it happens:** counted directly over the first 2 years on the
+  24 maps other than Old city (mean ± SE over maps), 1.5 ± 0.3 nest moves
+  per map because of a coyote, out of 32 nest moves and 103 births per map.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; before = `results/step-split-2026-12-22/after.jsonl`,
+  after = `results/coyote-nest-moves-2026-12-22/after.jsonl`), paired by
+  map, after minus before, mean ± SE, totals per map over the 6 years:
+  - All nest moves: 67.7 to 71.3, +3.6 ± 2.7 (null).
+  - Cats, average over the run: 52.1 to 53.6, +1.4 ± 1.2 (null). Kittens
+    surviving to adulthood: 24.6% to 24.2%, -0.4 ± 0.8 points (null).
+  - Kittens killed by coyotes: 1.8 to 2.8, +1.0 ± 0.8 (null). The fix does
+    not show a protective effect.
+  - Past 2 SE: average tameness 0.568 to 0.599, +0.030 ± 0.014; share of
+    deaths from cars 4.7% to 3.9%, -0.8 ± 0.4 points; kittens starved 10.3
+    to 12.1, +1.9 ± 0.9; kittens dead of cat flu 61.2 to 66.0, +4.8 ± 2.4.
+    All are barely past 2 SE among more than 50 measures looked at, where
+    two or three would be expected by chance, so none is claimed as an
+    effect. More kittens starving could in principle follow from extra
+    moves, but this test can't tell.
+  - Old city has no coyotes: all 8 maps are identical.
+- **Text:** the help's Kittenhood paragraph says so, and now says that she
+  "sometimes" moves the litter after trouble. The event reads "Moved her
+  kittens to a new nest after a coyote came near".
+- **Checks:** traces re-recorded: 8 of 33 cases changed. Smoke test
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags against 16 before.
+- Results are under review (produced with AI help).
+- **Merged with the adopters' daytime visits (the entry above):** the
+  tests above ran before that change. On the merged version only the
+  traces (re-recorded, 33 cases) and the smoke test were rerun, not the
+  32 maps or the fuzz test.
