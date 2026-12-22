@@ -2017,110 +2017,116 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:sim/knowledge.js
   function buildPerches() {
     S.perch = LY.map(() => []);
-    for (let ti = 0; ti < K * K; ti++) {
-      const [ox, oy] = tileOrigin(ti), L = LY[ti], P_ = S.perch[ti], rg = mulberry(P.seed * 97 + ti * 13 + 5);
-      for (const w of L.walls)
-        for (let i = 1; i < w.length; i++) {
-          const [x0, y0] = w[i - 1], [x1, y1] = w[i], n = Math.max(1, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 30));
-          for (let j = 0; j < n; j++) {
-            const f = (j + 0.5) / n;
-            P_.push({
-              x: ox + x0 + (x1 - x0) * f,
-              y: oy + y0 + (y1 - y0) * f,
-              k: w.k === "chain" ? "fence post" : w.k === "fence" ? "fence" : "wall"
+    for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+      const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex], perches = S.perch[tileIndex], patchRandom = mulberry(P.seed * 97 + tileIndex * 13 + 5);
+      for (const wall of layout.walls)
+        for (let point = 1; point < wall.length; point++) {
+          const [x0, y0] = wall[point - 1], [x1, y1] = wall[point], perchCount = Math.max(1, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 30));
+          for (let j = 0; j < perchCount; j++) {
+            const along = (j + 0.5) / perchCount;
+            perches.push({
+              x: originX + x0 + (x1 - x0) * along,
+              y: originY + y0 + (y1 - y0) * along,
+              k: wall.k === "chain" ? "fence post" : wall.k === "fence" ? "fence" : "wall"
             });
           }
         }
-      for (const b of L.sheds) {
-        P_.push({ x: ox + b.x + b.w * 0.25, y: oy + b.y + 3, k: "roof" });
-        P_.push({ x: ox + b.x + b.w * 0.75, y: oy + b.y + b.h - 3, k: "roof" });
+      for (const shed of layout.sheds) {
+        perches.push({ x: originX + shed.x + shed.w * 0.25, y: originY + shed.y + 3, k: "roof" });
+        perches.push({
+          x: originX + shed.x + shed.w * 0.75,
+          y: originY + shed.y + shed.h - 3,
+          k: "roof"
+        });
       }
-      if (L.kind === "ind")
-        for (const p of L.piles) P_.push({ x: ox + p[0], y: oy + p[1] - 4, k: "pallets" });
-      if (L.kind === "city") {
-        for (const b of L.blocks || [])
-          if (rg() < 0.5)
-            P_.push({
-              x: ox + b.x + (rg() < 0.5 ? 2 : b.w - 2),
-              y: oy + b.y + b.h * rg(),
+      if (layout.kind === "ind")
+        for (const pile of layout.piles)
+          perches.push({ x: originX + pile[0], y: originY + pile[1] - 4, k: "pallets" });
+      if (layout.kind === "city") {
+        for (const block of layout.blocks || [])
+          if (patchRandom() < 0.5)
+            perches.push({
+              x: originX + block.x + (patchRandom() < 0.5 ? 2 : block.w - 2),
+              y: originY + block.y + block.h * patchRandom(),
               k: "ledge"
             });
       }
-      for (let i = P_.length - 1; i > 0; i--) {
-        const j = Math.floor(rg() * (i + 1));
-        [P_[i], P_[j]] = [P_[j], P_[i]];
+      for (let i = perches.length - 1; i > 0; i--) {
+        const j = Math.floor(patchRandom() * (i + 1));
+        [perches[i], perches[j]] = [perches[j], perches[i]];
       }
-      P_.length = Math.min(P_.length, 70);
-      for (const p of P_) if (water(p.x, p.y) || inRoad(p.x, p.y)) p.bad = 1;
-      S.perch[ti] = P_.filter((p) => !p.bad);
+      perches.length = Math.min(perches.length, 70);
+      for (const perch of perches)
+        if (water(perch.x, perch.y) || inRoad(perch.x, perch.y)) perch.bad = 1;
+      S.perch[tileIndex] = perches.filter((perch) => !perch.bad);
     }
     S.perchG = /* @__PURE__ */ new Map();
     S.perchG2 = /* @__PURE__ */ new Map();
-    for (const L_ of S.perch)
-      for (const p of L_) {
-        const k = perchKey(Math.floor(p.x / 32), Math.floor(p.y / 32));
-        if (!S.perchG.has(k)) S.perchG.set(k, []);
-        S.perchG.get(k).push(p);
-        const k2 = perchKey(Math.floor(p.x / 128), Math.floor(p.y / 128));
-        if (!S.perchG2.has(k2)) S.perchG2.set(k2, []);
-        S.perchG2.get(k2).push(p);
+    for (const tilePerches of S.perch)
+      for (const perch of tilePerches) {
+        const fineKey = perchKey(Math.floor(perch.x / 32), Math.floor(perch.y / 32));
+        if (!S.perchG.has(fineKey)) S.perchG.set(fineKey, []);
+        S.perchG.get(fineKey).push(perch);
+        const coarseKey = perchKey(Math.floor(perch.x / 128), Math.floor(perch.y / 128));
+        if (!S.perchG2.has(coarseKey)) S.perchG2.set(coarseKey, []);
+        S.perchG2.get(coarseKey).push(perch);
       }
   }
   var perchKey = (column, row) => column * 65536 + row;
-  var perchNear = (x, y, r) => {
-    if (r <= 32 && S.perchG) {
-      const cx = Math.floor(x / 32), cy = Math.floor(y / 32);
-      let best2 = null, bd2 = r;
+  var perchNear = (x, y, radius) => {
+    if (radius <= 32 && S.perchG) {
+      const cellX = Math.floor(x / 32), cellY = Math.floor(y / 32);
+      let best2 = null, bestDist2 = radius;
       for (let i = -1; i <= 1; i++)
         for (let j = -1; j <= 1; j++) {
-          const L_ = S.perchG.get(perchKey(cx + i, cy + j));
-          if (L_)
-            for (const p of L_) {
-              const d = Math.hypot(p.x - x, p.y - y);
-              if (d < bd2) {
-                bd2 = d;
-                best2 = p;
+          const cellPerches = S.perchG.get(perchKey(cellX + i, cellY + j));
+          if (cellPerches)
+            for (const perch of cellPerches) {
+              const dist = Math.hypot(perch.x - x, perch.y - y);
+              if (dist < bestDist2) {
+                bestDist2 = dist;
+                best2 = perch;
               }
             }
         }
       return best2;
     }
     if (S.perchG2) {
-      const cx = Math.floor(x / 128), cy = Math.floor(y / 128), n = Math.ceil(r / 128), ti2 = tileOf(x, y);
-      let best2 = null, bd2 = r;
-      for (let i = -n; i <= n; i++)
-        for (let j = -n; j <= n; j++) {
-          const L_ = S.perchG2.get(perchKey(cx + i, cy + j));
-          if (L_)
-            for (const p of L_) {
-              const d = Math.hypot(p.x - x, p.y - y);
-              if (d < bd2 && tileOf(p.x, p.y) === ti2) {
-                bd2 = d;
-                best2 = p;
+      const cellX = Math.floor(x / 128), cellY = Math.floor(y / 128), cellReach = Math.ceil(radius / 128), tileIndex2 = tileOf(x, y);
+      let best2 = null, bestDist2 = radius;
+      for (let i = -cellReach; i <= cellReach; i++)
+        for (let j = -cellReach; j <= cellReach; j++) {
+          const cellPerches = S.perchG2.get(perchKey(cellX + i, cellY + j));
+          if (cellPerches)
+            for (const perch of cellPerches) {
+              const dist = Math.hypot(perch.x - x, perch.y - y);
+              if (dist < bestDist2 && tileOf(perch.x, perch.y) === tileIndex2) {
+                bestDist2 = dist;
+                best2 = perch;
               }
             }
         }
       return best2;
     }
-    const ti = tileOf(x, y);
-    let best = null, bd = r;
-    for (const p of S.perch && S.perch[ti] || []) {
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (d < bd) {
-        bd = d;
-        best = p;
+    const tileIndex = tileOf(x, y);
+    let best = null, bestDist = radius;
+    for (const perch of S.perch && S.perch[tileIndex] || []) {
+      const dist = Math.hypot(perch.x - x, perch.y - y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = perch;
       }
     }
     return best;
   };
   var wallBetween = (x0, y0, x1, y1) => {
-    const ti = tileOf(x0, y0);
-    if (tileOf(x1, y1) !== ti) return false;
-    const [ox, oy] = tileOrigin(ti);
-    const ax = x0 - ox, ay = y0 - oy, bx = x1 - ox, by = y1 - oy;
-    for (const w of LY[ti].walls)
-      for (let i = 1; i < w.length; i++) {
-        const [cx, cy] = w[i - 1], [dx, dy] = w[i];
+    const tileIndex = tileOf(x0, y0);
+    if (tileOf(x1, y1) !== tileIndex) return false;
+    const [originX, originY] = tileOrigin(tileIndex);
+    const ax = x0 - originX, ay = y0 - originY, bx = x1 - originX, by = y1 - originY;
+    for (const wall of LY[tileIndex].walls)
+      for (let point = 1; point < wall.length; point++) {
+        const [cx, cy] = wall[point - 1], [dx, dy] = wall[point];
         const d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax), d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
         if (d1 * d2 < 0 && d3 * d4 < 0) return true;
       }
@@ -2130,109 +2136,110 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     buildPerches();
     S.wpts = LY.map(() => []);
     S.drips = [];
-    for (let ti = 0; ti < K * K; ti++) {
-      const [ox, oy] = tileOrigin(ti), pts = [];
-      for (let y2 = oy + 6; y2 < oy + TH; y2 += 16)
-        for (let x2 = ox + 6; x2 < ox + TW; x2 += 16) {
+    for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+      const [originX, originY] = tileOrigin(tileIndex), edgeSpots = [];
+      for (let y2 = originY + 6; y2 < originY + TH; y2 += 16)
+        for (let x2 = originX + 6; x2 < originX + TW; x2 += 16) {
           if (water(x2, y2) || inRoad(x2, y2)) continue;
           if (water(x2 + 12, y2) || water(x2 - 12, y2) || water(x2, y2 + 12) || water(x2, y2 - 12))
-            pts.push([x2, y2]);
+            edgeSpots.push([x2, y2]);
         }
-      for (let i = pts.length - 1; i > 0; i--) {
+      for (let i = edgeSpots.length - 1; i > 0; i--) {
         const j = Math.floor(SR() * (i + 1));
-        [pts[i], pts[j]] = [pts[j], pts[i]];
+        [edgeSpots[i], edgeSpots[j]] = [edgeSpots[j], edgeSpots[i]];
       }
-      S.wpts[ti] = pts.slice(0, 120);
-      const L = LY[ti], sh = L.sheds[0];
-      let x = ox + (sh ? sh.x + sh.w + 10 : L.house[0] + 70), y = oy + (sh ? sh.y + sh.h / 2 : L.house[1] + 30);
+      S.wpts[tileIndex] = edgeSpots.slice(0, 120);
+      const layout = LY[tileIndex], shed = layout.sheds[0];
+      let x = originX + (shed ? shed.x + shed.w + 10 : layout.house[0] + 70), y = originY + (shed ? shed.y + shed.h / 2 : layout.house[1] + 30);
       if (water(x, y) || inRoad(x, y)) [x, y] = nearestDry(x, y);
       S.drips.push({
-        ti,
+        ti: tileIndex,
         x,
         y,
-        kind: L.kind === "farm" ? "trough" : L.kind === "suburb" ? "birdbath" : "drip",
+        kind: layout.kind === "farm" ? "trough" : layout.kind === "suburb" ? "birdbath" : "drip",
         water: 1
       });
-      if (L.kind === "city" || L.kind === "ind")
+      if (layout.kind === "city" || layout.kind === "ind")
         for (let i = 0; i < 3; i++) {
-          const [dx, dy] = fieldSpot(ti);
-          S.drips.push({ ti, x: dx, y: dy, kind: "drip", water: 1 });
+          const [spotX, spotY] = fieldSpot(tileIndex);
+          S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: "drip", water: 1 });
         }
-      if (L.kind === "city") {
+      if (layout.kind === "city") {
         {
-          const [dx, dy] = fieldSpot(ti);
-          S.drips.push({ ti, x: dx, y: dy, kind: "acdrip", water: 1 });
+          const [spotX, spotY] = fieldSpot(tileIndex);
+          S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: "acdrip", water: 1 });
         }
         for (let i = 0; i < 2; i++) {
-          const [dx, dy] = fieldSpot(ti);
-          S.drips.push({ ti, x: dx, y: dy, kind: "saucer", water: 1 });
+          const [spotX, spotY] = fieldSpot(tileIndex);
+          S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: "saucer", water: 1 });
         }
       }
-      if (L.kind === "suburb") {
+      if (layout.kind === "suburb") {
         {
-          const [dx, dy] = fieldSpot(ti);
-          S.drips.push({ ti, x: dx, y: dy, kind: "petbowl", water: 1 });
+          const [spotX, spotY] = fieldSpot(tileIndex);
+          S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: "petbowl", water: 1 });
         }
         {
-          const [dx, dy] = fieldSpot(ti);
-          S.drips.push({ ti, x: dx, y: dy, kind: "sprinkler", water: 1 });
+          const [spotX, spotY] = fieldSpot(tileIndex);
+          S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: "sprinkler", water: 1 });
         }
       }
     }
   }
-  function learnAll(c, R) {
-    const t = S.tick, hx = c.hx, hy = c.hy, ti = tileOf(hx, hy), R2 = R * R, nr = (s) => s.ti === ti || (s.x - hx) ** 2 + (s.y - hy) ** 2 < R2;
-    for (const s of S.act) if (nr(s)) c.kn.set(s, t);
-    for (const s of S.dumps) if (nr(s)) c.kn.set(s, t);
-    for (const s of S.drips) if (nr(s)) c.kn.set(s, t);
+  function learnAll(cat, radius) {
+    const now = S.tick, homeX = cat.hx, homeY = cat.hy, homeTile = tileOf(homeX, homeY), radiusSquared = radius * radius, isNear = (spot) => spot.ti === homeTile || (spot.x - homeX) ** 2 + (spot.y - homeY) ** 2 < radiusSquared;
+    for (const spot of S.act) if (isNear(spot)) cat.kn.set(spot, now);
+    for (const spot of S.dumps) if (isNear(spot)) cat.kn.set(spot, now);
+    for (const spot of S.drips) if (isNear(spot)) cat.kn.set(spot, now);
     for (let k = 0; k < S.wpts.length; k++)
-      for (const p of S.wpts[k])
-        if (k === ti || (p[0] - hx) ** 2 + (p[1] - hy) ** 2 < R2) c.kn.set(p, t);
+      for (const edge of S.wpts[k])
+        if (k === homeTile || (edge[0] - homeX) ** 2 + (edge[1] - homeY) ** 2 < radiusSquared)
+          cat.kn.set(edge, now);
   }
-  function look(c, nt) {
-    const r = Math.min(320, sightRange(c, nt)), r2 = r * r, t = S.tick, x = c.x, y = c.y, ad = c.age >= ADULT;
-    const see = (s) => {
-      const dx = s.x - x, dy = s.y - y;
-      if (dx * dx + dy * dy < r2) {
-        if (ad && !s.kind && !c.kn.has(s)) S.finds = (S.finds || 0) + 1;
-        c.kn.set(s, t);
+  function look(cat, night2) {
+    const range = Math.min(320, sightRange(cat, night2)), rangeSquared = range * range, now = S.tick, x = cat.x, y = cat.y, isAdult = cat.age >= ADULT;
+    const see = (spot) => {
+      const dx = spot.x - x, dy = spot.y - y;
+      if (dx * dx + dy * dy < rangeSquared) {
+        if (isAdult && !spot.kind && !cat.kn.has(spot)) S.finds = (S.finds || 0) + 1;
+        cat.kn.set(spot, now);
       }
     };
-    for (const s of S.act) see(s);
-    if (P.scraps) for (const s of S.dumps) see(s);
-    for (const s of S.drips) see(s);
-    if ((t + c.id) % 60 < 20)
-      for (const p of S.wpts[tileOf(x, y)] || []) {
-        const dx = p[0] - x, dy = p[1] - y;
-        if (dx * dx + dy * dy < r2) c.kn.set(p, t);
+    for (const spot of S.act) see(spot);
+    if (P.scraps) for (const spot of S.dumps) see(spot);
+    for (const spot of S.drips) see(spot);
+    if ((now + cat.id) % 60 < 20)
+      for (const edge of S.wpts[tileOf(x, y)] || []) {
+        const dx = edge[0] - x, dy = edge[1] - y;
+        if (dx * dx + dy * dy < rangeSquared) cat.kn.set(edge, now);
       }
   }
-  function senseWater(c) {
-    const t = S.tick, R2 = 300 * 300;
-    let n = 0;
-    const add = (s, x, y) => {
-      if ((x - c.x) ** 2 + (y - c.y) ** 2 < R2 && !c.kn.has(s)) {
-        c.kn.set(s, t);
-        n++;
+  function senseWater(cat) {
+    const now = S.tick, reachSquared = 300 * 300;
+    let found = 0;
+    const add = (spot, x, y) => {
+      if ((x - cat.x) ** 2 + (y - cat.y) ** 2 < reachSquared && !cat.kn.has(spot)) {
+        cat.kn.set(spot, now);
+        found++;
       }
     };
-    for (const p of S.wpts[tileOf(c.x, c.y)] || []) add(p, p[0], p[1]);
-    for (const d of S.drips) if (d.water > 0.1) add(d, d.x, d.y);
-    for (const s of S.act) if ((s.water || 0) > 0.05) add(s, s.x, s.y);
-    S.sensed = (S.sensed || 0) + n;
-    return n;
+    for (const edge of S.wpts[tileOf(cat.x, cat.y)] || []) add(edge, edge[0], edge[1]);
+    for (const drip of S.drips) if (drip.water > 0.1) add(drip, drip.x, drip.y);
+    for (const bowl of S.act) if ((bowl.water || 0) > 0.05) add(bowl, bowl.x, bowl.y);
+    S.sensed = (S.sensed || 0) + found;
+    return found;
   }
-  function exploreTo(c) {
-    const o = c.tgt;
-    if (o && o.k === "explore" && S.tick - o.t0 < 400 && Math.hypot(o.x - c.x, o.y - c.y) > 15)
-      return o;
-    for (let i = 0; i < 12; i++) {
-      const a = rnd(0, 6.28), r = rnd(180, 380), x = clamp(c.x + Math.cos(a) * r, 15, W - 15), y = clamp(c.y + Math.sin(a) * r, 15, H - 15);
+  function exploreTo(cat) {
+    const current = cat.tgt;
+    if (current && current.k === "explore" && S.tick - current.t0 < 400 && Math.hypot(current.x - cat.x, current.y - cat.y) > 15)
+      return current;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const angle = rnd(0, 6.28), distance = rnd(180, 380), x = clamp(cat.x + Math.cos(angle) * distance, 15, W - 15), y = clamp(cat.y + Math.sin(angle) * distance, 15, H - 15);
       if (water(x, y) || inRoad(x, y)) continue;
-      if (i < 8) {
+      if (attempt < 8) {
         let seen = false;
-        for (const s of c.kn.keys())
-          if (s.x != null && Math.abs(s.x - x) < 150 && Math.abs(s.y - y) < 150) {
+        for (const place of cat.kn.keys())
+          if (place.x != null && Math.abs(place.x - x) < 150 && Math.abs(place.y - y) < 150) {
             seen = true;
             break;
           }
@@ -2244,65 +2251,70 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return null;
   }
   function dailyPrune() {
-    const alive = new Set(S.cats.map((c) => c.id));
-    for (const h of S.held) alive.add(h.c.id);
-    const old = S.tick - 20 * DAY;
-    let n = 0;
-    for (const c of S.cats) {
-      if (c.rec) {
-        for (const [k, r] of c.rec)
-          if (!alive.has(k) || S.tick - r.t > 8 * DAY) {
-            c.rec.delete(k);
-            n++;
+    const alive = new Set(S.cats.map((cat) => cat.id));
+    for (const held of S.held) alive.add(held.c.id);
+    const forgetBefore = S.tick - 20 * DAY;
+    let recordsDropped = 0;
+    for (const cat of S.cats) {
+      if (cat.rec) {
+        for (const [otherId, record2] of cat.rec)
+          if (!alive.has(otherId) || S.tick - record2.t > 8 * DAY) {
+            cat.rec.delete(otherId);
+            recordsDropped++;
           }
       }
-      if (c.badW) {
-        for (const [k, u] of c.badW) if (u <= S.tick) c.badW.delete(k);
+      if (cat.badW) {
+        for (const [spotKey, until] of cat.badW) if (until <= S.tick) cat.badW.delete(spotKey);
       }
-      for (const [s, t] of c.kn) if (t < old) c.kn.delete(s);
-      for (const s of c.mem.keys()) if (!c.kn.has(s)) c.mem.delete(s);
-      const m = c.mom;
-      if (m && !m.dead && m.kn && c.age >= NEST_A && c.age < ADULT && Math.hypot(m.x - c.x, m.y - c.y) < 400) {
-        for (const [s, t] of m.kn) if (!(c.kn.get(s) >= t)) c.kn.set(s, t);
+      for (const [place, seenAt] of cat.kn) if (seenAt < forgetBefore) cat.kn.delete(place);
+      for (const place of cat.mem.keys()) if (!cat.kn.has(place)) cat.mem.delete(place);
+      const mom = cat.mom;
+      if (mom && !mom.dead && mom.kn && cat.age >= NEST_A && cat.age < ADULT && Math.hypot(mom.x - cat.x, mom.y - cat.y) < 400) {
+        for (const [place, seenAt] of mom.kn)
+          if (!(cat.kn.get(place) >= seenAt)) cat.kn.set(place, seenAt);
       }
     }
-    S.recPruned = (S.recPruned || 0) + n;
+    S.recPruned = (S.recPruned || 0) + recordsDropped;
   }
-  function findWater(c) {
-    const m = c._wf;
-    if (m && S.tick - m.t < 120 && Math.abs(c.x - m.x) + Math.abs(c.y - m.y) < 40 && (!m.r || !m.r[2] || (m.r[2].water || 0) > 0.05))
-      return m.r;
-    const r = findWaterNow(c);
-    c._wf = { t: S.tick, x: c.x, y: c.y, r };
-    return r;
+  function findWater(cat) {
+    const cached = cat._wf;
+    if (cached && S.tick - cached.t < 120 && Math.abs(cat.x - cached.x) + Math.abs(cat.y - cached.y) < 40 && (!cached.r || !cached.r[2] || (cached.r[2].water || 0) > 0.05))
+      return cached.r;
+    const result = findWaterNow(cat);
+    cat._wf = { t: S.tick, x: cat.x, y: cat.y, r: result };
+    return result;
   }
-  function findWaterNow(c) {
-    const ti = tileOf(c.x, c.y), tm = tameTo(c, null), shyDay = tm < 0.5 && !night();
-    let best = null, bd = 650, nr = 0;
-    const tr = (x, y, s) => {
-      const d0 = Math.hypot(x - c.x, y - c.y);
-      let d = d0;
-      if (d >= bd) return;
-      if (c.badW && (c.badW.get(Math.round(x / 8) + "," + Math.round(y / 8)) || 0) > S.tick) return;
-      if (crossesRoad(c.x, c.y, x, y)) d += 50 + 150 * c.tr.cau;
-      if (shyDay && d < bd && strangerNear(c, x, y)) d += 150 * (1 - tm);
-      if (d < bd && crossesWater(c.x, c.y, x, y)) {
-        if (nr >= 3) d += 500;
+  function findWaterNow(cat) {
+    const tileIndex = tileOf(cat.x, cat.y), tameness = tameTo(cat, null), shyDay = tameness < 0.5 && !night();
+    let best = null, bestCost = 650, routesWorkedOut = 0;
+    const consider = (x, y, bowl) => {
+      const straight = Math.hypot(x - cat.x, y - cat.y);
+      let cost = straight;
+      if (cost >= bestCost) return;
+      if (cat.badW && (cat.badW.get(Math.round(x / 8) + "," + Math.round(y / 8)) || 0) > S.tick)
+        return;
+      if (crossesRoad(cat.x, cat.y, x, y)) cost += 50 + 150 * cat.tr.cau;
+      if (shyDay && cost < bestCost && strangerNear(cat, x, y)) cost += 150 * (1 - tameness);
+      if (cost < bestCost && crossesWater(cat.x, cat.y, x, y)) {
+        if (routesWorkedOut >= 3) cost += 500;
         else {
-          nr++;
-          const L = routeLen(c.x, c.y, x, y);
-          if (L === Infinity) return;
-          d += L - d0 + 40;
+          routesWorkedOut++;
+          const routeLength = routeLen(cat.x, cat.y, x, y);
+          if (routeLength === Infinity) return;
+          cost += routeLength - straight + 40;
         }
       }
-      if (d < bd) {
-        bd = d;
-        best = [x, y, s];
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = [x, y, bowl];
       }
     };
-    for (const p of S.wpts[ti] || []) if (c.kn.has(p)) tr(p[0], p[1], null);
-    for (const d of S.drips) if (d.water > 0.1 && c.kn.has(d)) tr(d.x, d.y, null);
-    for (const s of S.act) if ((s.water || 0) > 0.05 && c.kn.has(s)) tr(s.x + 20, s.y + 8, s);
+    for (const edge of S.wpts[tileIndex] || [])
+      if (cat.kn.has(edge)) consider(edge[0], edge[1], null);
+    for (const drip of S.drips)
+      if (drip.water > 0.1 && cat.kn.has(drip)) consider(drip.x, drip.y, null);
+    for (const bowl of S.act)
+      if ((bowl.water || 0) > 0.05 && cat.kn.has(bowl)) consider(bowl.x + 20, bowl.y + 8, bowl);
     return best;
   }
 
@@ -3502,22 +3514,27 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:sim/weather.js
   function weatherStep() {
-    const r = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
+    const wetness = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
     if (!S.sp || --S.sp.left <= 0) {
-      const wet = S.sp ? !S.sp.wet : false, mean2 = DAY * (wet ? 0.25 + 0.75 * r : 3 - 2.6 * r);
-      const len = Math.max(90, Math.round(-Math.log(1 - SR()) * mean2));
-      S.sp = { wet, left: len, len, pk: wet ? SR() < 0.1 + 0.35 * r ? 4 : SR() < 0.55 ? 3 : 2 : 0 };
+      const wet = S.sp ? !S.sp.wet : false, mean2 = DAY * (wet ? 0.25 + 0.75 * wetness : 3 - 2.6 * wetness);
+      const length = Math.max(90, Math.round(-Math.log(1 - SR()) * mean2));
+      S.sp = {
+        wet,
+        left: length,
+        len: length,
+        pk: wet ? SR() < 0.1 + 0.35 * wetness ? 4 : SR() < 0.55 ? 3 : 2 : 0
+      };
     }
     if (S.tick % 60) return;
-    const sp = S.sp, el = sp.len - sp.left;
-    if (sp.wet) {
-      if (el < 90 || sp.left < 90)
+    const spell = S.sp, elapsed = spell.len - spell.left;
+    if (spell.wet) {
+      if (elapsed < 90 || spell.left < 90)
         S.wxs = 2;
       else if (SR() < 0.2)
-        S.wxs = clamp(sp.pk + (SR() < 0.5 ? -1 : 0), 2, 4);
-      else if (S.wxs < 2 || SR() < 0.3) S.wxs = sp.pk;
+        S.wxs = clamp(spell.pk + (SR() < 0.5 ? -1 : 0), 2, 4);
+      else if (S.wxs < 2 || SR() < 0.3) S.wxs = spell.pk;
     } else
-      S.wxs = sp.left < DAY * 0.25 || el < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * r ? 1 : 0;
+      S.wxs = spell.left < DAY * 0.25 || elapsed < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * wetness ? 1 : 0;
   }
   var WEATHER_NAMES = ["Clear", "Overcast", "Drizzle", "Rain", "Storm"];
   var WEATHER_WETNESS = [0, 0, 0.3, 0.65, 1];
@@ -3631,10 +3648,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var climMain = () => {
     if (!LY || !LY.length) return null;
     if (LY[0]._cm !== void 0) return LY[0]._cm;
-    const n = {};
-    for (const L of LY) n[L.kind] = (n[L.kind] || 0) + 1;
+    const countByKind = {};
+    for (const layout of LY) countByKind[layout.kind] = (countByKind[layout.kind] || 0) + 1;
     let best = null;
-    for (const k in n) if (!best || n[k] > n[best]) best = k;
+    for (const kind in countByKind) if (!best || countByKind[kind] > countByKind[best]) best = kind;
     LY[0]._cm = best;
     return best;
   };
@@ -3648,16 +3665,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     profile: void 0
   };
   var climMemoNow = () => {
-    const m = climMemo, tiles = LY ? LY.length : -1;
-    if (m.climate !== P.climate || m.land !== P.land || m.layout !== LY || m.tiles !== tiles) {
-      m.climate = P.climate;
-      m.land = P.land;
-      m.layout = LY;
-      m.tiles = tiles;
-      m.name = climNameNow();
-      m.profile = CLIMS[m.name] || CLIMS["New England"];
+    const memo = climMemo, tiles = LY ? LY.length : -1;
+    if (memo.climate !== P.climate || memo.land !== P.land || memo.layout !== LY || memo.tiles !== tiles) {
+      memo.climate = P.climate;
+      memo.land = P.land;
+      memo.layout = LY;
+      memo.tiles = tiles;
+      memo.name = climNameNow();
+      memo.profile = CLIMS[memo.name] || CLIMS["New England"];
     }
-    return m;
+    return memo;
   };
   var climName = () => climMemoNow().name;
   var climateProfile = () => climMemoNow().profile;
@@ -3666,10 +3683,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!P.heat || !S || !P.seasons) return 0;
     const base = climateProfile().heat[seas()];
     if (!base) return 0;
-    const ph = S.tick % DAY / DAY;
-    if (ph < 0.05 || ph > 0.65) return 0;
+    const dayShare = S.tick % DAY / DAY;
+    if (dayShare < 0.05 || dayShare > 0.65) return 0;
     return clamp(
-      base * Math.sin(Math.PI * (ph - 0.05) / 0.6) * (1 - 0.7 * wetNow()) * (S.hw > 0 ? 1.5 : 1),
+      base * Math.sin(Math.PI * (dayShare - 0.05) / 0.6) * (1 - 0.7 * wetNow()) * (S.hw > 0 ? 1.5 : 1),
       0,
       1
     );
@@ -3677,8 +3694,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var RAT_CAPACITY = { farm: 20, suburb: 8, ind: 30, city: 45 };
   var inCrop = (x, y) => gridAt(MM, x, y) === 2 && !inRoad(x, y);
   var inPile = (x, y) => {
-    const u = localX(x), v = localY(y);
-    return patchAt(x, y).piles.some((p) => Math.hypot(p[0] - u, p[1] - v) < p[2]);
+    const patchX = localX(x), patchY = localY(y);
+    return patchAt(x, y).piles.some((pile) => Math.hypot(pile[0] - patchX, pile[1] - patchY) < pile[2]);
   };
   var drinkGridIndex = (x, y) => clamp(y / 50 | 0, 0, DGH - 1) * DGW + clamp(x / 50 | 0, 0, DGW - 1);
   function distToSegment(px, py, a, b) {
@@ -3686,68 +3703,77 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
   }
   var inHedge = (x, y) => {
-    const L = patchAt(x, y), u = localX(x), v = localY(y);
-    for (const h of L.hedges)
-      for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 10) return true;
-    for (const h of L.walls)
-      for (let i = 1; i < h.length; i++) if (distToSegment(u, v, h[i - 1], h[i]) < 7) return true;
+    const layout = patchAt(x, y), patchX = localX(x), patchY = localY(y);
+    for (const hedge of layout.hedges)
+      for (let i = 1; i < hedge.length; i++)
+        if (distToSegment(patchX, patchY, hedge[i - 1], hedge[i]) < 10) return true;
+    for (const wall of layout.walls)
+      for (let i = 1; i < wall.length; i++)
+        if (distToSegment(patchX, patchY, wall[i - 1], wall[i]) < 7) return true;
     return false;
   };
-  var nearBuilt = (x, y, R) => {
-    const L = patchAt(x, y), u = localX(x), v = localY(y);
-    if (L.house && Math.hypot(u - L.house[0], v - L.house[1]) < R + 60) return true;
-    for (const s of L.sheds)
-      if (u > s.x - R && u < s.x + s.w + R && v > s.y - R && v < s.y + s.h + R) return true;
-    for (const b of L.blocks || [])
-      if (u > b.x - R && u < b.x + b.w + R && v > b.y - R && v < b.y + b.h + R) return true;
+  var nearBuilt = (x, y, margin) => {
+    const layout = patchAt(x, y), patchX = localX(x), patchY = localY(y);
+    if (layout.house && Math.hypot(patchX - layout.house[0], patchY - layout.house[1]) < margin + 60)
+      return true;
+    for (const shed of layout.sheds)
+      if (patchX > shed.x - margin && patchX < shed.x + shed.w + margin && patchY > shed.y - margin && patchY < shed.y + shed.h + margin)
+        return true;
+    for (const block of layout.blocks || [])
+      if (patchX > block.x - margin && patchX < block.x + block.w + margin && patchY > block.y - margin && patchY < block.y + block.h + margin)
+        return true;
     return false;
   };
   var wildGround = (x, y) => !inRoad(x, y) && !water(x, y) && (inWoods(x, y) || inMeadow(x, y) || inCrop(x, y) || !nearBuilt(x, y, 90));
-  var coyoteWaypoint = (k) => {
+  var coyoteWaypoint = (coyote) => {
     let x, y;
-    for (let i = 0; i < 14; i++) {
-      x = k.ox + rnd(150, 950);
-      y = k.oy + rnd(60, k.fb);
+    for (let attempt = 0; attempt < 14; attempt++) {
+      x = coyote.ox + rnd(150, 950);
+      y = coyote.oy + rnd(60, coyote.fb);
       if (wildGround(x, y)) break;
     }
-    k.wx = x;
-    k.wy = y;
+    coyote.wx = x;
+    coyote.wy = y;
   };
   var inShed = (x, y) => {
-    const u = localX(x), v = localY(y);
-    return patchAt(x, y).sheds.some((s) => u > s.x && u < s.x + s.w && v > s.y && v < s.y + s.h);
+    const patchX = localX(x), patchY = localY(y);
+    return patchAt(x, y).sheds.some(
+      (shed) => patchX > shed.x && patchX < shed.x + shed.w && patchY > shed.y && patchY < shed.y + shed.h
+    );
   };
   var atTree = (x, y) => {
-    const u = localX(x), v = localY(y);
-    return patchAt(x, y).trees.some((t) => Math.abs(t[0] - u) < 9 && Math.abs(t[1] - v) < 9);
+    const patchX = localX(x), patchY = localY(y);
+    return patchAt(x, y).trees.some(
+      (tree) => Math.abs(tree[0] - patchX) < 9 && Math.abs(tree[1] - patchY) < 9
+    );
   };
-  var safeSpot = (c) => {
-    if (c.inTrap) return true;
-    if (c.t == null) return inShed(c.x, c.y) || atTree(c.x, c.y);
-    envOf(c);
-    return c._sh || c._tr || c._pe && c.age >= WEAN_A;
+  var safeSpot = (animal) => {
+    if (animal.inTrap) return true;
+    if (animal.t == null) return inShed(animal.x, animal.y) || atTree(animal.x, animal.y);
+    envOf(animal);
+    return animal._sh || animal._tr || animal._pe && animal.age >= WEAN_A;
   };
-  function refuge(c, maxd) {
-    const ti = tileOf(c.x, c.y), [ox, oy] = tileOrigin(ti), L = LY[ti];
-    let best = null, bd = maxd;
-    if (c.age >= WEAN_A) {
-      const p = perchNear(c.x, c.y, maxd);
-      if (p) {
-        bd = Math.hypot(p.x - c.x, p.y - c.y);
-        best = [p.x, p.y];
+  function refuge(cat, maxDist) {
+    const tileIndex = tileOf(cat.x, cat.y), [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
+    let best = null, bestDist = maxDist;
+    if (cat.age >= WEAN_A) {
+      const perch = perchNear(cat.x, cat.y, maxDist);
+      if (perch) {
+        bestDist = Math.hypot(perch.x - cat.x, perch.y - cat.y);
+        best = [perch.x, perch.y];
       }
     }
-    for (const t of L.trees) {
-      const d = Math.hypot(ox + t[0] - c.x, oy + t[1] - c.y);
-      if (d < bd) {
-        bd = d;
-        best = [ox + t[0], oy + t[1]];
+    for (const tree of layout.trees) {
+      const dist = Math.hypot(originX + tree[0] - cat.x, originY + tree[1] - cat.y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = [originX + tree[0], originY + tree[1]];
       }
     }
-    for (const s of L.sheds) {
-      const x = ox + s.x + s.w / 2, y = oy + s.y + s.h / 2, d = Math.hypot(x - c.x, y - c.y);
-      if (d < bd) {
-        bd = d;
+    for (const shed of layout.sheds) {
+      const x = originX + shed.x + shed.w / 2, y = originY + shed.y + shed.h / 2, dist = Math.hypot(x - cat.x, y - cat.y);
+      if (dist < bestDist) {
+        bestDist = dist;
         best = [x, y];
       }
     }
@@ -3764,20 +3790,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     season: -1
   };
   var seas = () => {
-    const m = seasMemo, tick = S ? S.tick : void 0;
-    if (m.state !== S || m.tick !== tick || m.on !== P.seasons || m.slen !== P.slen || m.first !== P.season0) {
-      m.state = S;
-      m.tick = tick;
-      m.on = P.seasons;
-      m.slen = P.slen;
-      m.first = P.season0;
-      m.season = seasNow();
+    const memo = seasMemo, tick = S ? S.tick : void 0;
+    if (memo.state !== S || memo.tick !== tick || memo.on !== P.seasons || memo.slen !== P.slen || memo.first !== P.season0) {
+      memo.state = S;
+      memo.tick = tick;
+      memo.on = P.seasons;
+      memo.slen = P.slen;
+      memo.first = P.season0;
+      memo.season = seasNow();
     }
-    return m.season;
+    return memo.season;
   };
-  var seasonValue = (a, none) => {
-    const i = seas();
-    return i < 0 ? none : a[i];
+  var seasonValue = (bySeason, none) => {
+    const season = seas();
+    return season < 0 ? none : bySeason[season];
   };
   var yearPhase = () => {
     if (!P.seasons || !S) return -1;
@@ -3792,38 +3818,38 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     "Gulf South": 29.9,
     "Desert Southwest": 33.4
   };
-  var dayLenH = (yp) => {
-    const lat = (CLIMATE_LATITUDE[climName()] || 42) * Math.PI / 180, dec = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * yp);
-    return 24 / Math.PI * Math.acos(clamp(-Math.tan(lat) * Math.tan(dec), -1, 1)) + 1;
+  var dayLenH = (yearShare) => {
+    const latitude = (CLIMATE_LATITUDE[climName()] || 42) * Math.PI / 180, declination = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * yearShare);
+    return 24 / Math.PI * Math.acos(clamp(-Math.tan(latitude) * Math.tan(declination), -1, 1)) + 1;
   };
   var nightStart = () => {
     if (!S) return 0.62;
     if (S._nsT === S.tick) return S._ns;
-    const yp = yearPhase();
+    const yearShare = yearPhase();
     S._nsT = S.tick;
-    return S._ns = yp < 0 ? 0.62 : 0.97 - clamp(1 - dayLenH(yp) / 24, 0.2, 0.65);
+    return S._ns = yearShare < 0 ? 0.62 : 0.97 - clamp(1 - dayLenH(yearShare) / 24, 0.2, 0.65);
   };
   var night = () => {
-    const ph = S.tick % DAY / DAY;
-    return ph > nightStart() && ph < 0.97;
+    const dayShare = S.tick % DAY / DAY;
+    return dayShare > nightStart() && dayShare < 0.97;
   };
   var huntTimeFactor = () => {
-    const ph = S.tick % DAY / DAY, n = nightStart();
-    return ph > n - 0.09 && ph < n + 0.06 || ph > 0.95 || ph < 0.08 ? 1.6 : ph > n + 0.06 && ph < 0.95 ? 1.15 : Math.abs(ph - n / 2) < 0.115 ? 0.65 : 1;
+    const dayShare = S.tick % DAY / DAY, nightAt = nightStart();
+    return dayShare > nightAt - 0.09 && dayShare < nightAt + 0.06 || dayShare > 0.95 || dayShare < 0.08 ? 1.6 : dayShare > nightAt + 0.06 && dayShare < 0.95 ? 1.15 : Math.abs(dayShare - nightAt / 2) < 0.115 ? 0.65 : 1;
   };
   var trafficNow = () => {
-    const ph = S.tick % DAY / DAY;
-    return ph > 0.62 && ph < 0.97 ? 0.15 : ph > 0.08 && ph < 0.2 || ph > 0.45 && ph < 0.57 ? 1.7 : 1;
+    const dayShare = S.tick % DAY / DAY;
+    return dayShare > 0.62 && dayShare < 0.97 ? 0.15 : dayShare > 0.08 && dayShare < 0.2 || dayShare > 0.45 && dayShare < 0.57 ? 1.7 : 1;
   };
   var dayNumber = () => Math.floor(S.tick / DAY) + 1;
-  function fieldSpot(ti, rg = SR, meadowOk = false) {
-    const [ox, oy] = tileOrigin(ti);
-    for (let i = 0; i < 60; i++) {
-      const x = ox + 20 + rg() * 960, y = oy + 20 + rg() * 610;
-      if (!water(x, y) && !roadNear(x, y, RW / 2 + 6) && (meadowOk || i > 40 || !inMeadow(x, y)))
+  function fieldSpot(tileIndex, random = SR, meadowOk = false) {
+    const [originX, originY] = tileOrigin(tileIndex);
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const x = originX + 20 + random() * 960, y = originY + 20 + random() * 610;
+      if (!water(x, y) && !roadNear(x, y, RW / 2 + 6) && (meadowOk || attempt > 40 || !inMeadow(x, y)))
         return [x, y];
     }
-    return [ox + 500, oy + 325];
+    return [originX + 500, originY + 325];
   }
 
   // colony:sim/map/tiles.js
@@ -5316,26 +5342,26 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/season-looks.js
-  var hexC = (h) => [
-    parseInt(h.slice(1, 3), 16),
-    parseInt(h.slice(3, 5), 16),
-    parseInt(h.slice(5, 7), 16)
+  var hexC = (hex) => [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16)
   ];
   var mixC = (a, b, t) => {
     a = typeof a === "string" ? hexC(a) : a;
     b = typeof b === "string" ? hexC(b) : b;
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   };
-  var kfAt = (K2, yp) => {
-    let i = K2.length - 1;
-    for (let j = 0; j < K2.length; j++) if (K2[j][0] <= yp) i = j;
-    const a = K2[i], b = K2[(i + 1) % K2.length];
-    let span = b[0] - a[0];
+  var kfAt = (keyframes, yearShare) => {
+    let i = keyframes.length - 1;
+    for (let j = 0; j < keyframes.length; j++) if (keyframes[j][0] <= yearShare) i = j;
+    const from = keyframes[i], to = keyframes[(i + 1) % keyframes.length];
+    let span = to[0] - from[0];
     if (span <= 0) span += 1;
-    let t = yp - a[0];
+    let t = yearShare - from[0];
     if (t < 0) t += 1;
     t = clamp(t / span, 0, 1);
-    return typeof a[1] === "number" ? a[1] + (b[1] - a[1]) * t : mixC(a[1], b[1], t);
+    return typeof from[1] === "number" ? from[1] + (to[1] - from[1]) * t : mixC(from[1], to[1], t);
   };
   var LOOKS = {
     "New England": {
@@ -5660,9 +5686,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var woodsCover = () => {
     if (!S) return 1;
     if (S._wcT === S.tick) return S._wc;
-    const yp = yearPhase(), L = lookOf();
+    const yearShare = yearPhase(), look2 = lookOf();
     S._wcT = S.tick;
-    return S._wc = yp < 0 ? 1 : L.ever + (1 - L.ever) * kfAt(L.den, yp);
+    return S._wc = yearShare < 0 ? 1 : look2.ever + (1 - look2.ever) * kfAt(look2.den, yearShare);
   };
 
   // colony:sim/reset.js
