@@ -1,0 +1,175 @@
+# Prey-only cats: empty bowls and shorter hunts
+
+Status: proposal, waiting for Cho's answers (2026-12-22). No sim code
+changed yet. Results here were produced with AI help and are under
+review.
+
+## In short
+
+With no people and no newcomers, rural colonies in the sim die out
+(15 of 32 maps in 6 years; `results/no-feeding-2026-12-21/`). Real
+feral cats live on prey alone at low density (Liberg et al. 2000,
+under 5 cats/km² on dispersed prey, and those populations persist), so
+the sim is wrong here. A cat living on prey catches about 1.7 mice a
+day. At 4 energy a mouse it needs about 7.5 a day, because it uses
+about 30 energy a day. Mice are not scarce: about 37 a day die of other
+causes on each rural map, against 12 caught by cats.
+
+A time budget of prey-only adults found two causes:
+
+1. A hungry cat spends **11% of its day walking to empty bowls**,
+   because it forgets after 2 days that a bowl was empty.
+2. Each hunt takes too long. **64 hunting ticks per kill**, counting the
+   hunts that fail, against the roughly 600 × 30% = 180 ticks a day a
+   cat spends hunting. **41% of hunting time goes to hunts the cat drops
+   halfway**: every 15 ticks it chooses again, and nothing favors the
+   mouse it is already after.
+
+Proposal: fix both (decisions 1 and 2), then measure. Decisions 3 and 4
+are fallbacks if that is not enough.
+
+## Terms
+
+- **Tick**: one sim step. A day (DAY) is 600 ticks.
+- **Energy (E)**: a cat's stored energy, 0 to 100. A resting adult uses
+  0.05 a tick, about 30 a day. A mouse gives 4 (PREY_V).
+- **Hunt**: one stretch of ticks in which a cat targets one prey animal
+  (`c.tgt.k === 'prey'`). It ends in a kill, a time-out (the chase
+  passes 80 ticks and the cat gives up) or a switch (the cat's next
+  choice picks something else).
+- **Pounce**: the strike when the cat gets within 7 px. It succeeds or
+  the mouse dodges and runs.
+- **Prey-only maps**: Suburban edge, Farmstead and Industrial lot, seeds
+  1001 and 1002, with `care autoBowls adopt kitadopt ac` off,
+  `tnrMode=Off`, `imm=0`, `dump=0`.
+
+## What was measured
+
+Scripts and raw output:
+`/mnt/project-files/diagnostics/timebudget-2026-12-22/` (throwaway; not
+in the repo). The sample covers the first 10 days of each of the 6 maps,
+fed (default settings) and prey-only, on main at d6c8506.
+
+### Time budget (share of adult samples, every 10 ticks)
+
+| Activity | Fed | Prey-only |
+|---|---|---|
+| Sleeping | 41% | 23% |
+| Hunting, approaching (prey over 24 px away) | 4.5% | 19.7% |
+| Hunting, close (within 24 px) | 2.6% | 9.7% |
+| Walking to an empty bowl (stock under 3) | 0.5% | 11.1% |
+| Walking to a stocked bowl | 9.0% | 0% |
+| Going to a garbage pile | 2.4% | 7.9% |
+| Bed, wander, drink, court, other | 40% | 28% |
+| Pounces per adult-day | about 1.6 | about 6 |
+| Mouse kills per adult-day | about 0.5 | about 1.8 |
+
+### Anatomy of a hunt (prey-only maps, 9,642 hunts)
+
+| How the hunt ended | Hunts | Mean ticks | Median start distance | Share of hunting ticks |
+|---|---|---|---|---|
+| Kill | 3,452 | 24.6 | 39 px | 38% |
+| Time-out (chase over 80 ticks) | 1,731 | 26.5 | 30 px | 21% |
+| Switched to another choice | 4,459 | 20.3 | 85 px | 41% |
+
+That works out to 64 hunting ticks per kill. I did not check what the
+switching cats chose instead (another mouse, a bowl, rest).
+
+### Arithmetic
+
+A prey-only cat needs 30 / 4 = 7.5 kills a day. At 64 ticks per kill
+that is 480 ticks, 80% of a 600-tick day, while it actually hunts about
+30% of the day. Real cats show this is feasible: McGregor et al. 2015
+(PLoS ONE 10(8):e0133915) filmed feral cats in Australia making about
+1.1 hunts an hour with 32% success, about 7.2 kills per cat per 24
+hours, while walking, running or hunting about 35% of the time.
+
+If switching were removed and the time spent on it went into finishing
+hunts, ticks per kill would fall to about 38 (64 × 0.59). Then 7.5 kills
+take about 285 ticks, 47% of the day. With the 11% now spent on empty
+bowls added to hunting, a cat that hunts about 40% of the day would get
+about 6.3 kills, roughly 25 energy a day. That is close to break-even
+but probably still a little short. These are estimates from the shares
+above, not a run.
+
+## Decisions
+
+### 1. Remembering empty bowls
+
+Now (`src/sim/decisions.js`, the bowl loop in `choose()`): a cat stores
+what it saw at a bowl. After 2 days without seeing it, it assumes the
+bowl holds 30 (15 for a garbage pile) and may walk there again.
+
+- **A. Remember empty until seen again, unless the bowl has ever had
+  food while the cat watched.** A bowl the cat has never seen stocked
+  stays "empty" in memory. A bowl it has seen stocked returns to the
+  2-day rule, so fed cats keep checking bowls that a caretaker fills.
+- B. Lengthen the 2-day memory to, say, 7 days for everyone. This is
+  simpler but also changes fed colonies, where bowls do refill.
+- C. Leave it.
+
+Recommendation: **A**. It changes only bowls that have never been fed,
+so the default maps should hardly move. The 2-day rule itself is a
+tuning guess. I found no source for how long cats keep checking an
+empty feeding site.
+
+### 2. Sticking with a hunt
+
+Now: every 15 ticks the cat runs `choose()` again. A bowl it is already
+heading to gets a +3 bonus (`if (c.tgt && c.tgt.s === s) v += 3`), but
+the mouse it is already after gets none. 41% of hunting ticks are spent
+on hunts that end this way, at a median 85 px from the mouse.
+
+- **A. Give the current prey the same kind of bonus (+3 to its value
+  while the cat keeps it).** Small change, same pattern as bowls. The
+  cat still drops a hunt for something clearly better, such as a
+  threat or an urgent drink.
+- B. Commit fully, like urgent drinks: no new choice while hunting until
+  kill, time-out or the mouse leaves sight. Bigger effect, but the cat
+  can't break off for something better.
+- C. Leave it.
+
+Recommendation: **A**. The +3 is a tuning guess, matched to the bowl
+rule. I have no source with a number for how often real cats abandon
+a stalk.
+
+### 3. Fallback if 1 and 2 are not enough: more hunting when hungry
+
+Now: hunger raises the value of prey by up to 30%
+(`1 + 0.3 * desperation(c)`), but resting and sleep still take most of
+the day.
+
+- A. Raise it to up to 100% (`1 + 1.0 * desperation(c)`), so a thin cat
+  spends more time hunting.
+- **B. Decide after measuring 1 and 2.**
+
+Recommendation: **B**.
+
+### 4. Fallback: hunt-length details
+
+Time-outs take 21% of hunting time, and approaches start a median
+39–85 px away at cat walking speed. Shortening those (for example a
+faster stalk or a shorter chase limit) would need sources on stalk
+speed and chase length that I have not found yet. Recommendation: no
+change now; revisit only if 1 to 3 fall short.
+
+## How it will be checked
+
+For each change: rebuild, trace check (expected to fail, then
+re-record), smoke, fuzz, and these runs before and after, compared
+paired by seed:
+
+1. the 32-map Default test (`node tools/batch.mjs run`), about 12
+   minutes, to see the effect on fed colonies;
+2. the 32-map prey-only test (same with the prey-only settings above),
+   about 12 minutes, for extinctions (now 15/32), cats on average (now
+   13.5) and kills per adult-day (now about 1.7).
+
+Success would be: few or no prey-only rural colonies dying out within 6
+years, kills per adult-day closer to McGregor's 7.2, and fed maps
+changing little. The extinctions on Suburban maps may stay higher, since
+real suburban cats rely on people.
+
+## What came of it
+
+(Nothing yet.)
