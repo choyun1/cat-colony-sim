@@ -168,11 +168,10 @@ export let YEAR = 40 * DAY,
   WEAN_A = 6.4 * DAY,
   ADULT = 18 * DAY;
 // How readily an unneutered adult queen comes into heat; step() multiplies it by the climate's seasonal
-// value, her fertility and crowding. 6.0 gives about 1.3 litters per breeding queen per year in the 32-map
-// test (1.36 on the Mid-Atlantic map) against 1.4 in free-roaming queens in North Carolina (Nutter 2004;
-// docs/SOURCES.md, area 2). It was 1.95 (1.10 litters a year). Higher values add little, because the
-// breeding season limits how many litters fit in a year (NOTES.md, 2026-12-21).
-export const BREED = 6.0;
+// value, her fertility and crowding. 1.5 gives 1.47 litters per breeding queen per year in the 32-map
+// test, against 1.4 in free-roaming queens in North Carolina (Nutter 2004; docs/SOURCES.md, area 2). It was 6.0 while a
+// bug made pregnancy last twice as long as set (notes/2026-12-22-pregnancy-during-sleep.md).
+export const BREED = 1.5;
 // Sets the year and the kitten ages from the season length: a year is 4
 // seasons of P.slen days; the nest stage ends at 7.5% of a year (about 4
 // weeks), weaning at 16% (about 8 weeks), adulthood at 45% (about 5.4

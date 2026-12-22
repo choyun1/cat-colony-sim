@@ -278,7 +278,7 @@ month is YEAR / 12, 2,000 ticks.
 | Kittens stay with their mother | `step` (`c.mom` cleared at `ADULT`) | until 0.45 YEAR | 5.4 months | cited: about four months (Ahola 2017). A little long. |
 | Heat length | `step` | 0.02 YEAR | 7.3 days | cited: 5.8 ± 3.3 days (Little 2012). |
 | Pregnancy | `step` | 0.17 YEAR | 62 days | cited: 62 to 74 days, 65 to 67 on average (Little 2012). The code is at the short end. |
-| Coming into heat | `step` | per tick: `breed`[season] x `BREED` (6.0, was 1.95) x fertility x (1 - 0.8 x crowding) / (`DAY` x `P.slen` / 10) | mean wait in New England spring at full fertility: about 2,100 ticks, 1 month (was 3.2 months at 1.95) | direction cited: long-day breeder, peak in spring (Little 2012, Nutter 2004). `BREED` set from litters per queen-year (difference 1). The seasonal values per climate (`CLIMS`, `sim/weather.js`) and the crowding term are tuning guesses. |
+| Coming into heat | `step` | per tick: `breed`[season] x `BREED` (1.5, was 6.0) x fertility x (1 - 0.8 x crowding) / (`DAY` x `P.slen` / 10), only while awake | mean wait in New England spring at full fertility: about 1,670 waking ticks, about 3,300 in all, 3.6 weeks | direction cited: long-day breeder, peak in spring (Little 2012, Nutter 2004). `BREED` set from litters per queen-year (difference 1). The seasonal values per climate (`CLIMS`, `sim/weather.js`) and the crowding term are tuning guesses. |
 | No heat while nursing | `step` (`c.litter` kept until the youngest is weaned) | | 8.3 weeks after birth | direction cited: lactational anestrus is common (Little 2012), though a nursing queen can come into heat. |
 | Rest after a heat with no tom | `step` (`c.cool`) | 400 ticks | 6.1 days | cited: interestrus about 7 days (Little 2012). |
 | Pregnant without a tom seen | `step` | 50% of heats with no suitor | | uncited: tuning guess (stands for toms from outside the map). |
@@ -290,8 +290,8 @@ month is YEAR / 12, 2,000 ticks.
 
 ### Differences to decide
 
-1. **Queens come into heat less often than the sources suggest, and the
-   colony has fewer litters.** After weaning a litter, a queen at full
+1. **Litters per year, and how often queens come into heat.** (Settled; the
+   text up to the last paragraph is as written on 2026-12-21.) After weaning a litter, a queen at full
    fertility waits on average about 3.2 months of the sim's year for her
    next heat in New England spring (longer in summer). The sources give a
    lactational anestrus of up to 8 weeks after weaning and, for an unbred
@@ -309,6 +309,15 @@ month is YEAR / 12, 2,000 ticks.
    climate to Nutter's North Carolina. Higher values add little (3.0
    gave 1.20), because the breeding season limits the litters a year
    holds. See `notes/NOTES.md`, 2026-12-21.
+   *Changed 2026-12-22 (Cho: fix the bug list):* pregnancy and heat had
+   been counted down only while the cat was awake, so a pregnancy took
+   about twice as long as set, and that was what limited the litters a
+   year holds. With that fixed, 6.0 gives 2.02 litters per queen-year, so
+   `BREED` is now 1.5, which gives 1.47
+   (`notes/2026-12-22-pregnancy-during-sleep.md`). The waits quoted above
+   were ten times too long: they left out the "/ 10" in the rate. At 1.5
+   the mean wait in New England spring is about 3.6 weeks, inside the
+   range the sources give.
 2. **Small timing offsets, all within the sources' ranges.** Pregnancy
    is 62 days against an average of 65 to 67; weaning is at 8.3 weeks,
    the late end of 4 to 8; adulthood at 5.4 months is the early end of
