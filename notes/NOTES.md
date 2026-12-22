@@ -1141,3 +1141,16 @@ each file's header for exactly what it does. No changes to
   `main` (33 trace cases match, smoke test `errors []`). The site built from
   it was opened at 1400 and 390 px: every tab opens, no page errors, and it
   is never wider than the screen.
+
+## 2026-12-22 — the speed control becomes a slider
+
+- **What changed (page only):** Cho asked for the simulation speed to be a
+  sliding bar with fixed points. The Speed button, which stepped through the
+  speeds one click at a time, is now a slider that snaps to the same five
+  speeds: 0.5×, 1×, 3×, 8× and 20×. The stops are evenly spaced, so distance
+  along the bar is not proportional to speed. The numbers under the bar can
+  be clicked, and the arrow keys work. When the computer can't keep up,
+  "running at N×" still shows, now under the word Speed.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). The
+  smoke test now clicks every speed and tries the arrow key: `errors []`.
+  Fuzz (16 x 20 days, seed 1): only the known `stalled` kind, 16 flags.
