@@ -106,6 +106,16 @@ export const TW = 1000,
   // multiplied by MK x Food x (1 - Share) / 0.4, which is 310 at the
   // default Food 1 and Share 0.6. A tuning value.
   MK = 310;
+// Keeping numbers right when DAY changes (docs/design/longer-days.md). Many numbers were set when a day was
+// 600 ticks. Those that belong to the clock keep their value per day:
+// - TICK_SCALE: how much of a 600-a-day tick one tick is worth. Multiply amounts and chances per tick by it.
+// - clockTicks(n): a time that was n ticks of a 600-tick day, in ticks of the day as it is now. Use it for
+//   timers and for "every n ticks" checks.
+// Walking, chases and what an animal does on the spot (a pounce, a grooming session) stay in plain ticks, so
+// that they look the same on screen. With DAY at 600 both leave every number exactly as it was.
+export const TICK_SCALE = 600 / DAY,
+  /** @type {(ticks: number) => number} */
+  clockTicks = ticks => Math.round(ticks / TICK_SCALE);
 // All settings, with their defaults. What each means: docs/GLOSSARY.md
 // ("Settings"); the page's controls change them.
 /** @type {Settings} */

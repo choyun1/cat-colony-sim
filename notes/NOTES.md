@@ -1191,3 +1191,20 @@ each file's header for exactly what it does. No changes to
   counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
   so that branch never fires.
 
+## 2026-12-22 — clock numbers follow the length of the day, part 1
+
+- **What changed:** nothing in how the sim behaves. This is the first step
+  toward 1,200-tick days (`docs/design/longer-days.md`, accepted by Cho on
+  2026-12-22). Numbers that belong to the clock now follow `DAY` through two
+  new helpers in `src/sim/constants.js`: `TICK_SCALE`, for amounts and
+  chances per tick, and `clockTicks()`, for timers and checks every so many
+  ticks. A day is still 600 ticks, where both change nothing.
+- **Covered:** every file in `src/sim/` except `step.js`, which comes next:
+  weather changes, the cold's energy cost, length of cat flu, the pause
+  between litters, how often a mother nurses, how long a tom stays away from
+  a queen after giving way, and how often rats feed.
+- **Left in plain ticks on purpose:** walking, chases, how often animals look
+  around, and how long a cat plays or sits on a perch.
+- **Checks:** the 33 trace cases match the version before. Smoke test
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  16 flags.

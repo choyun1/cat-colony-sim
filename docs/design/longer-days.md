@@ -1,6 +1,6 @@
 # Longer simulated days
 
-Status: accepted by Cho on 2026-12-22, not built yet (see "What came of it").
+Status: accepted by Cho on 2026-12-22, being built (see "What came of it").
 Written with AI help and under review.
 
 ## In short
@@ -209,3 +209,8 @@ will give a different story.
 a day, a 40-day year, numbers sorted by kind, retuning to sources or to
 today's value per day, caretakers' rounds of 2 to 3 hours as a later change,
 and 60 ticks a second at 1x.
+
+**2026-12-22, step 2, first part (PR 76).** Every file in `src/sim/` except
+`step.js` now follows `DAY`, with matching traces at 600 ticks. One change to
+the text above: cat flu is no longer a special case. Its own scale now
+follows only the season length, and `TICK_SCALE` handles the day.
