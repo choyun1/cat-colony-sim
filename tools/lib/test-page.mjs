@@ -26,6 +26,7 @@ window.__colony={
   drawOnlyLoop(){busy=null;run=false},
   draw,ui,drawCharts,updateInsp,
   water,
+  night:()=>night(),
   reset(){reset();const seeded=SR;draws=0;SR=()=>{draws++;return seeded()}},
   step,
   randomDraws:()=>draws,
