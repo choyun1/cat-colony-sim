@@ -1231,3 +1231,38 @@ each file's header for exactly what it does. No changes to
   not this one. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
   15 flags.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — the land changes gradually through the year
+
+- **What changed (`src/ui/paint.js`, `src/ui/looks.js`, drawing only):** Cho
+  found the foliage changes jarring and asked for a gradual change.
+  1. The background is still repainted 64 times a year, and when snow builds
+     or melts or the field is harvested, but each new picture now fades in
+     over the last one. The fade lasts as long as the last wait between
+     repaints, 1.5 to 13 s, and 1.5 s after a skip.
+  2. Bug fixed: a meadow's flowers and the trees in the woods drew from one
+     random sequence, so whenever the number of flowers changed, the trees
+     and hedge leaves got new places, sizes and kinds. Each meadow now has
+     its own sequence, and every tree stays put all year.
+  3. Each deciduous tree buds, turns and drops its leaves a little before or
+     after its neighbors, by the same amount every year.
+- **Source for the spread:** Denéchère et al. 2021, Int J Biometeorol
+  65:369-379 (doi 10.1007/s00484-019-01762-6): the standard deviation of
+  single trees' dates within a population averaged 4.0 days for budburst
+  (range 1.7 to 9.7) and 8.5 days for autumn (4.2 to 15.7), over 14
+  populations of 9 European species. Used as shares of a 365-day year.
+  Guesses: a normal distribution cut at 2.5 standard deviations, spring and
+  autumn timing independent of each other, and the same spread in all
+  climates. How well the woods hide animals still follows the average tree.
+- **Result:** share of the land that changes by more than 25 of 255 color
+  levels within 0.2 s, worst moment in autumn on one Farmstead map in New
+  England: before 8.1% at 1x and 8.4% at 8x, after 0% and 0.07%.
+- **Cost:** on a 5x5 map, headless, a frame took 20.6 ms during a fade and
+  17.6 ms without one (one run each). A repaint is not clearly slower.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). Fuzz:
+  only the known `stalled` kind, 16 flags. Smoke test: the first run reported
+  the dashboard's count of cats one short of the number alive, on the phone
+  screen; a second run gave `errors []`. This is older than this change: on
+  the version before, a newcomer or litter can be alive for a while before it
+  is added to the archive that the dashboard counts from (1.6 to 2.7% of
+  ticks on three Old city maps). Not fixed here.
