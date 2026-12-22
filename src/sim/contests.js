@@ -220,7 +220,7 @@ export function resolveContest(group, prize) {
           logEvent(
             bully,
             'ganged',
-            'Beat off ' + coalition.length + ' cats ganging up on him',
+            'Beat off ' + coalition.length + ' cats ganging up on ' + (bully.fem ? 'her' : 'him'),
             'won',
           );
           gain(bully, prize);
