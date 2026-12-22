@@ -43,6 +43,7 @@ jobs:
         run: |
           version="$(grep -v '^[[:space:]]*#' .github/pages-version | tr -d '[:space:]')"
           echo "publishing: ${version}"
+          if [ -z "$version" ]; then echo ".github/pages-version names no version"; exit 1; fi
           if [ "$version" = latest ]; then
             cp sim/colony.html /tmp/colony.html
           else
