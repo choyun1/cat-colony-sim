@@ -1,7 +1,6 @@
 //# Contagious disease (cat flu, FeLV, FIV), body condition and coming into
 //# heat, the life-cycle clock (YEAR and ages), nests and litters, mothers
-//# defending kittens, play, sleep poses, eating, injuries, and the name
-//# lists.
+//# defending kittens, play, sleep poses, eating and injuries.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -382,64 +381,5 @@ export function hurt(cat, cost, prize) {
   if (SR() < ((0.0015 * cost) / prize) * (armored ? 0.1 : 1)) cat.dead = 'Fight injury';
 }
 
-export const HUMAN_NAMES = [
-  'Rosa',
-  'Walt',
-  'Priya',
-  'Dot',
-  'Hank',
-  'Mei',
-  'Agnes',
-  'Luis',
-  'June',
-  'Otis',
-  'Fern',
-  'Sal',
-  'Noor',
-  'Gus',
-  'Ida',
-  'Ray',
-  'Bea',
-  'Tomás',
-  'Vera',
-  'Abe',
-  'Lena',
-  'Cal',
-  'Wren',
-  'Hal',
-  'Ines',
-];
-export const CAT_NAMES = [
-  'Biscuit',
-  'Pepper',
-  'Smudge',
-  'Tiger',
-  'Ghost',
-  'Mittens',
-  'Rusty',
-  'Patches',
-  'Shadow',
-  'Pumpkin',
-  'Oreo',
-  'Socks',
-  'Ginger',
-  'Bandit',
-  'Whiskers',
-  'Peanut',
-  'Maple',
-  'Pickles',
-  'Scout',
-  'Clementine',
-  'Waffles',
-  'Boots',
-  'Tater',
-  'Olive',
-  'Mochi',
-  'Taco',
-  'Beans',
-  'Muffin',
-  'Sardine',
-  'Butters',
-];
 // the most food a bowl can hold
 export const STOCK_CAP = 1500;

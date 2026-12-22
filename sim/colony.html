@@ -521,21 +521,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:sim/routing.js
   var rowOfY = (y) => clamp(Math.floor(y / TH), 0, K - 1);
   var tileOf = (x, y) => rowOfY(y) * K + clamp(Math.floor(x / TW), 0, K - 1);
-  var tileOrigin = (ti) => [ti % K * TW, Math.floor(ti / K) * TH];
+  var tileOrigin = (tileIndex) => [tileIndex % K * TW, Math.floor(tileIndex / K) * TH];
   var localY = (y) => y - rowOfY(y) * TH;
   var localX = (x) => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
-  var gridAt = (M, x, y) => {
+  var gridAt = (grid, x, y) => {
     const X = Math.floor(x / MRES), Y = Math.floor(y / MRES);
-    return X >= 0 && Y >= 0 && X < MW && Y < MH ? M[Y * MW + X] : 0;
+    return X >= 0 && Y >= 0 && X < MW && Y < MH ? grid[Y * MW + X] : 0;
   };
   var roadIdx = (x, y) => P.road ? gridAt(RM, x, y) : 0;
   var inRoad = (x, y) => roadIdx(x, y) > 0;
   var inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
   function crossesWater(x1, y1, x2, y2) {
     if (!WM) return false;
-    const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 8);
-    for (let i = 1; i < n; i++)
-      if (gridAt(WM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) === 1) return true;
+    const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 8);
+    for (let i = 1; i < steps; i++)
+      if (gridAt(WM, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps) === 1) return true;
     return false;
   }
   var ROUTE_CELL = 16;
@@ -552,211 +552,212 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (routeWater && routeWater._wm === WM) return routeWater;
     routeGridW = Math.ceil(W / ROUTE_CELL);
     routeGridH = Math.ceil(H / ROUTE_CELL);
-    const n = routeGridW * routeGridH, g = new Uint8Array(n);
+    const cellCount = routeGridW * routeGridH, isWater = new Uint8Array(cellCount);
     for (let y = 0; y < routeGridH; y++)
       for (let x = 0; x < routeGridW; x++)
-        g[y * routeGridW + x] = gridAt(
+        isWater[y * routeGridW + x] = gridAt(
           WM,
           Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
           Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2)
         ) === 1 ? 1 : 0;
-    const eb = new Uint8Array(n * 9), hit = (x1, y1, x2, y2) => {
-      const d = Math.hypot(x2 - x1, y2 - y1), k = Math.ceil(d / 3);
-      for (let i = 1; i < k; i++)
+    const blockedStep = new Uint8Array(cellCount * 9), lineHitsWater = (x1, y1, x2, y2) => {
+      const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 3);
+      for (let i = 1; i < steps; i++)
         if (gridAt(
           WM,
-          Math.min(W - 1, x1 + (x2 - x1) * i / k),
-          Math.min(H - 1, y1 + (y2 - y1) * i / k)
+          Math.min(W - 1, x1 + (x2 - x1) * i / steps),
+          Math.min(H - 1, y1 + (y2 - y1) * i / steps)
         ) === 1)
           return true;
       return false;
     };
     for (let y = 0; y < routeGridH; y++)
       for (let x = 0; x < routeGridW; x++) {
-        const i = y * routeGridW + x;
-        if (g[i]) continue;
-        const cx = Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2), cy = Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2);
+        const cell = y * routeGridW + x;
+        if (isWater[cell]) continue;
+        const centerX = Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2), centerY = Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2);
         for (let dy = -1; dy <= 1; dy++)
           for (let dx = -1; dx <= 1; dx++) {
             if (!dx && !dy) continue;
             const X = x + dx, Y = y + dy;
-            if (X < 0 || Y < 0 || X >= routeGridW || Y >= routeGridH || g[Y * routeGridW + X])
+            if (X < 0 || Y < 0 || X >= routeGridW || Y >= routeGridH || isWater[Y * routeGridW + X])
               continue;
-            if (hit(
-              cx,
-              cy,
+            if (lineHitsWater(
+              centerX,
+              centerY,
               Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
               Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2)
             ))
-              eb[i * 9 + (dy + 1) * 3 + dx + 1] = 1;
+              blockedStep[cell * 9 + (dy + 1) * 3 + dx + 1] = 1;
           }
       }
-    g._eb = eb;
-    g._wm = WM;
-    routeWater = g;
+    isWater._eb = blockedStep;
+    isWater._wm = WM;
+    routeWater = isWater;
     routeCache = /* @__PURE__ */ new Map();
-    routeCost = new Float32Array(n);
-    routeParent = new Int32Array(n);
-    routeSeen = new Uint32Array(n);
-    routeClosed = new Uint32Array(n);
+    routeCost = new Float32Array(cellCount);
+    routeParent = new Int32Array(cellCount);
+    routeSeen = new Uint32Array(cellCount);
+    routeClosed = new Uint32Array(cellCount);
     routeSearchId = 0;
-    return g;
+    return isWater;
   }
   function astar(x1, y1, x2, y2) {
-    const T0 = performance.now(), r = astarSearch(x1, y1, x2, y2);
-    S.astarMs = (S.astarMs || 0) + performance.now() - T0;
-    return r;
+    const startMs = performance.now(), result = astarSearch(x1, y1, x2, y2);
+    S.astarMs = (S.astarMs || 0) + performance.now() - startMs;
+    return result;
   }
   function astarSearch(x1, y1, x2, y2) {
-    const g = routeGrid(), w = routeGridW, h = routeGridH;
+    const isWater = routeGrid(), gridW = routeGridW, gridH = routeGridH;
     S.astarN = (S.astarN || 0) + 1;
-    const cell = (x, y) => [
-      clamp(Math.floor(x / ROUTE_CELL), 0, w - 1),
-      clamp(Math.floor(y / ROUTE_CELL), 0, h - 1)
+    const cellOf = (x, y) => [
+      clamp(Math.floor(x / ROUTE_CELL), 0, gridW - 1),
+      clamp(Math.floor(y / ROUTE_CELL), 0, gridH - 1)
     ];
-    const dry = ([x, y], px, py) => {
-      let alt = -1;
-      for (let r = 0; r <= 3; r++)
-        for (let dy = -r; dy <= r; dy++)
-          for (let dx = -r; dx <= r; dx++) {
-            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const nearestDryCell = ([x, y], px, py) => {
+      let fallback = -1;
+      for (let ring = 0; ring <= 3; ring++)
+        for (let dy = -ring; dy <= ring; dy++)
+          for (let dx = -ring; dx <= ring; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
             const X = x + dx, Y = y + dy;
-            if (X < 0 || Y < 0 || X >= w || Y >= h || g[Y * w + X]) continue;
+            if (X < 0 || Y < 0 || X >= gridW || Y >= gridH || isWater[Y * gridW + X]) continue;
             if (!crossesWater(
               px,
               py,
               Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
               Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2)
             ))
-              return Y * w + X;
-            if (alt < 0) alt = Y * w + X;
+              return Y * gridW + X;
+            if (fallback < 0) fallback = Y * gridW + X;
           }
-      return alt;
+      return fallback;
     };
-    const s = dry(cell(x1, y1), x1, y1), t = dry(cell(x2, y2), x2, y2);
-    if (s < 0 || t < 0) return null;
-    if (s === t) return { pts: [[x2, y2]], len: Math.hypot(x2 - x1, y2 - y1) };
-    const gen = ++routeSearchId, tx = t % w, ty = t / w | 0, hf = (i) => {
-      const dx = Math.abs(i % w - tx), dy = Math.abs((i / w | 0) - ty);
+    const startCell = nearestDryCell(cellOf(x1, y1), x1, y1), goalCell = nearestDryCell(cellOf(x2, y2), x2, y2);
+    if (startCell < 0 || goalCell < 0) return null;
+    if (startCell === goalCell) return { pts: [[x2, y2]], len: Math.hypot(x2 - x1, y2 - y1) };
+    const searchId = ++routeSearchId, goalX = goalCell % gridW, goalY = goalCell / gridW | 0, heuristic = (cell) => {
+      const dx = Math.abs(cell % gridW - goalX), dy = Math.abs((cell / gridW | 0) - goalY);
       return dx + dy - 0.586 * Math.min(dx, dy);
     };
-    const F = [], N = [];
-    const push = (f, i) => {
-      let k2 = N.length;
-      F.push(f);
-      N.push(i);
-      while (k2 > 0) {
-        const q = k2 - 1 >> 1;
-        if (F[q] <= f) break;
-        F[k2] = F[q];
-        N[k2] = N[q];
-        k2 = q;
+    const heapCost = [], heapCell = [];
+    const push = (cost, cell) => {
+      let slot = heapCell.length;
+      heapCost.push(cost);
+      heapCell.push(cell);
+      while (slot > 0) {
+        const parent = slot - 1 >> 1;
+        if (heapCost[parent] <= cost) break;
+        heapCost[slot] = heapCost[parent];
+        heapCell[slot] = heapCell[parent];
+        slot = parent;
       }
-      F[k2] = f;
-      N[k2] = i;
+      heapCost[slot] = cost;
+      heapCell[slot] = cell;
     };
     const pop = () => {
-      const top = N[0], lf = F.pop(), ln = N.pop(), n = N.length;
-      if (n) {
-        let k2 = 0;
+      const top = heapCell[0], lastCost = heapCost.pop(), lastCell = heapCell.pop(), size = heapCell.length;
+      if (size) {
+        let slot = 0;
         for (; ; ) {
-          let a = 2 * k2 + 1;
-          if (a >= n) break;
-          if (a + 1 < n && F[a + 1] < F[a]) a++;
-          if (F[a] >= lf) break;
-          F[k2] = F[a];
-          N[k2] = N[a];
-          k2 = a;
+          let child = 2 * slot + 1;
+          if (child >= size) break;
+          if (child + 1 < size && heapCost[child + 1] < heapCost[child]) child++;
+          if (heapCost[child] >= lastCost) break;
+          heapCost[slot] = heapCost[child];
+          heapCell[slot] = heapCell[child];
+          slot = child;
         }
-        F[k2] = lf;
-        N[k2] = ln;
+        heapCost[slot] = lastCost;
+        heapCell[slot] = lastCell;
       }
       return top;
     };
-    routeSeen[s] = gen;
-    routeCost[s] = 0;
-    routeParent[s] = -1;
-    push(hf(s), s);
-    let found = false, it = 0;
-    while (N.length && it++ < 6e4) {
-      const i = pop();
-      if (i === t) {
+    routeSeen[startCell] = searchId;
+    routeCost[startCell] = 0;
+    routeParent[startCell] = -1;
+    push(heuristic(startCell), startCell);
+    let found = false, iterations = 0;
+    while (heapCell.length && iterations++ < 6e4) {
+      const cell = pop();
+      if (cell === goalCell) {
         found = true;
         break;
       }
-      if (routeClosed[i] === gen) continue;
-      routeClosed[i] = gen;
-      const x = i % w, y = i / w | 0, gi = routeCost[i];
+      if (routeClosed[cell] === searchId) continue;
+      routeClosed[cell] = searchId;
+      const x = cell % gridW, y = cell / gridW | 0, costHere = routeCost[cell];
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const X = x + dx, Y = y + dy;
-          if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-          const j = Y * w + X;
-          if (g[j] || routeClosed[j] === gen) continue;
-          if (dx && dy && (g[y * w + X] || g[Y * w + x])) continue;
-          if (g._eb[i * 9 + (dy + 1) * 3 + dx + 1]) continue;
-          const ng = gi + (dx && dy ? 1.414 : 1);
-          if (routeSeen[j] === gen && routeCost[j] <= ng) continue;
-          routeSeen[j] = gen;
-          routeCost[j] = ng;
-          routeParent[j] = i;
-          push(ng + hf(j), j);
+          if (X < 0 || Y < 0 || X >= gridW || Y >= gridH) continue;
+          const next = Y * gridW + X;
+          if (isWater[next] || routeClosed[next] === searchId) continue;
+          if (dx && dy && (isWater[y * gridW + X] || isWater[Y * gridW + x])) continue;
+          if (isWater._eb[cell * 9 + (dy + 1) * 3 + dx + 1]) continue;
+          const newCost = costHere + (dx && dy ? 1.414 : 1);
+          if (routeSeen[next] === searchId && routeCost[next] <= newCost) continue;
+          routeSeen[next] = searchId;
+          routeCost[next] = newCost;
+          routeParent[next] = cell;
+          push(newCost + heuristic(next), next);
         }
     }
     if (!found) return null;
-    const cells = [];
-    for (let i = t; i !== s && i >= 0; i = routeParent[i])
-      cells.push([
-        i % w * ROUTE_CELL + ROUTE_CELL / 2,
-        (i / w | 0) * ROUTE_CELL + ROUTE_CELL / 2
+    const path = [];
+    for (let cell = goalCell; cell !== startCell && cell >= 0; cell = routeParent[cell])
+      path.push([
+        cell % gridW * ROUTE_CELL + ROUTE_CELL / 2,
+        (cell / gridW | 0) * ROUTE_CELL + ROUTE_CELL / 2
       ]);
-    cells.reverse();
-    cells.push([x2, y2]);
-    const pts = [];
-    let cx = x1, cy = y1, k = 0, len = 0;
-    while (k < cells.length) {
-      let j = k;
-      while (j + 1 < cells.length && !crossesWater(cx, cy, cells[j + 1][0], cells[j + 1][1])) j++;
-      pts.push(cells[j]);
-      len += Math.hypot(cells[j][0] - cx, cells[j][1] - cy);
-      cx = cells[j][0];
-      cy = cells[j][1];
-      k = j + 1;
+    path.reverse();
+    path.push([x2, y2]);
+    const points = [];
+    let fromX = x1, fromY = y1, nextIndex = 0, length = 0;
+    while (nextIndex < path.length) {
+      let reach = nextIndex;
+      while (reach + 1 < path.length && !crossesWater(fromX, fromY, path[reach + 1][0], path[reach + 1][1]))
+        reach++;
+      points.push(path[reach]);
+      length += Math.hypot(path[reach][0] - fromX, path[reach][1] - fromY);
+      fromX = path[reach][0];
+      fromY = path[reach][1];
+      nextIndex = reach + 1;
     }
-    return { pts, len };
+    return { pts: points, len: length };
   }
   function route(x1, y1, x2, y2, sres = 48) {
     routeGrid();
     const key = (x2 / 32 | 0) + "," + (y2 / 32 | 0) + "|" + sres + ":" + (x1 / sres | 0) + "," + (y1 / sres | 0);
     if (routeCache.size > 8e3) routeCache.clear();
-    let r = routeCache.get(key);
-    if (r === void 0) {
-      r = astar(x1, y1, x2, y2);
-      routeCache.set(key, r);
-      return r;
+    let result = routeCache.get(key);
+    if (result === void 0) {
+      result = astar(x1, y1, x2, y2);
+      routeCache.set(key, result);
+      return result;
     }
-    if (!r || !crossesWater(x1, y1, r.pts[0][0], r.pts[0][1])) return r;
-    const k2 = key + "f" + (x1 / 16 | 0) + "," + (y1 / 16 | 0);
-    if (routeCache.has(k2)) return routeCache.get(k2);
-    r = astar(x1, y1, x2, y2);
-    routeCache.set(k2, r);
-    return r;
+    if (!result || !crossesWater(x1, y1, result.pts[0][0], result.pts[0][1])) return result;
+    const ownKey = key + "f" + (x1 / 16 | 0) + "," + (y1 / 16 | 0);
+    if (routeCache.has(ownKey)) return routeCache.get(ownKey);
+    result = astar(x1, y1, x2, y2);
+    routeCache.set(ownKey, result);
+    return result;
   }
   var routeLen = (x1, y1, x2, y2) => {
-    const r = route(x1, y1, x2, y2, 96);
-    return r ? r.len : Infinity;
+    const result = route(x1, y1, x2, y2, 96);
+    return result ? result.len : Infinity;
   };
   function crossesRoad(x1, y1, x2, y2) {
-    const d = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(d / 12);
-    for (let i = 1; i < n; i++) {
-      const r = gridAt(RM, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n);
-      if (r) return r;
+    const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 12);
+    for (let i = 1; i < steps; i++) {
+      const roadNumber = gridAt(RM, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps);
+      if (roadNumber) return roadNumber;
     }
     return 0;
   }
-  function inEllipse(e, x, y) {
-    return ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
+  function inEllipse(ellipse, x, y) {
+    return ((x - ellipse.cx) / ellipse.rx) ** 2 + ((y - ellipse.cy) / ellipse.ry) ** 2 < 1;
   }
   var patchAt = (x, y) => LY[tileOf(x, y)];
   var inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), localY(y));
@@ -912,6 +913,750 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
   }
+
+  // colony:sim/names.js
+  var HUMAN_NAMES = [
+    "Rosa",
+    "Walt",
+    "Priya",
+    "Dot",
+    "Hank",
+    "Mei",
+    "Agnes",
+    "Luis",
+    "June",
+    "Otis",
+    "Fern",
+    "Sal",
+    "Noor",
+    "Gus",
+    "Ida",
+    "Ray",
+    "Bea",
+    "Tomás",
+    "Vera",
+    "Abe",
+    "Lena",
+    "Cal",
+    "Wren",
+    "Hal",
+    "Ines",
+    "Aaliyah",
+    "Aarav",
+    "Adaeze",
+    "Ahmed",
+    "Aiko",
+    "Aisha",
+    "Akira",
+    "Alejandra",
+    "Alice",
+    "Alma",
+    "Amara",
+    "Amir",
+    "Ana",
+    "Anders",
+    "Andrzej",
+    "Anh",
+    "Anita",
+    "Anouk",
+    "Antonio",
+    "Anya",
+    "Arjun",
+    "Arlo",
+    "Arturo",
+    "Asha",
+    "Astrid",
+    "Augusto",
+    "Ayesha",
+    "Ayumi",
+    "Babak",
+    "Barb",
+    "Beatriz",
+    "Benny",
+    "Bernadette",
+    "Bert",
+    "Betty",
+    "Bilal",
+    "Birgit",
+    "Björn",
+    "Blanca",
+    "Bogdan",
+    "Bonita",
+    "Boris",
+    "Brenda",
+    "Bridget",
+    "Bruno",
+    "Camila",
+    "Carlos",
+    "Carmen",
+    "Cecilia",
+    "Cedric",
+    "Chao",
+    "Chidi",
+    "Chiyo",
+    "Clémence",
+    "Clarence",
+    "Claudette",
+    "Clive",
+    "Consuelo",
+    "Curtis",
+    "Dae-jung",
+    "Dalia",
+    "Darnell",
+    "Deepa",
+    "Delores",
+    "Demetrius",
+    "Desmond",
+    "Dev",
+    "Diego",
+    "Dmitri",
+    "Dolores",
+    "Dominika",
+    "Doris",
+    "Duc",
+    "Dwayne",
+    "Earl",
+    "Ebony",
+    "Edith",
+    "Eduardo",
+    "Eero",
+    "Eileen",
+    "Eitan",
+    "Ekaterina",
+    "Eleni",
+    "Elif",
+    "Emeka",
+    "Emilia",
+    "Enzo",
+    "Erik",
+    "Esi",
+    "Esperanza",
+    "Esther",
+    "Ethel",
+    "Eun-ji",
+    "Fatima",
+    "Farid",
+    "Fatou",
+    "Fernando",
+    "Fiona",
+    "Florence",
+    "Francesca",
+    "Franklin",
+    "Freya",
+    "Fumiko",
+    "Gabriela",
+    "Gareth",
+    "Geeta",
+    "Giorgos",
+    "Giulia",
+    "Gladys",
+    "Gloria",
+    "Graciela",
+    "Greta",
+    "Guadalupe",
+    "Gunnar",
+    "Gwen",
+    "Hana",
+    "Haruto",
+    "Hassan",
+    "Hattie",
+    "Hector",
+    "Heidi",
+    "Helga",
+    "Henrietta",
+    "Hiroshi",
+    "Hoa",
+    "Howard",
+    "Hussein",
+    "Hye-jin",
+    "Ibrahim",
+    "Ifeoma",
+    "Igor",
+    "Ilse",
+    "Imani",
+    "Indira",
+    "Ingrid",
+    "Irene",
+    "Irma",
+    "Isaac",
+    "Ismail",
+    "Ivan",
+    "Jacques",
+    "Jamal",
+    "Jasmine",
+    "Javier",
+    "Jerome",
+    "Jesús",
+    "Jin",
+    "Joaquín",
+    "Jocelyn",
+    "Jorge",
+    "José",
+    "Joyce",
+    "Juanita",
+    "Jun",
+    "Kamala",
+    "Kareem",
+    "Karin",
+    "Katarzyna",
+    "Kavita",
+    "Keiko",
+    "Kenji",
+    "Khadija",
+    "Khalid",
+    "Kiran",
+    "Kofi",
+    "Kwame",
+    "Lakshmi",
+    "Lamar",
+    "Lars",
+    "Latoya",
+    "Laszlo",
+    "Laverne",
+    "Leila",
+    "Leilani",
+    "Leonard",
+    "Lin",
+    "Linh",
+    "Lorenzo",
+    "Lorraine",
+    "Lucía",
+    "Ludmila",
+    "Lupe",
+    "Mabel",
+    "Magda",
+    "Malik",
+    "Mamadou",
+    "Manuel",
+    "Marcus",
+    "Margarita",
+    "Mariam",
+    "Marisol",
+    "Marlene",
+    "Marta",
+    "Marvin",
+    "Mateo",
+    "Maureen",
+    "Mehmet",
+    "Mercedes",
+    "Miguel",
+    "Mildred",
+    "Min-jun",
+    "Miriam",
+    "Mohammed",
+    "Monique",
+    "Moses",
+    "Muriel",
+    "Nadia",
+    "Naomi",
+    "Nasrin",
+    "Neil",
+    "Ngozi",
+    "Nia",
+    "Nikhil",
+    "Nikolai",
+    "Nils",
+    "Nina",
+    "Noah",
+    "Norma",
+    "Nuala",
+    "Nuno",
+    "Octavia",
+    "Oksana",
+    "Olga",
+    "Olu",
+    "Omar",
+    "Orla",
+    "Oscar",
+    "Osvaldo",
+    "Padma",
+    "Paloma",
+    "Parisa",
+    "Patrice",
+    "Pavel",
+    "Pearl",
+    "Pedro",
+    "Percy",
+    "Petra",
+    "Phuong",
+    "Pilar",
+    "Quentin",
+    "Rafael",
+    "Rajesh",
+    "Ramona",
+    "Rania",
+    "Rashid",
+    "Raúl",
+    "Rebecca",
+    "Reza",
+    "Rhoda",
+    "Ricardo",
+    "Rohan",
+    "Ronnie",
+    "Rosalind",
+    "Roxana",
+    "Ruben",
+    "Ruth",
+    "Sadie",
+    "Salma",
+    "Samir",
+    "Sandra",
+    "Sanjay",
+    "Santiago",
+    "Saoirse",
+    "Sergei",
+    "Seung",
+    "Shanice",
+    "Sharon",
+    "Shirin",
+    "Sigrid",
+    "Simone",
+    "Siobhán",
+    "Sofia",
+    "Soledad",
+    "Solveig",
+    "Stanley",
+    "Stavros",
+    "Sunita",
+    "Svetlana",
+    "Tadashi",
+    "Tamika",
+    "Tanisha",
+    "Tariq",
+    "Tatiana",
+    "Terrence",
+    "Thanh",
+    "Thelma",
+    "Theo",
+    "Tyrone",
+    "Uma",
+    "Umberto",
+    "Valentina",
+    "Vernon",
+    "Vikram",
+    "Vincent",
+    "Violet",
+    "Virgil",
+    "Wanda",
+    "Wei",
+    "Wilma",
+    "Winifred",
+    "Xavier",
+    "Ximena",
+    "Xiu",
+    "Yara",
+    "Yasmin",
+    "Yetunde",
+    "Yolanda",
+    "Yosef",
+    "Youssef",
+    "Yuki",
+    "Yusuf",
+    "Zainab",
+    "Zhen",
+    "Zoltán",
+    "Zora",
+    "Zuri"
+  ];
+  var CAT_NAMES = [
+    // the first names, from before this file
+    "Biscuit",
+    "Pepper",
+    "Smudge",
+    "Tiger",
+    "Ghost",
+    "Mittens",
+    "Rusty",
+    "Patches",
+    "Shadow",
+    "Pumpkin",
+    "Oreo",
+    "Socks",
+    "Ginger",
+    "Bandit",
+    "Whiskers",
+    "Peanut",
+    "Maple",
+    "Pickles",
+    "Scout",
+    "Clementine",
+    "Waffles",
+    "Boots",
+    "Tater",
+    "Olive",
+    "Mochi",
+    "Taco",
+    "Beans",
+    "Muffin",
+    "Sardine",
+    "Butters",
+    // classic pet names
+    "Tigger",
+    "Simba",
+    "Felix",
+    "Tom",
+    "Snowball",
+    "Fluffy",
+    "Midnight",
+    "Sooty",
+    "Sylvester",
+    "Kitty",
+    "Princess",
+    "Duchess",
+    "Lucky",
+    "Misty",
+    "Smokey",
+    "Angel",
+    "Coco",
+    "Buddy",
+    "Max",
+    "Bella",
+    "Chloe",
+    "Missy",
+    "Precious",
+    "Cuddles",
+    "Fuzzy",
+    "Jinx",
+    "Salem",
+    "Milo",
+    "Oliver",
+    "Leo",
+    "Loki",
+    "Nala",
+    "Cleo",
+    "Tabitha",
+    "Garfield",
+    "Bubbles",
+    "Casper",
+    "Dusty",
+    "Sassy",
+    "Buster",
+    // food and drink
+    "Noodle",
+    "Dumpling",
+    "Pancake",
+    "Nacho",
+    "Burrito",
+    "Tofu",
+    "Miso",
+    "Ramen",
+    "Udon",
+    "Wasabi",
+    "Sushi",
+    "Kimchi",
+    "Pierogi",
+    "Gnocchi",
+    "Ravioli",
+    "Linguine",
+    "Meatball",
+    "Pretzel",
+    "Bagel",
+    "Crouton",
+    "Crumpet",
+    "Scone",
+    "Strudel",
+    "Brownie",
+    "Cookie",
+    "Fudge",
+    "Truffle",
+    "Toffee",
+    "Caramel",
+    "Marshmallow",
+    "Marzipan",
+    "Nougat",
+    "Custard",
+    "Pudding",
+    "Tapioca",
+    "Cinnamon",
+    "Nutmeg",
+    "Paprika",
+    "Saffron",
+    "Cardamom",
+    "Turmeric",
+    "Cayenne",
+    "Basil",
+    "Parsley",
+    "Radish",
+    "Turnip",
+    "Parsnip",
+    "Potato",
+    "Pumpernickel",
+    "Zucchini",
+    "Cabbage",
+    "Artichoke",
+    "Avocado",
+    "Kumquat",
+    "Papaya",
+    "Mango",
+    "Fig",
+    "Plum",
+    "Apricot",
+    "Huckleberry",
+    "Cashew",
+    "Almond",
+    "Pecan",
+    "Chestnut",
+    "Pistachio",
+    "Hazelnut",
+    "Espresso",
+    "Latte",
+    "Mocha",
+    "Cocoa",
+    "Chai",
+    "Kombucha",
+    "Anchovy",
+    "Tuna",
+    "Shrimp",
+    "Haddock",
+    "Kipper",
+    "Gravy",
+    "Butterscotch",
+    "Cheddar",
+    "Gouda",
+    "Brie",
+    "Feta",
+    "Queso",
+    "Falafel",
+    "Hummus",
+    "Samosa",
+    "Empanada",
+    "Churro",
+    "Baklava",
+    "Quiche",
+    "Omelet",
+    "Tortellini",
+    "Poutine",
+    // silly
+    "Beep",
+    "Bloop",
+    "Boop",
+    "Bonkers",
+    "Zoomies",
+    "Goober",
+    "Doofus",
+    "Noodlehead",
+    "Snoot",
+    "Toebeans",
+    "Floof",
+    "Chonk",
+    "Wiggles",
+    "Wobbles",
+    "Giggles",
+    "Fidget",
+    "Gizmo",
+    "Widget",
+    "Gadget",
+    "Doodle",
+    "Snickers",
+    "Squeak",
+    "Squirt",
+    "Sprocket",
+    "Pogo",
+    "Bingo",
+    "Banjo",
+    "Bongo",
+    "Kazoo",
+    "Tuba",
+    "Crumbs",
+    "Burp",
+    "Hiccup",
+    "Sneezy",
+    "Grumpy",
+    "Trouble",
+    "Mayhem",
+    "Havoc",
+    "Rascal",
+    "Scamp",
+    "Goblin",
+    "Hobgoblin",
+    "Yeti",
+    "Bigfoot",
+    "Spud",
+    "Lumpy",
+    "Stinky",
+    "Stompy",
+    "Pants",
+    "Trousers",
+    "Mustache",
+    "Pajamas",
+    "Slippers",
+    "Buttons",
+    "Zipper",
+    "Velcro",
+    "Teapot",
+    "Dustbin",
+    "Doorstop",
+    "Paperclip",
+    "Sofa",
+    "Taxi",
+    "Tugboat",
+    "Kevin",
+    "Gary",
+    "Steve",
+    "Dave",
+    "Carl",
+    // dignified
+    "Sir Pounce",
+    "Lady Whisker",
+    "Lord Fluff",
+    "Lady Marmalade",
+    "Baron von Purr",
+    "Count Purrcy",
+    "Countess Claw",
+    "Captain Tuna",
+    "Major Mittens",
+    "Colonel Meow",
+    "General Fuzz",
+    "Admiral Paws",
+    "Professor Paws",
+    "Doctor Purr",
+    "Judge Fluff",
+    "Mayor Whiskers",
+    "Chairman Meow",
+    "Queenie",
+    "Duke",
+    "Empress",
+    "Contessa",
+    "Marquis",
+    "Winston",
+    "Reginald",
+    "Archibald",
+    "Bartholomew",
+    "Cornelius",
+    "Mortimer",
+    "Montgomery",
+    "Percival",
+    "Algernon",
+    "Humphrey",
+    "Thaddeus",
+    "Wellington",
+    "Napoleon",
+    "Josephine",
+    "Cleopatra",
+    "Nefertiti",
+    "Caesar",
+    "Octavian",
+    "Hannibal",
+    "Socrates",
+    "Plato",
+    "Aristotle",
+    "Galileo",
+    "Copernicus",
+    "Newton",
+    "Darwin",
+    "Mozart",
+    "Beethoven",
+    "Chopin",
+    "Shakespeare",
+    "Hamlet",
+    "Ophelia",
+    "Macbeth",
+    "Sherlock",
+    "Watson",
+    "Moriarty",
+    "Gatsby",
+    "Zelda",
+    // nature and weather
+    "Willow",
+    "Clover",
+    "Thistle",
+    "Bramble",
+    "Nettle",
+    "Acorn",
+    "Pinecone",
+    "Moss",
+    "Lichen",
+    "Mushroom",
+    "Birch",
+    "Aspen",
+    "Juniper",
+    "Hemlock",
+    "Sorrel",
+    "Marigold",
+    "Daisy",
+    "Poppy",
+    "Petunia",
+    "Dandelion",
+    "Thunder",
+    "Stormy",
+    "Breezy",
+    "Blizzard",
+    "Frost",
+    "Icicle",
+    "Puddle",
+    "Pebble",
+    "Boulder",
+    "Flint",
+    "Cobalt",
+    "Onyx",
+    "Obsidian",
+    "Ember",
+    "Cinder",
+    "Ash",
+    "Blaze",
+    "Comet",
+    "Meteor",
+    "Nebula",
+    "Eclipse",
+    "Jupiter",
+    "Saturn",
+    "Neptune",
+    "Pluto",
+    "Orion",
+    "Sirius",
+    "Luna",
+    "Stardust",
+    "Raven",
+    "Magpie",
+    "Badger",
+    "Otter",
+    "Panther",
+    "Lynx",
+    "Puma",
+    "Ocelot",
+    "Fox",
+    "Bear",
+    // street cats and outlaws
+    "Patch",
+    "Scruffy",
+    "Scrappy",
+    "Stubby",
+    "One-Eye",
+    "Notch",
+    "Tatters",
+    "Rags",
+    "Ragamuffin",
+    "Alley",
+    "Dodger",
+    "Gasoline",
+    "Diesel",
+    "Turbo",
+    "Ziggy",
+    "Bootleg",
+    "Outlaw",
+    "Maverick",
+    "Renegade",
+    "Ringo",
+    "Capone",
+    "Bonnie",
+    "Clyde",
+    "Houdini",
+    "Zorro",
+    "Pirate",
+    "Blackbeard",
+    "Ninja",
+    "Samurai",
+    "Viking",
+    "Sheriff",
+    "Deputy",
+    "Wrench",
+    "Rivet",
+    "Gravel",
+    "Soot",
+    "Static",
+    "Boxcar",
+    "Rebel"
+  ];
 
   // colony:sim/people.js
   var NEIGHBOR_RANGE = { farm: 180, suburb: 110, ind: 150, city: 75 };
@@ -2154,7 +2899,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             logEvent(
               bully,
               "ganged",
-              "Beat off " + coalition.length + " cats ganging up on him",
+              "Beat off " + coalition.length + " cats ganging up on " + (bully.fem ? "her" : "him"),
               "won"
             );
             gain(bully, prize);
@@ -2784,65 +3529,6 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     );
     if (SR() < 15e-4 * cost / prize * (armored ? 0.1 : 1)) cat.dead = "Fight injury";
   }
-  var HUMAN_NAMES = [
-    "Rosa",
-    "Walt",
-    "Priya",
-    "Dot",
-    "Hank",
-    "Mei",
-    "Agnes",
-    "Luis",
-    "June",
-    "Otis",
-    "Fern",
-    "Sal",
-    "Noor",
-    "Gus",
-    "Ida",
-    "Ray",
-    "Bea",
-    "Tomás",
-    "Vera",
-    "Abe",
-    "Lena",
-    "Cal",
-    "Wren",
-    "Hal",
-    "Ines"
-  ];
-  var CAT_NAMES = [
-    "Biscuit",
-    "Pepper",
-    "Smudge",
-    "Tiger",
-    "Ghost",
-    "Mittens",
-    "Rusty",
-    "Patches",
-    "Shadow",
-    "Pumpkin",
-    "Oreo",
-    "Socks",
-    "Ginger",
-    "Bandit",
-    "Whiskers",
-    "Peanut",
-    "Maple",
-    "Pickles",
-    "Scout",
-    "Clementine",
-    "Waffles",
-    "Boots",
-    "Tater",
-    "Olive",
-    "Mochi",
-    "Taco",
-    "Beans",
-    "Muffin",
-    "Sardine",
-    "Butters"
-  ];
   var STOCK_CAP = 1500;
 
   // colony:sim/weather.js
@@ -4146,19 +4832,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:sim/map/terrain.js
   var MRES = 10;
-  function stampSeg(M, a, b, rad, val) {
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) + 1, rr = Math.ceil(rad / MRES);
-    for (let i = 0; i <= n; i++) {
-      const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n, cx = Math.floor(x / MRES), cy = Math.floor(y / MRES);
-      for (let dy = -rr; dy <= rr; dy++)
-        for (let dx = -rr; dx <= rr; dx++) {
-          const X = cx + dx, Y = cy + dy;
+  function stampSeg(grid, a, b, radius, value) {
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) + 1, cellReach = Math.ceil(radius / MRES);
+    for (let i = 0; i <= steps; i++) {
+      const x = a[0] + (b[0] - a[0]) * i / steps, y = a[1] + (b[1] - a[1]) * i / steps, cellX = Math.floor(x / MRES), cellY = Math.floor(y / MRES);
+      for (let dy = -cellReach; dy <= cellReach; dy++)
+        for (let dx = -cellReach; dx <= cellReach; dx++) {
+          const X = cellX + dx, Y = cellY + dy;
           if (X < 0 || Y < 0 || X >= MW || Y >= MH) continue;
-          if (Math.hypot((X + 0.5) * MRES - x, (Y + 0.5) * MRES - y) <= rad) M[Y * MW + X] = val;
+          if (Math.hypot((X + 0.5) * MRES - x, (Y + 0.5) * MRES - y) <= radius)
+            grid[Y * MW + X] = value;
         }
     }
   }
-  var uniformWith = (rg, a, b) => a + rg() * (b - a);
+  var uniformWith = (random, low, high) => low + random() * (high - low);
   var HEIGHT_CELL = 50;
   var heightField = null;
   var heightFieldW = 0;
@@ -4166,139 +4853,140 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function clearHeightField() {
     heightField = null;
   }
-  function genHeight(rg) {
+  function genHeight(random) {
     heightFieldW = Math.ceil(W / HEIGHT_CELL) + 2;
     heightFieldH = Math.ceil(H / HEIGHT_CELL) + 2;
     heightField = new Float32Array(heightFieldW * heightFieldH);
-    for (const [sc, amp] of [
+    for (const [scale2, amplitude] of [
       [420, 1],
       [170, 0.45],
       [70, 0.18]
     ]) {
-      const gw = Math.ceil(W / sc) + 3, g = Float32Array.from({ length: gw * (Math.ceil(H / sc) + 3) }, () => rg());
+      const noiseW = Math.ceil(W / scale2) + 3, noise = Float32Array.from({ length: noiseW * (Math.ceil(H / scale2) + 3) }, () => random());
       for (let j = 0; j < heightFieldH; j++)
         for (let i = 0; i < heightFieldW; i++) {
-          const x = i * HEIGHT_CELL / sc, y = j * HEIGHT_CELL / sc, X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-          heightField[j * heightFieldW + i] += amp * (g[Y * gw + X] * (1 - sx) * (1 - sy) + g[Y * gw + X + 1] * sx * (1 - sy) + g[(Y + 1) * gw + X] * (1 - sx) * sy + g[(Y + 1) * gw + X + 1] * sx * sy);
+          const x = i * HEIGHT_CELL / scale2, y = j * HEIGHT_CELL / scale2, X = Math.floor(x), Y = Math.floor(y), fracX = x - X, fracY = y - Y, smoothX = fracX * fracX * (3 - 2 * fracX), smoothY = fracY * fracY * (3 - 2 * fracY);
+          heightField[j * heightFieldW + i] += amplitude * (noise[Y * noiseW + X] * (1 - smoothX) * (1 - smoothY) + noise[Y * noiseW + X + 1] * smoothX * (1 - smoothY) + noise[(Y + 1) * noiseW + X] * (1 - smoothX) * smoothY + noise[(Y + 1) * noiseW + X + 1] * smoothX * smoothY);
         }
     }
-    const a = rg() * 6.28, tx = Math.cos(a), ty = Math.sin(a), sp = Math.max(W, H);
+    const tiltAngle = random() * 6.28, tiltX = Math.cos(tiltAngle), tiltY = Math.sin(tiltAngle), span = Math.max(W, H);
     for (let j = 0; j < heightFieldH; j++)
       for (let i = 0; i < heightFieldW; i++)
-        heightField[j * heightFieldW + i] += 1.1 * (i * HEIGHT_CELL * tx + j * HEIGHT_CELL * ty) / sp;
+        heightField[j * heightFieldW + i] += 1.1 * (i * HEIGHT_CELL * tiltX + j * HEIGHT_CELL * tiltY) / span;
     normalizeHeightField();
   }
   function normalizeHeightField() {
     let lo = 1e9, hi = -1e9;
-    for (const v of heightField) {
-      lo = Math.min(lo, v);
-      hi = Math.max(hi, v);
+    for (const value of heightField) {
+      lo = Math.min(lo, value);
+      hi = Math.max(hi, value);
     }
     for (let i = 0; i < heightField.length; i++)
       heightField[i] = (heightField[i] - lo) / (hi - lo || 1);
   }
   var heightAt = (x, y) => {
     if (!heightField) return 0.5;
-    const fx = clamp(x / HEIGHT_CELL, 0, heightFieldW - 1.001), fy = clamp(y / HEIGHT_CELL, 0, heightFieldH - 1.001), X = Math.floor(fx), Y = Math.floor(fy), u = fx - X, v = fy - Y, i = Y * heightFieldW + X;
-    return heightField[i] * (1 - u) * (1 - v) + heightField[i + 1] * u * (1 - v) + heightField[i + heightFieldW] * (1 - u) * v + heightField[i + heightFieldW + 1] * u * v;
+    const gridX = clamp(x / HEIGHT_CELL, 0, heightFieldW - 1.001), gridY = clamp(y / HEIGHT_CELL, 0, heightFieldH - 1.001), X = Math.floor(gridX), Y = Math.floor(gridY), fracX = gridX - X, fracY = gridY - Y, cell = Y * heightFieldW + X;
+    return heightField[cell] * (1 - fracX) * (1 - fracY) + heightField[cell + 1] * fracX * (1 - fracY) + heightField[cell + heightFieldW] * (1 - fracX) * fracY + heightField[cell + heightFieldW + 1] * fracX * fracY;
   };
-  function carve(pts, depth, sig) {
+  function carve(points, depth, sigma) {
     for (let j = 0; j < heightFieldH; j++)
       for (let i = 0; i < heightFieldW; i++) {
         const x = i * HEIGHT_CELL, y = j * HEIGHT_CELL;
-        let d = 1e12;
-        for (let k = 0; k < pts.length; k += 2) {
-          const q = pts[k], dd = (q[0] - x) ** 2 + (q[1] - y) ** 2;
-          if (dd < d) d = dd;
+        let nearestSquared = 1e12;
+        for (let k = 0; k < points.length; k += 2) {
+          const point = points[k], distSquared = (point[0] - x) ** 2 + (point[1] - y) ** 2;
+          if (distSquared < nearestSquared) nearestSquared = distSquared;
         }
-        heightField[j * heightFieldW + i] -= depth * Math.exp(-d / (2 * sig * sig));
+        heightField[j * heightFieldW + i] -= depth * Math.exp(-nearestSquared / (2 * sigma * sigma));
       }
   }
-  var outsideWorld = (x, y, m) => x < -m || y < -m || x > W + m || y > H + m;
-  var pointOnEdge = (rg, side, m) => side === 0 ? [rg() * W, -m] : side === 1 ? [W + m, rg() * H] : side === 2 ? [rg() * W, H + m] : [-m, rg() * H];
+  var outsideWorld = (x, y, margin) => x < -margin || y < -margin || x > W + margin || y > H + margin;
+  var pointOnEdge = (random, side, margin) => side === 0 ? [random() * W, -margin] : side === 1 ? [W + margin, random() * H] : side === 2 ? [random() * W, H + margin] : [-margin, random() * H];
   var INWARD = [
     [0, 1],
     [-1, 0],
     [0, -1],
     [1, 0]
   ];
-  function distToPolyline(pts, x, y) {
-    let d = 1e9;
-    for (let i = 1; i < pts.length; i++) d = Math.min(d, distToSegment(x, y, pts[i - 1], pts[i]));
-    return d;
+  function distToPolyline(points, x, y) {
+    let nearest = 1e9;
+    for (let i = 1; i < points.length; i++)
+      nearest = Math.min(nearest, distToSegment(x, y, points[i - 1], points[i]));
+    return nearest;
   }
-  function traceStream(rg) {
-    for (let at = 0; at < 6; at++) {
-      let best = null, bh = -1;
+  function traceStream(random) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      let best = null, bestHeight = -1;
       for (let i = 0; i < 14; i++) {
-        const sd3 = Math.floor(rg() * 4), p = pointOnEdge(rg, sd3, 0), h = heightAt(clamp(p[0], 0, W), clamp(p[1], 0, H));
-        if (h > bh) {
-          bh = h;
-          best = [p, sd3];
+        const side2 = Math.floor(random() * 4), point = pointOnEdge(random, side2, 0), height = heightAt(clamp(point[0], 0, W), clamp(point[1], 0, H));
+        if (height > bestHeight) {
+          bestHeight = height;
+          best = [point, side2];
         }
       }
-      let [[x, y], sd2] = best, [dx, dy] = INWARD[sd2];
+      let [[x, y], side] = best, [dx, dy] = INWARD[side];
       x -= dx * 20;
       y -= dy * 20;
-      const pts = [[x, y]];
-      let ok = false;
-      const seen = /* @__PURE__ */ new Map(), cell = (x2, y2) => Math.floor(x2 / 45) + "," + Math.floor(y2 / 45);
-      for (let k = 0; k < Math.ceil(6 * (W + H) / 25); k++) {
-        const ck = cell(x, y), pk = seen.get(ck);
-        if (pk != null && k - pk > 4) break;
-        if (pk == null) seen.set(ck, k);
-        const e = 30, gx = heightAt(x + e, y) - heightAt(x - e, y), gy = heightAt(x, y + e) - heightAt(x, y - e), gl = Math.hypot(gx, gy) || 1, j = (rg() - 0.5) * 0.5;
-        const nx = dx * 0.8 - gx / gl * 0.55 - dy * j, ny = dy * 0.8 - gy / gl * 0.55 + dx * j, nl = Math.hypot(nx, ny) || 1;
-        dx = nx / nl;
-        dy = ny / nl;
+      const points = [[x, y]];
+      let accepted = false;
+      const firstVisit = /* @__PURE__ */ new Map(), cellKey = (x2, y2) => Math.floor(x2 / 45) + "," + Math.floor(y2 / 45);
+      for (let step2 = 0; step2 < Math.ceil(6 * (W + H) / 25); step2++) {
+        const key = cellKey(x, y), firstStep = firstVisit.get(key);
+        if (firstStep != null && step2 - firstStep > 4) break;
+        if (firstStep == null) firstVisit.set(key, step2);
+        const probe = 30, slopeX = heightAt(x + probe, y) - heightAt(x - probe, y), slopeY = heightAt(x, y + probe) - heightAt(x, y - probe), slopeLength = Math.hypot(slopeX, slopeY) || 1, jitter = (random() - 0.5) * 0.5;
+        const newX = dx * 0.8 - slopeX / slopeLength * 0.55 - dy * jitter, newY = dy * 0.8 - slopeY / slopeLength * 0.55 + dx * jitter, newLength = Math.hypot(newX, newY) || 1;
+        dx = newX / newLength;
+        dy = newY / newLength;
         x += dx * 25;
         y += dy * 25;
-        pts.push([x, y]);
+        points.push([x, y]);
         if (outsideWorld(x, y, 20)) {
-          ok = pts.length > Math.min(W, H) / 25 * 0.8 && pts.length < 2.2 * Math.max(W, H) / 25;
+          accepted = points.length > Math.min(W, H) / 25 * 0.8 && points.length < 2.2 * Math.max(W, H) / 25;
           break;
         }
       }
-      if (ok) return pts;
+      if (accepted) return points;
     }
     return null;
   }
-  function traceRoad(rg, A, dir, tgt, stop, maxL, wig = 1) {
-    let [x, y] = A, [dx, dy] = dir, w = 0, L = 0;
-    const pts = [[x, y]];
-    for (let k = 0; k < 500; k++) {
-      w = (w + (rg() - 0.5) * 0.05 * wig) * 0.9;
-      let nx = dx * 0.85, ny = dy * 0.85;
-      if (tgt) {
-        const tx = tgt[0] - x, ty = tgt[1] - y, tl = Math.hypot(tx, ty) || 1;
-        nx += tx / tl * 0.35;
-        ny += ty / tl * 0.35;
+  function traceRoad(random, start, direction, target, stopAt, maxLength, wiggle = 1) {
+    let [x, y] = start, [dx, dy] = direction, drift = 0, length = 0;
+    const points = [[x, y]];
+    for (let step2 = 0; step2 < 500; step2++) {
+      drift = (drift + (random() - 0.5) * 0.05 * wiggle) * 0.9;
+      let wantX = dx * 0.85, wantY = dy * 0.85;
+      if (target) {
+        const toX = target[0] - x, toY = target[1] - y, toLength = Math.hypot(toX, toY) || 1;
+        wantX += toX / toLength * 0.35;
+        wantY += toY / toLength * 0.35;
       }
-      for (const s of [-1, 1]) {
-        const c = Math.cos(0.8 * s), sn = Math.sin(0.8 * s), px = x + (dx * c - dy * sn) * 80, py = y + (dx * sn + dy * c) * 80;
-        if (gridAt(WM, px, py)) {
-          nx += s * dy * 0.5;
-          ny -= s * dx * 0.5;
+      for (const sideSign of [-1, 1]) {
+        const rotCos = Math.cos(0.8 * sideSign), rotSin = Math.sin(0.8 * sideSign), probeX = x + (dx * rotCos - dy * rotSin) * 80, probeY = y + (dx * rotSin + dy * rotCos) * 80;
+        if (gridAt(WM, probeX, probeY)) {
+          wantX += sideSign * dy * 0.5;
+          wantY -= sideSign * dx * 0.5;
         }
       }
-      const a0 = Math.atan2(dy, dx);
-      let da = Math.atan2(ny, nx) - a0 + w;
-      da = clamp(Math.atan2(Math.sin(da), Math.cos(da)), -0.3, 0.3);
-      dx = Math.cos(a0 + da);
-      dy = Math.sin(a0 + da);
+      const heading = Math.atan2(dy, dx);
+      let turn = Math.atan2(wantY, wantX) - heading + drift;
+      turn = clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -0.3, 0.3);
+      dx = Math.cos(heading + turn);
+      dy = Math.sin(heading + turn);
       x += dx * 40;
       y += dy * 40;
-      L += 40;
-      pts.push([x, y]);
-      if (tgt && Math.hypot(tgt[0] - x, tgt[1] - y) < 45) {
-        pts.push(tgt.slice());
-        return pts;
+      length += 40;
+      points.push([x, y]);
+      if (target && Math.hypot(target[0] - x, target[1] - y) < 45) {
+        points.push(target.slice());
+        return points;
       }
-      if (stop && stop(x, y)) return pts;
-      if (outsideWorld(x, y, 60) || L > maxL) break;
+      if (stopAt && stopAt(x, y)) return points;
+      if (outsideWorld(x, y, 60) || length > maxLength) break;
     }
-    if (tgt && !outsideWorld(tgt[0], tgt[1], 0)) pts.push(tgt.slice());
-    return pts;
+    if (target && !outsideWorld(target[0], target[1], 0)) points.push(target.slice());
+    return points;
   }
   var ROAD_KINDS = {
     main: { w: 40, tm: 1 },
@@ -4307,99 +4995,119 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     lane: { w: 24, tm: 0.12 },
     alley: { w: 24, tm: 0.08 }
   };
-  var makeRoad = (pts, k) => ({ pts, k, ...ROAD_KINDS[k] });
-  function genRoads(rg, TT) {
-    const raw = [], R = (a, b) => a + rg() * (b - a), n = K === 1 ? rg() < 0.2 ? 0 : rg() < 0.75 ? 1 : 2 : K + Math.floor(rg() * K);
-    for (let i = 0; i < n; i++) {
-      if (raw.length && rg() < 0.5) {
-        const base = finishRoad(raw[Math.floor(rg() * raw.length)].pts), [jx, jy] = roadAt(base, base.len * R(0.25, 0.75));
-        if (!outsideWorld(jx, jy, -40)) {
-          const dists = [jy, W - jx, H - jy, jx], ord = [0, 1, 2, 3].sort((a, b) => dists[b] - dists[a]), sd2 = ord[rg() < 0.6 ? 0 : 1];
-          const A2 = sd2 % 2 === 0 ? [clamp(jx + R(-0.3, 0.3) * W, 0, W), sd2 === 0 ? -60 : H + 60] : [sd2 === 1 ? W + 60 : -60, clamp(jy + R(-0.3, 0.3) * H, 0, H)];
-          raw.push(makeRoad(traceRoad(rg, A2, INWARD[sd2], [jx, jy], null, 3 * (W + H)), "main"));
+  var makeRoad = (points, kind) => ({ pts: points, k: kind, ...ROAD_KINDS[kind] });
+  function genRoads(random, tileKinds) {
+    const roads = [], between = (low, high) => low + random() * (high - low), mainCount = K === 1 ? random() < 0.2 ? 0 : random() < 0.75 ? 1 : 2 : K + Math.floor(random() * K);
+    for (let i = 0; i < mainCount; i++) {
+      if (roads.length && random() < 0.5) {
+        const base = finishRoad(roads[Math.floor(random() * roads.length)].pts), [joinX, joinY] = roadAt(base, base.len * between(0.25, 0.75));
+        if (!outsideWorld(joinX, joinY, -40)) {
+          const edgeDistance = [joinY, W - joinX, H - joinY, joinX], farthestFirst = [0, 1, 2, 3].sort((a, b) => edgeDistance[b] - edgeDistance[a]), side = farthestFirst[random() < 0.6 ? 0 : 1];
+          const start2 = side % 2 === 0 ? [clamp(joinX + between(-0.3, 0.3) * W, 0, W), side === 0 ? -60 : H + 60] : [side === 1 ? W + 60 : -60, clamp(joinY + between(-0.3, 0.3) * H, 0, H)];
+          roads.push(
+            makeRoad(
+              traceRoad(random, start2, INWARD[side], [joinX, joinY], null, 3 * (W + H)),
+              "main"
+            )
+          );
           continue;
         }
       }
-      const s1 = Math.floor(rg() * 4), s2 = rg() < 0.6 ? (s1 + 2) % 4 : (s1 + 1 + Math.floor(rg() * 3)) % 4, A = pointOnEdge(rg, s1, 60), B = pointOnEdge(rg, s2, 60), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
-      raw.push(
+      const side1 = Math.floor(random() * 4), side2 = random() < 0.6 ? (side1 + 2) % 4 : (side1 + 1 + Math.floor(random() * 3)) % 4, start = pointOnEdge(random, side1, 60), end = pointOnEdge(random, side2, 60), length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+      roads.push(
         makeRoad(
-          traceRoad(rg, A, [(B[0] - A[0]) / l, (B[1] - A[1]) / l], B, null, 3 * (W + H)),
+          traceRoad(
+            random,
+            start,
+            [(end[0] - start[0]) / length, (end[1] - start[1]) / length],
+            end,
+            null,
+            3 * (W + H)
+          ),
           "main"
         )
       );
     }
-    for (let ti = 0; ti < K * K; ti++) {
-      const kd = TT[ti], [ox, oy] = tileOrigin(ti);
-      const through = raw.some((r) => {
-        for (let i = 1; i < r.pts.length; i++) {
-          const [a2, b2] = [r.pts[i - 1], r.pts[i]];
+    for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+      const kind = tileKinds[tileIndex], [originX, originY] = tileOrigin(tileIndex);
+      const hasThroughRoad = roads.some((road) => {
+        for (let i = 1; i < road.pts.length; i++) {
+          const [a, b] = [road.pts[i - 1], road.pts[i]];
           for (let t = 0; t <= 1; t += 0.25) {
-            const x = a2[0] + (b2[0] - a2[0]) * t - ox, y = a2[1] + (b2[1] - a2[1]) * t - oy;
+            const x = a[0] + (b[0] - a[0]) * t - originX, y = a[1] + (b[1] - a[1]) * t - originY;
             if (x > 150 && x < 850 && y > 130 && y < 520) return true;
           }
         }
         return false;
       });
-      if (kd === "city") {
-        const inT = (x, y) => x >= ox && x <= ox + TW && y >= oy && y <= oy + TH, st = (x, y) => !inT(x, y), cut = (p) => [clamp(p[0], ox, ox + TW), clamp(p[1], oy, oy + TH)];
-        const lines = [
-          ...[R(120, 220), R(410, 530)].map((v) => [0, v]),
-          ...[R(170, 320), R(460, 560), R(690, 850)].filter(() => rg() < 0.85).map((v) => [1, v])
+      if (kind === "city") {
+        const inTile = (x, y) => x >= originX && x <= originX + TW && y >= originY && y <= originY + TH, leftTile = (x, y) => !inTile(x, y), clampToTile = (point) => [
+          clamp(point[0], originX, originX + TW),
+          clamp(point[1], originY, originY + TH)
         ];
-        for (const [vert, v] of lines) {
-          const c2 = vert ? [ox + v, oy + R(200, 450)] : [ox + R(300, 700), oy + v], a2 = (vert ? Math.PI / 2 : 0) + R(-0.12, 0.12), d2 = [Math.cos(a2), Math.sin(a2)];
-          const f2 = traceRoad(rg, c2, d2, null, st, 1400, 0.8), b2 = traceRoad(rg, c2, [-d2[0], -d2[1]], null, st, 1400, 0.8), pts = b2.reverse().concat(f2.slice(1));
-          pts[0] = cut(pts[0]);
-          pts[pts.length - 1] = cut(pts[pts.length - 1]);
-          raw.push(makeRoad(pts, "alley"));
+        const alleyLines = [
+          ...[between(120, 220), between(410, 530)].map((offset) => [0, offset]),
+          ...[between(170, 320), between(460, 560), between(690, 850)].filter(() => random() < 0.85).map((offset) => [1, offset])
+        ];
+        for (const [vertical, offset] of alleyLines) {
+          const center2 = vertical ? [originX + offset, originY + between(200, 450)] : [originX + between(300, 700), originY + offset], angle2 = (vertical ? Math.PI / 2 : 0) + between(-0.12, 0.12), dir2 = [Math.cos(angle2), Math.sin(angle2)];
+          const forward2 = traceRoad(random, center2, dir2, null, leftTile, 1400, 0.8), backward2 = traceRoad(random, center2, [-dir2[0], -dir2[1]], null, leftTile, 1400, 0.8), points = backward2.reverse().concat(forward2.slice(1));
+          points[0] = clampToTile(points[0]);
+          points[points.length - 1] = clampToTile(points[points.length - 1]);
+          roads.push(makeRoad(points, "alley"));
         }
         continue;
       }
-      if (through || kd === "farm" && rg() < 0.4) continue;
-      const k = kd === "suburb" ? "street" : kd === "ind" ? "access" : "lane", c = [ox + R(330, 670), oy + R(220, 430)], a = (rg() < 0.5 ? 0 : Math.PI / 2) + R(-0.35, 0.35), d = [Math.cos(a), Math.sin(a)];
-      const stop = (x, y) => raw.some((r) => distToPolyline(r.pts, x, y) < 22), mx = kd === "farm" ? 1600 : K === 1 ? 700 : 900, wig = kd === "farm" ? 1.4 : 0.5;
-      const f = traceRoad(rg, c, d, null, stop, mx, wig), b = traceRoad(rg, c, [-d[0], -d[1]], null, stop, mx, wig);
-      raw.push(makeRoad(b.reverse().concat(f.slice(1)), k));
+      if (hasThroughRoad || kind === "farm" && random() < 0.4) continue;
+      const roadKind = kind === "suburb" ? "street" : kind === "ind" ? "access" : "lane", center = [originX + between(330, 670), originY + between(220, 430)], angle = (random() < 0.5 ? 0 : Math.PI / 2) + between(-0.35, 0.35), dir = [Math.cos(angle), Math.sin(angle)];
+      const stopAt = (x, y) => roads.some((road) => distToPolyline(road.pts, x, y) < 22), maxLength = kind === "farm" ? 1600 : K === 1 ? 700 : 900, wiggle = kind === "farm" ? 1.4 : 0.5;
+      const forward = traceRoad(random, center, dir, null, stopAt, maxLength, wiggle), backward = traceRoad(random, center, [-dir[0], -dir[1]], null, stopAt, maxLength, wiggle);
+      roads.push(makeRoad(backward.reverse().concat(forward.slice(1)), roadKind));
     }
-    return raw;
+    return roads;
   }
-  function genStream(rg) {
-    const s1 = Math.floor(rg() * 4), s2 = (s1 + 2) % 4, A = pointOnEdge(rg, s1, 20), B = pointOnEdge(rg, s2, 20), L = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = -(B[1] - A[1]) / L, ny = (B[0] - A[0]) / L, m = Math.ceil(L / 25), pts = [];
-    let o = 0, v = 0;
-    for (let j = 0; j <= m; j++) {
-      v += (rg() - 0.5) * 14 - o * 0.012;
-      v *= 0.92;
-      o += v;
-      const t = j / m;
-      pts.push([A[0] + (B[0] - A[0]) * t + nx * o, A[1] + (B[1] - A[1]) * t + ny * o]);
+  function genStream(random) {
+    const side1 = Math.floor(random() * 4), side2 = (side1 + 2) % 4, start = pointOnEdge(random, side1, 20), end = pointOnEdge(random, side2, 20), length = Math.hypot(end[0] - start[0], end[1] - start[1]), normalX = -(end[1] - start[1]) / length, normalY = (end[0] - start[0]) / length, steps = Math.ceil(length / 25), points = [];
+    let offset = 0, swing = 0;
+    for (let j = 0; j <= steps; j++) {
+      swing += (random() - 0.5) * 14 - offset * 0.012;
+      swing *= 0.92;
+      offset += swing;
+      const t = j / steps;
+      points.push([
+        start[0] + (end[0] - start[0]) * t + normalX * offset,
+        start[1] + (end[1] - start[1]) * t + normalY * offset
+      ]);
     }
-    return pts;
+    return points;
   }
-  function finishRoad(pts) {
-    const cum = [0];
-    for (let i = 1; i < pts.length; i++)
-      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    return { pts, cum, len: cum[cum.length - 1] };
+  function finishRoad(points) {
+    const cumulative = [0];
+    for (let i = 1; i < points.length; i++)
+      cumulative.push(
+        cumulative[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])
+      );
+    return { pts: points, cum: cumulative, len: cumulative[cumulative.length - 1] };
   }
-  function roadAt(r, s) {
-    const c = r.cum;
-    let lo = 0, hi = c.length - 1;
+  function roadAt(road, distance) {
+    const cumulative = road.cum;
+    let lo = 0, hi = cumulative.length - 1;
     while (hi - lo > 1) {
-      const m = lo + hi >> 1;
-      if (c[m] <= s) lo = m;
-      else hi = m;
+      const mid = lo + hi >> 1;
+      if (cumulative[mid] <= distance) lo = mid;
+      else hi = mid;
     }
-    const a = r.pts[lo], b = r.pts[hi], t = (s - c[lo]) / (c[hi] - c[lo] || 1);
+    const a = road.pts[lo], b = road.pts[hi], t = (distance - cumulative[lo]) / (cumulative[hi] - cumulative[lo] || 1);
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])];
   }
   var ROAD_PROBE_OFFSETS = [[0, 0]];
-  for (const f of [1, 0.5])
+  for (const scale2 of [1, 0.5])
     for (let i = 0; i < 16; i++)
-      ROAD_PROBE_OFFSETS.push([Math.cos(i * 0.3927) * f, Math.sin(i * 0.3927) * f]);
-  var roadNear = (x, y, r) => {
+      ROAD_PROBE_OFFSETS.push([Math.cos(i * 0.3927) * scale2, Math.sin(i * 0.3927) * scale2]);
+  var roadNear = (x, y, radius) => {
     if (!RM) return false;
-    for (const [ux, uy] of ROAD_PROBE_OFFSETS) {
-      const dx = ux * r, dy = uy * r;
+    for (const [unitX, unitY] of ROAD_PROBE_OFFSETS) {
+      const dx = unitX * radius, dy = unitY * radius;
       const X = Math.floor((x + dx) / MRES), Y = Math.floor((y + dy) / MRES);
       if (X >= 0 && Y >= 0 && X < MW && Y < MH && (RM[Y * MW + X] || WM && WM[Y * MW + X]))
         return true;
@@ -6447,7 +7155,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               logEvent(
                 c,
                 "skunk",
-                "Got sprayed by a skunk; nobody wants to sleep next to him for a while"
+                "Got sprayed by a skunk; nobody wants to sleep next to " + (c.fem ? "her" : "him") + " for a while"
               );
               return false;
             }
@@ -7233,7 +7941,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                       h,
                       "Started calling " + TY[c.t].k.toLowerCase() + " #" + c.id + ' "' + m.name + '"'
                     );
-                    logEvent(c, "named", h.name + ' started calling him "' + m.name + '"');
+                    logEvent(
+                      c,
+                      "named",
+                      h.name + " started calling " + (c.fem ? "her" : "him") + ' "' + m.name + '"'
+                    );
                   }
                   break;
                 }

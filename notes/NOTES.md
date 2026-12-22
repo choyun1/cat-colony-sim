@@ -1010,3 +1010,26 @@ each file's header for exactly what it does. No changes to
   fuzz test's random settings, so the count can't be compared with earlier
   ones.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — more names for people and cats
+
+- **What changed:** 316 more names for caretakers and neighbors (25 to
+  341) and 360 more for cats (30 to 390), at Cho's request. Both lists
+  moved from `disease-and-life-cycle.js` to their own file,
+  `src/sim/names.js`. The names are invented lists, not sampled from any
+  population. A given seed now gives different names than before.
+- **Colonies are unchanged:** the 33 golden-trace cases were run on the
+  page before and after with every listed name replaced by one
+  placeholder before hashing. All checkpoints were identical, including
+  the number of random draws, so only the name text differs.
+- **Checks:** the ordinary trace check hashes name text, so its traces
+  were re-recorded (33 cases).
+
+## 2026-12-22 — log lines say "her" for queens
+
+- **What changed:** three log lines always said "him": a caretaker naming
+  a cat, a cat sprayed by a skunk, and a cat beating off a gang at the
+  food. They now say "her" for a queen. Cho asked for the fix.
+- **Checks:** text only. With "him" and "her" masked, the 33 trace cases
+  match the page before the change. The traces hash log text, so they
+  were re-recorded.

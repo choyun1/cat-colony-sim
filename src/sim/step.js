@@ -131,9 +131,9 @@ import {
   appetite,
   gain,
   hurt,
-  CAT_NAMES,
   STOCK_CAP,
 } from './disease-and-life-cycle.js';
+import { CAT_NAMES } from './names.js';
 import {
   NEIGHBOR_RANGE,
   ANIMAL_CONTROL_POLICY,
@@ -928,7 +928,9 @@ export function step() {
             logEvent(
               c,
               'skunk',
-              'Got sprayed by a skunk; nobody wants to sleep next to him for a while',
+              'Got sprayed by a skunk; nobody wants to sleep next to ' +
+                (c.fem ? 'her' : 'him') +
+                ' for a while',
             );
             return false;
           }
@@ -1896,7 +1898,11 @@ export function step() {
                       m.name +
                       '"',
                   );
-                  logEvent(c, 'named', h.name + ' started calling him "' + m.name + '"');
+                  logEvent(
+                    c,
+                    'named',
+                    h.name + ' started calling ' + (c.fem ? 'her' : 'him') + ' "' + m.name + '"',
+                  );
                 }
                 break;
               }
