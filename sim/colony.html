@@ -1551,114 +1551,119 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/movement.js
-  function findBed(c) {
-    const ty = c.tr;
-    let best = [c.hx, c.hy, null], bs = 0.25 - Math.hypot(c.hx - c.x, c.hy - c.y) / 600;
-    near(catGrid, c.x, c.y, 250, (o) => {
-      if (o === c || !o.sleep || o.pile >= 4 || o.sprayed > S.tick || c.sprayed > S.tick) return;
-      const f = friend(c, o);
-      if (f < 0.15 || ty.soc <= 0) return;
-      const sc = 0.4 + ty.soc * f * 1.5 - Math.hypot(o.x - c.x, o.y - c.y) / 600;
-      if (sc > bs) {
-        bs = sc;
-        best = [o.x + rnd(-7, 7), o.y + rnd(-7, 7), o];
+  function findBed(cat) {
+    const traits = cat.tr;
+    let best = [cat.hx, cat.hy, null], bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600;
+    near(catGrid, cat.x, cat.y, 250, (other) => {
+      if (other === cat || !other.sleep || other.pile >= 4 || other.sprayed > S.tick || cat.sprayed > S.tick)
+        return;
+      const friendship = friend(cat, other);
+      if (friendship < 0.15 || traits.soc <= 0) return;
+      const score = 0.4 + traits.soc * friendship * 1.5 - Math.hypot(other.x - cat.x, other.y - cat.y) / 600;
+      if (score > bestScore) {
+        bestScore = score;
+        best = [other.x + rnd(-7, 7), other.y + rnd(-7, 7), other];
       }
     });
-    const r = refuge(c, 250);
-    if (r) {
-      const sc = 0.2 + ty.cau * 0.9 - Math.hypot(r[0] - c.x, r[1] - c.y) / 600;
-      if (sc > bs) {
-        bs = sc;
-        best = [r[0], r[1], null];
+    const refugeSpot = refuge(cat, 250);
+    if (refugeSpot) {
+      const score = 0.2 + traits.cau * 0.9 - Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600;
+      if (score > bestScore) {
+        bestScore = score;
+        best = [refugeSpot[0], refugeSpot[1], null];
       }
     }
-    if (c.inH) {
-      const sc = 0.15 + ty.cau * 0.6;
-      if (sc > bs) {
-        bs = sc;
-        best = [c.x, c.y, null];
+    if (cat.inH) {
+      const score = 0.15 + traits.cau * 0.6;
+      if (score > bestScore) {
+        bestScore = score;
+        best = [cat.x, cat.y, null];
       }
     }
     return best;
   }
-  var envOf = (c) => {
-    if (c._et !== S.tick && (c._et == null || S.tick - c._et >= 6 || Math.abs(c.x - c._ex) + Math.abs(c.y - c._ey) > 6)) {
-      c._sh = inShed(c.x, c.y);
-      c._tr = atTree(c.x, c.y);
-      c._pe = !!perchNear(c.x, c.y, 7);
-      c._wd = inWoods(c.x, c.y);
-      c._et = S.tick;
-      c._ex = c.x;
-      c._ey = c.y;
+  var envOf = (cat) => {
+    if (cat._et !== S.tick && (cat._et == null || S.tick - cat._et >= 6 || Math.abs(cat.x - cat._ex) + Math.abs(cat.y - cat._ey) > 6)) {
+      cat._sh = inShed(cat.x, cat.y);
+      cat._tr = atTree(cat.x, cat.y);
+      cat._pe = !!perchNear(cat.x, cat.y, 7);
+      cat._wd = inWoods(cat.x, cat.y);
+      cat._et = S.tick;
+      cat._ex = cat.x;
+      cat._ey = cat.y;
     }
-    return c;
+    return cat;
   };
-  var underCover = (c) => {
-    envOf(c);
-    return c._sh || c._tr || c.inH || c._wd;
+  var underCover = (cat) => {
+    envOf(cat);
+    return cat._sh || cat._tr || cat.inH || cat._wd;
   };
-  function shelterFor(c) {
-    const r = refuge(c, 300);
-    if (r) return r;
-    const L = patchAt(c.x, c.y), [ox, oy] = tileOrigin(tileOf(c.x, c.y)), w = L.woods;
-    const wx = ox + w.cx, wy = oy + w.cy, d = Math.hypot(wx - c.x, wy - c.y);
-    if (d < 450) {
-      const k = Math.max(0, 1 - w.rx * 0.6 / d);
-      return [c.x + (wx - c.x) * k, c.y + (wy - c.y) * k];
+  function shelterFor(cat) {
+    const refugeSpot = refuge(cat, 300);
+    if (refugeSpot) return refugeSpot;
+    const layout = patchAt(cat.x, cat.y), [originX, originY] = tileOrigin(tileOf(cat.x, cat.y)), woods = layout.woods;
+    const woodsX = originX + woods.cx, woodsY = originY + woods.cy, distance = Math.hypot(woodsX - cat.x, woodsY - cat.y);
+    if (distance < 450) {
+      const shareOfWay = Math.max(0, 1 - woods.rx * 0.6 / distance);
+      return [cat.x + (woodsX - cat.x) * shareOfWay, cat.y + (woodsY - cat.y) * shareOfWay];
     }
     return null;
   }
   function nearestDry(x, y) {
-    for (let r = 1; r < 40; r++)
-      for (let k = 0; k < 8 * r; k++) {
-        const a = k / (8 * r) * 6.283, X = x + Math.cos(a) * r * MRES, Y = y + Math.sin(a) * r * MRES;
-        if (X > 4 && Y > 4 && X < W - 4 && Y < H - 4 && !water(X, Y) && !inRoad(X, Y)) return [X, Y];
+    for (let ring = 1; ring < 40; ring++)
+      for (let k = 0; k < 8 * ring; k++) {
+        const angle = k / (8 * ring) * 6.283, pointX = x + Math.cos(angle) * ring * MRES, pointY = y + Math.sin(angle) * ring * MRES;
+        if (pointX > 4 && pointY > 4 && pointX < W - 4 && pointY < H - 4 && !water(pointX, pointY) && !inRoad(pointX, pointY))
+          return [pointX, pointY];
       }
     return [x, y];
   }
-  function unstick(a, tx, ty, every) {
-    if ((S.tick + (a.id || 0)) % every) return false;
-    const moved = a.ux == null ? 99 : Math.hypot(a.x - a.ux, a.y - a.uy);
-    a.ux = a.x;
-    a.uy = a.y;
-    if (moved >= 8 || Math.hypot(tx - a.x, ty - a.y) < 6) return false;
-    const [nx, ny] = nearestDry(a.x + (tx - a.x) * 0.5, a.y + (ty - a.y) * 0.5);
-    a.x = nx;
-    a.y = ny;
-    a.av = 0;
-    a.avN = 0;
+  function unstick(walker, goalX, goalY, every) {
+    if ((S.tick + (walker.id || 0)) % every) return false;
+    const moved = walker.ux == null ? 99 : Math.hypot(walker.x - walker.ux, walker.y - walker.uy);
+    walker.ux = walker.x;
+    walker.uy = walker.y;
+    if (moved >= 8 || Math.hypot(goalX - walker.x, goalY - walker.y) < 6) return false;
+    const [dryX, dryY] = nearestDry(
+      walker.x + (goalX - walker.x) * 0.5,
+      walker.y + (goalY - walker.y) * 0.5
+    );
+    walker.x = dryX;
+    walker.y = dryY;
+    walker.av = 0;
+    walker.avN = 0;
     S.rescues = (S.rescues || 0) + 1;
     return true;
   }
-  function moveAround(x, y, nx, ny, a) {
-    if (water(x, y)) return [nx, ny];
-    if (!water(nx, ny)) {
-      if (a) {
-        if (a.avT > 0) a.avT--;
+  function moveAround(x, y, nextX, nextY, walker) {
+    if (water(x, y)) return [nextX, nextY];
+    if (!water(nextX, nextY)) {
+      if (walker) {
+        if (walker.avT > 0) walker.avT--;
         else {
-          a.av = 0;
-          a.avN = 0;
-          a.avL = 250;
+          walker.av = 0;
+          walker.avN = 0;
+          walker.avL = 250;
         }
       }
-      return [nx, ny];
+      return [nextX, nextY];
     }
-    const dx = nx - x, dy = ny - y;
-    if (a && !a.av) a.av = SR() < 0.5 ? 1 : -1;
-    if (a && (a.avN = (a.avN || 0) + 1) > (a.avL || 250)) {
-      a.av = -a.av;
-      a.avN = 0;
-      a.avL = (a.avL || 250) * 2;
+    const stepX = nextX - x, stepY = nextY - y;
+    if (walker && !walker.av) walker.av = SR() < 0.5 ? 1 : -1;
+    if (walker && (walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
+      walker.av = -walker.av;
+      walker.avN = 0;
+      walker.avL = (walker.avL || 250) * 2;
     }
-    const sg = a ? a.av : 1;
-    for (let k = 1; k <= 8; k++) {
-      const t = sg * k * 0.4, ca = Math.cos(t), sa = Math.sin(t), tx = x + dx * ca - dy * sa, ty = y + dx * sa + dy * ca;
-      if (!water(tx, ty)) {
-        if (a) a.avT = 60;
-        return [tx, ty];
+    const side = walker ? walker.av : 1;
+    for (let turn = 1; turn <= 8; turn++) {
+      const angle = side * turn * 0.4, cos = Math.cos(angle), sin = Math.sin(angle), turnedX = x + stepX * cos - stepY * sin, turnedY = y + stepX * sin + stepY * cos;
+      if (!water(turnedX, turnedY)) {
+        if (walker) walker.avT = 60;
+        return [turnedX, turnedY];
       }
     }
-    if (a) a.av = -sg;
+    if (walker) walker.av = -side;
     return [x, y];
   }
 
@@ -2227,118 +2232,124 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/archive.js
-  function archiveAdd(c) {
+  function archiveAdd(cat) {
     if (!S.arch) S.arch = /* @__PURE__ */ new Map();
-    let a = S.arch.get(c.id);
-    if (a) return a;
-    const mom = c.mom || null;
-    a = {
-      id: c.id,
-      t: c.t,
-      fem: c.fem,
-      coat: c.coat ? c.coat.name : "",
-      col: TY[c.t].col,
-      momId: mom ? mom.id : null,
-      dadId: c.dadId ?? null,
-      line: c.line,
-      born: S.tick - c.age,
+    let entry = S.arch.get(cat.id);
+    if (entry) return entry;
+    const mother = cat.mom || null;
+    entry = {
+      id: cat.id,
+      t: cat.t,
+      fem: cat.fem,
+      coat: cat.coat ? cat.coat.name : "",
+      col: TY[cat.t].col,
+      momId: mother ? mother.id : null,
+      dadId: cat.dadId ?? null,
+      line: cat.line,
+      born: S.tick - cat.age,
       seen: S.tick,
-      origin: mom ? "born here" : S.tick < 2 ? "founder" : c.pet ? "dumped pet" : "moved in",
+      // a cat with no mother here was there at the start (tick 0 or 1), was
+      // dumped, or moved in
+      origin: mother ? "born here" : S.tick < 2 ? "founder" : cat.pet ? "dumped pet" : "moved in",
       died: null,
       cause: null,
       kids: [],
-      name: c.mc ? c.mc.name : null,
-      nick: c.nick || null,
-      tr: { ...c.tr },
+      name: cat.mc ? cat.mc.name : null,
+      nick: cat.nick || null,
+      tr: { ...cat.tr },
       neut: false,
-      age: c.age
+      age: cat.age
     };
-    S.arch.set(c.id, a);
-    for (const pid of [a.momId, a.dadId])
-      if (pid != null) {
-        const p = S.arch.get(pid);
-        if (p) p.kids.push(c.id);
+    S.arch.set(cat.id, entry);
+    for (const parentId of [entry.momId, entry.dadId])
+      if (parentId != null) {
+        const parent = S.arch.get(parentId);
+        if (parent) parent.kids.push(cat.id);
       }
-    return a;
+    return entry;
   }
-  function leaveBody(c) {
+  function leaveBody(cat) {
     if (!S.bodies) S.bodies = [];
-    const hide = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
-      c.dead
-    ) && !c.nest && SR() < 0.65;
-    let x = c.x, y = c.y;
-    if (hide) {
-      const r = shelterFor(c);
-      if (r && Math.hypot(r[0] - x, r[1] - y) < 200) {
-        x = r[0];
-        y = r[1];
+    const hidden = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
+      cat.dead
+    ) && !cat.nest && SR() < 0.65;
+    let x = cat.x, y = cat.y;
+    if (hidden) {
+      const shelter = shelterFor(cat);
+      if (shelter && Math.hypot(shelter[0] - x, shelter[1] - y) < 200) {
+        x = shelter[0];
+        y = shelter[1];
       }
     }
-    const ti = tileOf(x, y), L = LY[ti], [ox, oy] = tileOrigin(ti), road = inRoad(x, y), nearB = Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) < 170 || L.sheds.some((b) => Math.hypot(x - ox - b.x - b.w / 2, y - oy - b.y - b.h / 2) < 110);
-    const spot = road ? "road" : !hide && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearB && !hide ? "yard" : "cover";
+    const tileIndex = tileOf(x, y), layout = LY[tileIndex], [originX, originY] = tileOrigin(tileIndex), onRoad = inRoad(x, y), nearBuilding = Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) < 170 || layout.sheds.some(
+      (shed) => Math.hypot(x - originX - shed.x - shed.w / 2, y - originY - shed.y - shed.h / 2) < 110
+    );
+    const spot = onRoad ? "road" : !hidden && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearBuilding && !hidden ? "yard" : "cover";
     S.bodies.push({
       x,
       y,
-      ti,
+      ti: tileIndex,
       t: S.tick,
-      food: c.age < ADULT ? 6 : 22,
-      kit: c.age < ADULT,
-      id: c.id,
-      cause: c.dead,
+      food: cat.age < ADULT ? 6 : 22,
+      // food left for scavengers
+      kit: cat.age < ADULT,
+      id: cat.id,
+      cause: cat.dead,
       spot,
-      col: c.coat ? c.coat.base : "#888",
+      col: cat.coat ? cat.coat.base : "#888",
       fresh: true
     });
     S.bodyN = (S.bodyN || 0) + 1;
-    if (spot !== "cover") addAnnoyance(x, y, ti, "body", c.age < ADULT ? 18 : 30, 1.3);
+    if (spot !== "cover") addAnnoyance(x, y, tileIndex, "body", cat.age < ADULT ? 18 : 30, 1.3);
   }
-  function bodyNear(x, y, r, ti) {
-    let best = null, bd = r;
-    for (const b of (S.bodies || []).concat(S.left || [])) {
-      if (b.gone || b.food <= 0 || ti != null && b.ti !== ti) continue;
-      const d = Math.hypot(b.x - x, b.y - y);
-      if (d < bd) {
-        bd = d;
-        best = b;
+  function bodyNear(x, y, radius, tileIndex) {
+    let best = null, bestDistance = radius;
+    for (const remains of (S.bodies || []).concat(S.left || [])) {
+      if (remains.gone || remains.food <= 0 || tileIndex != null && remains.ti !== tileIndex)
+        continue;
+      const distance = Math.hypot(remains.x - x, remains.y - y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = remains;
       }
     }
-    return best ? [best, bd] : null;
+    return best ? [best, bestDistance] : null;
   }
-  function archiveDeath(c) {
-    const a = archiveAdd(c);
-    a.died = S.tick;
-    a.cause = c.dead;
-    a.neut = !!c.neut;
-    if (c.nick) a.nick = c.nick;
-    a.age = c.age;
-    a.last = {
-      bc: c.bc ?? 1,
-      E: c.E,
-      sk: c.sk,
-      rf: c.rf || 0,
-      tr: { ...c.tr },
+  function archiveDeath(cat) {
+    const entry = archiveAdd(cat);
+    entry.died = S.tick;
+    entry.cause = cat.dead;
+    entry.neut = !!cat.neut;
+    if (cat.nick) entry.nick = cat.nick;
+    entry.age = cat.age;
+    entry.last = {
+      bc: cat.bc ?? 1,
+      E: cat.E,
+      sk: cat.sk,
+      rf: cat.rf || 0,
+      tr: { ...cat.tr },
       health: [
-        c.uri > 0 ? "cat flu" : "",
-        c.felv ? "FeLV+" : "",
-        c.fiv ? "FIV+" : "",
-        c.vacc ? "vaccinated" : "",
-        c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "",
-        c.old > 0 ? "elderly" : "",
-        c.hyd != null && c.hyd < 0.2 ? "dehydrated" : "",
-        c.preg > 0 ? "pregnant" : ""
+        cat.uri > 0 ? "cat flu" : "",
+        cat.felv ? "FeLV+" : "",
+        cat.fiv ? "FIV+" : "",
+        cat.vacc ? "vaccinated" : "",
+        cat.wound > 0.15 ? cat.abscess ? "abscess" : "wounded" : "",
+        cat.old > 0 ? "elderly" : "",
+        cat.hyd != null && cat.hyd < 0.2 ? "dehydrated" : "",
+        cat.preg > 0 ? "pregnant" : ""
       ].filter(Boolean).join(", ") || "healthy"
     };
-    if (c.mc) {
-      a.log = c.mc.log.slice(0, 14);
-      a.st = { ...c.mc.st };
+    if (cat.mc) {
+      entry.log = cat.mc.log.slice(0, 14);
+      entry.st = { ...cat.mc.st };
     }
   }
-  var archiveName = (a) => a ? a.name || (a.nick ? "“" + a.nick + "”" : TY[a.t].k + " #" + a.id) : "";
-  function archiveGeneration(a) {
-    if (!a) return 0;
-    if (a.gen != null) return a.gen;
-    const m = a.momId != null ? S.arch.get(a.momId) : null;
-    return a.gen = m ? archiveGeneration(m) + 1 : 0;
+  var archiveName = (entry) => entry ? entry.name || (entry.nick ? "“" + entry.nick + "”" : TY[entry.t].k + " #" + entry.id) : "";
+  function archiveGeneration(entry) {
+    if (!entry) return 0;
+    if (entry.gen != null) return entry.gen;
+    const mother = entry.momId != null ? S.arch.get(entry.momId) : null;
+    return entry.gen = mother ? archiveGeneration(mother) + 1 : 0;
   }
 
   // colony:sim/overlays-and-records.js

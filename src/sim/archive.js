@@ -13,135 +13,168 @@ import { addAnnoyance } from './people.js';
 import { shelterFor } from './movement.js';
 
 // ---------- archive: every cat that has lived here, for family trees, female lines and the CSV export ----------
-export function archiveAdd(c) {
+// Adds a cat to the archive (S.arch, by id) the first time it is seen,
+// and returns its entry. The entry keeps what the family tree and export
+// need, and links the cat into its parents' lists of kittens.
+export function archiveAdd(cat) {
   if (!S.arch) S.arch = new Map();
-  let a = S.arch.get(c.id);
-  if (a) return a;
-  const mom = c.mom || null;
-  a = {
-    id: c.id,
-    t: c.t,
-    fem: c.fem,
-    coat: c.coat ? c.coat.name : '',
-    col: TY[c.t].col,
-    momId: mom ? mom.id : null,
-    dadId: c.dadId ?? null,
-    line: c.line,
-    born: S.tick - c.age,
+  let entry = S.arch.get(cat.id);
+  if (entry) return entry;
+  const mother = cat.mom || null;
+  entry = {
+    id: cat.id,
+    t: cat.t,
+    fem: cat.fem,
+    coat: cat.coat ? cat.coat.name : '',
+    col: TY[cat.t].col,
+    momId: mother ? mother.id : null,
+    dadId: cat.dadId ?? null,
+    line: cat.line,
+    born: S.tick - cat.age,
     seen: S.tick,
-    origin: mom ? 'born here' : S.tick < 2 ? 'founder' : c.pet ? 'dumped pet' : 'moved in',
+    // a cat with no mother here was there at the start (tick 0 or 1), was
+    // dumped, or moved in
+    origin: mother ? 'born here' : S.tick < 2 ? 'founder' : cat.pet ? 'dumped pet' : 'moved in',
     died: null,
     cause: null,
     kids: [],
-    name: c.mc ? c.mc.name : null,
-    nick: c.nick || null,
-    tr: { ...c.tr },
+    name: cat.mc ? cat.mc.name : null,
+    nick: cat.nick || null,
+    tr: { ...cat.tr },
     neut: false,
-    age: c.age,
+    age: cat.age,
   };
-  S.arch.set(c.id, a);
-  for (const pid of [a.momId, a.dadId])
-    if (pid != null) {
-      const p = S.arch.get(pid);
-      if (p) p.kids.push(c.id);
+  S.arch.set(cat.id, entry);
+  for (const parentId of [entry.momId, entry.dadId])
+    if (parentId != null) {
+      const parent = S.arch.get(parentId);
+      if (parent) parent.kids.push(cat.id);
     }
-  return a;
+  return entry;
 }
-export function leaveBody(c) {
+
+// Leaves a dead cat's body on the map (S.bodies), where scavengers can eat
+// it and people may find it.
+export function leaveBody(cat) {
   if (!S.bodies) S.bodies = [];
-  const hide =
+  // A cat dying of illness, old age, hunger, thirst or a fight injury
+  // (not in a nest) crawls into cover first with chance 0.65.
+  const hidden =
     ['Disease', 'Cat flu', 'FeLV', 'Old age', 'Starved', 'Dehydration', 'Fight injury'].includes(
-      c.dead,
+      cat.dead,
     ) &&
-    !c.nest &&
+    !cat.nest &&
     SR() < 0.65;
-  let x = c.x,
-    y = c.y;
-  if (hide) {
-    const r = shelterFor(c);
-    if (r && Math.hypot(r[0] - x, r[1] - y) < 200) {
-      x = r[0];
-      y = r[1];
+  let x = cat.x,
+    y = cat.y;
+  if (hidden) {
+    const shelter = shelterFor(cat);
+    if (shelter && Math.hypot(shelter[0] - x, shelter[1] - y) < 200) {
+      x = shelter[0];
+      y = shelter[1];
     }
   }
-  const ti = tileOf(x, y),
-    L = LY[ti],
-    [ox, oy] = tileOrigin(ti),
-    road = inRoad(x, y),
-    nearB =
-      Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) < 170 ||
-      L.sheds.some(b => Math.hypot(x - ox - b.x - b.w / 2, y - oy - b.y - b.h / 2) < 110);
-  const spot = road
+  // Where the body lies: on the road; in a yard (in the open, or near the
+  // house (170 px) or a shed (110 px) unless hidden); or in cover.
+  const tileIndex = tileOf(x, y),
+    layout = LY[tileIndex],
+    [originX, originY] = tileOrigin(tileIndex),
+    onRoad = inRoad(x, y),
+    nearBuilding =
+      Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) < 170 ||
+      layout.sheds.some(
+        shed =>
+          Math.hypot(x - originX - shed.x - shed.w / 2, y - originY - shed.y - shed.h / 2) < 110,
+      );
+  const spot = onRoad
     ? 'road'
-    : (!hide && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y)) || (nearB && !hide)
+    : (!hidden && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y)) || (nearBuilding && !hidden)
       ? 'yard'
       : 'cover';
   S.bodies.push({
     x,
     y,
-    ti,
+    ti: tileIndex,
     t: S.tick,
-    food: c.age < ADULT ? 6 : 22,
-    kit: c.age < ADULT,
-    id: c.id,
-    cause: c.dead,
+    food: cat.age < ADULT ? 6 : 22, // food left for scavengers
+    kit: cat.age < ADULT,
+    id: cat.id,
+    cause: cat.dead,
     spot,
-    col: c.coat ? c.coat.base : '#888',
+    col: cat.coat ? cat.coat.base : '#888',
     fresh: true,
   });
   S.bodyN = (S.bodyN || 0) + 1;
-  if (spot !== 'cover') addAnnoyance(x, y, ti, 'body', c.age < ADULT ? 18 : 30, 1.3);
+  // a body in the open annoys the neighbors (more for an adult)
+  if (spot !== 'cover') addAnnoyance(x, y, tileIndex, 'body', cat.age < ADULT ? 18 : 30, 1.3);
 }
-export function bodyNear(x, y, r, ti) {
+
+// The nearest body or leftover prey (S.left) with food left, within
+// radius of (x, y) and on patch tileIndex if given, as [item, distance];
+// null if none.
+export function bodyNear(x, y, radius, tileIndex) {
   let best = null,
-    bd = r;
-  for (const b of (S.bodies || []).concat(S.left || [])) {
-    if (b.gone || b.food <= 0 || (ti != null && b.ti !== ti)) continue;
-    const d = Math.hypot(b.x - x, b.y - y);
-    if (d < bd) {
-      bd = d;
-      best = b;
+    bestDistance = radius;
+  for (const remains of (S.bodies || []).concat(S.left || [])) {
+    if (remains.gone || remains.food <= 0 || (tileIndex != null && remains.ti !== tileIndex))
+      continue;
+    const distance = Math.hypot(remains.x - x, remains.y - y);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = remains;
     }
   }
-  return best ? [best, bd] : null;
+  return best ? [best, bestDistance] : null;
 }
-export function archiveDeath(c) {
-  const a = archiveAdd(c);
-  a.died = S.tick;
-  a.cause = c.dead;
-  a.neut = !!c.neut;
-  if (c.nick) a.nick = c.nick;
-  a.age = c.age;
-  a.last = {
-    bc: c.bc ?? 1,
-    E: c.E,
-    sk: c.sk,
-    rf: c.rf || 0,
-    tr: { ...c.tr },
+
+// Records a cat's death in its archive entry, with a snapshot of its
+// last state (body condition, energy, skill, road fear, traits, health)
+// and, for Noki & Meko, their diary.
+export function archiveDeath(cat) {
+  const entry = archiveAdd(cat);
+  entry.died = S.tick;
+  entry.cause = cat.dead;
+  entry.neut = !!cat.neut;
+  if (cat.nick) entry.nick = cat.nick;
+  entry.age = cat.age;
+  entry.last = {
+    bc: cat.bc ?? 1,
+    E: cat.E,
+    sk: cat.sk,
+    rf: cat.rf || 0,
+    tr: { ...cat.tr },
     health:
       [
-        c.uri > 0 ? 'cat flu' : '',
-        c.felv ? 'FeLV+' : '',
-        c.fiv ? 'FIV+' : '',
-        c.vacc ? 'vaccinated' : '',
-        c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '',
-        c.old > 0 ? 'elderly' : '',
-        c.hyd != null && c.hyd < 0.2 ? 'dehydrated' : '',
-        c.preg > 0 ? 'pregnant' : '',
+        cat.uri > 0 ? 'cat flu' : '',
+        cat.felv ? 'FeLV+' : '',
+        cat.fiv ? 'FIV+' : '',
+        cat.vacc ? 'vaccinated' : '',
+        cat.wound > 0.15 ? (cat.abscess ? 'abscess' : 'wounded') : '',
+        cat.old > 0 ? 'elderly' : '',
+        cat.hyd != null && cat.hyd < 0.2 ? 'dehydrated' : '',
+        cat.preg > 0 ? 'pregnant' : '',
       ]
         .filter(Boolean)
         .join(', ') || 'healthy',
   };
-  if (c.mc) {
-    a.log = c.mc.log.slice(0, 14);
-    a.st = { ...c.mc.st };
+  if (cat.mc) {
+    entry.log = cat.mc.log.slice(0, 14);
+    entry.st = { ...cat.mc.st };
   }
 }
-export const archiveName = a =>
-  a ? a.name || (a.nick ? '“' + a.nick + '”' : TY[a.t].k + ' #' + a.id) : '';
-export function archiveGeneration(a) {
-  if (!a) return 0;
-  if (a.gen != null) return a.gen;
-  const m = a.momId != null ? S.arch.get(a.momId) : null;
-  return (a.gen = m ? archiveGeneration(m) + 1 : 0);
+
+// The name shown for an archived cat: its story name, its nickname in
+// quotes, or its type and number ("Hider #12").
+export const archiveName = entry =>
+  entry
+    ? entry.name || (entry.nick ? '“' + entry.nick + '”' : TY[entry.t].k + ' #' + entry.id)
+    : '';
+
+// Generation in the female line: 0 for a cat whose mother is not in the
+// archive, else the mother's generation + 1 (cached in entry.gen).
+export function archiveGeneration(entry) {
+  if (!entry) return 0;
+  if (entry.gen != null) return entry.gen;
+  const mother = entry.momId != null ? S.arch.get(entry.momId) : null;
+  return (entry.gen = mother ? archiveGeneration(mother) + 1 : 0);
 }
