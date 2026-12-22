@@ -1,1 +1,7 @@
-0c5553476d69af642adc058dc222e8372c9138ab
+# Which version of the simulator the live site shows
+# (https://choyun1.github.io/cat-colony-sim/).
+#
+# "latest" publishes every merge to main. To hold the site at one version,
+# replace "latest" with that commit's id or tag, and write the reason and
+# the date in a comment here. To let it move again, change it back.
+latest

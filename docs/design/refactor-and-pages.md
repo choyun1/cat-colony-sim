@@ -419,3 +419,6 @@ Today 7 papers are cited in the code and most rates have no source.
 - 2026-12-22: PR 37 merged (area 4). Areas 5, people, and 6, behavior,
   added to `docs/SOURCES.md`, which completes the citation audit; no rate
   changed. The open points are listed there under "Differences to decide".
+- 2026-12-22: GitHub Pages now publishes every merge to `main` by itself
+  (Cho's choice), replacing the pinned version of decision 10.
+  `.github/pages-version` can still hold it at an older commit.
