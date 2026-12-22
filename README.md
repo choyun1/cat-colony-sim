@@ -1,78 +1,94 @@
-# cat-colony-sim
+# Feral cat colony simulator
 
-A browser-based, agent-based simulator of a feral (community) cat colony:
-generated maps, six heritable personality types, caretakers who feed and do
-trap-neuter-return (TNR), prey, predators, traffic, disease, seasons and
-weather, kittens, and an in-page batch runner. It began as a hawk–dove game
-theory toy and grew into a colony model grounded in the literature.
+A simulation of a community cat colony that runs in your browser. Cats with
+their own personalities hunt, eat, fight, make friends and raise kittens on a
+generated map, while people feed them, neuter them and adopt them.
 
-The simulator is one self-contained HTML page, `sim/colony.html`, built
-from the source files in `src/` with `npm ci` (once) and `node tools/build.mjs`. Open the page
-in a browser to run it, or use the GitHub Pages link below. The Google Fonts request may fail offline,
-which is harmless.
+**[Run the simulator](https://choyun1.github.io/cat-colony-sim/)** (nothing to
+install; the live page is version 74, an older version than the code here)
 
-- On GitHub Pages (version 74): https://choyun1.github.io/cat-colony-sim/
-- Published simulator (claude.ai artifact, version 74):
-  https://claude.ai/artifact/XrW26k7ThLa1qCNXrfJH5o
-- Dashboard (claude.ai Dashboard artifact):
-  https://claude.ai/artifact/AvESNM9EwFvTQKpq18Lwzh
+| Farmstead | Suburban edge |
+|---|---|
+| ![Map of a farm in summer: a barn and farmhouse, a gravel lane, a golden grain field, hay meadows, hedgerows and woods](docs/images/farmstead.jpg) | ![Map of a suburban street in spring: two rows of houses with driveways and mowed lawns, and a strip of woods](docs/images/suburban-edge.jpg) |
+| **Industrial lot** | **Old city** |
+| ![Map of an industrial lot in autumn: three warehouses with parking lots, pallets and orange scrub woods beside a road](docs/images/industrial-lot.jpg) | ![Map of an old city in winter: dense buildings, a market, a park with bare trees, and people walking among the cats](docs/images/old-city.jpg) |
 
-## Layout
+The pictures show the current code on day 7 of a run, each in a different season:
+summer, spring, autumn and winter.
+
+## What it simulates
+
+- **Cats:** six personality types, from bullies to hiders. Traits pass from
+  parents to kittens, so a colony's character shifts over generations.
+- **Conflict:** each contest over food is a hawk–dove game (fight or back
+  down), shaped by rank, grudges and friendships.
+- **People:** caretakers with their own habits, trap-neuter-return (TNR),
+  adopters, neighbors who complain and animal control.
+- **Nature:** mice, birds, rats and rabbits to hunt; coyotes, foxes and raptors
+  to avoid; disease, traffic, seasons and weather in seven climates.
+
+You can follow one cat, trace its family tree, change the rules while the
+colony runs, and compare two setups over many runs on the page itself.
+
+## How far to trust it
+
+It is a model for exploring ideas, not a forecast for a real colony. Of the
+roughly 100 rates listed in [docs/SOURCES.md](docs/SOURCES.md), about 30 take
+their value from a published study, about 20 follow the direction a study found
+with a guessed size, and about 50 are guesses. That page also lists where the
+model and the studies disagree.
+
+**An example result.** What happens with no caretakers, neutering, adoption,
+animal control or newcomers, so that the cats live on what they hunt and
+scavenge? The table gives the number of cats on a map, averaged over 6
+simulated years, on 8 maps per landscape. A simulated year is 40 days long by
+default. The change is the mean ± standard error over the same 8 maps.
+
+| Landscape | Default settings | No people or newcomers | Change | Colonies that died out |
+|---|---|---|---|---|
+| Farmstead | 42.7 | 4.9 | -37.7 ± 4.1 | 1 of 8 |
+| Suburban edge | 35.4 | 3.5 | -31.8 ± 2.2 | 5 of 8 |
+| Industrial lot | 46.5 | 7.0 | -39.5 ± 2.8 | 1 of 8 |
+| Old city | 83.0 | 54.0 | -29.1 ± 3.3 | 0 of 8 |
+
+No colony died out with the default settings. The old city keeps its food
+stalls, cafés and doorstep bowls in this test, which is probably why it holds up
+best. The runs are in [results/rabbits-2026-12-22](results/rabbits-2026-12-22)
+and predate the latest grooming fix. The code and results were produced with AI
+help, and the results are still under review.
+
+## Run it on your computer
+
+Download [sim/colony.html](sim/colony.html) and open it in a browser. The whole
+simulator is that one file.
+
+To change the code, edit `src/` and rebuild the page (needs Node.js):
 
 ```
-src/                The simulator's source, in pieces joined in order
-                    (see src/README.md).
-sim/colony.html     The built simulator page (do not edit by hand). The
-                    v75 candidate plus later fixes, not yet published.
-docs/HANDOFF.md     Handoff written 2026-12-19: how the code is organized,
-                    current state, open work, literature used.
-notes/NOTES.md      Lab notebook: every version, change, test and result.
-tools/              Test and build scripts (Node + Playwright): golden
-                    traces, smoke test, fuzz test, test page, Pages build.
-tests/golden/       Golden traces: state hashes that pin the simulator's
-                    behavior (see tools/trace.mjs).
-AGENTS.md           Rules for AI agents and for anyone editing the code.
-CLAUDE.md           Points Claude Code at AGENTS.md.
-results/exp5/       v74 comparison batch: 288 maps (12 scenarios x 4
-                    landscapes x seeds 2001-2006), 10 years each.
-                    comparison.txt, per_map.csv, runs.jsonl.gz, README.md.
+npm ci
+node tools/build.mjs
 ```
 
-Planned folders, created when their contents exist:
+## Find your way around
 
-```
-tools/              Batch scripts (to be added beside the test scripts).
-analysis/           Python scripts that summarize batch output.
-results/            More batch results as they are run.
-dashboard/          Page text for the dashboard artifact.
-```
-
-## Missing pieces
-
-The handoff describes scripts and data from an earlier session that did not
-survive. None of these are in the repo yet, and none should be recreated
-from guesswork:
-
-- `tools/`: `batch_default.js`, `batch_scenarios.js`, `loaderr.js`,
-  `diag/*.js`. (`make_fuzz.py`, `ui4.js`, `fuzz.js` and `replay.js` were
-  replaced on 2026-12-20 by new scripts with their own checks:
-  `make-test-page.mjs`, `smoke.mjs`, `fuzz.mjs` and `trace.mjs`.
-  `batch_default.js` and `cmp.py`'s paired comparison were replaced on
-  2026-12-21 by the new `tools/batch.mjs`, whose output format differs;
-  see its header.)
-- `analysis/`: `cmp.py`, `msum_all.py`, `aggregate.py`, `agg3.py`
-- `results/`: `exp4/` (v73) and `ftAJ/` (the v74 32-map Default
-  baseline for the v75 route-fix test; `exp5/` is a different batch and
-  does not replace it, so a new v74 baseline must be run)
-- `dashboard/index.html` and `dashboard/experiments_data_v73/`
-- The earlier entries of `notes/NOTES.md`
-
-v74 itself is in the history as tag `v74`. Until the batch tools are
-rebuilt, behavior changes cannot get the 32-map test `AGENTS.md` asks
-for, and any such change should say so.
+| Where | What |
+|---|---|
+| [src/](src/README.md) | The simulator's source code and how it fits together |
+| [sim/colony.html](sim/colony.html) | The built page; never edited by hand |
+| [docs/SOURCES.md](docs/SOURCES.md) | Where each rate comes from |
+| [docs/GLOSSARY.md](docs/GLOSSARY.md) | Short names used in the code |
+| [docs/design/](docs/design) | Design notes for the larger changes |
+| [notes/NOTES.md](notes/NOTES.md) | Lab notebook: every change, test and result |
+| [results/](results) | Data from the test batches |
+| [tools/](tools) and [tests/](tests) | Build, test and batch scripts, and the recorded runs they check against |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Project history up to 2026-12-19, and [what was lost](docs/MISSING.md) from that time |
 
 ## Contributing
 
-Read `AGENTS.md` first. Work on a branch, keep the simulation deterministic
-(seeded `SR()`, never `Math.random` in sim code), log every change in
-`notes/NOTES.md`, and open a pull request. Cho reviews and merges.
+Read [AGENTS.md](AGENTS.md) first: it has the rules for people and AI agents
+alike. Work on a branch, log changes in behavior in `notes/NOTES.md`, and open
+a pull request. Cho reviews and merges.
+
+## License
+
+[MIT](LICENSE)
