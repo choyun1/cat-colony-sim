@@ -95,6 +95,9 @@ Each cat's traits `c.tr` are drawn from its genes `c.G` (heritability 0.45,
 
 ## A cat (`c`, made by `newCat` in `sim/cats.js`)
 
+The names met most often. Every field of a cat, a bowl and a caretaker, with
+its type and meaning, is in `src/sim/types.js`.
+
 | Name | Meaning | Unit |
 |---|---|---|
 | `id`, `t` | id number; personality type (index into `TY`) | |
@@ -134,7 +137,6 @@ Each cat's traits `c.tr` are drawn from its genes `c.G` (heritability 0.45,
 | `pet` | came as a dumped pet | |
 | `emi` | left the map as an emigrant | |
 | fields starting with `_` | values cached for one tick or a few (for example `_sh` in a shed, `_tr` at a tree, `_wd` in the woods) | |
-| `cool`, `nm`, `wait`, `chase`, `pl`, `pcool`, `gr`, `grO`, `grq`, `ateT`, `amb`, `av`, `avL`, `avN`, `avT`, `carryK`, `carryT`, `carryV`, `court`, `fl`, `froze`, `fedT`, `hc`, `held`, `ign`, `inH`, `margin`, `nOff`, `ref`, `ref2`, `shel`, `sprayed`, `ux`, `uy`, `wetT`, `woke`, `via`, `kin`, `tame0`, `joinT` | not yet described | |
 
 ## State counters (`S`)
 

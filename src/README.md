@@ -75,6 +75,12 @@ How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
   template and style sheet are left as written (`.prettierignore` says
   why).
 
+`sim/types.js` describes what a cat, a bowl and a caretaker are made of:
+every field, its type and what it means. It holds only comments (JSDoc,
+which TypeScript's checker can read) and is not in `parts.txt`, so it never
+reaches the page. Update it when you add, rename or remove a field. No
+automatic check compares it with the code yet.
+
 `index.template.html` is the page around the script (head, help text,
 controls); `styles.css` is its style sheet.
 
