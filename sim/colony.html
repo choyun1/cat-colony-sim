@@ -3250,7 +3250,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         birds_killed_total: S.kills ? S.kills.bird : 0,
         rain: S.wet > 0.2 ? "yes" : "no",
         heatwave: S.hw > 0 ? "yes" : "no",
-        caretakers_away: (S.carers || []).filter((carer) => carer.away >= dayNumber() && !carer.vacant).length,
+        caretakers_away: (S.carers || []).filter(
+          (carer) => carer.away >= dayNumber() && !carer.vacant
+        ).length,
         houses_empty: (S.carers || []).filter((carer) => carer.vacant).length,
         lines: catsPerLine
       });
@@ -6088,7 +6090,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
       const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
       layout.stn.forEach(
-        ([x, y], q) => S.stn.push({ x: originX + x, y: originY + y, q, ti: tileIndex, stock: 30, clk: 0 })
+        ([x, y], q) => S.stn.push(
+          {
+            x: originX + x,
+            y: originY + y,
+            q,
+            ti: tileIndex,
+            stock: 30,
+            clk: 0
+          }
+        )
       );
       if (layout.kind === "city")
         for (const [x, y, scrapKind] of layout.scraps || [])

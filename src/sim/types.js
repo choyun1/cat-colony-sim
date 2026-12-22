@@ -29,6 +29,16 @@
  */
 
 /**
+ * A rectangle on a patch, such as a shed: its top-left corner, measured from
+ * the patch's own corner, and its size, px.
+ * @typedef {object} Box
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ */
+
+/**
  * One value per heritable trait (sim/genetics.js, TRAITS). Used for a cat's
  * genes (G) and for the traits it shows (tr).
  * @typedef {object} Traits
@@ -242,6 +252,36 @@
  * @property {number} water water in it: 1 full, 0 dry
  */
 
+/**
+ * A raised spot to sit and watch from (S.perch, one list per patch). Made by
+ * buildPerches in sim/knowledge.js.
+ * @typedef {object} Perch
+ * @property {number} x
+ * @property {number} y
+ * @property {string} k what it is: 'fence post', 'fence', 'wall', 'roof',
+ *   'pallets' or 'ledge'
+ * @property {number} [bad] 1 if in water or on a road; those are dropped
+ */
+
+/**
+ * A place a cat can know (the keys of Cat.kn). A Point is a stretch of
+ * water's edge (S.wpts).
+ * @typedef {FoodSpot | WaterSpot | Point} Place
+ */
+
+/**
+ * The map overlay counts (overlayGrids in sim/overlays-and-records.js): one
+ * number per 20 px cell, row by row.
+ * @typedef {object} OverlayGrids
+ * @property {number} w cells across
+ * @property {number} h cells down
+ * @property {Float32Array} eat meals eaten there
+ * @property {Float32Array} sleep times a cat was seen asleep there
+ * @property {Float32Array[]} home times a cat was seen there, by personality
+ *   type
+ * @property {any[]} deaths where and why cats died
+ */
+
 // ---------- a cat ----------
 
 /**
@@ -440,7 +480,7 @@
  * @property {boolean} felvImm fought FeLV off; immune
  * @property {number} fiv FIV: tick when infected, as for felv; 0 if not
  * @property {boolean} vacc vaccinated
- * @property {boolean} shel its home gives shelter
+ * @property {boolean | null} shel its home gives shelter
  *
  * Hunting
  * @property {number} sk hunting skill, 0 to 1
@@ -798,5 +838,15 @@
  * @property {Caretaker[]} carers one per patch
  * @property {Neighbor[]} nbrs
  * @property {number[]} neutered cats neutered, by personality type
+ * @property {number[]} adopted cats adopted, by personality type
+ * @property {Record<string, number>} deaths by cause (CauseOfDeath)
+ * @property {Perch[][]} perch perches, by patch
+ * @property {Point[][]} wpts water's edge, by patch
+ * @property {number[][]} hist history for the charts: cats of each type
+ * @property {number[]} mhist history: mice
+ * @property {(number | null)[][]} thist history: adults' average tameness,
+ *   escalation, caution and playfulness; null when there are no adults
+ * @property {[number, number][]} nhist history: share of adults neutered, and
+ *   number of cats
  * @property {Map<number, ArchivedCat>} arch every cat so far, by id
  */

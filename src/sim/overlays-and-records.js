@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TY, DAY, P, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { W, H } from './map/tiles.js';
@@ -11,45 +12,54 @@ import { ADULT } from './disease-and-life-cycle.js';
 import { archiveAdd } from './archive.js';
 
 // ---------- map overlays: where cats eat, sleep, live and die, on a 20 px grid for the whole run ----------
-export let overlayGrids = null,
+export let /** @type {OverlayGrids | null} */ overlayGrids = null,
   ovMode = '',
   ovCause = '',
-  overlayCanvas = null,
+  /** @type {HTMLCanvasElement | null} */ overlayCanvas = null,
   overlayStamp = -1,
-  familyCatId = null,
+  /** @type {number | null} */ familyCatId = null,
   familyShownT = -1e9,
-  lastRows = [];
+  /** @type {any[]} */ lastRows = [];
 export const OVERLAY_CELL = 20;
 // setters for overlayGrids, ovMode, ovCause, overlayCanvas, overlayStamp,
 // familyCatId, familyShownT, lastRows,
 // which other files change (a module cannot assign another module's variable)
+/** @param {OverlayGrids | null} value */
 export function setOverlayGrids(value) {
   overlayGrids = value;
 }
+/** @param {string} value */
 export function setOvMode(value) {
   ovMode = value;
 }
+/** @param {string} value */
 export function setOvCause(value) {
   ovCause = value;
 }
+/** @param {HTMLCanvasElement | null} value */
 export function setOverlayCanvas(value) {
   overlayCanvas = value;
 }
+/** @param {number} value */
 export function setOverlayStamp(value) {
   overlayStamp = value;
 }
+/** @param {number | null} value */
 export function setFamilyCatId(value) {
   familyCatId = value;
 }
+/** @param {number} value */
 export function setFamilyShownT(value) {
   familyShownT = value;
 }
+/** @param {any[]} value */
 export function setLastRows(value) {
   lastRows = value;
 }
 // Empty overlay grids for the current map, one value per 20 px cell:
 // eat (where cats ate), sleep (where they slept), home (one grid per
 // personality type, where cats of that type were) and a list of deaths.
+/** @returns {OverlayGrids} */
 export function newOverlayGrids() {
   const cols = Math.ceil(W / OVERLAY_CELL),
     rows = Math.ceil(H / OVERLAY_CELL);
@@ -65,6 +75,12 @@ export function newOverlayGrids() {
 // Adds amount to the cell under (x, y) of one overlay grid (positions off
 // the map count in the nearest edge cell). Does nothing while the
 // overlays are off.
+/**
+ * @param {Float32Array | null} grid
+ * @param {number} x
+ * @param {number} y
+ * @param {number} amount
+ */
 export function addToOverlay(grid, x, y, amount) {
   if (!overlayGrids || !grid) return;
   const cellIndex =
@@ -91,7 +107,7 @@ function recordArchive() {
   if (S.tick % DAY === 0) {
     const cats = S.cats,
       adults = cats.filter(cat => cat.age >= ADULT),
-      catsPerLine = {},
+      catsPerLine = /** @type {Record<number, number>} */ ({}),
       daysPerYear = 4 * P.slen,
       daysDone = dayNumber() - 1; // days before today, counting from 0
     for (const cat of cats) catsPerLine[cat.line] = (catsPerLine[cat.line] || 0) + 1;
@@ -130,8 +146,9 @@ function recordArchive() {
       birds_killed_total: S.kills ? S.kills.bird : 0,
       rain: S.wet > 0.2 ? 'yes' : 'no',
       heatwave: S.hw > 0 ? 'yes' : 'no',
-      caretakers_away: (S.carers || []).filter(carer => carer.away >= dayNumber() && !carer.vacant)
-        .length,
+      caretakers_away: (S.carers || []).filter(
+        carer => /** @type {number} */ (carer.away) >= dayNumber() && !carer.vacant,
+      ).length,
       houses_empty: (S.carers || []).filter(carer => carer.vacant).length,
       lines: catsPerLine,
     });
@@ -174,7 +191,7 @@ export function record() {
   // average traits of the adults: tameness, escalation, caution, playfulness
   {
     const adults = S.cats.filter(cat => cat.age >= ADULT),
-      adultMean = trait =>
+      adultMean = (/** @type {keyof Traits} */ trait) =>
         adults.length ? adults.reduce((sum, cat) => sum + cat.tr[trait], 0) / adults.length : null;
     S.thist.push([adultMean('tame'), adultMean('esc'), adultMean('cau'), adultMean('play')]);
     if (S.thist.length > 400) S.thist = S.thist.filter((_, i) => i % 2 === 0);
