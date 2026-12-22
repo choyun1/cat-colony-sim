@@ -308,6 +308,9 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
 | Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
 | Bird, rat | `BIRD_VALUE`, `RAT_VALUE`, `BIG_RAT_VALUE` | 1.4, 1.5 and 2.5 mice | | uncited: tuning guess. Written as multiples of a mouse since 2026-12-21, so they scale with it. |
+| Young rabbit | `rabbitMeal`, `YOUNG_WEIGHT` (`sim/rabbits.js`) | 75 to 220 g at 0.2 energy per gram, so 15 to 44 energy (4 to 11 mice) | up to a day and a half of a resting adult's use | size limit cited: cats rarely bring in cottontails over about 220 g (Paul & Friend 2020, abstract read). Energy per gram is a mouse's. Added 2026-12-22. |
+| Young rabbits arriving | `YOUNG_PER_DAY`, `YOUNG_BY_SEASON` | 1.2 per patch per day in summer, x0.7 in spring, x0.4 in autumn, none in winter; catchable for 4 weeks of the simulated year (about 3 days) | tuned so that a fed cat catches about 2 to 5 per 365 DAY | season cited: litters February to September (Animal Diversity Web). The rate is a tuning guess; two house cats took about 1 to 2 a year (Flux 2017). |
+| Grown rabbits | `GROWN_PER_PATCH`, `GROWN_OTHER_DEATHS`, `MOVE_IN` | 3 per patch; other causes kill one after 2.5 years on average, on top of predators and cars; replaced after about a month | | life span cited: 15 months on average (Virginia DWR). Numbers and hunters' odds are tuning guesses. |
 | Pounce success | `step` | 1 - `P.dodge` (0.65 by default, was 0.5) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 35% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/hunting-2026-12-21; 47% before) | cited: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). Changed 2026-12-21 (difference 2). The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
 | Final rush at prey | `RUSH_SPEED` (`sim/constants.js`) | 2.4 x walking speed (was 1.6) | | direction cited: real cats gallop 5 to 7 times as fast as they walk (Verdugo 2013, Kim 2014). The value is a tuning guess. Changed 2026-12-22. |
 | Staying on a hunt | `choose` (`sim/decisions.js`) | up to +3 to the value of the prey already being chased, in proportion to hunger | | uncited: tuning guess. Added 2026-12-22. |
@@ -316,7 +319,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Body reserve | `BODY_RESERVE` (`sim/genetics.js`) | 180 energy (kittens 50) | about 6 days of resting use for an adult, under 2 for a kitten | uncited: tuning guess (no source read on how long a free-roaming cat survives without food). |
 | Rebuilding reserves | `step` | up to 0.06 energy a tick moves into reserve above 55 energy, at 80% efficiency; fat (condition above 1) is used up over 14 DAY | | uncited: tuning guess. |
 | Fat from overeating | `gain`, `FAT_CONVERSION` | 0.6 of what is eaten past full, x appetite | | uncited: tuning guess. |
-| Palatability | `PALATABILITY` | kibble 0.7, treats 0.8, mouse 0.15, bird 0.2, rat 0.3 | how readily a full cat keeps eating | uncited: tuning guess. |
+| Palatability | `PALATABILITY` | kibble 0.7, treats 0.8, mouse 0.15, bird 0.2, rat 0.3, rabbit 0.3 | how readily a full cat keeps eating | uncited: tuning guess. |
 | Thirst | `step` | water lasts about 1.6 DAY, faster in heat, moving or nursing; death after 2.5 DAY without water | | uncited: tuning guess. |
 
 ### Differences to decide
@@ -343,7 +346,8 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 
 - A primary source for mouse energy content, and one for how long a
   free-roaming cat survives without food or water.
-- Hunting success by prey type (birds, rats).
+- Hunting success by prey type (birds, rats, rabbits), and how many rabbits a
+  North American feral cat kills in a year.
 
 ## Area 4: deaths from cars, predators and weather
 

@@ -11,9 +11,11 @@ sim/genetics.js
 sim/toms-and-queens.js
 sim/wildlife.js
 sim/disease-and-life-cycle.js
+sim/names.js
 sim/people.js
 sim/knowledge.js
 sim/rats.js
+sim/rabbits.js
 sim/caretaker-lives.js
 sim/trust.js
 sim/season-looks.js

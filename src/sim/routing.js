@@ -10,27 +10,35 @@ import { MRES } from './map/terrain.js';
 import { LY, RM, MM, WM, FM, MW, MH, W, H, K } from './map/tiles.js';
 
 // ---------- geometry ----------
+// The map is K x K patches, each TW x TH px (1000 x 650), numbered
+// row by row from the top left.
 const rowOfY = y => clamp(Math.floor(y / TH), 0, K - 1);
+// the patch number at (x, y), clamped onto the map
 export const tileOf = (x, y) => rowOfY(y) * K + clamp(Math.floor(x / TW), 0, K - 1);
-export const tileOrigin = ti => [(ti % K) * TW, Math.floor(ti / K) * TH];
+// the top-left corner of a patch, in map px
+export const tileOrigin = tileIndex => [(tileIndex % K) * TW, Math.floor(tileIndex / K) * TH];
+// a map position measured from its patch's top-left corner
 export const localY = y => y - rowOfY(y) * TH,
   localX = x => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
-export const gridAt = (M, x, y) => {
+// a map grid's value at (x, y), one value per 10 px cell (0 off the map)
+export const gridAt = (grid, x, y) => {
   const X = Math.floor(x / MRES),
     Y = Math.floor(y / MRES);
-  return X >= 0 && Y >= 0 && X < MW && Y < MH ? M[Y * MW + X] : 0;
+  return X >= 0 && Y >= 0 && X < MW && Y < MH ? grid[Y * MW + X] : 0;
 };
+// which road (numbered from 1) is at (x, y), or 0; always 0 with roads off
 export const roadIdx = (x, y) => (P.road ? gridAt(RM, x, y) : 0);
 export const inRoad = (x, y) => roadIdx(x, y) > 0;
+// in meadow grass (meadow-grid cells marked 1), not on a road
 export const inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
-// which road (1-based) a straight walk from a to b would cross, or 0
-// does a straight walk from a to b run into water?
+// does a straight walk from a to b run into water? Checked every 8 px,
+// not counting the two ends.
 export function crossesWater(x1, y1, x2, y2) {
   if (!WM) return false;
-  const d = Math.hypot(x2 - x1, y2 - y1),
-    n = Math.ceil(d / 8);
-  for (let i = 1; i < n; i++)
-    if (gridAt(WM, x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n) === 1) return true;
+  const dist = Math.hypot(x2 - x1, y2 - y1),
+    steps = Math.ceil(dist / 8);
+  for (let i = 1; i < steps; i++)
+    if (gridAt(WM, x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps) === 1) return true;
   return false;
 }
 // shared routes around water: cats know the way to places they know, so when water lies on the straight line the way round is planned once
@@ -45,15 +53,18 @@ let routeGridW = 0,
   routeSeen = null,
   routeClosed = null,
   routeSearchId = 0;
+// The route grid, built once per map (again only when the water grid
+// changes): 1 for each 16 px square whose center is in water. It also
+// clears the route cache and the search arrays.
 function routeGrid() {
   if (routeWater && routeWater._wm === WM) return routeWater;
   routeGridW = Math.ceil(W / ROUTE_CELL);
   routeGridH = Math.ceil(H / ROUTE_CELL);
-  const n = routeGridW * routeGridH,
-    g = new Uint8Array(n);
+  const cellCount = routeGridW * routeGridH,
+    isWater = new Uint8Array(cellCount);
   for (let y = 0; y < routeGridH; y++)
     for (let x = 0; x < routeGridW; x++)
-      g[y * routeGridW + x] =
+      isWater[y * routeGridW + x] =
         gridAt(
           WM,
           Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
@@ -61,17 +72,19 @@ function routeGrid() {
         ) === 1
           ? 1
           : 0;
-  // a step between two neighboring dry squares is blocked if the straight line between their centers touches water (thin or diagonal streams fall between square centers)
-  const eb = new Uint8Array(n * 9),
-    hit = (x1, y1, x2, y2) => {
-      const d = Math.hypot(x2 - x1, y2 - y1),
-        k = Math.ceil(d / 3);
-      for (let i = 1; i < k; i++)
+  // a step between two neighboring dry squares is blocked if the straight line between their centers touches water (thin or diagonal streams fall between square centers).
+  // blockedStep has 9 slots per square, one per neighbor:
+  // (dy + 1) x 3 + (dx + 1). The line is checked every 3 px.
+  const blockedStep = new Uint8Array(cellCount * 9),
+    lineHitsWater = (x1, y1, x2, y2) => {
+      const dist = Math.hypot(x2 - x1, y2 - y1),
+        steps = Math.ceil(dist / 3);
+      for (let i = 1; i < steps; i++)
         if (
           gridAt(
             WM,
-            Math.min(W - 1, x1 + ((x2 - x1) * i) / k),
-            Math.min(H - 1, y1 + ((y2 - y1) * i) / k),
+            Math.min(W - 1, x1 + ((x2 - x1) * i) / steps),
+            Math.min(H - 1, y1 + ((y2 - y1) * i) / steps),
           ) === 1
         )
           return true;
@@ -79,64 +92,76 @@ function routeGrid() {
     };
   for (let y = 0; y < routeGridH; y++)
     for (let x = 0; x < routeGridW; x++) {
-      const i = y * routeGridW + x;
-      if (g[i]) continue;
-      const cx = Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
-        cy = Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2);
+      const cell = y * routeGridW + x;
+      if (isWater[cell]) continue;
+      const centerX = Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
+        centerY = Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2);
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dy) continue;
           const X = x + dx,
             Y = y + dy;
-          if (X < 0 || Y < 0 || X >= routeGridW || Y >= routeGridH || g[Y * routeGridW + X])
+          if (X < 0 || Y < 0 || X >= routeGridW || Y >= routeGridH || isWater[Y * routeGridW + X])
             continue;
           if (
-            hit(
-              cx,
-              cy,
+            lineHitsWater(
+              centerX,
+              centerY,
               Math.min(W - 1, X * ROUTE_CELL + ROUTE_CELL / 2),
               Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2),
             )
           )
-            eb[i * 9 + (dy + 1) * 3 + dx + 1] = 1;
+            blockedStep[cell * 9 + (dy + 1) * 3 + dx + 1] = 1;
         }
     }
-  g._eb = eb;
-  g._wm = WM;
-  routeWater = g;
+  isWater._eb = blockedStep;
+  isWater._wm = WM;
+  routeWater = isWater;
   routeCache = new Map();
-  routeCost = new Float32Array(n);
-  routeParent = new Int32Array(n);
-  routeSeen = new Uint32Array(n);
-  routeClosed = new Uint32Array(n);
+  routeCost = new Float32Array(cellCount);
+  routeParent = new Int32Array(cellCount);
+  routeSeen = new Uint32Array(cellCount);
+  routeClosed = new Uint32Array(cellCount);
   routeSearchId = 0;
-  return g;
+  return isWater;
 }
+// astarSearch, timed (S.astarMs, for the speed readout)
 function astar(x1, y1, x2, y2) {
-  const T0 = performance.now(),
-    r = astarSearch(x1, y1, x2, y2);
-  S.astarMs = (S.astarMs || 0) + performance.now() - T0;
-  return r;
+  const startMs = performance.now(),
+    result = astarSearch(x1, y1, x2, y2);
+  S.astarMs = (S.astarMs || 0) + performance.now() - startMs;
+  return result;
 }
+// The shortest dry walk from (x1, y1) to (x2, y2), by A* search on the
+// route grid: steps to the 8 neighbors cost 1 (1.414 diagonally); a
+// diagonal step may not cut the corner of a water square, and no step
+// may cross water between square centers. The guess of the cost still
+// to go is the octile distance (no water). It gives up after 60,000
+// squares. The path of square centers is then pulled tight: from each
+// point it jumps to the farthest later point it can walk to in a
+// straight line. Returns { pts, len } (the points after the start, and
+// the length in px) or null.
 function astarSearch(x1, y1, x2, y2) {
-  const g = routeGrid(),
-    w = routeGridW,
-    h = routeGridH;
+  const isWater = routeGrid(),
+    gridW = routeGridW,
+    gridH = routeGridH;
   S.astarN = (S.astarN || 0) + 1;
-  const cell = (x, y) => [
-    clamp(Math.floor(x / ROUTE_CELL), 0, w - 1),
-    clamp(Math.floor(y / ROUTE_CELL), 0, h - 1),
+  const cellOf = (x, y) => [
+    clamp(Math.floor(x / ROUTE_CELL), 0, gridW - 1),
+    clamp(Math.floor(y / ROUTE_CELL), 0, gridH - 1),
   ];
-  // snap a point to a nearby dry square it can actually reach without wading (never to the far bank of a stream)
-  const dry = ([x, y], px, py) => {
-    let alt = -1;
-    for (let r = 0; r <= 3; r++)
-      for (let dy = -r; dy <= r; dy++)
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+  // snap a point to a nearby dry square it can actually reach without wading (never to the far bank of a stream).
+  // It looks in rings up to 3 squares out; if no dry square in reach can
+  // be walked to straight, it takes the first dry square found.
+  const nearestDryCell = ([x, y], px, py) => {
+    let fallback = -1;
+    for (let ring = 0; ring <= 3; ring++)
+      for (let dy = -ring; dy <= ring; dy++)
+        for (let dx = -ring; dx <= ring; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
           const X = x + dx,
             Y = y + dy;
-          if (X < 0 || Y < 0 || X >= w || Y >= h || g[Y * w + X]) continue;
+          if (X < 0 || Y < 0 || X >= gridW || Y >= gridH || isWater[Y * gridW + X]) continue;
           if (
             !crossesWater(
               px,
@@ -145,121 +170,134 @@ function astarSearch(x1, y1, x2, y2) {
               Math.min(H - 1, Y * ROUTE_CELL + ROUTE_CELL / 2),
             )
           )
-            return Y * w + X;
-          if (alt < 0) alt = Y * w + X;
+            return Y * gridW + X;
+          if (fallback < 0) fallback = Y * gridW + X;
         }
-    return alt;
+    return fallback;
   };
-  const s = dry(cell(x1, y1), x1, y1),
-    t = dry(cell(x2, y2), x2, y2);
-  if (s < 0 || t < 0) return null;
-  if (s === t) return { pts: [[x2, y2]], len: Math.hypot(x2 - x1, y2 - y1) };
-  const gen = ++routeSearchId,
-    tx = t % w,
-    ty = (t / w) | 0,
-    hf = i => {
-      const dx = Math.abs((i % w) - tx),
-        dy = Math.abs(((i / w) | 0) - ty);
+  const startCell = nearestDryCell(cellOf(x1, y1), x1, y1),
+    goalCell = nearestDryCell(cellOf(x2, y2), x2, y2);
+  if (startCell < 0 || goalCell < 0) return null;
+  if (startCell === goalCell) return { pts: [[x2, y2]], len: Math.hypot(x2 - x1, y2 - y1) };
+  // the search arrays are reused; a square counts as seen or closed only
+  // if it carries this search's id
+  const searchId = ++routeSearchId,
+    goalX = goalCell % gridW,
+    goalY = (goalCell / gridW) | 0,
+    // octile distance: max + 0.414 x min of the x and y gaps
+    heuristic = cell => {
+      const dx = Math.abs((cell % gridW) - goalX),
+        dy = Math.abs(((cell / gridW) | 0) - goalY);
       return dx + dy - 0.586 * Math.min(dx, dy);
     };
-  const F = [],
-    N = [];
-  const push = (f, i) => {
-    let k = N.length;
-    F.push(f);
-    N.push(i);
-    while (k > 0) {
-      const q = (k - 1) >> 1;
-      if (F[q] <= f) break;
-      F[k] = F[q];
-      N[k] = N[q];
-      k = q;
+  // a binary min-heap of squares to visit, ordered by cost so far plus
+  // the guess; heapCost[k] and heapCell[k] go together
+  const heapCost = [],
+    heapCell = [];
+  const push = (cost, cell) => {
+    let slot = heapCell.length;
+    heapCost.push(cost);
+    heapCell.push(cell);
+    while (slot > 0) {
+      const parent = (slot - 1) >> 1;
+      if (heapCost[parent] <= cost) break;
+      heapCost[slot] = heapCost[parent];
+      heapCell[slot] = heapCell[parent];
+      slot = parent;
     }
-    F[k] = f;
-    N[k] = i;
+    heapCost[slot] = cost;
+    heapCell[slot] = cell;
   };
   const pop = () => {
-    const top = N[0],
-      lf = F.pop(),
-      ln = N.pop(),
-      n = N.length;
-    if (n) {
-      let k = 0;
+    const top = heapCell[0],
+      lastCost = heapCost.pop(),
+      lastCell = heapCell.pop(),
+      size = heapCell.length;
+    if (size) {
+      let slot = 0;
       for (;;) {
-        let a = 2 * k + 1;
-        if (a >= n) break;
-        if (a + 1 < n && F[a + 1] < F[a]) a++;
-        if (F[a] >= lf) break;
-        F[k] = F[a];
-        N[k] = N[a];
-        k = a;
+        let child = 2 * slot + 1;
+        if (child >= size) break;
+        if (child + 1 < size && heapCost[child + 1] < heapCost[child]) child++;
+        if (heapCost[child] >= lastCost) break;
+        heapCost[slot] = heapCost[child];
+        heapCell[slot] = heapCell[child];
+        slot = child;
       }
-      F[k] = lf;
-      N[k] = ln;
+      heapCost[slot] = lastCost;
+      heapCell[slot] = lastCell;
     }
     return top;
   };
-  routeSeen[s] = gen;
-  routeCost[s] = 0;
-  routeParent[s] = -1;
-  push(hf(s), s);
+  routeSeen[startCell] = searchId;
+  routeCost[startCell] = 0;
+  routeParent[startCell] = -1;
+  push(heuristic(startCell), startCell);
   let found = false,
-    it = 0;
-  while (N.length && it++ < 60000) {
-    const i = pop();
-    if (i === t) {
+    iterations = 0;
+  while (heapCell.length && iterations++ < 60000) {
+    const cell = pop();
+    if (cell === goalCell) {
       found = true;
       break;
     }
-    if (routeClosed[i] === gen) continue;
-    routeClosed[i] = gen;
-    const x = i % w,
-      y = (i / w) | 0,
-      gi = routeCost[i];
+    if (routeClosed[cell] === searchId) continue;
+    routeClosed[cell] = searchId;
+    const x = cell % gridW,
+      y = (cell / gridW) | 0,
+      costHere = routeCost[cell];
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const X = x + dx,
           Y = y + dy;
-        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-        const j = Y * w + X;
-        if (g[j] || routeClosed[j] === gen) continue;
-        if (dx && dy && (g[y * w + X] || g[Y * w + x])) continue;
-        if (g._eb[i * 9 + (dy + 1) * 3 + dx + 1]) continue;
-        const ng = gi + (dx && dy ? 1.414 : 1);
-        if (routeSeen[j] === gen && routeCost[j] <= ng) continue;
-        routeSeen[j] = gen;
-        routeCost[j] = ng;
-        routeParent[j] = i;
-        push(ng + hf(j), j);
+        if (X < 0 || Y < 0 || X >= gridW || Y >= gridH) continue;
+        const next = Y * gridW + X;
+        if (isWater[next] || routeClosed[next] === searchId) continue;
+        if (dx && dy && (isWater[y * gridW + X] || isWater[Y * gridW + x])) continue;
+        if (isWater._eb[cell * 9 + (dy + 1) * 3 + dx + 1]) continue;
+        const newCost = costHere + (dx && dy ? 1.414 : 1);
+        if (routeSeen[next] === searchId && routeCost[next] <= newCost) continue;
+        routeSeen[next] = searchId;
+        routeCost[next] = newCost;
+        routeParent[next] = cell;
+        push(newCost + heuristic(next), next);
       }
   }
   if (!found) return null;
-  const cells = [];
-  for (let i = t; i !== s && i >= 0; i = routeParent[i])
-    cells.push([
-      (i % w) * ROUTE_CELL + ROUTE_CELL / 2,
-      ((i / w) | 0) * ROUTE_CELL + ROUTE_CELL / 2,
+  // the path of square centers, start to goal, then the goal point itself
+  const path = [];
+  for (let cell = goalCell; cell !== startCell && cell >= 0; cell = routeParent[cell])
+    path.push([
+      (cell % gridW) * ROUTE_CELL + ROUTE_CELL / 2,
+      ((cell / gridW) | 0) * ROUTE_CELL + ROUTE_CELL / 2,
     ]);
-  cells.reverse();
-  cells.push([x2, y2]);
-  const pts = [];
-  let cx = x1,
-    cy = y1,
-    k = 0,
-    len = 0;
-  while (k < cells.length) {
-    let j = k;
-    while (j + 1 < cells.length && !crossesWater(cx, cy, cells[j + 1][0], cells[j + 1][1])) j++;
-    pts.push(cells[j]);
-    len += Math.hypot(cells[j][0] - cx, cells[j][1] - cy);
-    cx = cells[j][0];
-    cy = cells[j][1];
-    k = j + 1;
+  path.reverse();
+  path.push([x2, y2]);
+  // pull it tight
+  const points = [];
+  let fromX = x1,
+    fromY = y1,
+    nextIndex = 0,
+    length = 0;
+  while (nextIndex < path.length) {
+    let reach = nextIndex;
+    while (
+      reach + 1 < path.length &&
+      !crossesWater(fromX, fromY, path[reach + 1][0], path[reach + 1][1])
+    )
+      reach++;
+    points.push(path[reach]);
+    length += Math.hypot(path[reach][0] - fromX, path[reach][1] - fromY);
+    fromX = path[reach][0];
+    fromY = path[reach][1];
+    nextIndex = reach + 1;
   }
-  return { pts, len };
+  return { pts: points, len: length };
 }
-// a route between two spots (null if water cuts them off); sres is how close two starting points must be to share one
+// a route between two spots (null if water cuts them off); sres is how close two starting points must be to share one.
+// The cache key is the goal's 32 px square plus the start's sres px
+// square. The cache is emptied when it passes 8,000 routes.
 export function route(x1, y1, x2, y2, sres = 48) {
   routeGrid();
   const key =
@@ -273,36 +311,44 @@ export function route(x1, y1, x2, y2, sres = 48) {
     ',' +
     ((y1 / sres) | 0);
   if (routeCache.size > 8000) routeCache.clear();
-  let r = routeCache.get(key);
-  if (r === undefined) {
-    r = astar(x1, y1, x2, y2);
-    routeCache.set(key, r);
-    return r;
+  let result = routeCache.get(key);
+  if (result === undefined) {
+    result = astar(x1, y1, x2, y2);
+    routeCache.set(key, result);
+    return result;
   }
-  // a shared route is only good if its first leg is reachable from here (a nearby start can be on the far bank of a stream)
-  if (!r || !crossesWater(x1, y1, r.pts[0][0], r.pts[0][1])) return r;
-  const k2 = key + 'f' + ((x1 / 16) | 0) + ',' + ((y1 / 16) | 0);
-  if (routeCache.has(k2)) return routeCache.get(k2);
-  r = astar(x1, y1, x2, y2);
-  routeCache.set(k2, r);
-  return r;
+  // a shared route is only good if its first leg is reachable from here (a nearby start can be on the far bank of a stream).
+  // If not, plan one for this 16 px start square and cache it apart.
+  if (!result || !crossesWater(x1, y1, result.pts[0][0], result.pts[0][1])) return result;
+  const ownKey = key + 'f' + ((x1 / 16) | 0) + ',' + ((y1 / 16) | 0);
+  if (routeCache.has(ownKey)) return routeCache.get(ownKey);
+  result = astar(x1, y1, x2, y2);
+  routeCache.set(ownKey, result);
+  return result;
 }
+// how far the walk is around water, in px (Infinity if cut off); starts
+// within 96 px share a route
 export const routeLen = (x1, y1, x2, y2) => {
-  const r = route(x1, y1, x2, y2, 96);
-  return r ? r.len : Infinity;
+  const result = route(x1, y1, x2, y2, 96);
+  return result ? result.len : Infinity;
 };
+// which road (1-based) a straight walk from a to b would cross, or 0.
+// Checked every 12 px, not counting the two ends.
 export function crossesRoad(x1, y1, x2, y2) {
-  const d = Math.hypot(x2 - x1, y2 - y1),
-    n = Math.ceil(d / 12);
-  for (let i = 1; i < n; i++) {
-    const r = gridAt(RM, x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n);
-    if (r) return r;
+  const dist = Math.hypot(x2 - x1, y2 - y1),
+    steps = Math.ceil(dist / 12);
+  for (let i = 1; i < steps; i++) {
+    const roadNumber = gridAt(RM, x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps);
+    if (roadNumber) return roadNumber;
   }
   return 0;
 }
-export function inEllipse(e, x, y) {
-  return ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 < 1;
+// inside an ellipse with center (cx, cy) and half-widths rx, ry
+export function inEllipse(ellipse, x, y) {
+  return ((x - ellipse.cx) / ellipse.rx) ** 2 + ((y - ellipse.cy) / ellipse.ry) ** 2 < 1;
 }
+// the layout of the patch at (x, y)
 export const patchAt = (x, y) => LY[tileOf(x, y)];
 export const inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), localY(y));
+// in water (using the flood grid while a flood is on)
 export const water = (x, y) => gridAt(S && S.flood ? FM : WM, x, y) === 1;

@@ -9,7 +9,7 @@ import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
 import { tileOf, tileOrigin, inRoad, water } from './routing.js';
 import { night, dayNumber, fieldSpot } from './weather.js';
-import { HUMAN_NAMES } from './disease-and-life-cycle.js';
+import { HUMAN_NAMES } from './names.js';
 import { caretakerLog } from './caretaker-lives.js';
 import { nearestDry } from './movement.js';
 
