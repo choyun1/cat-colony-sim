@@ -14,6 +14,7 @@ import { nearestDry } from './movement.js';
 
 // ---------- wildlife: bowl raiders and other predators ----------
 // starting numbers per patch by landscape: raccoons, opossums, skunks, foxes, and resident stray dogs (old city only)
+/** @type {Record<string, number[]>} */
 export const WILD_START_COUNTS = {
     farm: [2, 1, 1, 1, 0],
     suburb: [2, 1, 1, 1, 0],
