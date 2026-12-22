@@ -1,0 +1,51 @@
+Old city, 8 seeds, fed (default settings): mean before, then the paired change (mean ± SE) with each set of changes
+all three 8
+   Cats, average over the run 90.734 -15.454 ± 3.099
+   Kittens born 442.375 -99.75 ± 34.008
+   Kittens surviving to adulthood 0.371 -0.034 ± 0.024
+   Adopted 60.125 -1.25 ± 2.914
+   Adults neutered at the end 0.643 -0.02 ± 0.033
+   Deaths: starvation 0.049 -0.018 ± 0.011
+   Deaths: illness (all kinds) 0.799 0.003 ± 0.015
+   Deaths: predators 0.067 0.01 ± 0.012
+   Deaths: cars 0.053 0.014 ± 0.006
+bowl rules only 8
+   Cats, average over the run 90.734 -5.257 ± 3.331
+   Kittens born 442.375 -35.5 ± 26.932
+   Kittens surviving to adulthood 0.371 -0.007 ± 0.008
+   Adopted 60.125 -2.625 ± 2.129
+   Adults neutered at the end 0.643 0.009 ± 0.033
+   Deaths: starvation 0.049 0.013 ± 0.007
+   Deaths: illness (all kinds) 0.799 -0.01 ± 0.007
+   Deaths: predators 0.067 -0.002 ± 0.003
+   Deaths: cars 0.053 0.003 ± 0.004
+chase bonus only 8
+   Cats, average over the run 90.734 -12.439 ± 3.892
+   Kittens born 442.375 -96.625 ± 39.701
+   Kittens surviving to adulthood 0.371 -0.03 ± 0.024
+   Adopted 60.125 -3.5 ± 2.464
+   Adults neutered at the end 0.643 0.006 ± 0.041
+   Deaths: starvation 0.049 -0.008 ± 0.014
+   Deaths: illness (all kinds) 0.799 -0.013 ± 0.022
+   Deaths: predators 0.067 0.016 ± 0.01
+   Deaths: cars 0.053 0.017 ± 0.008
+bowl rules + chase bonus scaled by hunger 8
+   Cats, average over the run 90.734 -0.841 ± 3.766
+   Kittens born 442.375 -37.375 ± 35.925
+   Kittens surviving to adulthood 0.371 0.01 ± 0.01
+   Adopted 60.125 -1.875 ± 2.955
+   Adults neutered at the end 0.643 0.011 ± 0.036
+   Deaths: starvation 0.049 -0.003 ± 0.01
+   Deaths: illness (all kinds) 0.799 -0.013 ± 0.011
+   Deaths: predators 0.067 0.009 ± 0.008
+   Deaths: cars 0.053 0.01 ± 0.007
+same + faster final rush (2.4 x walking speed) 8
+   Cats, average over the run 90.734 -7.394 ± 3.123
+   Kittens born 442.375 -52.375 ± 19.583
+   Kittens surviving to adulthood 0.371 0.005 ± 0.019
+   Adopted 60.125 -2.375 ± 3.139
+   Adults neutered at the end 0.643 -0.002 ± 0.027
+   Deaths: starvation 0.049 -0.012 ± 0.008
+   Deaths: illness (all kinds) 0.799 0.008 ± 0.014
+   Deaths: predators 0.067 0.005 ± 0.009
+   Deaths: cars 0.053 0.008 ± 0.007

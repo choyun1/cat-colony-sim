@@ -1,0 +1,80 @@
+A: results/no-feeding-2026-12-21/default.jsonl
+B: results/prey-only-fixes-2026-12-22/default-final.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        52.3   47.7  -4.625 ± 2.942 
+Cats, average over the run             51.5   52.1  +0.560 ± 1.591 
+Cats, lowest                           26.7   25.4  -1.313 ± 1.381 
+Cats, highest                          83.0   83.0  +0.031 ± 2.708 
+Kittens born                            240    240   +0.094 ± 10.8 
+Kittens surviving to adulthood        0.224  0.221  -0.002 ± 0.012 
+Adults neutered at the end            0.630  0.633  +0.003 ± 0.025 
+Adopted                                47.3   48.8  +1.531 ± 1.515 
+Taken by animal control               0.969  1.781  +0.813 ± 0.530 
+Food eaten by bowl raiders            14066  13497      -569 ± 572 
+Litters per breeding queen per year   1.330  1.312  -0.018 ± 0.021 
+Average age at death, adults (years)  3.046  3.056  +0.010 ± 0.080 
+Average tameness                      0.558  0.575  +0.017 ± 0.013 
+Average aggression                    0.432  0.433  +0.000 ± 0.017 
+Deaths: illness (all kinds)           0.647  0.640  -0.006 ± 0.013 
+Deaths: predators                     0.213  0.211  -0.002 ± 0.015 
+Deaths: starvation                    0.077  0.077  -0.000 ± 0.010 
+Deaths: cars                          0.038  0.049  +0.010 ± 0.006 
+Deaths: fights and toms               0.018  0.016  -0.002 ± 0.002 
+Deaths: old age                       0.001  0.002  +0.001 ± 0.001 
+Share that are Bullys                 0.132  0.127  -0.006 ± 0.014 
+Share that are Gremlins               0.156  0.167  +0.011 ± 0.023 
+Share that are Bolds                  0.243  0.247  +0.005 ± 0.022 
+Share that are Mellows                0.146  0.134  -0.013 ± 0.016 
+Share that are Loners                 0.175  0.167  -0.009 ± 0.015 
+Share that are Hiders                 0.147  0.159  +0.012 ± 0.016 
+
+* |B - A| is at least 2 standard errors from zero
+
+A: results/no-feeding-2026-12-21/no-feeding-no-people.jsonl
+B: results/prey-only-fixes-2026-12-22/prey-only-final.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        12.0   16.3  +4.313 ± 1.264 *
+Cats, average over the run             13.6   17.4  +3.847 ± 0.797 *
+Cats, lowest                          8.094  9.313  +1.219 ± 0.356 *
+Cats, highest                          44.4   48.0  +3.625 ± 1.343 *
+Kittens born                           95.0    135    +40.4 ± 10.7 *
+Kittens surviving to adulthood        0.174  0.224  +0.050 ± 0.023 *
+Adults neutered at the end            0.000  0.000  +0.000 ± 0.000 
+Adopted                               0.000  0.000  +0.000 ± 0.000 
+Taken by animal control               0.000  0.000  +0.000 ± 0.000 
+Food eaten by bowl raiders             8604   7626      -978 ± 462 *
+Litters per breeding queen per year   0.994  1.099  +0.105 ± 0.053 
+Average age at death, adults (years)  2.824  2.899  +0.075 ± 0.239 
+Average tameness                      0.251  0.429  +0.177 ± 0.049 *
+Average aggression                    0.253  0.440  +0.186 ± 0.053 *
+Deaths: illness (all kinds)           0.565  0.608  +0.044 ± 0.031 
+Deaths: predators                     0.120  0.133  +0.013 ± 0.019 
+Deaths: starvation                    0.238  0.203  -0.035 ± 0.032 
+Deaths: cars                          0.054  0.040  -0.014 ± 0.012 
+Deaths: fights and toms               0.014  0.013  -0.001 ± 0.007 
+Deaths: old age                       0.003  0.001  -0.003 ± 0.003 
+Share that are Bullys                 0.075  0.079  +0.004 ± 0.026 
+Share that are Gremlins               0.072  0.196  +0.124 ± 0.050 *
+Share that are Bolds                  0.225  0.388  +0.162 ± 0.057 *
+Share that are Mellows                0.021  0.048  +0.027 ± 0.018 
+Share that are Loners                 0.037  0.044  +0.006 ± 0.023 
+Share that are Hiders                 0.101  0.058  -0.043 ± 0.044 
+
+* |B - A| is at least 2 standard errors from zero
+
+
+By landscape: cats on average before, then the paired change (mean ± SE); colonies that died out before and after
+fed Suburban edge 31.9 +0.4 ± 2.2 extinct 0 -> 0 end cats/yr [36, 38.8, 32, 27.1, 25.5, 27.5, 26.4] mice/yr6 5432
+fed Farmstead 37.4 +7.2 ± 2.7 extinct 0 -> 0 end cats/yr [36, 47.1, 44.9, 46, 43.8, 43.1, 36.9] mice/yr6 6962
+fed Industrial lot 46.1 +2.1 ± 2.8 extinct 0 -> 0 end cats/yr [36, 50.1, 48.5, 50.5, 47, 44.2, 37.5] mice/yr6 8472
+fed Old city 90.7 -7.4 ± 3.1 extinct 0 -> 0 end cats/yr [36, 67, 88.6, 93.6, 89.6, 94, 90] mice/yr6 815
+fed extinct total 0 0
+prey Suburban edge 1.6 +2.0 ± 0.3 extinct 8 -> 4 end cats/yr [36, 3.1, 2.6, 1.8, 1.2, 1.1, 0.9] mice/yr6 2182
+prey Farmstead 2.9 +3.4 ± 0.6 extinct 4 -> 1 end cats/yr [36, 5, 4.8, 3.5, 4.5, 3.2, 3.5] mice/yr6 2994
+prey Industrial lot 4.7 +1.6 ± 0.4 extinct 3 -> 1 end cats/yr [36, 5.5, 3.8, 4.1, 5.4, 5.4, 4] mice/yr6 2922
+prey Old city 44.9 +8.4 ± 2.5 extinct 0 -> 0 end cats/yr [36, 40, 47.1, 47.2, 54, 53.8, 56.8] mice/yr6 682
+prey extinct total 15 6

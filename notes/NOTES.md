@@ -800,6 +800,108 @@ each file's header for exactly what it does. No changes to
 - **Checks:** trace check fails as expected; traces re-recorded (33
   cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
   known `stalled` kind, 9 flags (18 before).
+
+## 2026-12-22 — prey-only cats: empty bowls, following other cats, finishing hunts
+
+- **What changed** (`src/sim/decisions.js`, `src/sim/step.js`; design note
+  `docs/design/prey-only-hunting.md`, decisions 1A, 1b A and 2A, approved
+  by Cho 2026-12-22):
+  - A bowl a cat has never seen stocked stays empty in its memory. Before,
+    it counted as full again after 2 days. Bowls seen stocked keep the
+    2-day rule. So do garbage piles, which refill by themselves; the
+    design note did not say this.
+  - Seeing another cat eat at such a bowl marks it as stocked. A cat that
+    can see the bowl reads its stock anyway, so this matters only when the
+    eating cat is in sight and the bowl is just out of it: 0 to 3 times
+    per fed map in 6 years.
+  - The prey a cat is already after is worth 3 more, before distance and
+    danger are subtracted.
+- **Sources:** none gives a rate for any of these; all are tuning guesses.
+  Closest support for the second: Chesler 1969 (Science 166:901-903) and
+  the review by Fugazza et al. 2021 (Animal Cognition 24:121-131).
+- **Correction to the design note:** of the 11.1% of prey-only cats' time
+  spent going to "empty bowls", 7.5% was bowls and 3.6% was emptied
+  garbage piles. After the change the bowl part is 2.8%, all of it trips
+  to bowls the cat knows of but has not looked at yet.
+- **Hunting, prey-only** (6 rural maps, 10 days, one run each): mouse kills
+  per adult-day 1.8 to 2.5; hunting ticks per kill 64 to 59; share of
+  hunting ticks on hunts dropped halfway 41% to 24%, but on time-outs 21%
+  to 27%. A cat needs about 7.5 kills a day.
+- **32 maps, prey-only, 6 years** (`results/prey-only-fixes-2026-12-22/`):
+  cats on average 13.6 to 15.6, +2.0 ± 0.9. Colonies that died out: 15
+  before, 15 after. The main goal is not met.
+- **32 maps, fed:** cats on average 51.5 to 47.5, -4.1 ± 2.2. Old city
+  -15.5 ± 3.1 of 90.7; Industrial lot -7.5 ± 4.0; Farmstead +4.5 ± 4.5;
+  Suburban edge +2.2 ± 2.7. On Old city alone, the chase bonus by itself
+  gives -12.4 ± 3.9 and the bowl rules by themselves -5.3 ± 3.3. The
+  bonus applies to well-fed cats too, and 3 is large next to the value of
+  a mouse (4 before the time of day and skill are counted).
+- **Trials, not in the sim:** scaling the bonus by hunger
+  (`3 * desperation(c)`) gives Old city -0.8 ± 3.8 with the same prey-only
+  kills (2.15 against 2.16 per adult-day; 12 rural maps, 20 days). A final
+  rush at 2.4 instead of 1.6 times walking speed on top gives 3.08 kills
+  and 6.3 adults alive per map on day 20 (3.9 without it), and Old city
+  -7.4 ± 3.1. Raising hungry cats' interest in prey (decision 3A) changed
+  nothing (2.12 kills); halving the chase limit made it worse (1.66).
+- **Checks:** traces re-recorded (33 cases); smoke test `errors []`. Fuzz
+  (16 x 20 days, seed 1): only the `stalled` kind, but 45 flags (was 18).
+  In the two runs replayed (7 and 15; 38 of the 45), these are starving
+  cats lying down: below 15 energy a thin cat with no food in mind rests
+  where it is, and it no longer has an empty bowl to walk to. A trial in
+  which such cats sometimes get up to search changed little (32 maps,
+  prey-only: cats on average +0.8 ± 0.5, 13 colonies died out).
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — chase bonus by hunger, and a faster final rush
+
+- **What changed** (Cho chose this after the entry above, 2026-12-22):
+  - The bonus for the prey a cat is already after is now
+    `3 * desperation(c)`: nothing for a well-fed cat, 3 for a starving one
+    (`src/sim/decisions.js`).
+  - The final rush, within 16 px or after prey that is running, is 2.4
+    times the cat's walking speed instead of 1.6 (`RUSH_SPEED`,
+    `src/sim/constants.js`).
+- **Sources:** real cats walk at 0.61 to 0.63 m/s (Verdugo et al. 2013, BMC
+  Vet Res 9:129) and a cat galloped at 3.2 and 4.33 m/s (Kim et al. 2014,
+  J Bionic Eng; only parts of the abstract read), 5 to 7 times as fast.
+  That supports a faster rush. The 2.4 is a tuning guess, picked in a
+  20-day trial on 12 rural maps, which are also among the 32 below, so
+  the result may look slightly better than it would on new maps. A tick is
+  about 2.4 real minutes, so real speeds do not convert directly. The bonus is a tuning guess.
+- **32 maps, prey-only, 6 years** (`compare-final.txt` in
+  `results/prey-only-fixes-2026-12-22/`), against the sim before any of
+  today's changes: colonies that died out 15 to 6; nine that died out
+  before now survive and none is newly lost. By landscape: Suburban edge
+  8 to 4 of 8, Farmstead 4 to 1, Industrial lot 3 to 1, Old city 0 to 0.
+  Cats on average 13.6 to 17.4, +3.8 ± 0.8.
+- **What limits it:** the surviving rural colonies are tiny. After 6 years
+  the average, dead colonies included, is 0.9 cats on Suburban edge, 3.5
+  on Farmstead and 4.0 on Industrial lot, so more would probably die out
+  in a longer run (not tested). An adult still catches about 3.1 mice a
+  day (20-day trial), against 7.5 needed to live on mice alone.
+- **32 maps, fed, 6 years:** cats on average 51.5 to 52.1, +0.6 ± 1.6 (no
+  clear change). Old city -7.4 ± 3.1 of 90.7 and Farmstead +7.2 ± 2.7 of
+  37.4 are each beyond 2 standard errors; Suburban edge +0.4 ± 2.2 and
+  Industrial lot +2.1 ± 2.8 are not. Why Old city drops is not known.
+- **Also fixed:** the smoke test's drawing check failed on Old city seed
+  3002. The family panel's `archiveGeneration` stored each cat's
+  generation in the cat's archive record while drawing. The code is older
+  than today's changes and the number is only shown, so the cats' behavior
+  was not affected. It is now cached outside the record
+  (`src/sim/archive.js`).
+- **Checks:** traces re-recorded (33 cases) and, after the archive fix,
+  checked again: they match. Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the `stalled`
+  kind, 21 flags (45 with the first version, 18 before today), 17 of them
+  in run 15. Fuzz ran before the archive fix, which does not change what
+  the cats do.
+
+## 2026-12-22 — prey-only fixes merged with the new leaving age
+
+- The two prey-only entries above were tested before young males' leaving
+  age changed (the entry before them). The 32-map tests were not rerun on
+  the two changes together. Traces were re-recorded on the merged version
+  (33 cases); smoke test `errors []`; fuzz (seed 1) only the `stalled`
+  kind, 35 flags (21 before the merge), not looked into further.
 - Results are under review (produced with AI help).
 
 ## 2026-12-22 — replacement toms arrive at 1 to 2 years, and the neutering row's wording
@@ -839,4 +941,31 @@ each file's header for exactly what it does. No changes to
 - **Checks:** trace check fails as expected; traces re-recorded (33
   cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
   known `stalled` kind, 9 flags (9 before).
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — prey-only fixes retested on the current main
+
+- **Why:** the prey-only fixes were first tested before young males'
+  leaving age and the replacement toms' age changed. Cho asked for a rerun
+  on the combined version. No sim code changed for this entry.
+- **Runs** (32 maps, 6 years; before = main at c92d976, after = main plus
+  the prey-only fixes; `compare-merged.txt` in
+  `results/prey-only-fixes-2026-12-22/`):
+  - **Prey-only:** colonies that died out 15 to 11 (6 survive that died out
+    on main, 2 the other way round). With so few maps that switched, the
+    drop could be chance (exact sign test on the 8 maps, p = 0.29). The
+    first test gave 15 to 6, so that result was partly luck. Cats on
+    average 13.6 to 17.2, +3.6 ± 0.9, close to the first test (+3.8 ± 0.8).
+    Dying out by landscape: Suburban edge 6 to 5 of 8, Farmstead 4 to 5,
+    Industrial lot 5 to 1, Old city 0 to 0.
+  - **Fed:** cats on average 48.2 to 50.4, +2.3 ± 1.8 (null). Old city
+    -1.9 ± 3.9 of 85.0 (null), so the drop in the first test (-7.4 ± 3.1)
+    did not repeat, and neither did Farmstead's gain (+1.7 ± 4.1).
+- **Reading:** the fixes reliably give prey-only maps more cats. Whether
+  they save colonies is not settled: surviving rural colonies are 1 to 4
+  cats, so chance decides which ones last.
+- **Checks:** traces re-recorded (33 cases); smoke test `errors []`. Fuzz
+  (16 x 20 days, seed 1): only the `stalled` kind, 34 flags against 9 on
+  main. The two replayed runs in the first entry above showed starving cats
+  lying down with no food in mind; the flags here were not replayed.
 - Results are under review (produced with AI help).
