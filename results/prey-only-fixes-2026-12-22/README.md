@@ -15,3 +15,9 @@ was rerun on the old page and matched exactly).
 - `old-city-*.jsonl`: Old city only, default settings, page variants that
   are not in the sim; `old-city-parts.txt` summarizes them.
 - `compare.txt`: paired comparisons of the 32-map batches.
+- `default-final.jsonl`, `prey-only-final.jsonl`: 32 maps with the final
+  version (bonus scaled by hunger, final rush 2.4 times walking speed). The
+  8 fed Old city maps are the same runs as
+  `old-city-hungry-chase-bonus-fast-rush.jsonl`; the final page gave the
+  same result on the one seed rerun (1001).
+- `compare-final.txt`: the final version against the "before" batches.

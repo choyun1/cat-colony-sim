@@ -1,7 +1,8 @@
 # Prey-only cats: empty bowls and shorter hunts
 
-Status: 1A, 1b A and 2A built (2026-12-22); see "What came of it". Results here were produced with AI help and are under
-review.
+Status: 1A, 1b A, 2A (scaled by hunger) and a faster final rush built
+(2026-12-22); see "What came of it". Results here were produced with AI
+help and are under review.
 
 ## In short
 
@@ -221,3 +222,10 @@ real suburban cats rely on people.
   most. Numbers and trials are in `notes/NOTES.md`, 2026-12-22.
 - Correction: the 11.1% of time on "empty bowls" above is 7.5% bowls and
   3.6% emptied garbage piles.
+- **2026-12-22, second round (PR #40):** Cho chose to scale 2A's bonus by
+  hunger and to speed up the final rush from 1.6 to 2.4 times walking
+  speed. Prey-only colonies dying out fell from 15 to 6 of 32, and cats on
+  average rose from 13.6 to 17.4 (+3.8 ± 0.8). Fed maps show no clear
+  change on average (+0.6 ± 1.6), but Old city holds 7.4 ± 3.1 fewer cats.
+  Surviving rural colonies are still tiny, about 1 to 4 cats after 6
+  years.

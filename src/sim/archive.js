@@ -139,9 +139,14 @@ export function archiveDeath(c) {
 }
 export const archiveName = a =>
   a ? a.name || (a.nick ? '“' + a.nick + '”' : TY[a.t].k + ' #' + a.id) : '';
+// Generations already worked out, by archive record. Kept outside the record: the panels ask for generations while drawing, and
+// drawing must not change the simulation's state (NOTES.md, 2026-12-22).
+const generations = new WeakMap();
 export function archiveGeneration(a) {
   if (!a) return 0;
-  if (a.gen != null) return a.gen;
+  if (generations.has(a)) return generations.get(a);
   const m = a.momId != null ? S.arch.get(a.momId) : null;
-  return (a.gen = m ? archiveGeneration(m) + 1 : 0);
+  const g = m ? archiveGeneration(m) + 1 : 0;
+  generations.set(a, g);
+  return g;
 }

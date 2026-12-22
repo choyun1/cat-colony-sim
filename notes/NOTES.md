@@ -805,3 +805,47 @@ each file's header for exactly what it does. No changes to
   which such cats sometimes get up to search changed little (32 maps,
   prey-only: cats on average +0.8 ± 0.5, 13 colonies died out).
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — chase bonus by hunger, and a faster final rush
+
+- **What changed** (Cho chose this after the entry above, 2026-12-22):
+  - The bonus for the prey a cat is already after is now
+    `3 * desperation(c)`: nothing for a well-fed cat, 3 for a starving one
+    (`src/sim/decisions.js`).
+  - The final rush, within 16 px or after prey that is running, is 2.4
+    times the cat's walking speed instead of 1.6 (`RUSH_SPEED`,
+    `src/sim/constants.js`).
+- **Sources:** real cats walk at 0.61 to 0.63 m/s (Verdugo et al. 2013, BMC
+  Vet Res 9:129) and a cat galloped at 3.2 and 4.33 m/s (Kim et al. 2014,
+  J Bionic Eng; only parts of the abstract read), 5 to 7 times as fast.
+  That supports a faster rush. The 2.4 is a tuning guess, picked in a
+  20-day trial on 12 rural maps, which are also among the 32 below, so
+  the result may look slightly better than it would on new maps. A tick is
+  about 2.4 real minutes, so real speeds do not convert directly. The bonus is a tuning guess.
+- **32 maps, prey-only, 6 years** (`compare-final.txt` in
+  `results/prey-only-fixes-2026-12-22/`), against the sim before any of
+  today's changes: colonies that died out 15 to 6; nine that died out
+  before now survive and none is newly lost. By landscape: Suburban edge
+  8 to 4 of 8, Farmstead 4 to 1, Industrial lot 3 to 1, Old city 0 to 0.
+  Cats on average 13.6 to 17.4, +3.8 ± 0.8.
+- **What limits it:** the surviving rural colonies are tiny. After 6 years
+  the average, dead colonies included, is 0.9 cats on Suburban edge, 3.5
+  on Farmstead and 4.0 on Industrial lot, so more would probably die out
+  in a longer run (not tested). An adult still catches about 3.1 mice a
+  day (20-day trial), against 7.5 needed to live on mice alone.
+- **32 maps, fed, 6 years:** cats on average 51.5 to 52.1, +0.6 ± 1.6 (no
+  clear change). Old city -7.4 ± 3.1 of 90.7 and Farmstead +7.2 ± 2.7 of
+  37.4 are each beyond 2 standard errors; Suburban edge +0.4 ± 2.2 and
+  Industrial lot +2.1 ± 2.8 are not. Why Old city drops is not known.
+- **Also fixed:** the smoke test's drawing check failed on Old city seed
+  3002. The family panel's `archiveGeneration` stored each cat's
+  generation in the cat's archive record while drawing. The code is older
+  than today's changes and the number is only shown, so the cats' behavior
+  was not affected. It is now cached outside the record
+  (`src/sim/archive.js`).
+- **Checks:** traces re-recorded (33 cases) and, after the archive fix,
+  checked again: they match. Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the `stalled`
+  kind, 21 flags (45 with the first version, 18 before today), 17 of them
+  in run 15. Fuzz ran before the archive fix, which does not change what
+  the cats do.
+- Results are under review (produced with AI help).

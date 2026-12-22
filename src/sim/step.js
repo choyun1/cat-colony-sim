@@ -12,6 +12,7 @@ import {
   BIRD_VALUE,
   RAT_VALUE,
   BIG_RAT_VALUE,
+  RUSH_SPEED,
   BOUT,
   MK,
   P,
@@ -3194,7 +3195,7 @@ export function step() {
       if (d0 > 24) c.amb = null;
       if (p.bird && d0 < 80 && d0 > 16) sp = ty.cau < 0.3 ? 1.3 : 0.9;
       else if (ty.cau >= 0.5 && d0 < 38 && d0 > 16 && !p.run) sp = 0.9;
-      else if (d0 <= 16 || p.run) sp = ty.spd * 1.6;
+      else if (d0 <= 16 || p.run) sp = ty.spd * RUSH_SPEED;
       if (p.run || d0 < 40) {
         if (++c.chase > 80) {
           p.fear = Math.min(1, (p.fear || 0) + 0.3);

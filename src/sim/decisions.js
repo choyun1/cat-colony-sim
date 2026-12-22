@@ -556,9 +556,9 @@ export function choose(c, nt) {
         (1 + 0.3 * desperation(c)) *
         odds,
       dc = (d / 300) * 4,
-      // the prey this cat is already after is worth 3 more, like the bowl it is heading for above, so it finishes more of its
-      // hunts (a tuning guess; NOTES.md, 2026-12-22)
-      keep = c.tgt && c.tgt.p === p && c.tgt.k === 'prey' ? 3 : 0;
+      // the prey a hungry cat is already after is worth up to 3 more (nothing extra for a well-fed cat, all 3 for a starving
+      // one), so it finishes more of its hunts (a tuning guess; NOTES.md, 2026-12-22)
+      keep = c.tgt && c.tgt.p === p && c.tgt.k === 'prey' ? 3 * desperation(c) : 0;
     if (gross + keep - dc <= bv) return;
     const vis = p.bird ? (nt ? hr : sr) : p.run ? far : stillPreyRange(c, nt, p);
     if (d > vis) return;

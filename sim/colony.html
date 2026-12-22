@@ -254,7 +254,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     <p><b>Injuries and old age.</b> Losing a fight leaves a wound (a red mark) instead of a flat chance of death. Wounded cats limp: they're slower, worse at pouncing and weaker in the next fight. Wounds heal over a day or so, faster when the cat grooms and is well fed, but they can turn into abscesses (an amber mark), which drain energy, heal slowly and occasionally kill. Some cats hit by a car survive, badly hurt. In the last stretch of its life a cat ages: slower, weaker in fights, losing rank, sleepier, and more prone to illness.</p>
     <p><b>Kittenhood.</b> A mother has a litter of 2 to 4 kittens in a nest she picks for shelter: a shed or cat house, under a brush pile, just inside the woods or in a hedgerow, or failing all that at home. For the first stretch the kittens can't walk or feed themselves; they sleep curled together in the nest, and she comes back every few hours to nurse them. Milk is expensive: a newborn is small, so it costs her about a third of what it gains, rising as the kittens grow, and a nursing mother has to eat for the whole litter. She keeps to food near the nest, goes for the bowls sooner than other cats and stands her ground there, and she sleeps at the nest. When her own energy runs low she keeps nursing from her body reserves, giving up only when she is starving herself; a thin mother has less milk. She grooms them while they feed, which keeps their parasite load (and their risk of illness) down. Next comes weaning: the kittens follow her around, sleep beside her, still suckle when they're hungry, and eat at the bowls. Adult cats generally let young kittens eat without a contest, and they get more when their mother is there. When she catches a mouse she often carries it back to the hungriest of them instead of eating it, and a kitten that gets a mouse to practice on gains hunting skill. After weaning they're on their own. A mother defends her kittens: she charges a fox, stray dog or raccoon that comes near them, and an unrelated tom that comes near the nest, and usually drives it off, though sometimes she gets bitten, and once in a while a dog kills her. After trouble near the nest, and now and then anyway, she moves the litter, picking a new nest and carrying the kittens there one at a time by the scruff; while she's at it, the kittens left behind are unguarded. Queens who nest together, usually relatives, take turns: one stays on guard at the shared den while the other goes to eat. If a mother dies while her kittens are still in the nest, another nursing mother nearby may take them in; if there isn't one, they starve. A mother won't have another litter until the last one is weaned.</p>
     <p><b>Grooming.</b> Cats groom themselves after a meal, often on waking, after a scare or a lost contest (it seems to settle them), and to dry off after rain. A wet coat keeps chilling a cat for a while after the rain stops and grooming dries it faster; grooming also clears parasites, which build up over time and raise the risk of illness. Friends resting together groom each other, more often the higher-ranked cat grooming the lower-ranked one (one reading of colony studies is that it channels tension that might otherwise become a fight); it strengthens their friendship, and friends are less likely to escalate against each other at a bowl. A scare interrupts grooming and nursing.</p>
-    <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; they see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. A cat on the hunt favors the animal it is already after over others, though something clearly better or more urgent can still pull it away. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
+    <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; they see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
     <p><b>Fight clouds.</b> When a contest turns into a real fight (several cats escalate, friends gang up on a bully, or toms fight over a queen), a cartoon cloud of dust, flying paws in the fighters' coat colors and stars hides the scuffle for a moment (switch it off with Fight clouds).</p>
     <p><b>Cat calls.</b> Small bubbles show the moments a colony is loudest (switch them off with Cat calls): a hiss when a contest turns into a real fight, yowls from toms squaring off and from a queen in heat, a mew from a hungry kitten, a mother's trill as she heads back to her nest, and tame cats meowing at the caretaker on rounds. Adult cats rarely meow at each other; meowing is mostly kittens to their mother and cats to people. Purring shows only for cats you're following, curled up in a pile. To keep the map readable, only a few calls show at once (the cats you follow always get theirs), and none at 8× and 20× or when the map is zoomed far out.</p>
     <p><b>Up high.</b> Cats climb: walls, fence tops, shed and warehouse roofs, pallet stacks and, in the old city, ledges and steps are perches. A well-fed cat sometimes spends a while up on one by day, resting and watching, and sees farther from there; a cat up on a perch is drawn a little higher with a shadow below. Perches are refuges too: a cat chased by a dog or a coyote makes for the nearest wall, fence, roof or tree, where neither can reach it, and a fence or wall between a dog or coyote and a cat stops the chase. A low-ranking cat that finds a stronger cat at the bowl often waits on a nearby perch and comes down once it has gone, instead of fighting for a turn, the way real colonies share a feeding spot.</p>
@@ -354,6 +354,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var RW = 40;
   var DAY = 600;
   var PREY_V = 4;
+  var RUSH_SPEED = 2.4;
   var BIRD_VALUE = 1.4;
   var RAT_VALUE = 1.5;
   var BIG_RAT_VALUE = 2.5;
@@ -2315,11 +2316,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   var archiveName = (a) => a ? a.name || (a.nick ? "“" + a.nick + "”" : TY[a.t].k + " #" + a.id) : "";
+  var generations = /* @__PURE__ */ new WeakMap();
   function archiveGeneration(a) {
     if (!a) return 0;
-    if (a.gen != null) return a.gen;
+    if (generations.has(a)) return generations.get(a);
     const m = a.momId != null ? S.arch.get(a.momId) : null;
-    return a.gen = m ? archiveGeneration(m) + 1 : 0;
+    const g = m ? archiveGeneration(m) + 1 : 0;
+    generations.set(a, g);
+    return g;
   }
 
   // colony:sim/overlays-and-records.js
@@ -5438,7 +5442,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     near(preyGrid, c.x, c.y, far, (p, d2) => {
       if (p === c.ign || inRoad(p.x, p.y) || p.rat && p.hid) return;
       const d = Math.sqrt(d2);
-      const gross = PREY_V * (p.bird ? BIRD_VALUE : p.rat ? p.big ? BIG_RAT_VALUE * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 0.8 : 1) * hm * (1 + 0.3 * desperation(c)) * odds, dc = d / 300 * 4, keep = c.tgt && c.tgt.p === p && c.tgt.k === "prey" ? 3 : 0;
+      const gross = PREY_V * (p.bird ? BIRD_VALUE : p.rat ? p.big ? BIG_RAT_VALUE * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 0.8 : 1) * hm * (1 + 0.3 * desperation(c)) * odds, dc = d / 300 * 4, keep = c.tgt && c.tgt.p === p && c.tgt.k === "prey" ? 3 * desperation(c) : 0;
       if (gross + keep - dc <= bv) return;
       const vis = p.bird ? nt ? hr : sr : p.run ? far : stillPreyRange(c, nt, p);
       if (d > vis) return;
@@ -7904,7 +7908,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (d0 > 24) c.amb = null;
         if (p.bird && d0 < 80 && d0 > 16) sp = ty.cau < 0.3 ? 1.3 : 0.9;
         else if (ty.cau >= 0.5 && d0 < 38 && d0 > 16 && !p.run) sp = 0.9;
-        else if (d0 <= 16 || p.run) sp = ty.spd * 1.6;
+        else if (d0 <= 16 || p.run) sp = ty.spd * RUSH_SPEED;
         if (p.run || d0 < 40) {
           if (++c.chase > 80) {
             p.fear = Math.min(1, (p.fear || 0) + 0.3);

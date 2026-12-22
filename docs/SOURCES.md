@@ -280,6 +280,17 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
   Collar cameras on feral cats in northern Australia: 32 of 101 hunts
   ended in a kill (32%); 70% in open ground, 17% near dense grass or
   rocks; 28% of kills were not eaten.
+- **[Verdugo 2013]** Verdugo MR, Rahal SC, Agostinho FS, Govoni VM,
+  Mamprim MJ, Monteiro FOB. Kinetic and temporospatial parameters in male
+  and female cats walking over a pressure sensing walkway. *BMC Vet Res*
+  9:129. https://pmc.ncbi.nlm.nih.gov/articles/PMC3701551/ . Read: the
+  passages on walking speed. 18 cats walked at 0.63 ± 0.06 m/s (males)
+  and 0.61 ± 0.04 m/s (females).
+- **[Kim 2014]** Kim YK, et al. The role of relative spinal motion during
+  feline galloping for speed performance. *J Bionic Eng*.
+  https://link.springer.com/article/10.1016/S1672-6529(14)60064-0 . Read:
+  parts of the abstract, as quoted by a web search. A domestic cat
+  galloped at 3.2 and 4.33 m/s.
 - **Mouse energy:** about 30 to 35 kcal per mouse is the figure commonly
   quoted (for example in a Canadian Veterinary Medical Association talk
   on multi-cat feeding, 2021). No primary measurement was read, so this
@@ -298,6 +309,8 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
 | Bird, rat | `BIRD_VALUE`, `RAT_VALUE`, `BIG_RAT_VALUE` | 1.4, 1.5 and 2.5 mice | | uncited: tuning guess. Written as multiples of a mouse since 2026-12-21, so they scale with it. |
 | Pounce success | `step` | 1 - `P.dodge` (0.65 by default, was 0.5) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 35% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/hunting-2026-12-21; 47% before) | cited: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). Changed 2026-12-21 (difference 2). The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
+| Final rush at prey | `RUSH_SPEED` (`sim/constants.js`) | 2.4 x walking speed (was 1.6) | | direction cited: real cats gallop 5 to 7 times as fast as they walk (Verdugo 2013, Kim 2014). The value is a tuning guess. Changed 2026-12-22. |
+| Staying on a hunt | `choose` (`sim/decisions.js`) | up to +3 to the value of the prey already being chased, in proportion to hunger | | uncited: tuning guess. Added 2026-12-22. |
 | Hunting skill | `step`, `newCat` | adults start clumsy to expert; +3% of the gap per catch, +1.5% per miss, kittens learn near a mother who hunts well and in play | up to about 20 points on pounce success | uncited: tuning guess. |
 | Mammals killed | outcome | | 166 per adult cat per year in the 32-map test (203 before the 2026-12-21 changes) | cited: 139 to 329 for unowned cats (Loss et al. 2013, reality-check panel). Inside the range. |
 | Body reserve | `BODY_RESERVE` (`sim/genetics.js`) | 180 energy (kittens 50) | about 6 days of resting use for an adult, under 2 for a kitten | uncited: tuning guess (no source read on how long a free-roaming cat survives without food). |
