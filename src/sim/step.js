@@ -4815,7 +4815,6 @@ function breed(c) {
     c.cool = 500;
     S.births += litterSize;
     const momType = c.t;
-    c.dads = null;
     S.litters = (S.litters || 0) + 1;
     logEvent(c, 'kit', 'Had a litter of ' + litterSize + ' kittens', 'kits');
     if (c.mc) c.mc.st.kits += litterSize - 1;
@@ -4845,7 +4844,6 @@ function breed(c) {
       kitten.dadName = dad.outside ? 'a tom from outside' : catName(dad);
       kitten.momName = catName(c);
       kitten.dadId = dad.outside ? null : dad.id;
-      // @ts-expect-error: c.dads was cleared above, so this set is always empty (a known mistake)
       kitten.mates = new Set((c.dads || []).map(([tom]) => tom.id));
       kitten.line = c.line;
       if (!dad.outside && dad.mc) logEvent(dad, 'sire', 'Fathered a kitten with ' + catName(c));
@@ -4878,6 +4876,9 @@ function breed(c) {
       S.cats.push(kitten);
       archiveAdd(kitten);
     }
+    // Forget this litter's fathers only now: every kitten above draws its father
+    // from this list and remembers the toms on it.
+    c.dads = null;
   }
 }
 // Cat flu also starts on its own: one random cat (not in a nest) catches
