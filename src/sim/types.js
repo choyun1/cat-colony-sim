@@ -77,10 +77,97 @@
  */
 
 /**
- * A mouse, rat or bird (S.prey), and a wild animal or stray dog (S.wild).
+ * A mouse, bird, rat or rabbit (S.prey). Made by newPrey in sim/cats.js; rat
+ * and rabbit fields are added by sim/rats.js and sim/rabbits.js. In one of
+ * those, use Rat or Rabbit, where these extra fields always exist.
+ * @typedef {object} Prey
+ * @property {number} x
+ * @property {number} y
+ * @property {number} id
+ * @property {number} h heading, radians
+ * @property {number} stam stamina left for running, up to 60
+ * @property {number} wx where it is walking to
+ * @property {number} wy
+ * @property {number} fear how wary cats have made it, 0 to 1
+ * @property {number} run 1 while running away, else 0
+ * @property {boolean} hid hidden: a mouse in a brush pile, a rat in its burrow
+ * @property {boolean} hedge mouse: in a hedge
+ * @property {boolean} nest sitting tight in its nest, burrow or cover
+ * @property {number | null} z mouse: habitat it is in: 0 meadow, 1 woods or
+ *   cover, 2 open, 3 crop; null until worked out
+ * @property {number} gone 1 once dead or off the map, else 0
+ * @property {boolean} bird
+ * @property {number} life bird: ticks until it flies off
+ *
+ * Rats
+ * @property {true} [rat]
+ * @property {boolean} [big] grown
+ * @property {number} [born] rats and rabbits: tick of birth or arrival
+ * @property {number} [rl] ticks left to live
+ * @property {number | undefined} [waryT] tick until which it stays wary
+ * @property {boolean | undefined} [stand] standing its ground against a cat
+ * @property {number} [hx] its burrow
+ * @property {number} [hy]
+ *
+ * Rabbits
+ * @property {true} [rabbit]
+ * @property {boolean} [grown]
+ * @property {number} [weight] grams
+ * @property {number} [safeUntil] tick until which foxes and coyotes cannot
+ *   reach it
+ * @property {number} [homeX] its resting place
+ * @property {number} [homeY]
+ */
+
+/**
+ * @typedef {Prey & { rat: true, big: boolean, born: number, rl: number,
+ *   hx: number, hy: number }} Rat
+ * @typedef {Prey & { rabbit: true, grown: boolean, born: number,
+ *   weight: number, safeUntil: number, homeX: number, homeY: number }} Rabbit
+ */
+
+/**
+ * A raccoon, opossum, skunk, fox or stray dog (S.wild), or a coyote (S.coys).
  * Not described yet: only the position is checked.
- * @typedef {{ x: number, y: number } & Record<string, any>} Prey
  * @typedef {{ x: number, y: number } & Record<string, any>} WildAnimal
+ */
+
+/**
+ * Someone living near a colony, who may complain (S.nbrs). Made by
+ * makeNeighbors in sim/people.js.
+ * @typedef {object} Neighbor
+ * @property {number} ti patch (index into LY)
+ * @property {number} x
+ * @property {number} y
+ * @property {number} id
+ * @property {string} name
+ * @property {boolean} biz a business, not a home
+ * @property {number} tol tolerance: 1 is average for a suburb
+ * @property {number} grudge how far past complaints lower it, 0 to 0.6
+ * @property {Record<string, number>} c annoyance by cause: body, noise, mess,
+ *   crowd
+ * @property {number} lastC day of the last complaint; -99 if none
+ * @property {number} complaints
+ * @property {number} talked times the caretaker talked them out of calling
+ */
+
+/**
+ * A point on a curve over the year (sim/season-looks.js): time of year, 0 to
+ * 1, and the value there, a number or a color '#rrggbb'.
+ * @typedef {[number, number | string]} LookPoint
+ */
+
+/**
+ * How the land looks through the year in one climate (LOOKS).
+ * @typedef {object} Look
+ * @property {number} ever share of trees that keep their leaves, 0 to 1
+ * @property {string} evc their color
+ * @property {number} [sand] 1 for a desert floor instead of grass
+ * @property {LookPoint[]} grass color of the ground
+ * @property {LookPoint[]} leaf color of the other trees' leaves
+ * @property {LookPoint[]} den how full those leaves are, 0 to 1
+ * @property {LookPoint[]} aut how far into autumn color, 0 to 1
+ * @property {LookPoint[]} flw wildflowers in the meadows, 0 to 1
  */
 
 /**
@@ -709,6 +796,7 @@
  * @property {WaterSpot[]} drips
  * @property {Trap[]} traps
  * @property {Caretaker[]} carers one per patch
+ * @property {Neighbor[]} nbrs
  * @property {number[]} neutered cats neutered, by personality type
  * @property {Map<number, ArchivedCat>} arch every cat so far, by id
  */

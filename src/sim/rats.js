@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
@@ -50,9 +51,15 @@ export function buildRats() {
 // Adds a rat at (x, y) unless that is water or road; big = grown. A grown
 // rat starts 0.2 years old. Each rat lives 0.5 to 1.2 years (rl, ticks
 // left) and takes the nearest burrow on its patch as home.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {boolean} big
+ * @returns {Rat | null}
+ */
 export function spawnRat(x, y, big) {
   if (water(x, y) || inRoad(x, y)) return null;
-  const rat = newPrey(x, y, 0);
+  const rat = /** @type {Rat} */ (newPrey(x, y, 0));
   rat.rat = true;
   rat.big = big;
   rat.born = big ? S.tick - Math.round(0.2 * YEAR) : S.tick;
@@ -85,6 +92,10 @@ const RAT_SEE = 50,
   RAT_SMELL = 15,
   RAT_WARY = 30;
 // One tick of a rat's life. night: whether it is night.
+/**
+ * @param {Rat} rat
+ * @param {boolean} night
+ */
 export function ratStep(rat, night) {
   // old age
   if (--rat.rl <= 0) {
@@ -108,7 +119,7 @@ export function ratStep(rat, night) {
   // look for cats every third tick: an awake cat within RAT_SEE px, or a sleeping one within RAT_SMELL px; a newly noticed cat
   // starts a scare, in which a grown rat facing an adult cat decides once whether to stand its ground (half the time)
   if ((S.tick + rat.id) % 3 === 0) {
-    let threat = null,
+    let threat = /** @type {Cat | null} */ (null),
       threatDistanceSquared = 1e9;
     near(catGrid, rat.x, rat.y, RAT_SEE, (cat, distanceSquared) => {
       if (cat.sleep && distanceSquared > RAT_SMELL * RAT_SMELL) return;
@@ -118,11 +129,12 @@ export function ratStep(rat, night) {
       }
     });
     if (threat) {
-      if (!(rat.waryT > S.tick)) rat.stand = rat.big && threat.age >= ADULT && SR() < 0.5;
+      if (!(/** @type {number} */ (rat.waryT) > S.tick))
+        rat.stand = rat.big && threat.age >= ADULT && SR() < 0.5;
       rat.waryT = S.tick + RAT_WARY;
     }
   }
-  const wary = rat.waryT > S.tick;
+  const wary = /** @type {number} */ (rat.waryT) > S.tick;
   if (!wary) rat.stand = false;
   // a wary rat that is home (within 10 px) stays hidden in its burrow
   if (wary && !rat.stand && Math.hypot(rat.x - rat.hx, rat.y - rat.hy) < 10) {

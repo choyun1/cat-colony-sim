@@ -87,8 +87,8 @@ it catches a misspelled cat, bowl or caretaker field, a missing or wrong
 argument, and a value that may be null used as if it never were. Two limits:
 
 - It does not catch a misspelled counter on the colony state (`S.something`):
-  only the main lists of `S` are described. Prey, wild animals and people
-  other than caretakers have only a few fields described.
+  only the main lists of `S` are described. Wild animals, adopters and dog
+  walkers have only their position described.
 - In a file without `// @ts-check`, nothing is reported.
 
 `/** @type {Cat} */ (x)` tells the checker "trust me, x is a cat here". It

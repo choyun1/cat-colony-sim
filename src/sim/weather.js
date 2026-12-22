@@ -238,6 +238,7 @@ const climMemoNow = () => {
   }
   return memo;
 };
+/** @returns {string} */
 export const climName = () => climMemoNow().name;
 export const climateProfile = () => climMemoNow().profile;
 // extra energy a cat burns per tick from cold, this season
@@ -262,6 +263,7 @@ export const heatNow = () => {
   );
 };
 // most rats a patch of each kind can hold
+/** @type {Record<string, number>} */
 export const RAT_CAPACITY = { farm: 20, suburb: 8, ind: 30, city: 45 };
 // in a crop field (meadow-grid cells marked 2, the crop; not on a road)
 export const inCrop = (x, y) => gridAt(MM, x, y) === 2 && !inRoad(x, y);
@@ -524,6 +526,12 @@ export const dayNumber = () => Math.floor(S.tick / DAY) + 1;
 // in water, and not within half a road's width plus 6 px of a road. The
 // first 41 tries also avoid meadow unless meadowOk. After 60 tries, the
 // patch's middle. `random` is the random stream to draw from.
+/**
+ * @param {number} tileIndex
+ * @param {() => number} [random]
+ * @param {boolean} [meadowOk]
+ * @returns {Point}
+ */
 export function fieldSpot(tileIndex, random = SR, meadowOk = false) {
   const [originX, originY] = tileOrigin(tileIndex);
   for (let attempt = 0; attempt < 60; attempt++) {

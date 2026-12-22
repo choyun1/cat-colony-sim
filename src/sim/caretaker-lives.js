@@ -28,8 +28,7 @@ export function caretakerLifeDay(carer) {
   // any grudge, at least 1.6) may start putting some food out, at most once.
   if (carer.vacant && !carer.noRepl && !carer.nbFeed && S.nbrs) {
     const friendlyNeighbors = S.nbrs.filter(
-      (/** @type {{ ti: number, tol: number, grudge: number, name: string }} */ neighbor) =>
-        neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6,
+      neighbor => neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6,
     );
     if (friendlyNeighbors.length && SR() < 0.35) {
       const neighbor = friendlyNeighbors[Math.floor(SR() * friendlyNeighbors.length)];
