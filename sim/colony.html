@@ -1680,45 +1680,45 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/cats.js
-  var sightRange = (c, nt) => 220 * c.tr.sen * (nt ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (c._pe && !c.moving ? 1.3 : 1);
-  var hearingRange = (c) => 70 * c.tr.sen * (1 - 0.5 * wetNow());
-  var stillPreyRange = (c, nt, p) => Math.max(
-    (110 + 70 * c.tr.cau) * c.tr.sen * (nt ? 0.75 : 1) * (inMeadow(p.x, p.y) ? seasonValue([0.7, 0.65, 0.85, 1], 0.7) : inCrop(p.x, p.y) ? S.harvested ? 1 : 0.55 : 1) * (1 - 0.5 * S.snow) * (p.hid ? 0.2 : 1) * (p.nest ? 0.4 : 1),
-    45 * c.tr.sen * (p.hid ? 0.2 : 1) * (p.nest ? 0.5 : 1)
+  var sightRange = (cat, night2) => 220 * cat.tr.sen * (night2 ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (cat._pe && !cat.moving ? 1.3 : 1);
+  var hearingRange = (cat) => 70 * cat.tr.sen * (1 - 0.5 * wetNow());
+  var stillPreyRange = (cat, night2, prey) => Math.max(
+    (110 + 70 * cat.tr.cau) * cat.tr.sen * (night2 ? 0.75 : 1) * (inMeadow(prey.x, prey.y) ? seasonValue([0.7, 0.65, 0.85, 1], 0.7) : inCrop(prey.x, prey.y) ? S.harvested ? 1 : 0.55 : 1) * (1 - 0.5 * S.snow) * (prey.hid ? 0.2 : 1) * (prey.nest ? 0.4 : 1),
+    45 * cat.tr.sen * (prey.hid ? 0.2 : 1) * (prey.nest ? 0.5 : 1)
   );
-  var tiredness = (c) => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1);
-  var sleepDebt = (c) => Math.min(1, c.sd || 0);
-  var threatRange = (c, nt) => Math.max(sightRange(c, nt) * 0.6, hearingRange(c)) * (0.5 + c.tr.cau) * (hasPlotArmor(c) ? 1.4 : 1) * (1 - 0.3 * tiredness(c));
+  var tiredness = (cat) => clamp(((cat.sd || 0) - 0.25) / 0.75, 0, 1);
+  var sleepDebt = (cat) => Math.min(1, cat.sd || 0);
+  var threatRange = (cat, night2) => Math.max(sightRange(cat, night2) * 0.6, hearingRange(cat)) * (0.5 + cat.tr.cau) * (hasPlotArmor(cat) ? 1.4 : 1) * (1 - 0.3 * tiredness(cat));
   var napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
-  function napTry(c) {
-    if (safeSpot(c) || c.perchOn || !night() && underCover(c)) {
-      c.sleep = true;
-      c.napT = S.tick + napLen();
-      c.pose = poseFor(c, false);
-      c.tgt = null;
-      c.moving = false;
-      c.v = 0;
+  function napTry(cat) {
+    if (safeSpot(cat) || cat.perchOn || !night() && underCover(cat)) {
+      cat.sleep = true;
+      cat.napT = S.tick + napLen();
+      cat.pose = poseFor(cat, false);
+      cat.tgt = null;
+      cat.moving = false;
+      cat.v = 0;
       S.catnaps = (S.catnaps || 0) + 1;
       return true;
     }
-    const r = refuge(c, 120);
-    if (r) {
-      c.tgt = { k: "bed", x: r[0], y: r[1], with: null, t0: S.tick, nap: 1 };
+    const refugeSpot = refuge(cat, 120);
+    if (refugeSpot) {
+      cat.tgt = { k: "bed", x: refugeSpot[0], y: refugeSpot[1], with: null, t0: S.tick, nap: 1 };
       return true;
     }
     return false;
   }
-  function newCat(t, x, y, E, ab, G, cg, fem) {
+  function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     const c = {
       id: S.nid++,
       joinT: S.tick || 0,
       rec: /* @__PURE__ */ new Map(),
       kn: /* @__PURE__ */ new Map(),
-      t,
+      t: type,
       x,
       y,
-      E: E ?? rnd(60, 90),
-      ab: ab ?? clamp(1 + gauss() * 0.25, 0.45, 1.7),
+      E: energy ?? rnd(60, 90),
+      ab: ability ?? clamp(1 + gauss() * 0.25, 0.45, 1.7),
       dom: 0,
       age: Math.floor(ADULT + SR() ** 1.6 * 5 * YEAR),
       life: rnd(9, 15) * YEAR,
@@ -1752,7 +1752,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       grO: null,
       grq: null,
       ateT: -99,
-      fem: fem ?? SR() < 0.5,
+      fem: female ?? SR() < 0.5,
       bc: 1,
       _et: null,
       _ex: 0,
@@ -1880,15 +1880,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       badW: void 0,
       vocT: void 0
     };
-    c.G = G || founderGenes(t);
+    c.G = genes || founderGenes(type);
     c.tr = express(c);
     if (!c.fem) c.tr.ab = Math.min(1.9, c.tr.ab * 1.15);
-    if (ab != null) {
-      c.tr.ab = ab;
+    if (ability != null) {
+      c.tr.ab = ability;
     }
     c.line = c.id;
     c.wound = 0;
-    if (!G && P.dis && S) {
+    if (!genes && P.dis && S) {
       if (SR() < 0.03) {
         c.felv = S.tick - rnd(0, 1) * YEAR || 1;
         c.felvEnd = c.felv + rnd(1, 3) * YEAR;
@@ -1896,54 +1896,59 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (SR() < (c.fem ? 0.01 : 0.06)) c.fiv = S.tick - rnd(0, 4) * YEAR || 1;
     }
     c.ab = c.tr.ab;
-    c.cg = cg || founderCoat(c.fem);
+    c.cg = coatGenes || founderCoat(c.fem);
     c.coat = coatOf(c.cg);
     c.tame0 = c.tr.tame;
     return c;
   }
-  function homeSpot(t, ti) {
-    ti = ti ?? Math.floor(rnd(0, K * K));
-    const [ox, oy] = tileOrigin(ti), L = LY[ti];
-    if (TY[t].soc > 0.3 && L.sheds.length && SR() < 0.4) {
-      const s = L.sheds[Math.floor(rnd(0, L.sheds.length))];
-      return [ox + s.x + s.w / 2 + rnd(-50, 50), oy + s.y + s.h / 2 + rnd(-40, 40)];
+  function homeSpot(type, tileIndex) {
+    tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
+    const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
+    if (TY[type].soc > 0.3 && layout.sheds.length && SR() < 0.4) {
+      const shed = layout.sheds[Math.floor(rnd(0, layout.sheds.length))];
+      return [
+        originX + shed.x + shed.w / 2 + rnd(-50, 50),
+        originY + shed.y + shed.h / 2 + rnd(-40, 40)
+      ];
     }
-    for (let i = 0; i < 30; i++) {
-      const [x, y] = fieldSpot(ti);
-      if (!(inWoods(x, y) && SR() < 0.7) && (TY[t].soc >= 0 || Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) > 250))
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const [x, y] = fieldSpot(tileIndex);
+      if (!(inWoods(x, y) && SR() < 0.7) && (TY[type].soc >= 0 || Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) > 250))
         return [x, y];
     }
-    return fieldSpot(ti);
+    return fieldSpot(tileIndex);
   }
-  function sheltered(c) {
-    const L = patchAt(c.hx, c.hy), [ox, oy] = tileOrigin(tileOf(c.hx, c.hy));
-    return L.sheds.some((s) => Math.hypot(ox + s.x + s.w / 2 - c.hx, oy + s.y + s.h / 2 - c.hy) < 120);
+  function sheltered(cat) {
+    const layout = patchAt(cat.hx, cat.hy), [originX, originY] = tileOrigin(tileOf(cat.hx, cat.hy));
+    return layout.sheds.some(
+      (shed) => Math.hypot(originX + shed.x + shed.w / 2 - cat.hx, originY + shed.y + shed.h / 2 - cat.hy) < 120
+    );
   }
-  function spawnPrey(ti) {
-    ti = ti ?? Math.floor(rnd(0, K * K));
-    const [ox, oy] = tileOrigin(ti), L = LY[ti];
-    let x, y, r = SR();
-    if (L.crop && r < 0.25) {
-      x = ox + L.crop.x + rnd(4, L.crop.w - 4);
-      y = oy + L.crop.y + rnd(4, L.crop.h - 4);
-      r = 2;
+  function spawnPrey(tileIndex) {
+    tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
+    const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
+    let x, y, draw2 = SR();
+    if (layout.crop && draw2 < 0.25) {
+      x = originX + layout.crop.x + rnd(4, layout.crop.w - 4);
+      y = originY + layout.crop.y + rnd(4, layout.crop.h - 4);
+      draw2 = 2;
     }
-    if (r === 2) {
-    } else if (r < 0.45) {
-      for (let i = 0; i < 25; i++) {
-        x = ox + rnd(10, 990);
-        y = oy + rnd(10, 640);
+    if (draw2 === 2) {
+    } else if (draw2 < 0.45) {
+      for (let attempt = 0; attempt < 25; attempt++) {
+        x = originX + rnd(10, 990);
+        y = originY + rnd(10, 640);
         if (inMeadow(x, y)) break;
       }
-    } else if (r < 0.6) {
-      const a = rnd(0, 6.28), q = Math.sqrt(SR()) * 0.9;
-      x = ox + clamp(L.woods.cx + Math.cos(a) * L.woods.rx * q, 5, 995);
-      y = oy + clamp(L.woods.cy + Math.sin(a) * L.woods.ry * q, 5, 645);
-    } else if (r < 0.7 && L.hedges.length) {
-      const h = L.hedges[Math.floor(rnd(0, L.hedges.length))], i = 1 + Math.floor(rnd(0, h.length - 1)), t = SR();
-      x = ox + h[i - 1][0] + (h[i][0] - h[i - 1][0]) * t + rnd(-6, 6);
-      y = oy + h[i - 1][1] + (h[i][1] - h[i - 1][1]) * t + rnd(-6, 6);
-    } else [x, y] = fieldSpot(ti);
+    } else if (draw2 < 0.6) {
+      const angle = rnd(0, 6.28), radiusShare = Math.sqrt(SR()) * 0.9;
+      x = originX + clamp(layout.woods.cx + Math.cos(angle) * layout.woods.rx * radiusShare, 5, 995);
+      y = originY + clamp(layout.woods.cy + Math.sin(angle) * layout.woods.ry * radiusShare, 5, 645);
+    } else if (draw2 < 0.7 && layout.hedges.length) {
+      const hedge = layout.hedges[Math.floor(rnd(0, layout.hedges.length))], segment = 1 + Math.floor(rnd(0, hedge.length - 1)), along = SR();
+      x = originX + hedge[segment - 1][0] + (hedge[segment][0] - hedge[segment - 1][0]) * along + rnd(-6, 6);
+      y = originY + hedge[segment - 1][1] + (hedge[segment][1] - hedge[segment - 1][1]) * along + rnd(-6, 6);
+    } else [x, y] = fieldSpot(tileIndex);
     if (water(x, y) || inRoad(x, y)) return;
     S.prey.push(newPrey(x, y, rnd(0, 0.2)));
   }
@@ -1967,29 +1972,29 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       life: 0
     };
   }
-  var catName = (o) => o.mc ? o.mc.name : TY[o.t].k + " #" + o.id;
-  function logEvent(c, key, text, stat) {
+  var catName = (cat) => cat.mc ? cat.mc.name : TY[cat.t].k + " #" + cat.id;
+  function logEvent(cat, key, text, stat) {
     if (text) {
-      const d2 = dayNumber(), l = c.lg || (c.lg = []);
-      if (!(l[0] && l[0].d === d2 && l[0].k === key)) {
-        l.unshift({ d: d2, k: key, text });
-        if (l.length > 3) l.pop();
+      const day2 = dayNumber(), recent = cat.lg || (cat.lg = []);
+      if (!(recent[0] && recent[0].d === day2 && recent[0].k === key)) {
+        recent.unshift({ d: day2, k: key, text });
+        if (recent.length > 3) recent.pop();
       }
     }
-    if (!c.mc) return;
-    if (stat) c.mc.st[stat] = (c.mc.st[stat] || 0) + 1;
+    if (!cat.mc) return;
+    if (stat) cat.mc.st[stat] = (cat.mc.st[stat] || 0) + 1;
     if (!text) return;
-    const d = dayNumber();
-    if (c.mc.last[key] === d) return;
-    c.mc.last[key] = d;
-    c.mc.log.unshift({ d, text });
-    if (c.mc.log.length > 9) c.mc.log.pop();
+    const day = dayNumber();
+    if (cat.mc.last[key] === day) return;
+    cat.mc.last[key] = day;
+    cat.mc.log.unshift({ d: day, text });
+    if (cat.mc.log.length > 9) cat.mc.log.pop();
   }
-  function makeMC(c, name, coat) {
-    c.mc = { name, coat, st: {}, last: {}, log: [], end: null };
+  function makeMC(cat, name, coat) {
+    cat.mc = { name, coat, st: {}, last: {}, log: [], end: null };
   }
-  var hasPlotArmor = (c) => P.armor && c.hero;
-  var fightAbility = (c) => c.ab * (0.75 + 0.25 * c.bc) * (c.age < 2 * ADULT ? 0.7 + 0.3 * Math.max(0, c.age - WEAN_A) / (2 * ADULT - WEAN_A) : 1) * (1 - 0.3 * (c.wound || 0)) * (1 - 0.35 * (c.old || 0)) + (hasPlotArmor(c) ? 0.35 : 0);
+  var hasPlotArmor = (cat) => P.armor && cat.hero;
+  var fightAbility = (cat) => cat.ab * (0.75 + 0.25 * cat.bc) * (cat.age < 2 * ADULT ? 0.7 + 0.3 * Math.max(0, cat.age - WEAN_A) / (2 * ADULT - WEAN_A) : 1) * (1 - 0.3 * (cat.wound || 0)) * (1 - 0.35 * (cat.old || 0)) + (hasPlotArmor(cat) ? 0.35 : 0);
   var friend = (a, b) => a.fr.get(b.id) || 0;
   var TYPE_PLAYFULNESS = [0.25, 1, 0.6, 0.45, 0.2, 0.15];
 
