@@ -767,6 +767,7 @@
  * @property {Cat | null} carryK kitten she is bringing prey to
  * @property {number} carryV energy in that prey
  * @property {number | undefined} carryP how palatable it is
+ * @property {string | undefined} carryKind what it is: 'mouse', 'rat', 'rabbit'
  * @property {number} carryT ticks spent carrying it; she eats it after 400
  *
  * A kitten

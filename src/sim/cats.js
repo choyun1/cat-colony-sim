@@ -299,6 +299,7 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     moveNest: undefined,
     carryKit: undefined,
     carryP: undefined,
+    carryKind: undefined,
     badW: undefined,
     vocT: undefined,
   };
