@@ -1591,6 +1591,21 @@ each file's header for exactly what it does. No changes to
   "Kittens surviving to adulthood" counts a kitten that was adopted or
   removed as a survivor, since `S.kdead` counts only deaths.
 
+## 2026-12-22 — the live site moves to commit 0c55534
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 86 instead of commit f46626a. It brings PRs 76 to 87. The ones that
+  change what the simulation does: the land changes gradually through the
+  year (PR 78), adopters come by day and leave before dark (PR 80), the
+  dashboard's joined minus left count is fixed (PR 83), mothers notice
+  coyotes near the nest (PR 84), toms on the map father kittens (PR 85),
+  and adopters can decide against a cat and visit 3 times a week (PR 86).
+  Each has its own entry above. The claude.ai artifact still shows v74. Cho
+  said to update the live site.
+- **Checks:** run on this commit: traces match (33 cases), smoke test
+  `errors []`, fuzz (16 x 20 days, seed 1) only the known `stalled` kind,
+  15 flags. The site built from it was opened at 1400 and 390 px: every tab
+  opens, no page errors, and it is never wider than the screen.
 ## 2026-12-22 — Names and comments for the map drawing (ui/, last part)
 
 - **What changed:** the names-and-comments pass now covers the last three
