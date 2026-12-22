@@ -2183,47 +2183,93 @@ function runCaretakerDay(dayShare) {
       }
     }
 }
+// Adopters' visits: times as shares of a day, walking pace in px a tick. The 4-hour look is a compromise between a real visit (an hour or
+// two) and one long enough to see and to stroll past a few cats at this
+// scale; it is a guess, not from a source.
+const ADOPTER_LOOK = DAY / 6, // 4 hours (100 ticks of a 600-tick day)
+  ADOPTER_WALK = 2.4, // to and from the road, the same pace as caretakers
+  ADOPTER_SPARE = DAY / 60, // they aim to be back at the road this long before dark
+  ADOPTER_LATEST = DAY / 4; // nobody sets out later than this before dark
+// Ticks from now until nightfall (negative once it is dark).
+const ticksToNightfall = dayShare => (nightStart() - dayShare) * DAY;
+// The point beside the nearest road, 12 px off its edge, on the side facing
+// (x, y); null if the map has no road or the point is in water. Roads are
+// checked every 20 px.
+function nearestRoadside(x, y) {
+  let best = null,
+    bestDist = Infinity;
+  for (const road of ROADS)
+    for (let along = 0; along <= road.len; along += 20) {
+      const [roadX, roadY] = roadAt(road, along);
+      if (roadX < 0 || roadX > W || roadY < 0 || roadY > H) continue;
+      const dist = Math.hypot(x - roadX, y - roadY),
+        offset = road.w / 2 + 12;
+      if (dist - offset < bestDist && dist > offset) {
+        bestDist = dist - offset;
+        best = [roadX + ((x - roadX) / dist) * offset, roadY + ((y - roadY) / dist) * offset];
+      }
+    }
+  return best && !water(best[0], best[1]) ? best : null;
+}
 // By day, now and then an adopter comes looking for a cat in a random
-// patch (P.rate a week per patch).
+// patch (P.rate a week per patch). They come early enough to be gone by
+// dark, so in winter they come in the first hours of the morning; the odds
+// per tick are raised to match, which keeps the number of visits the same.
 function sendAdopters(dayShare, tileCount) {
+  const daylightLeft = ticksToNightfall(dayShare),
+    arrivalTicks = nightStart() * DAY - ADOPTER_LATEST;
   if (
     P.adopt &&
-    dayShare < 0.5 &&
+    daylightLeft > ADOPTER_LATEST &&
     S.hum.filter(person => person.kind === 'adopt').length < tileCount &&
-    SR() < (P.rate * tileCount) / (7 * DAY * 0.5)
+    SR() < (P.rate * tileCount) / (7 * arrivalTicks)
   ) {
-    // an adopter starts at a spot in the patch, looks around for 420 ticks
-    // walking between spots, then takes a cat (or not) and goes back
+    // Pick a spot in the patch to look around. The adopter walks there from
+    // the nearest road and back, so it has to be close enough to do both,
+    // and look around, before dark, with no water in the way. No visit if 40
+    // tries find no such spot.
     const tileIndex = Math.floor(rnd(0, tileCount)),
       [originX, originY] = tileOrigin(tileIndex),
-      [startX, startY] = fieldSpot(tileIndex),
-      [walkX, walkY] = fieldSpot(tileIndex);
-    S.hum.push({
-      kind: 'adopt',
-      ox: originX,
-      oy: originY,
-      sx: startX,
-      sy: startY,
-      x: startX,
-      y: startY,
-      look: 420,
-      wx: walkX,
-      wy: walkY,
-      age: 0,
-    });
+      reach = ((daylightLeft - ADOPTER_LOOK - ADOPTER_SPARE) / 2) * ADOPTER_WALK;
+    for (let tries = 0; tries < 40; tries++) {
+      const [lookX, lookY] = fieldSpot(tileIndex),
+        roadside = nearestRoadside(lookX, lookY);
+      if (!roadside) continue;
+      const [startX, startY] = roadside;
+      if (
+        Math.hypot(lookX - startX, lookY - startY) > reach ||
+        crossesWater(startX, startY, lookX, lookY)
+      )
+        continue;
+      S.hum.push({
+        kind: 'adopt',
+        ox: originX,
+        oy: originY,
+        sx: startX,
+        sy: startY,
+        x: startX,
+        y: startY,
+        arriving: true,
+        look: ADOPTER_LOOK,
+        wx: lookX,
+        wy: lookY,
+        age: 0,
+      });
+      break;
+    }
   }
 }
 // Caretakers on their rounds (filling bowls, hand-feeding, naming cats)
-// and adopters (looking around, taking a cat home), one step each.
-function moveCaretakersAndAdopters() {
+// and adopters (walking in, looking around, taking a cat home), one step each.
+function moveCaretakersAndAdopters(dayShare) {
   // how much caretakers and adopters favor each type of cat
   const typePreference = PREF[P.pref];
   for (const person of S.hum) {
     let goalX,
       goalY,
-      speed = person.kind === 'care' ? 2.4 : 1.5;
-    // Caretakers walk 2.4 px a tick, adopters 1.5. An adopter gives up after
-    // 2,400 ticks, a caretaker's round after the adult age in ticks.
+      speed = person.kind === 'care' ? 2.4 : ADOPTER_WALK;
+    // Caretakers walk 2.4 px a tick. An adopter who can't get back to the
+    // road gives up after 2,400 ticks, a caretaker's round after the adult age in ticks.
     if (person.kind === 'adopt' && ++person.age > 2400) {
       person.done = true;
       S.hTimeout = (S.hTimeout || 0) + 1;
@@ -2395,19 +2441,28 @@ function moveCaretakersAndAdopters() {
         }
       }
     } else {
-      // An adopter walks back out at 1.8 px a tick once done; looks around
-      // for 420 ticks walking between spots up to 140 px apart at 1.1; then
+      // An adopter walks in from the road; looks around for 4 hours,
+      // strolling between spots up to 140 px apart at 1.1 px a tick; then
       // picks one cat within 120 px (not nesting) with weight type preference
       // x tameness squared (x0.05 for a nursing mother, who goes with her
-      // unweaned kittens).
+      // unweaned kittens), and walks back to the road. If dark is closer than
+      // the walk back allows, they stop looking and pick right away.
+      const walkBack = Math.hypot(person.x - person.sx, person.y - person.sy) / ADOPTER_WALK;
+      if (!person.leaving && ticksToNightfall(dayShare) < walkBack + ADOPTER_SPARE) {
+        person.arriving = false;
+        person.look = 0;
+      }
       if (person.leaving) {
         goalX = person.sx;
         goalY = person.sy;
-        speed = 1.8;
         if (Math.hypot(person.x - person.sx, person.y - person.sy) < 4) {
           person.done = true;
           continue;
         }
+      } else if (person.arriving) {
+        goalX = person.wx;
+        goalY = person.wy;
+        if (Math.hypot(person.x - person.wx, person.y - person.wy) < 5) person.arriving = false;
       } else if (person.look > 0) {
         person.look--;
         goalX = person.wx;
@@ -2419,7 +2474,8 @@ function moveCaretakersAndAdopters() {
           if (
             inRoad(person.wx, person.wy) ||
             water(person.wx, person.wy) ||
-            crossesWater(person.x, person.y, person.wx, person.wy)
+            crossesWater(person.x, person.y, person.wx, person.wy) ||
+            crossesWater(person.wx, person.wy, person.sx, person.sy)
           ) {
             person.wx = person.x;
             person.wy = person.y;
@@ -4921,7 +4977,7 @@ export function step() {
   evaporateBowlWater();
   runCaretakerDay(dayShare);
   sendAdopters(dayShare, tileCount);
-  moveCaretakersAndAdopters();
+  moveCaretakersAndAdopters(dayShare);
   updatePassersBy(isNight);
   // cats
   fillAgents();

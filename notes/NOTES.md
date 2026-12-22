@@ -1191,6 +1191,47 @@ each file's header for exactly what it does. No changes to
   counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
   so that branch never fires.
 
+## 2026-12-22 — adopters come by day and leave before dark
+
+- **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of
+  `moveCaretakersAndAdopters`):** Cho noticed adopters hanging around until
+  night. Each was told to look around for 420 ticks of a 600-tick day
+  (about 17 hours), and appeared and vanished in the middle of a patch.
+  Now an adopter starts beside the road nearest the spot they will visit,
+  walks in at 2.4 px a tick (a caretaker's pace), looks around for 100
+  ticks (4 hours), picks a cat as before (within 120 px, same weights) and
+  walks back to the road.
+- **Before dark:** nobody sets out in the last 150 ticks (6 hours) before
+  nightfall, spots too far to reach and return from in time are skipped,
+  and an adopter running late cuts the look short. In winter this means
+  they come in the first hours of the morning.
+- **Source:** none. The 4 hours, the 6 hours and the pace are guesses. A
+  real visit is probably shorter, but at this scale an hour is 25 ticks.
+- **Visits** (`visits.mjs` in the results folder below): on 12 one-year, one-patch maps (5 landscapes with seed 1001,
+  Suburban edge with seed 1002 in 7 climates), adopters spent 0 ticks on
+  the map after dark; before, 1,221 to 3,551 per map. A visit lasted 161
+  to 196 ticks on average (map means); before, 561 to 779. Visits per map
+  went from 8.2 to 10.6 a year; the Adopters setting of 2 a week asks for
+  11.4. The old long visits kept others away, because a patch has room for
+  one adopter at a time.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; files and full table in
+  `results/adopter-visits-2026-12-22/`), paired by map, after minus before,
+  mean ± SE. No summary measure moved by 2 SE or more:
+  - Cats adopted per map over the 6 years: 48.8 to 51.5, +2.7 ± 1.9.
+  - Kittens that grew up tamer from being near people (`socialized`): 86.6
+    to 94.2 per map, +7.6 ± 7.0; per 100 births, 29.5 to 27.8, -1.7 ± 1.2.
+  - Average tameness: 0.568 to 0.571, +0.002 ± 0.015.
+  - Cats, average over the run: 52.1 to 54.1, +2.0 ± 2.2.
+  - A small rise in adoptions, or a small drop in how many kittens are
+    tamed, can't be ruled out with 32 maps.
+- **Checks:** traces re-recorded (33 cases); the case with adopters off is
+  unchanged, and the other 32 moved. Smoke test `errors []`. The fuzz test
+  has a new check, `adopter-after-dark`, which flags the version before and
+  not this one. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags.
+- Results are under review (produced with AI help).
+
 ## 2026-12-22 — clock numbers follow the length of the day, part 1
 
 - **What changed:** nothing in how the sim behaves. This is the first step
