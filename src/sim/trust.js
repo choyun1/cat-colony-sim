@@ -14,6 +14,7 @@ import { WEAN_A, ADULT, litterOf } from './disease-and-life-cycle.js';
 import { caretakerLog } from './caretaker-lives.js';
 
 // ---------- trust: a cat's bond with the caretaker of its patch ----------
+// (all trust values are tuning guesses: docs/SOURCES.md, area 5)
 // trust runs from 0 up to a ceiling set by personality (a Hider never gets past wary; a Mellow cat can end up a lap cat)
 export const trustCap = c => Math.min(1, 0.3 + 1.1 * c.tr.tame);
 export const carerOf = c => S.carers && S.carers[tileOf(c.hx ?? c.x, c.hy ?? c.y)];

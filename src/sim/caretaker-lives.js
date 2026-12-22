@@ -11,7 +11,7 @@ import { STOCK_CAP } from './disease-and-life-cycle.js';
 import { makeCarer } from './people.js';
 
 // caretakers' lives: a few days away now and then (a trip, a cold), and over the years some move away or stop
-// (failing health, death), more often the older they are; an empty house may get someone new who starts feeding
+// (failing health, death), more often the older they are (rates are tuning guesses: docs/SOURCES.md, area 5); an empty house may get someone new who starts feeding
 export function caretakerLifeDay(cr) {
   const day = dayNumber(),
     yd = 1 / (4 * P.slen);
