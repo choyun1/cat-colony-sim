@@ -9,11 +9,12 @@ install; the live page is version 74, an older version than the code here)
 
 | Farmstead | Suburban edge |
 |---|---|
-| ![Map of a farm with a barn, stone walls, a hay meadow and a road, with cats following the caretaker to a food bowl](docs/images/farmstead.jpg) | ![Map of a street with houses, lawns and a strip of woods, with cats crowding around two food bowls](docs/images/suburban-edge.jpg) |
+| ![Map of a farm in summer: a barn and farmhouse, a gravel lane, a golden grain field, hay meadows, hedgerows and woods](docs/images/farmstead.jpg) | ![Map of a suburban street in spring: two rows of houses with driveways and mowed lawns, and a strip of woods](docs/images/suburban-edge.jpg) |
 | **Industrial lot** | **Old city** |
-| ![Map of an industrial lot with a ditch, a stream and an overgrown lot, with cats gathered near a food bowl](docs/images/industrial-lot.jpg) | ![Map of dense city blocks with a market, a park and people walking the streets among the cats](docs/images/old-city.jpg) |
+| ![Map of an industrial lot in autumn: three warehouses with parking lots, pallets and orange scrub woods beside a road](docs/images/industrial-lot.jpg) | ![Map of an old city in winter: dense buildings, a market, a park with bare trees, and people walking among the cats](docs/images/old-city.jpg) |
 
-The pictures show the current code on day 12 of a run.
+The pictures show the current code on day 7 of a run, each in a different season:
+summer, spring, autumn and winter.
 
 ## What it simulates
 
