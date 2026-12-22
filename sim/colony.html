@@ -2882,7 +2882,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             logEvent(
               bully,
               "ganged",
-              "Beat off " + coalition.length + " cats ganging up on him",
+              "Beat off " + coalition.length + " cats ganging up on " + (bully.fem ? "her" : "him"),
               "won"
             );
             gain(bully, prize);
@@ -6908,7 +6908,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               logEvent(
                 c,
                 "skunk",
-                "Got sprayed by a skunk; nobody wants to sleep next to him for a while"
+                "Got sprayed by a skunk; nobody wants to sleep next to " + (c.fem ? "her" : "him") + " for a while"
               );
               return false;
             }
@@ -7692,7 +7692,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                       h,
                       "Started calling " + TY[c.t].k.toLowerCase() + " #" + c.id + ' "' + m.name + '"'
                     );
-                    logEvent(c, "named", h.name + ' started calling him "' + m.name + '"');
+                    logEvent(
+                      c,
+                      "named",
+                      h.name + " started calling " + (c.fem ? "her" : "him") + ' "' + m.name + '"'
+                    );
                   }
                   break;
                 }

@@ -983,3 +983,12 @@ each file's header for exactly what it does. No changes to
   the number of random draws, so only the name text differs.
 - **Checks:** the ordinary trace check hashes name text, so its traces
   were re-recorded (33 cases).
+
+## 2026-12-22 — log lines say "her" for queens
+
+- **What changed:** three log lines always said "him": a caretaker naming
+  a cat, a cat sprayed by a skunk, and a cat beating off a gang at the
+  food. They now say "her" for a queen. Cho asked for the fix.
+- **Checks:** text only. With "him" and "her" masked, the 33 trace cases
+  match the page before the change. The traces hash log text, so they
+  were re-recorded.

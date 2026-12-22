@@ -910,7 +910,9 @@ export function step() {
             logEvent(
               c,
               'skunk',
-              'Got sprayed by a skunk; nobody wants to sleep next to him for a while',
+              'Got sprayed by a skunk; nobody wants to sleep next to ' +
+                (c.fem ? 'her' : 'him') +
+                ' for a while',
             );
             return false;
           }
@@ -1873,7 +1875,11 @@ export function step() {
                       m.name +
                       '"',
                   );
-                  logEvent(c, 'named', h.name + ' started calling him "' + m.name + '"');
+                  logEvent(
+                    c,
+                    'named',
+                    h.name + ' started calling ' + (c.fem ? 'her' : 'him') + ' "' + m.name + '"',
+                  );
                 }
                 break;
               }
