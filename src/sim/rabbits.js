@@ -34,6 +34,7 @@ const GROWN_PER_PATCH = 3,
   // the time between the two, about 4 weeks of the simulated year
   YOUNG_SPAN = (4 / 52) * YEAR,
   // grams, grown (adult females weigh 842 to 1,533 g; Virginia DWR)
+  /** @type {[number, number]} */
   GROWN_WEIGHT = [850, 1500],
   // mean time until a grown rabbit dies of something not simulated, in
   // years. With predators and cars on top, one should last about 15 months
@@ -129,7 +130,7 @@ export function addRabbits() {
     if (SR() < youngChance) spawnRabbit(tileIndex, false);
     if (S.tick % 30 === 0) {
       let grown = 0;
-      for (const prey of S.prey)
+      for (const prey of /** @type {Rabbit[]} */ (S.prey))
         if (prey.rabbit && prey.grown && !prey.gone && tileOf(prey.homeX, prey.homeY) === tileIndex)
           grown++;
       if (SR() < ((GROWN_PER_PATCH - grown) * 30) / MOVE_IN) spawnRabbit(tileIndex, true);

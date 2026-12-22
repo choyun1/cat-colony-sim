@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TW, TH, RW, P, clamp, mulberry } from '../constants.js';
 import {
   MRES,
@@ -33,15 +34,20 @@ import { distToSegment } from '../weather.js';
 // grids for roads (RM), meadows (MM), water (WM) and fields (FM), the
 // danger grid (DG, DGW by DGH cells), the grid size (MW by MH), the world
 // size in pixels (W by H) and K, patches per side.
+/** @type {Layout[]} */
 export let LY = [],
+  /** @type {Road[]} */
   ROADS = [],
+  /** @type {Stream[]} */
   STREAMS = [],
+  /** @type {Point[]} */
   BRIDGES = [],
-  RM = null,
-  MM = null,
-  WM = null,
-  FM = null,
-  DG = null,
+  // the grids; buildMap makes them
+  RM = /** @type {Uint8Array} */ (/** @type {any} */ (null)),
+  MM = /** @type {Uint8Array} */ (/** @type {any} */ (null)),
+  WM = /** @type {Uint8Array} */ (/** @type {any} */ (null)),
+  FM = /** @type {Uint8Array} */ (/** @type {any} */ (null)),
+  DG = /** @type {Float32Array} */ (/** @type {any} */ (null)),
   DGW = 0,
   DGH = 0,
   MW = 0,
@@ -56,17 +62,29 @@ export let LY = [],
 // are measured from the patch's top-left corner (the patch is 1000 x
 // 650 px). `obstacles` collects [x, y, radius] circles around things
 // already placed, so later things keep clear of them.
+/**
+ * @param {() => number} random
+ * @param {number} tileIndex
+ * @param {LandKind} kind
+ * @returns {Layout}
+ */
 function genTile(random, tileIndex, kind) {
   const [originX, originY] = tileOrigin(tileIndex),
+    /** @type {(low: number, high: number) => number} */
     between = (low, high) => low + random() * (high - low),
+    /** @type {[number, number, number][]} */
     obstacles = [];
+  /** @type {Layout & Required<Pick<Layout, 'scraps' | 'blocks'>>} */
+  // @ts-expect-error: scraps and blocks are missing here; the old city code
+  // below, the only code that uses them, adds them. The null ones are filled
+  // in below too, except that a patch may have no pond or crop.
   const layout = {
     kind,
-    woods: null,
-    house: null,
+    woods: /** @type {any} */ (null),
+    house: /** @type {any} */ (null),
     stn: [],
-    dump: null,
-    den: null,
+    dump: /** @type {any} */ (null),
+    den: /** @type {any} */ (null),
     pond: null,
     trees: [],
     sheds: [],
@@ -80,9 +98,11 @@ function genTile(random, tileIndex, kind) {
     drives: [],
   };
   // a road or water at this patch spot
+  /** @type {(x: number, y: number) => number} */
   const roadOrWater = (x, y) =>
       gridAt(RM, originX + x, originY + y) || gridAt(WM, originX + x, originY + y),
     // an ellipse made `margin` px bigger all round
+    /** @type {(ellipse: Ellipse, margin: number) => Ellipse} */
     grow = (ellipse, margin) => ({
       cx: ellipse.cx,
       cy: ellipse.cy,
@@ -92,12 +112,26 @@ function genTile(random, tileIndex, kind) {
   // room for something of this radius here: clear of roads (and water) by
   // radius + half a road, of every obstacle by radius + its own radius,
   // and of the woods by 0.6 x radius
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} radius
+   */
   const free = (x, y, radius) =>
     !roadNear(originX + x, originY + y, radius + RW / 2) &&
     obstacles.every(o => Math.hypot(x - o[0], y - o[1]) > radius + o[2]) &&
     !(layout.woods && inEllipse(grow(layout.woods, radius * 0.6), x, y));
   // a random free spot for this radius in the box x0..x1, y0..y1, or null
   // after `tries` tries
+  /**
+   * @param {number} radius
+   * @param {number} [x0]
+   * @param {number} [x1]
+   * @param {number} [y0]
+   * @param {number} [y1]
+   * @param {number} [tries]
+   * @returns {Point | null}
+   */
   const place = (radius, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
     for (let attempt = 0; attempt < tries; attempt++) {
       const x = between(x0, x1),
@@ -106,18 +140,28 @@ function genTile(random, tileIndex, kind) {
     }
     return null;
   };
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
   const heightHere = (x, y) => heightAt(originX + x, originY + y),
     // inside a rectangle grown by `pad` px
+    /** @type {(rect: Box, x: number, y: number, pad?: number) => boolean} */
     inRect = (rect, x, y, pad = 0) =>
       x > rect.x - pad &&
       x < rect.x + rect.w + pad &&
       y > rect.y - pad &&
       y < rect.y + rect.h + pad,
+    /** @type {(a: Box, b: Box) => boolean} */
     overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   // is this rectangle clear of roads, water, woods, the pond, buildings, lots, fields and anything else already placed?
   // Roads, water, woods and the pond are checked every 10 px over the
   // rectangle grown by `pad`; obstacles must keep 85% of their radius
   // from it.
+  /**
+   * @param {Box} q
+   * @param {number} [pad]
+   */
   const rectOK = (q, pad = 8) => {
     if (q.x < 0 || q.y < 0 || q.x + q.w > TW || q.y + q.h > TH) return false;
     for (let y = q.y - pad; y <= q.y + q.h + pad; y += 10)
@@ -145,6 +189,7 @@ function genTile(random, tileIndex, kind) {
   // One every 20 px of road, at least 20 px in from the patch edges: x, y
   // (patch coordinates), a (heading), ri (which road), s (distance along
   // it).
+  /** @type {RoadPoint[]} */
   const roadPoints = [];
   ROADS.forEach((road, roadIndex) => {
     for (let along = 0; along <= road.len; along += 20) {
@@ -156,18 +201,31 @@ function genTile(random, tileIndex, kind) {
     }
   });
   // a random road point that passes the test, or null
+  /** @param {(point: RoadPoint) => boolean} test */
   const pickRoadPoint = test => {
     const candidates = roadPoints.filter(test);
     return candidates.length ? candidates[Math.floor(random() * candidates.length)] : null;
   };
   // the spot `dist` px to one side (+1 or -1) of a road point, square to
   // the road
+  /**
+   * @param {RoadPoint} point
+   * @param {number} side
+   * @param {number} dist
+   * @returns {Point}
+   */
   const besideRoad = (point, side, dist) => [
     point.x - Math.sin(point.a) * side * dist,
     point.y + Math.cos(point.a) * side * dist,
   ];
+  /** @param {RoadPoint} point */
   const roadWidth = point => ROADS[point.ri].w;
   // a drive from (x, y) to a road point
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {RoadPoint} roadPoint
+   */
   const drive = (x, y, roadPoint) => {
     if (roadPoint)
       layout.drives.push([
@@ -180,6 +238,11 @@ function genTile(random, tileIndex, kind) {
   // room of radius 80 and no water between house and road. With `near`,
   // the first 110 of the 160 tries must also be within `near` px of the
   // patch's middle. Returns { x, y, p: the road point }, or null.
+  /**
+   * @param {number} minDist
+   * @param {number} maxDist
+   * @param {number} [near]
+   */
   const houseByRoad = (minDist, maxDist, near) => {
     for (let attempt = 0; attempt < 160; attempt++) {
       const roadPoint = pickRoadPoint(q => q.x > 140 && q.x < 860 && q.y > 110 && q.y < 540);
@@ -212,6 +275,7 @@ function genTile(random, tileIndex, kind) {
   // Puts the house at the road spot found, with its drive; or, with none,
   // anywhere, and a farmhouse then gets a straight drive to the nearest
   // patch edge. The house keeps 80 px clear around it.
+  /** @param {{ x: number, y: number, p: RoadPoint } | null} byRoad */
   const setHouse = byRoad => {
     if (byRoad) {
       layout.house = [byRoad.x, byRoad.y];
@@ -220,6 +284,7 @@ function genTile(random, tileIndex, kind) {
       layout.house = houseAnywhere();
       if (kind === 'farm') {
         const [x, y] = layout.house,
+          /** @type {Point[]} */
           edgePoints = [
             [x, 0],
             [TW, y],
@@ -236,6 +301,13 @@ function genTile(random, tileIndex, kind) {
   // The pond: of 50 tries (half-widths rx from rxMin to rxMax, ry from
   // ryMin to ryMax, at a free spot fully on the patch), the one `score`
   // rates highest. No pond if every try fails.
+  /**
+   * @param {number} rxMin
+   * @param {number} rxMax
+   * @param {number} ryMin
+   * @param {number} ryMax
+   * @param {(x: number, y: number) => number} score
+   */
   const placePond = (rxMin, rxMax, ryMin, ryMax, score) => {
     let best = null,
       bestScore = -1e9;
@@ -264,6 +336,13 @@ function genTile(random, tileIndex, kind) {
   // The best try scores `score` + a random 0 to 0.3 + 1.2 x the share of
   // points on the patch. If none passes, a random ellipse near the top
   // left corner.
+  /**
+   * @param {number} rxMin
+   * @param {number} rxMax
+   * @param {number} ryMin
+   * @param {number} ryMax
+   * @param {(woods: Ellipse) => number} score
+   */
   const placeWoods = (rxMin, rxMax, ryMin, ryMax, score) => {
     let best = null,
       bestScore = -1e9;
@@ -317,6 +396,10 @@ function genTile(random, tileIndex, kind) {
     ]);
   };
   // how near the patch edge a spot is: 1 on the edge, 0 at 325 px in
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
   const edgeNess = (x, y) => 1 - Math.min(x, TW - x, y, TH - y) / 325;
   // feeding stations within a short walk of the house, on the caretaker's side of the road and the water; if the yard is crowded,
   // accept tighter spots before going further out, and only cross a quiet side road (never a main road) as a last resort
@@ -326,6 +409,7 @@ function genTile(random, tileIndex, kind) {
   // water or inside a lot. Failing all, any free spot, else a fixed one.
   const stations = () => {
     const [houseX, houseY] = layout.house,
+      /** @type {(x: number, y: number, quiet: number) => boolean | 0} */
       okRoad = (x, y, quiet) => {
         const roadNumber = crossesRoad(
           originX + houseX,
@@ -336,6 +420,7 @@ function genTile(random, tileIndex, kind) {
         return !roadNumber || (quiet && ROADS[roadNumber - 1].k !== 'main');
       };
     for (let stationIndex = 0; stationIndex < 4; stationIndex++) {
+      /** @type {Point | null} */
       let spot = null;
       for (const [room, maxDist, quiet] of [
         [48, 330, 0],
@@ -372,6 +457,10 @@ function genTile(random, tileIndex, kind) {
   // roads (and water), 12 px from the pond, outside the inner 92% of the
   // woods, 95 px from the house, 10 px from sheds, 6 px from lots, 32 px
   // from stations and 14 px from drives.
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
   const lineClear = (x, y) =>
     x >= 0 &&
     x <= TW &&
@@ -400,10 +489,19 @@ function genTile(random, tileIndex, kind) {
   // clearRuns: the stretches of the line a-b where `ok` holds, checked
   // every 10 px, as [start, end] pairs; stretches shorter than minLength
   // px are dropped
+  /**
+   * @param {Point} a
+   * @param {Point} b
+   * @param {(x: number, y: number) => boolean} [ok]
+   * @param {number} [minLength]
+   * @returns {[Point, Point][]}
+   */
   const clearRuns = (a, b, ok = lineClear, minLength = 60) => {
     const dist = Math.hypot(b[0] - a[0], b[1] - a[1]),
       steps = Math.max(1, Math.ceil(dist / 10)),
+      /** @type {[Point, Point][]} */
       runs = [];
+    /** @type {[Point, Point] | null} */
     let current = null;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps,
@@ -426,11 +524,18 @@ function genTile(random, tileIndex, kind) {
   };
   // the line a-b with a bend about every 60 px, each pushed up to
   // `jitter` px to either side
+  /**
+   * @param {Point} a
+   * @param {Point} b
+   * @param {number} jitter
+   * @returns {Point[]}
+   */
   const jaggedLine = (a, b, jitter) => {
     const dist = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
       pieces = Math.max(1, Math.round(dist / 60)),
       normalX = -(b[1] - a[1]) / dist,
       normalY = (b[0] - a[0]) / dist,
+      /** @type {Point[]} */
       points = [a];
     for (let i = 1; i < pieces; i++) {
       const t = i / pieces,
@@ -444,12 +549,21 @@ function genTile(random, tileIndex, kind) {
     return points;
   };
   // adds a fence or wall of the given kind along the points
+  /**
+   * @param {Wall} points
+   * @param {NonNullable<Wall['k']>} kind
+   */
   const fence = (points, kind) => {
     points.k = kind;
     layout.walls.push(points);
   };
   // adds a tree if there is room (radius r, clear of crops, lots and
   // sheds); its obstacle radius is 14 px
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} [r]
+   */
   const addTree = (x, y, r = 16) => {
     if (
       x > 8 &&
@@ -469,6 +583,10 @@ function genTile(random, tileIndex, kind) {
   };
   // adds a brush or rubble pile (radius 10 to 15 px) if there is room;
   // at most 8 per patch
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
   const addPile = (x, y) => {
     if (
       layout.piles.length < 8 &&
@@ -488,6 +606,7 @@ function genTile(random, tileIndex, kind) {
     return false;
   };
   // up to `count` piles just outside the woods' edge (40 tries)
+  /** @param {number} count */
   const woodsEdgePiles = count => {
     const woods = layout.woods;
     for (let attempt = 0, added = 0; attempt < 40 && added < count; attempt++) {
@@ -502,6 +621,13 @@ function genTile(random, tileIndex, kind) {
     }
   };
   // a random clear rectangle, minW to maxW by minH to maxH, or null
+  /**
+   * @param {number} minW
+   * @param {number} maxW
+   * @param {number} minH
+   * @param {number} maxH
+   * @param {number} [tries]
+   */
   const randRect = (minW, maxW, minH, maxH, tries = 60) => {
     for (let attempt = 0; attempt < tries; attempt++) {
       const w = between(minW, maxW),
@@ -513,6 +639,7 @@ function genTile(random, tileIndex, kind) {
   };
   // Up to `count` trees per stream (not ditches) on this patch: at every
   // third stream point, 40% of the time, a tree 26 to 40 px to one side.
+  /** @param {number} count */
   const streamTrees = count => {
     for (const stream of STREAMS) {
       if (stream.ditch) continue;
@@ -719,6 +846,7 @@ function genTile(random, tileIndex, kind) {
     });
     // along the 7 grid lines: nothing 22% of the time, a stone wall 43%,
     // a hedgerow 35%, on the clear stretches only
+    /** @type {[Point, Point][]} */
     const gridLines = [
       [
         [gridX[1], 0],
@@ -766,6 +894,7 @@ function genTile(random, tileIndex, kind) {
     if (roadPoints.length && random() < 0.45)
       for (const side of [1, -1]) {
         if (random() < 0.4) continue;
+        /** @type {Point[]} */
         let current = [];
         const flush = () => {
           if (current.length >= 4)
@@ -822,6 +951,7 @@ function genTile(random, tileIndex, kind) {
     // 150 px of road (12% of spots left empty), set back 62 to 74 px
     // past the road's edge; 80-96 by 54-62 px, long side along the road.
     const lots = [];
+    /** @type {Record<number, RoadPoint[]>} */
     const pointsByRoad = {};
     for (const point of roadPoints)
       (pointsByRoad[point.ri] = pointsByRoad[point.ri] || []).push(point);
@@ -860,6 +990,7 @@ function genTile(random, tileIndex, kind) {
     // (if not on road or water); a back fence (75%) or hedge, 128 px long;
     // a side fence or hedge 60% of the time; a garden shed 25% of the
     // time.
+    /** @param {RoadPoint} point */
     const alongRoad = point => [Math.cos(point.a), Math.sin(point.a)];
     for (const lot of lots) {
       const { p: point, side, sb: setback } = lot,
@@ -870,6 +1001,7 @@ function genTile(random, tileIndex, kind) {
         horiz = Math.abs(alongX) > 0.7,
         lawnW = horiz ? 110 : depth - 60,
         lawnH = horiz ? depth - 60 : 110,
+        /** @type {Box & { k: 'lawn' }} */
         lawn = {
           x: lawnCenter[0] - lawnW / 2,
           y: lawnCenter[1] - lawnH / 2,
@@ -880,6 +1012,7 @@ function genTile(random, tileIndex, kind) {
       if (!roadOrWater(lawnCenter[0], lawnCenter[1])) layout.lawns.push(lawn);
       // a yard fence may also run where only the house, roads and sheds
       // are in the way
+      /** @type {(x: number, y: number) => boolean} */
       const ok = (x, y) =>
         lineClear(x, y) ||
         (Math.hypot(x - layout.house[0], y - layout.house[1]) > 95 &&
@@ -933,9 +1066,12 @@ function genTile(random, tileIndex, kind) {
       let done = false;
       for (let attempt = 0; attempt < 14 && !done; attempt++) {
         const farther = attempt * 25,
-          e = roads.horiz
-            ? { rx: between(320, 480), ry: between(70, 105) }
-            : { rx: between(70, 105), ry: between(240, 330) };
+          // cx and cy are filled in just below
+          e = /** @type {Ellipse} */ (
+            roads.horiz
+              ? { rx: between(320, 480), ry: between(70, 105) }
+              : { rx: between(70, 105), ry: between(240, 330) }
+          );
         if (roads.horiz) {
           e.cx = between(300, 700);
           e.cy = roads.my < 325 ? roads.my + 260 + farther : roads.my - 260 - farther;
@@ -1038,6 +1174,12 @@ function genTile(random, tileIndex, kind) {
     );
     // a curbside spot `dist` px past a road's edge, if clear (of road,
     // water, the park, and obstacles by 10 px), else null
+    /**
+     * @param {RoadPoint} point
+     * @param {number} side
+     * @param {number} dist
+     * @returns {Point | null}
+     */
     const curb = (point, side, dist) => {
       const [x, y] = besideRoad(point, side, roadWidth(point) / 2 + dist);
       return x > 12 &&
@@ -1062,6 +1204,7 @@ function genTile(random, tileIndex, kind) {
         h = between(90, 130),
         depth = horiz ? h : w;
       const [centerX, centerY] = besideRoad(point, side, roadWidth(point) / 2 + 10 + depth / 2),
+        /** @type {Box & { k: 'square' }} */
         square = { x: centerX - w / 2, y: centerY - h / 2, w, h, k: 'square' };
       if (!rectOK(square, 3)) continue;
       layout.lots.push(square);
@@ -1126,7 +1269,7 @@ function genTile(random, tileIndex, kind) {
     }
     // the scrap pile is the first scrap spot (else a free spot)
     layout.dump = layout.scraps.length
-      ? layout.scraps[0].slice(0, 2)
+      ? /** @type {Point} */ (/** @type {any} */ (layout.scraps[0].slice(0, 2)))
       : place(20) || [houseX, houseY + 90];
     obstacles.push([layout.dump[0], layout.dump[1], 20]);
     stations();
@@ -1166,6 +1309,7 @@ function genTile(random, tileIndex, kind) {
     // other buildings, and clear of sheds' centers by 16 px, stations by
     // 34, scrap spots by 18 and trees by 12.
     const homeRect = { x: houseX - 76, y: houseY - 50, w: 152, h: 100 },
+      /** @type {(q: Box & { gap?: number }) => boolean} */
       blockOK = q => {
         if (q.x < 2 || q.y < 2 || q.x + q.w > TW - 2 || q.y + q.h > TH - 2) return false;
         for (let y = q.y - 3; y <= q.y + q.h + 3; y += Math.min(12, q.h / 3))
@@ -1180,6 +1324,7 @@ function genTile(random, tileIndex, kind) {
         )
           return false;
         // distance from a point to the building
+        /** @type {(x: number, y: number) => number} */
         const dRect = (x, y) =>
           Math.hypot(x - clamp(x, q.x, q.x + q.w), y - clamp(y, q.y, q.y + q.h));
         return (
@@ -1194,6 +1339,7 @@ function genTile(random, tileIndex, kind) {
     // the road's edge, 2 px apart; where one does not fit, try again 10 px
     // on. Then up to 7,000 random buildings (32-95 by 30-80 px, 5 px
     // apart), until there are 240.
+    /** @type {Record<number, RoadPoint[]>} */
     const pointsByRoad = {};
     for (const point of roadPoints)
       (pointsByRoad[point.ri] = pointsByRoad[point.ri] || []).push(point);
@@ -1206,19 +1352,22 @@ function genTile(random, tileIndex, kind) {
             frontWidth = between(38, 78),
             depth = between(55, 105),
             edge = roadWidth(point) / 2 + 13;
-          const q = horiz
-            ? {
-                x: point.x - frontWidth / 2,
-                y: side * Math.cos(point.a) > 0 ? point.y + edge : point.y - edge - depth,
-                w: frontWidth,
-                h: depth,
-              }
-            : {
-                x: side * -Math.sin(point.a) > 0 ? point.x + edge : point.x - edge - depth,
-                y: point.y - frontWidth / 2,
-                w: depth,
-                h: frontWidth,
-              };
+          // c and gap are filled in just below
+          const q = /** @type {Block} */ (
+            horiz
+              ? {
+                  x: point.x - frontWidth / 2,
+                  y: side * Math.cos(point.a) > 0 ? point.y + edge : point.y - edge - depth,
+                  w: frontWidth,
+                  h: depth,
+                }
+              : {
+                  x: side * -Math.sin(point.a) > 0 ? point.x + edge : point.x - edge - depth,
+                  y: point.y - frontWidth / 2,
+                  w: depth,
+                  h: frontWidth,
+                }
+          );
           q.c = Math.floor(between(0, 6));
           q.gap = 2;
           if (blockOK(q)) {
@@ -1231,6 +1380,7 @@ function genTile(random, tileIndex, kind) {
     for (let attempt = 0; attempt < 7000 && layout.blocks.length < 240; attempt++) {
       const w = between(32, 95),
         h = between(30, 80),
+        /** @type {Block} */
         q = {
           x: between(0, TW - w),
           y: between(0, TH - h),
@@ -1254,7 +1404,7 @@ function genTile(random, tileIndex, kind) {
     // road's edge. The parking lot fills the gap to the road (shrunk 8 px
     // at a time, up to 12 times, until clear); with no room, a drive.
     const warehouses = [],
-      wanted = 2 + (random() < 0.4);
+      wanted = 2 + /** @type {any} */ (random() < 0.4);
     for (let attempt = 0; attempt < 160 && warehouses.length < wanted; attempt++) {
       const point = pickRoadPoint(q => q.x > 90 && q.x < 910 && q.y > 70 && q.y < 580);
       if (!point) break;
@@ -1336,6 +1486,7 @@ function genTile(random, tileIndex, kind) {
       if (random() < 0.7) {
         const fenceCenter = [backCenter[0] + outward[0] * 48, backCenter[1] + outward[1] * 48],
           half = (horiz ? q.w : q.h) / 2 + 30,
+          /** @type {(x: number, y: number) => boolean} */
           ok = (x, y) =>
             lineClear(x, y) ||
             (x >= 0 &&
@@ -1365,7 +1516,9 @@ function genTile(random, tileIndex, kind) {
       let best = null;
       for (let attempt = 0; attempt < 8; attempt++) {
         const offset = between(230, 330) * (random() < 0.5 ? 1 : -1),
+          /** @type {Point} */
           a = roads.horiz ? [0, roads.my + offset] : [roads.mx + offset, 0],
+          /** @type {Point} */
           b = roads.horiz
             ? [TW, roads.my + offset + between(-60, 60)]
             : [roads.mx + offset + between(-60, 60), TH];
@@ -1375,10 +1528,12 @@ function genTile(random, tileIndex, kind) {
         }
       }
       if (best) {
+        /** @type {Point[]} */
         const points = jaggedLine(best.r[0], best.r[1], 5).map(([x, y]) => [
           x + originX,
           y + originY,
         ]);
+        /** @type {Point[]} */
         const crossings = [];
         STREAMS.push({ pts: points, br: crossings, ditch: true });
         for (let j = 1; j < points.length; j++) stampSeg(WM, points[j - 1], points[j], 7, 1);
@@ -1392,6 +1547,7 @@ function genTile(random, tileIndex, kind) {
     // woods (110-190 by 70-125 px half-widths) toward the edge and away
     // from roads (full marks at 400 px)
     placeWoods(110, 190, 70, 125, e => {
+      /** @type {Point} */
       const center = [clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)];
       return (
         edgeNess(...center) +
@@ -1466,6 +1622,7 @@ export function buildMap() {
   // what kind of place each patch is.
   // With a mixed landscape: farm 35%, suburb 25%, industrial 20%, city
   // 20%. Random maps off: all farm.
+  /** @type {LandKind[]} */
   const tileKinds = [];
   for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
     const roll = random(),
@@ -1474,7 +1631,7 @@ export function buildMap() {
       !P.rmap
         ? 'farm'
         : landKind !== 'mix'
-          ? landKind
+          ? /** @type {LandKind} */ (landKind)
           : roll < 0.35
             ? 'farm'
             : roll < 0.6
@@ -1491,12 +1648,13 @@ export function buildMap() {
   WM = new Uint8Array(MW * MH);
   STREAMS = [];
   clearHeightField();
-  RM = null;
+  RM = /** @type {any} */ (null);
   if (P.rmap) {
     genHeight(random);
     if (random() < 0.5) {
       for (let i = 0, count = K === 1 ? 1 : 1 + Math.floor(random() * K); i < count; i++) {
         const points = traceStream(random) || genStream(random),
+          /** @type {Point[]} */
           bridges = [];
         STREAMS.push({ pts: points, br: bridges });
         carve(points, 0.35, 110);
@@ -1635,7 +1793,10 @@ export function buildMap() {
   MM = new Uint8Array(MW * MH);
   for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
     const [originX, originY] = tileOrigin(tileIndex);
-    for (const meadow of LY[tileIndex].meadows) {
+    // no kind of patch has an elliptical meadow now, though this can draw one
+    for (const meadow of /** @type {((Box & { rect: true }) | (Ellipse & { rect?: false }))[]} */ (
+      LY[tileIndex].meadows
+    )) {
       const x0 = meadow.rect ? meadow.x : meadow.cx - meadow.rx,
         x1 = meadow.rect ? meadow.x + meadow.w : meadow.cx + meadow.rx,
         y0 = meadow.rect ? meadow.y : meadow.cy - meadow.ry,

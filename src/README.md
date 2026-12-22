@@ -89,7 +89,8 @@ argument, and a value that may be null used as if it never were. Two limits:
 - It does not catch a misspelled counter on the colony state (`S.something`):
   only the main lists of `S` are described. Wild animals, adopters and dog
   walkers have only their position described.
-- In a file without `// @ts-check`, nothing is reported.
+- In a file without `// @ts-check`, nothing is reported. In `src/sim/` that
+  is now only `step.js`.
 
 `/** @type {Cat} */ (x)` tells the checker "trust me, x is a cat here". It
 checks nothing when the simulator runs, so use it only where the code around

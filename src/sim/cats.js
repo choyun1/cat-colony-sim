@@ -382,8 +382,9 @@ export function spawnPrey(tileIndex) {
   tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
-  let x,
-    y,
+  // every branch below sets x and y
+  let /** @type {any} */ x,
+    /** @type {any} */ y,
     draw = SR();
   if (layout.crop && draw < 0.25) {
     x = originX + layout.crop.x + rnd(4, layout.crop.w - 4);

@@ -34,8 +34,10 @@ export const HOOK_MARKER = '/*! test hook point: tools/lib/test-page.mjs adds it
 // A type cast for the type checker, /** @type {Cat} */ (x), is a comment
 // before a parenthesis. esbuild leaves out other comments but would copy
 // these into the page, so they are taken out first. Only the comment goes;
-// the pattern cannot match across a line or past the end of a comment.
-const withoutCasts = (text) => text.replace(/\/\*\* @type \{[^\n*]*\} \*\/(?=\s*\()/g, '');
+// the pattern cannot match across a line or past the end of a comment. The
+// same goes for a line that is only a note to the checker, // @ts-...
+const withoutCasts = (text) =>
+  text.replace(/\/\*\* @type \{[^\n*]*\} \*\/(?=\s*\()/g, '').replace(/^ *\/\/ @ts-.*$/gm, '');
 
 export async function buildPage() {
   const parts = readParts();

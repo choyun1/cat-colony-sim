@@ -5087,7 +5087,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (stopAt && stopAt(x, y)) return points;
       if (outsideWorld(x, y, 60) || length > maxLength) break;
     }
-    if (target && !outsideWorld(target[0], target[1], 0)) points.push(target.slice());
+    if (target && !outsideWorld(target[0], target[1], 0))
+      points.push(target.slice());
     return points;
   }
   var ROAD_KINDS = {
@@ -6310,7 +6311,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           (k) => k.nest && k.age < NEST_A && k.nest !== cat.moveNest.to && !k.carriedBy
         );
         if (cat.carryKit && !cat.carryKit.dead) {
-          cat.tgt = { k: "den", x: cat.moveNest.to[0], y: cat.moveNest.to[1] };
+          cat.tgt = {
+            k: "den",
+            x: cat.moveNest.to[0],
+            y: cat.moveNest.to[1]
+          };
           return;
         }
         if (left.length) {
@@ -6340,7 +6345,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       if (cat.E > 40 && Math.hypot(cat.x - cat.nestPos[0], cat.y - cat.nestPos[1]) < 120) {
         const mate = S.cats.find(
-          (o) => o !== cat && !o.dead && o.nestPos && (sameLine(o, cat) || friend(cat, o) > 0.1) && Math.hypot(o.nestPos[0] - cat.nestPos[0], o.nestPos[1] - cat.nestPos[1]) < 30 && litterOf(o).some((k) => k.nest && k.age < NEST_A)
+          (o) => o !== cat && !o.dead && o.nestPos && (sameLine(o, cat) || friend(cat, o) > 0.1) && Math.hypot(
+            o.nestPos[0] - cat.nestPos[0],
+            o.nestPos[1] - cat.nestPos[1]
+          ) < 30 && litterOf(o).some((k) => k.nest && k.age < NEST_A)
         );
         if (mate && Math.hypot(mate.x - cat.nestPos[0], mate.y - cat.nestPos[1]) > 90) {
           if (!cat.onGuard) {
@@ -6459,7 +6467,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         return;
       }
       if (m.tgt && m.tgt.k === "stn" && cat.E < 90 && (m.tgt.s.dump || S.act.includes(m.tgt.s))) {
-        cat.tgt = { k: "stn", s: m.tgt.s, x: m.tgt.s.x + rnd(-12, 12), y: m.tgt.s.y + rnd(-12, 12) };
+        cat.tgt = {
+          k: "stn",
+          s: m.tgt.s,
+          x: m.tgt.s.x + rnd(-12, 12),
+          y: m.tgt.s.y + rnd(-12, 12)
+        };
         return;
       }
       if (Math.hypot(m.x - cat.x, m.y - cat.y) > 18 || cat.E > 60) {
@@ -6482,7 +6495,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
     let best = null, bestValue = 0.4;
-    const nursing = cat.nestPos && litterOf(cat).some((k) => k.nest && k.age < NEST_A), distanceCost = (x, y) => Math.hypot(x - cat.x, y - cat.y) / 300 * 4 + (nursing ? Math.max(0, Math.hypot(x - cat.nestPos[0], y - cat.nestPos[1]) - 150) / 40 : 0);
+    const nursing = cat.nestPos && litterOf(cat).some((k) => k.nest && k.age < NEST_A), distanceCost = (x, y) => Math.hypot(x - cat.x, y - cat.y) / 300 * 4 + (nursing ? Math.max(
+      0,
+      Math.hypot(
+        x - cat.nestPos[0],
+        y - cat.nestPos[1]
+      ) - 150
+    ) / 40 : 0);
     const riskWeight = 0.3 + 0.7 * Math.min(1, cat.E / 70), shyDay = !night2 && tameTo(cat, null) < 0.5;
     const hazard = (x, y, rt) => {
       let p = 0, q = 0;
@@ -6551,7 +6570,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         v -= (s.raidK === "opossum" ? 3 * traits.cau : 8 * (0.3 + traits.cau)) * (1 - desperation(cat));
       v -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
       if (shyDay && strangerNear(cat, s.x, s.y)) v -= 3 * (1 - traits.tame) * (1 - desperation(cat));
-      if (S.bodies && S.bodies.some((b) => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45))
+      if (S.bodies && S.bodies.some(
+        (b) => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45
+      ))
         v -= 3 + 5 * traits.cau;
       if (v > bestValue) {
         bestValue = v;
