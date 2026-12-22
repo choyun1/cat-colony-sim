@@ -4,7 +4,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { BOUT, SR, rnd } from './constants.js';
+import { BOUT, SR, rnd, clockTicks } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { catName, logEvent, fightAbility } from './cats.js';
@@ -72,7 +72,7 @@ export function tomFight(toms, queen) {
   for (const tom of fighters) view.say(tom, 'yowl');
   S.tomFights = (S.tomFights || 0) + 1;
   // Fewer than two escalate: no fight. A lone escalating tom wins the queen's
-  // favor (2 mating credits) and the others back off for 200 ticks.
+  // favor (2 mating credits) and the others back off for a third of a day.
   if (fighters.length < 2) {
     const bold = fighters[0];
     if (bold) {
@@ -80,7 +80,7 @@ export function tomFight(toms, queen) {
       for (const tom of toms)
         if (tom !== bold) {
           tom.court = null;
-          tom.courtCool = S.tick + 200;
+          tom.courtCool = S.tick + clockTicks(200);
           logEvent(tom, 'tomback', 'Backed off from another tom over a queen');
         }
     }
@@ -109,7 +109,7 @@ export function tomFight(toms, queen) {
   winner.dom += 0.5;
   logEvent(winner, 'tomwin', 'Won a fight with another tom over ' + catName(queen), 'won');
   // Each loser is hurt, may pass or catch a bite-borne disease (FeLV),
-  // drops in dominance, remembers the loss and stays away for 300 ticks.
+  // drops in dominance, remembers the loss and stays away for half a day.
   for (const loser of fighters)
     if (loser !== winner) {
       hurt(loser, 2 * BOUT, BOUT);
@@ -117,7 +117,7 @@ export function tomFight(toms, queen) {
       loser.dom -= 0.5;
       noteWin(winner, loser, 1);
       loser.court = null;
-      loser.courtCool = S.tick + 300;
+      loser.courtCool = S.tick + clockTicks(300);
       logEvent(loser, 'tomloss', 'Lost a fight with ' + catName(winner) + ' over a queen', 'lost');
     }
 }

@@ -358,7 +358,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <p><b>Play and hunting skill.</b> Every cat has its own hunting skill. Adults start anywhere from clumsy to expert; kittens are born nearly hopeless. Skill shifts the odds of a pounce landing by up to about 20 points either way, and it grows with practice: a little from every pounce, more from a catch. Kittens also learn by sticking near their mother (faster if she's a good hunter) and by playing. Play is mostly for the young: kittens play about three times as often as adults, and by type Gremlins are the most playful and Hiders the least. A cat that's fed, awake and dry may start a game of chase with a friend, a sibling or another youngster, the two swapping who chases whom each time one catches the other, or it bats a leaf around on its own. Play burns energy, builds hunting skill and friendship, and makes a cat sleepy, so a worn-out player often flops down for a nap right where it is. How a cat sleeps depends on warmth: curled tight in the cold (which saves a little heat), a loaf when it's mild, and sprawled out flat when it's warm, around midday, in a shed, or after a good play; cats in a pile curl up.</p>
     </details>
     <details><summary>Kittenhood</summary>
-      <p><b>Kittenhood.</b> A mother has a litter of 2 to 4 kittens in a nest she picks for shelter: a shed or cat house, under a brush pile, just inside the woods or in a hedgerow, or failing all that at home. For the first stretch the kittens can't walk or feed themselves; they sleep curled together in the nest, and she comes back every few hours to nurse them. Milk is expensive: a newborn is small, so it costs her about a third of what it gains, rising as the kittens grow, and a nursing mother has to eat for the whole litter. She keeps to food near the nest, goes for the bowls sooner than other cats and stands her ground there, and she sleeps at the nest. When her own energy runs low she keeps nursing from her body reserves, giving up only when she is starving herself; a thin mother has less milk. She grooms them while they feed, which keeps their parasite load (and their risk of illness) down. Next comes weaning: the kittens follow her around, sleep beside her, still suckle when they're hungry, and eat at the bowls. Adult cats generally let young kittens eat without a contest, and they get more when their mother is there. When she catches a mouse she often carries it back to the hungriest of them instead of eating it, and a kitten that gets a mouse to practice on gains hunting skill. After weaning they're on their own. A mother defends her kittens: she charges a fox, stray dog or raccoon that comes near them, and an unrelated tom that comes near the nest, and usually drives it off, though sometimes she gets bitten, and once in a while a dog kills her. After trouble near the nest, and now and then anyway, she moves the litter, picking a new nest and carrying the kittens there one at a time by the scruff; while she's at it, the kittens left behind are unguarded. Queens who nest together, usually relatives, take turns: one stays on guard at the shared den while the other goes to eat. If a mother dies while her kittens are still in the nest, another nursing mother nearby may take them in; if there isn't one, they starve. A mother won't have another litter until the last one is weaned.</p>
+      <p><b>Kittenhood.</b> A mother has a litter of 2 to 4 kittens in a nest she picks for shelter: a shed or cat house, under a brush pile, just inside the woods or in a hedgerow, or failing all that at home. For the first stretch the kittens can't walk or feed themselves; they sleep curled together in the nest, and she comes back every few hours to nurse them. Milk is expensive: a newborn is small, so it costs her about a third of what it gains, rising as the kittens grow, and a nursing mother has to eat for the whole litter. She keeps to food near the nest, goes for the bowls sooner than other cats and stands her ground there, and she sleeps at the nest. When her own energy runs low she keeps nursing from her body reserves, giving up only when she is starving herself; a thin mother has less milk. She grooms them while they feed, which keeps their parasite load (and their risk of illness) down. Next comes weaning: the kittens follow her around, sleep beside her, still suckle when they're hungry, and eat at the bowls. Adult cats generally let young kittens eat without a contest, and they get more when their mother is there. When she catches a mouse she often carries it back to the hungriest of them instead of eating it, and a kitten that gets a mouse to practice on gains hunting skill. After weaning they're on their own. A mother defends her kittens: she charges a fox, stray dog or raccoon that comes near them, and an unrelated tom that comes near the nest, and usually drives it off, though sometimes she gets bitten, and once in a while a dog kills her. She does not charge a coyote. After trouble near the nest, a coyote passing close by, and now and then anyway, she sometimes moves the litter, picking a new nest and carrying the kittens there one at a time by the scruff; while she's at it, the kittens left behind are unguarded. Queens who nest together, usually relatives, take turns: one stays on guard at the shared den while the other goes to eat. If a mother dies while her kittens are still in the nest, another nursing mother nearby may take them in; if there isn't one, they starve. A mother won't have another litter until the last one is weaned.</p>
     </details>
     <details><summary>Grooming</summary>
       <p><b>Grooming.</b> Cats groom themselves after a meal, often on waking, after a scare or a lost contest (it seems to settle them), and to dry off after rain. A wet coat keeps chilling a cat for a while after the rain stops and grooming dries it faster; grooming also clears parasites, which build up over time and raise the risk of illness. A cat waking in a sleeping pile often grooms a pile-mate, its best friend among those close by. Friends resting together also groom each other, more often the higher-ranked cat grooming the lower-ranked one (one reading of colony studies is that it channels tension that might otherwise become a fight); it strengthens their friendship, and friends are less likely to escalate against each other at a bowl. A scare interrupts grooming and nursing.</p>
@@ -589,6 +589,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var BOUT = 8;
   var CELL = 100;
   var MK = 310;
+  var TICK_SCALE = 600 / DAY;
+  var clockTicks = (ticks) => Math.round(ticks / TICK_SCALE);
   var P = {
     k: 1,
     rmap: true,
@@ -2712,7 +2714,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       // when a male may leave home (step()): real toms go at 1 to 3 years, in one colony all between 1 and 2
       // (Liberg 2000; docs/SOURCES.md, area 6)
       leaveHomeAge: Math.round(rnd(1, 2) * YEAR),
-      cool: Math.floor(rnd(0, 1100)),
+      cool: Math.floor(rnd(0, clockTicks(1100))),
       neut: false,
       hx: x,
       hy: y,
@@ -3218,7 +3220,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         for (const tom of toms)
           if (tom !== bold) {
             tom.court = null;
-            tom.courtCool = S.tick + 200;
+            tom.courtCool = S.tick + clockTicks(200);
             logEvent(tom, "tomback", "Backed off from another tom over a queen");
           }
       }
@@ -3249,7 +3251,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         loser.dom -= 0.5;
         noteWin(winner, loser, 1);
         loser.court = null;
-        loser.courtCool = S.tick + 300;
+        loser.courtCool = S.tick + clockTicks(300);
         logEvent(loser, "tomloss", "Lost a fight with " + catName(winner) + " over a queen", "lost");
       }
   }
@@ -3535,11 +3537,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/disease-and-life-cycle.js
-  var DEFAULT_YEAR_TICKS = 24e3;
+  var DEFAULT_YEAR_TICKS = 40 * DAY;
   var catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
   function infectURI(cat, source) {
     if (cat.uri > 0 || cat.uriImm > S.tick || cat.dead) return;
-    cat.uri = Math.round(rnd(500, 1200) * (YEAR / DEFAULT_YEAR_TICKS));
+    cat.uri = Math.round(rnd(clockTicks(500), clockTicks(1200)) * (YEAR / DEFAULT_YEAR_TICKS));
     S.uriCases = (S.uriCases || 0) + 1;
     logEvent(cat, "uri", "Caught cat flu" + (source ? " from " + catName(source) : ""));
   }
@@ -3574,7 +3576,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function felvLitterLoss(mother) {
     mother.E -= 15;
-    mother.cool = 500;
+    mother.cool = clockTicks(500);
     mother.dads = null;
     S.felvLost = (S.felvLost || 0) + 1;
     logEvent(mother, "kit", "Lost her litter (FeLV)");
@@ -3591,10 +3593,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var fatOf = (cat) => Math.max(0, cat.bc - 1);
   var fertility = (cat) => clamp((Math.min(cat.bc, 1) - 0.4) / 0.5, 0, 1);
   var desperation = (cat) => clamp((30 - cat.E) / 30, 0, 1) * 0.5 + thinOf(cat) * 0.5;
-  var YEAR = 24e3;
-  var NEST_A = 1800;
-  var WEAN_A = 3840;
-  var ADULT = 10800;
+  var YEAR = 40 * DAY;
+  var NEST_A = 3 * DAY;
+  var WEAN_A = 6.4 * DAY;
+  var ADULT = 18 * DAY;
   var BREED = 6;
   var setLifeClock = () => {
     YEAR = 4 * P.slen * DAY;
@@ -3766,7 +3768,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const wetness = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
     if (!S.sp || --S.sp.left <= 0) {
       const wet = S.sp ? !S.sp.wet : false, mean2 = DAY * (wet ? 0.25 + 0.75 * wetness : 3 - 2.6 * wetness);
-      const length = Math.max(90, Math.round(-Math.log(1 - SR()) * mean2));
+      const length = Math.max(clockTicks(90), Math.round(-Math.log(1 - SR()) * mean2));
       S.sp = {
         wet,
         left: length,
@@ -3774,16 +3776,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         pk: wet ? SR() < 0.1 + 0.35 * wetness ? 4 : SR() < 0.55 ? 3 : 2 : 0
       };
     }
-    if (S.tick % 60) return;
+    if (S.tick % clockTicks(60)) return;
     const spell = S.sp, elapsed = spell.len - spell.left;
     if (spell.wet) {
-      if (elapsed < 90 || spell.left < 90)
+      if (elapsed < clockTicks(90) || spell.left < clockTicks(90))
         S.wxs = 2;
       else if (SR() < 0.2)
         S.wxs = clamp(spell.pk + (SR() < 0.5 ? -1 : 0), 2, 4);
       else if (S.wxs < 2 || SR() < 0.3) S.wxs = spell.pk;
     } else
-      S.wxs = spell.left < DAY * 0.25 || elapsed < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * wetness ? 1 : 0;
+      S.wxs = spell.left < DAY * 0.25 || elapsed < clockTicks(60) ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * wetness ? 1 : 0;
   }
   var WEATHER_NAMES = ["Clear", "Overcast", "Drizzle", "Rain", "Storm"];
   var WEATHER_WETNESS = [0, 0, 0.3, 0.65, 1];
@@ -3927,7 +3929,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
   var climName = () => climMemoNow().name;
   var climateProfile = () => climMemoNow().profile;
-  var coldNow = () => seasonValue(climateProfile().cold, 0);
+  var coldNow = () => seasonValue(climateProfile().cold, 0) * TICK_SCALE;
   var heatNow = () => {
     if (!P.heat || !S || !P.seasons) return 0;
     const base = climateProfile().heat[seas()];
@@ -5690,7 +5692,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           break;
         }
     }
-    if ((S.tick + rat.id) % 20 === 0) {
+    if ((S.tick + rat.id) % clockTicks(20) === 0) {
       for (const remains of (S.bodies || []).concat(S.left || []))
         if (remains.food > 0 && Math.abs(remains.x - rat.x) < 20 && Math.abs(remains.y - rat.y) < 20) {
           const eaten = Math.min(0.3, remains.food);
@@ -5722,7 +5724,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var GROWN_WEIGHT = [850, 1500];
   var GROWN_OTHER_DEATHS = 2.5;
   var MOVE_IN = YEAR / 12;
-  var GONE_TO_GROUND = 300;
+  var GONE_TO_GROUND = DAY / 2;
   var ENERGY_PER_GRAM = PREY_V / 20;
   var MEAL_WEIGHT = YOUNG_WEIGHT[1];
   var rabbitMeal = (rabbit) => ENERGY_PER_GRAM * Math.min(rabbit.weight, MEAL_WEIGHT);
@@ -6555,7 +6557,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         cat.nestPos = cat.moveNest.to;
         cat.moveNest = null;
       }
-      if (S.tick - (cat.lastNurse || -1e9) > 150 && (cat.E > 45 || cat.bc > 0.6) && litterOf(cat).some((k) => k.nest && k.age < NEST_A && k.E < 85)) {
+      if (S.tick - (cat.lastNurse || -1e9) > clockTicks(150) && (cat.E > 45 || cat.bc > 0.6) && litterOf(cat).some((k) => k.nest && k.age < NEST_A && k.E < 85)) {
         view.say(cat, "trill");
         cat.tgt = { k: "nurse", x: cat.nestPos[0] + rnd(-4, 4), y: cat.nestPos[1] + rnd(-4, 4) };
         return;
@@ -6590,7 +6592,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     {
       const wk = litterOf(cat).filter((k) => !k.nest && k.age < WEAN_A && k.E < 60);
-      if (wk.length && S.tick - (cat.lastNurse || -1e9) > 200 && (cat.E > 30 || cat.bc > 0.6)) {
+      if (wk.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && (cat.E > 30 || cat.bc > 0.6)) {
         const k = wk.reduce((a, b) => a.E < b.E ? a : b);
         cat.tgt = { k: "nurse", x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
         return;
@@ -8925,10 +8927,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                   threat = animal;
                   break;
                 }
-                if (animal.kind === "coyote" && dist < 90) coyoteNear = true;
               }
           }
           if (threat) break;
+          if (!coyoteNear)
+            near(coyoteGrid, kitten.x, kitten.y, 90, () => {
+              coyoteNear = true;
+              return false;
+            });
         }
         if (threat && SR() < 0.9 * (1 - 0.4 * c.tr.cau)) {
           c.tgt = {
@@ -8946,7 +8952,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           c.gr = 0;
         }
         if ((threat || coyoteNear) && young.some((kitten) => kitten.nest && kitten.age < NEST_A) && !c.moveNest && S.tick - (c.lastMove || -1e9) > 1.5 * DAY && SR() < 0.25 && (c.lastMove = S.tick))
-          c.moveNest = { pending: true, why: threat ? "trouble" : "a coyote nearby" };
+          c.moveNest = { pending: true, why: threat ? "trouble" : "a coyote came near" };
       }
     }
     if (P.gens && c.nest && c.age < NEST_A) {

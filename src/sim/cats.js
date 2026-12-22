@@ -6,7 +6,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { TY, DAY, P, SR, rnd, clamp, gauss } from './constants.js';
+import { TY, DAY, P, SR, rnd, clamp, clockTicks, gauss } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
 import { tileOf, tileOrigin, inRoad, inMeadow, patchAt, inWoods, water } from './routing.js';
@@ -147,7 +147,7 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     // when a male may leave home (step()): real toms go at 1 to 3 years, in one colony all between 1 and 2
     // (Liberg 2000; docs/SOURCES.md, area 6)
     leaveHomeAge: Math.round(rnd(1, 2) * YEAR),
-    cool: Math.floor(rnd(0, 1100)),
+    cool: Math.floor(rnd(0, clockTicks(1100))),
     neut: false,
     hx: x,
     hy: y,

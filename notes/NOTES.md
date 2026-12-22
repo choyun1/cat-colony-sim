@@ -1191,34 +1191,23 @@ each file's header for exactly what it does. No changes to
   counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
   so that branch never fires.
 
+## 2026-12-22 — clock numbers follow the length of the day, part 1
 
-## 2026-12-22 — newcomers enter the archive when they arrive
-
-- **What was wrong:** the dashboard's sum (at the start + joined − left =
-  cats now) could be short for two reasons. (1) Kittens born here enter the
-  archive (`S.arch`) at birth, but abandoned pets, incoming toms and
-  immigrants entered it only at the next `record()`, every 120 ticks, so a
-  newcomer could be missing for up to 119 ticks (0.2 days). (2) A cat that a
-  caretaker picks up for the vet or neutering was subtracted as "away" one
-  tick before it left the map. The smoke test could fail by chance on this.
-- **What changed:** `addNewcomers` in `src/sim/step.js` archives each
-  newcomer as it arrives, and the dashboard counts a cat as away only once
-  it is off the map. The archive entry also starts with the cat's real
-  neutered state instead of "no" until the next `record()`.
-- **What it moves:** only the archive, which the panels and the CSV export
-  read and the simulation does not. A newcomer's `first_seen_day` in the
-  export is now its arrival (up to 0.2 days earlier).
-- **Checks:** with `S.arch` left out of the state hash, the page before and
-  after match in all 33 trace cases at every checkpoint. With it included,
-  243 of 287 checkpoint hashes differ, as expected, and random draws and cat
-  counts are the same at all 287, so new golden traces are recorded. The
-  smoke test has a new part: 20 days on one map (Suburban edge, seed 3003)
-  with 29 arrivals, 16 litters and 4 pickups, checking the sum after every
-  tick that changes who is on the map. The old page is wrong after 29 of
-  those changes, the new one after none; the whole smoke test gives
+- **What changed:** nothing in how the sim behaves. This is the first step
+  toward 1,200-tick days (`docs/design/longer-days.md`, accepted by Cho on
+  2026-12-22). Numbers that belong to the clock now follow `DAY` through two
+  new helpers in `src/sim/constants.js`: `TICK_SCALE`, for amounts and
+  chances per tick, and `clockTicks()`, for timers and checks every so many
+  ticks. A day is still 600 ticks, where both change nothing.
+- **Covered:** every file in `src/sim/` except `step.js`, which comes next:
+  weather changes, the cold's energy cost, length of cat flu, the pause
+  between litters, how often a mother nurses, how long a tom stays away from
+  a queen after giving way, and how often rats feed.
+- **Left in plain ticks on purpose:** walking, chases, how often animals look
+  around, and how long a cat plays or sits on a perch.
+- **Checks:** the 33 trace cases match the version before. Smoke test
   `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
-  16 flags, as before. The 32-map test was not run, because the simulation
-  itself is unchanged.
+  16 flags.
 
 ## 2026-12-22 — adopters come by day and leave before dark
 
@@ -1352,3 +1341,85 @@ each file's header for exactly what it does. No changes to
   same settings. The first 4 years are identical at all 6 rates for every
   seed. The share neutered per round came out at 9.7% to 51.8%, as set.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — mothers now notice coyotes near the nest
+
+- **What changed (`kittenStages` in `src/sim/step.js`):** every 10 ticks a
+  mother within 220 px of her young checks for danger near them. A coyote
+  within 90 px was meant to worry her, but the code looked for coyotes in
+  `S.wild` (foxes, dogs, bowl raiders) while they live in `S.coys`, so it
+  never happened. It now looks in the coyotes' own list. A worried mother
+  has the same 25% chance per check, at most once in 1.5 days, of moving a
+  litter that is still in the nest. She does not charge the coyote. The
+  25%, the 90 px and the 1.5 days are unchanged. Cho asked for the fix.
+- **Source:** cats move their nests several times before weaning, and
+  Feldman 1993 (Anim Behav 45, 13-23; only a summary of the abstract was
+  read) suggests this hides kittens from predators and infanticidal cats.
+  No source was found for moves triggered by a coyote; the values are
+  tuning guesses.
+- **How often it happens:** counted directly over the first 2 years on the
+  24 maps other than Old city (mean ± SE over maps), 1.5 ± 0.3 nest moves
+  per map because of a coyote, out of 32 nest moves and 103 births per map.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; before = `results/step-split-2026-12-22/after.jsonl`,
+  after = `results/coyote-nest-moves-2026-12-22/after.jsonl`), paired by
+  map, after minus before, mean ± SE, totals per map over the 6 years:
+  - All nest moves: 67.7 to 71.3, +3.6 ± 2.7 (null).
+  - Cats, average over the run: 52.1 to 53.6, +1.4 ± 1.2 (null). Kittens
+    surviving to adulthood: 24.6% to 24.2%, -0.4 ± 0.8 points (null).
+  - Kittens killed by coyotes: 1.8 to 2.8, +1.0 ± 0.8 (null). The fix does
+    not show a protective effect.
+  - Past 2 SE: average tameness 0.568 to 0.599, +0.030 ± 0.014; share of
+    deaths from cars 4.7% to 3.9%, -0.8 ± 0.4 points; kittens starved 10.3
+    to 12.1, +1.9 ± 0.9; kittens dead of cat flu 61.2 to 66.0, +4.8 ± 2.4.
+    All are barely past 2 SE among more than 50 measures looked at, where
+    two or three would be expected by chance, so none is claimed as an
+    effect. More kittens starving could in principle follow from extra
+    moves, but this test can't tell.
+  - Old city has no coyotes: all 8 maps are identical.
+- **Text:** the help's Kittenhood paragraph says so, and now says that she
+  "sometimes" moves the litter after trouble. The event reads "Moved her
+  kittens to a new nest after a coyote came near".
+- **Checks:** traces re-recorded: 8 of 33 cases changed. Smoke test
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags against 16 before.
+- Results are under review (produced with AI help).
+- **Merged with the adopters' daytime visits (the entry above):** the
+  tests above ran before that change. On the merged version only the
+  traces (re-recorded, 33 cases) and the smoke test were rerun, not the
+  32 maps or the fuzz test.
+
+## 2026-12-22 — newcomers enter the archive when they arrive
+
+- **What was wrong:** the dashboard's sum (at the start + joined − left =
+  cats now) could be short for two reasons. (1) Kittens born here enter the
+  archive (`S.arch`) at birth, but abandoned pets, incoming toms and
+  immigrants entered it only at the next `record()`, every 120 ticks, so a
+  newcomer could be missing for up to 119 ticks (0.2 days). (2) A cat that a
+  caretaker picks up for the vet or neutering was subtracted as "away" one
+  tick before it left the map. The smoke test could fail by chance on this.
+- **What changed:** `addNewcomers` in `src/sim/step.js` archives each
+  newcomer as it arrives, and the dashboard counts a cat as away only once
+  it is off the map. The archive entry also starts with the cat's real
+  neutered state instead of "no" until the next `record()`.
+- **What it moves:** only the archive, which the panels and the CSV export
+  read and the simulation does not. A newcomer's `first_seen_day` in the
+  export is now its arrival (up to 0.2 days earlier).
+- **Checks:** with `S.arch` left out of the state hash, the page before and
+  after match in all 33 trace cases at every checkpoint. With it included,
+  243 of 287 checkpoint hashes differ, as expected, and random draws and cat
+  counts are the same at all 287, so new golden traces are recorded. The
+  smoke test has a new part: 20 days on one map (Suburban edge, seed 3003)
+  with 29 arrivals, 16 litters and 4 pickups, checking the sum after every
+  tick that changes who is on the map. The old page is wrong after 29 of
+  those changes, the new one after none; the whole smoke test gives
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  16 flags, as before. The 32-map test was not run, because the simulation
+  itself is unchanged.
+- **After merging main (up to PR 84):** the numbers above are from before
+  the merge. On the merged version, random draws and cat counts match
+  main's golden traces at all 287 checkpoints (236 hashes differ), and new
+  traces are recorded. The new smoke test part saw 54 arrivals, 17 litters
+  and 3 pickups with the sum never wrong; the whole smoke test gives
+  `errors []`. Fuzz: only `stalled`, 14 flags. The comparison without
+  `S.arch` was not repeated.

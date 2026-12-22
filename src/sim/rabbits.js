@@ -42,8 +42,8 @@ const GROWN_PER_PATCH = 3,
   GROWN_OTHER_DEATHS = 2.5,
   // mean time until a missing grown rabbit is replaced (a guess: a month)
   MOVE_IN = YEAR / 12,
-  // ticks a rabbit that got away from a fox or coyote stays out of reach
-  GONE_TO_GROUND = 300,
+  // how long a rabbit that got away from a fox or coyote stays out of reach: half a day
+  GONE_TO_GROUND = DAY / 2,
   // energy per gram, as for a mouse: PREY_V for about 20 g
   ENERGY_PER_GRAM = PREY_V / 20,
   // the most a cat eats of one rabbit, in grams: a whole young one

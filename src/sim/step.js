@@ -3256,9 +3256,15 @@ function kittenStages(c) {
                 threat = animal;
                 break;
               }
-              if (animal.kind === 'coyote' && dist < 90) coyoteNear = true;
             }
         if (threat) break;
+        // coyotes have their own list, apart from the foxes, dogs and
+        // raccoons in S.wild
+        if (!coyoteNear)
+          near(coyoteGrid, kitten.x, kitten.y, 90, () => {
+            coyoteNear = true;
+            return false;
+          });
       }
       if (threat && SR() < 0.9 * (1 - 0.4 * c.tr.cau)) {
         c.tgt = {
@@ -3283,7 +3289,7 @@ function kittenStages(c) {
         SR() < 0.25 &&
         (c.lastMove = S.tick)
       )
-        c.moveNest = { pending: true, why: threat ? 'trouble' : 'a coyote nearby' };
+        c.moveNest = { pending: true, why: threat ? 'trouble' : 'a coyote came near' };
     }
   }
   // in the nest: a kitten can't walk or feed itself; it sleeps curled up until its mother comes back to nurse it
