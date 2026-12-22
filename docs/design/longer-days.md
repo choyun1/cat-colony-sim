@@ -1,7 +1,7 @@
 # Longer simulated days
 
-Status: proposed on 2026-12-22, waiting for Cho's answers. Written with AI
-help and under review. No simulator code has changed.
+Status: accepted by Cho on 2026-12-22, not built yet (see "What came of it").
+Written with AI help and under review.
 
 ## In short
 
@@ -202,3 +202,10 @@ version until Cho says otherwise.
 "deaths / `adT` x 24000" becomes x 48000. Saved batch results from before the
 switch can be compared per day or per year, but not per tick. A given seed
 will give a different story.
+
+## What came of it
+
+**2026-12-22, Cho's answers.** Cho accepted every recommendation: 1,200 ticks
+a day, a 40-day year, numbers sorted by kind, retuning to sources or to
+today's value per day, caretakers' rounds of 2 to 3 hours as a later change,
+and 60 ticks a second at 1x.
