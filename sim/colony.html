@@ -589,6 +589,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var BOUT = 8;
   var CELL = 100;
   var MK = 310;
+  var TICK_SCALE = 600 / DAY;
+  var clockTicks = (ticks) => Math.round(ticks / TICK_SCALE);
   var P = {
     k: 1,
     rmap: true,
@@ -2712,7 +2714,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       // when a male may leave home (step()): real toms go at 1 to 3 years, in one colony all between 1 and 2
       // (Liberg 2000; docs/SOURCES.md, area 6)
       leaveHomeAge: Math.round(rnd(1, 2) * YEAR),
-      cool: Math.floor(rnd(0, 1100)),
+      cool: Math.floor(rnd(0, clockTicks(1100))),
       neut: false,
       hx: x,
       hy: y,
@@ -3218,7 +3220,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         for (const tom of toms)
           if (tom !== bold) {
             tom.court = null;
-            tom.courtCool = S.tick + 200;
+            tom.courtCool = S.tick + clockTicks(200);
             logEvent(tom, "tomback", "Backed off from another tom over a queen");
           }
       }
@@ -3249,7 +3251,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         loser.dom -= 0.5;
         noteWin(winner, loser, 1);
         loser.court = null;
-        loser.courtCool = S.tick + 300;
+        loser.courtCool = S.tick + clockTicks(300);
         logEvent(loser, "tomloss", "Lost a fight with " + catName(winner) + " over a queen", "lost");
       }
   }
@@ -3535,11 +3537,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/disease-and-life-cycle.js
-  var DEFAULT_YEAR_TICKS = 24e3;
+  var DEFAULT_YEAR_TICKS = 40 * DAY;
   var catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
   function infectURI(cat, source) {
     if (cat.uri > 0 || cat.uriImm > S.tick || cat.dead) return;
-    cat.uri = Math.round(rnd(500, 1200) * (YEAR / DEFAULT_YEAR_TICKS));
+    cat.uri = Math.round(rnd(clockTicks(500), clockTicks(1200)) * (YEAR / DEFAULT_YEAR_TICKS));
     S.uriCases = (S.uriCases || 0) + 1;
     logEvent(cat, "uri", "Caught cat flu" + (source ? " from " + catName(source) : ""));
   }
@@ -3574,7 +3576,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function felvLitterLoss(mother) {
     mother.E -= 15;
-    mother.cool = 500;
+    mother.cool = clockTicks(500);
     mother.dads = null;
     S.felvLost = (S.felvLost || 0) + 1;
     logEvent(mother, "kit", "Lost her litter (FeLV)");
@@ -3591,10 +3593,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var fatOf = (cat) => Math.max(0, cat.bc - 1);
   var fertility = (cat) => clamp((Math.min(cat.bc, 1) - 0.4) / 0.5, 0, 1);
   var desperation = (cat) => clamp((30 - cat.E) / 30, 0, 1) * 0.5 + thinOf(cat) * 0.5;
-  var YEAR = 24e3;
-  var NEST_A = 1800;
-  var WEAN_A = 3840;
-  var ADULT = 10800;
+  var YEAR = 40 * DAY;
+  var NEST_A = 3 * DAY;
+  var WEAN_A = 6.4 * DAY;
+  var ADULT = 18 * DAY;
   var BREED = 6;
   var setLifeClock = () => {
     YEAR = 4 * P.slen * DAY;
@@ -3766,7 +3768,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const wetness = clamp(P.rain + seasonValue(climateProfile().rain, 0), 0, 1);
     if (!S.sp || --S.sp.left <= 0) {
       const wet = S.sp ? !S.sp.wet : false, mean2 = DAY * (wet ? 0.25 + 0.75 * wetness : 3 - 2.6 * wetness);
-      const length = Math.max(90, Math.round(-Math.log(1 - SR()) * mean2));
+      const length = Math.max(clockTicks(90), Math.round(-Math.log(1 - SR()) * mean2));
       S.sp = {
         wet,
         left: length,
@@ -3774,16 +3776,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         pk: wet ? SR() < 0.1 + 0.35 * wetness ? 4 : SR() < 0.55 ? 3 : 2 : 0
       };
     }
-    if (S.tick % 60) return;
+    if (S.tick % clockTicks(60)) return;
     const spell = S.sp, elapsed = spell.len - spell.left;
     if (spell.wet) {
-      if (elapsed < 90 || spell.left < 90)
+      if (elapsed < clockTicks(90) || spell.left < clockTicks(90))
         S.wxs = 2;
       else if (SR() < 0.2)
         S.wxs = clamp(spell.pk + (SR() < 0.5 ? -1 : 0), 2, 4);
       else if (S.wxs < 2 || SR() < 0.3) S.wxs = spell.pk;
     } else
-      S.wxs = spell.left < DAY * 0.25 || elapsed < 60 ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * wetness ? 1 : 0;
+      S.wxs = spell.left < DAY * 0.25 || elapsed < clockTicks(60) ? 1 : S.wxs === 1 && SR() < 0.9 ? 1 : SR() < 0.15 + 0.3 * wetness ? 1 : 0;
   }
   var WEATHER_NAMES = ["Clear", "Overcast", "Drizzle", "Rain", "Storm"];
   var WEATHER_WETNESS = [0, 0, 0.3, 0.65, 1];
@@ -3927,7 +3929,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
   var climName = () => climMemoNow().name;
   var climateProfile = () => climMemoNow().profile;
-  var coldNow = () => seasonValue(climateProfile().cold, 0);
+  var coldNow = () => seasonValue(climateProfile().cold, 0) * TICK_SCALE;
   var heatNow = () => {
     if (!P.heat || !S || !P.seasons) return 0;
     const base = climateProfile().heat[seas()];
@@ -5690,7 +5692,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           break;
         }
     }
-    if ((S.tick + rat.id) % 20 === 0) {
+    if ((S.tick + rat.id) % clockTicks(20) === 0) {
       for (const remains of (S.bodies || []).concat(S.left || []))
         if (remains.food > 0 && Math.abs(remains.x - rat.x) < 20 && Math.abs(remains.y - rat.y) < 20) {
           const eaten = Math.min(0.3, remains.food);
@@ -5722,7 +5724,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var GROWN_WEIGHT = [850, 1500];
   var GROWN_OTHER_DEATHS = 2.5;
   var MOVE_IN = YEAR / 12;
-  var GONE_TO_GROUND = 300;
+  var GONE_TO_GROUND = DAY / 2;
   var ENERGY_PER_GRAM = PREY_V / 20;
   var MEAL_WEIGHT = YOUNG_WEIGHT[1];
   var rabbitMeal = (rabbit) => ENERGY_PER_GRAM * Math.min(rabbit.weight, MEAL_WEIGHT);
@@ -6555,7 +6557,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         cat.nestPos = cat.moveNest.to;
         cat.moveNest = null;
       }
-      if (S.tick - (cat.lastNurse || -1e9) > 150 && (cat.E > 45 || cat.bc > 0.6) && litterOf(cat).some((k) => k.nest && k.age < NEST_A && k.E < 85)) {
+      if (S.tick - (cat.lastNurse || -1e9) > clockTicks(150) && (cat.E > 45 || cat.bc > 0.6) && litterOf(cat).some((k) => k.nest && k.age < NEST_A && k.E < 85)) {
         view.say(cat, "trill");
         cat.tgt = { k: "nurse", x: cat.nestPos[0] + rnd(-4, 4), y: cat.nestPos[1] + rnd(-4, 4) };
         return;
@@ -6590,7 +6592,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     {
       const wk = litterOf(cat).filter((k) => !k.nest && k.age < WEAN_A && k.E < 60);
-      if (wk.length && S.tick - (cat.lastNurse || -1e9) > 200 && (cat.E > 30 || cat.bc > 0.6)) {
+      if (wk.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && (cat.E > 30 || cat.bc > 0.6)) {
         const k = wk.reduce((a, b) => a.E < b.E ? a : b);
         cat.tgt = { k: "nurse", x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
         return;

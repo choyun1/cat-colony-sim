@@ -4,7 +4,18 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { DAY, PREY_V, BIRD_VALUE, BIG_RAT_VALUE, BOUT, P, SR, rnd, clamp } from './constants.js';
+import {
+  DAY,
+  PREY_V,
+  BIRD_VALUE,
+  BIG_RAT_VALUE,
+  BOUT,
+  P,
+  SR,
+  rnd,
+  clamp,
+  clockTicks,
+} from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { ROADS, W, H } from './map/tiles.js';
@@ -150,7 +161,7 @@ export function choose(cat, night) {
   // A mother with kittens in the nest. At most once every 1.5 days she
   // may move them (10% of her daily chances, once a kitten is 20% of the
   // way to leaving the nest) to a new nest at least 70 px away, carrying
-  // them one at a time, within a day. She nurses every 150 ticks or so,
+  // them one at a time, within a day. She nurses about every 6 hours,
   // sleeps at the nest, and guards it when the other mother sharing it is
   // away.
   if (cat.nestPos && litterOf(cat).some(k => k.nest && k.age < NEST_A)) {
@@ -220,7 +231,7 @@ export function choose(cat, night) {
     }
     // a nursing mother goes back to the nest every few hours, and sleeps there
     if (
-      S.tick - (cat.lastNurse || -1e9) > 150 &&
+      S.tick - (cat.lastNurse || -1e9) > clockTicks(150) &&
       (cat.E > 45 || cat.bc > 0.6) &&
       litterOf(cat).some(k => k.nest && k.age < NEST_A && k.E < 85)
     ) {
@@ -263,10 +274,14 @@ export function choose(cat, night) {
     cat.onGuard = 0;
   }
   // kittens out of the nest but not weaned, and hungry (energy under 60):
-  // nurse the hungriest, at most every 200 ticks
+  // nurse the hungriest, at most every 8 hours
   {
     const wk = litterOf(cat).filter(k => !k.nest && k.age < WEAN_A && k.E < 60);
-    if (wk.length && S.tick - (cat.lastNurse || -1e9) > 200 && (cat.E > 30 || cat.bc > 0.6)) {
+    if (
+      wk.length &&
+      S.tick - (cat.lastNurse || -1e9) > clockTicks(200) &&
+      (cat.E > 30 || cat.bc > 0.6)
+    ) {
       const k = wk.reduce((a, b) => (a.E < b.E ? a : b));
       cat.tgt = { k: 'nurse', x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
       return;
