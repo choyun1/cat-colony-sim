@@ -79,6 +79,12 @@ function collar(g, c, s, y) {
   g.stroke();
   g.lineCap = 'butt';
 }
+// One cat, seen from above, size s (bigger for followed cats, smaller for
+// kittens, a little bigger for toms), narrower when thin: asleep (sprawled,
+// loaf or curled), or awake as a body and a head with ears, facing c.head.
+// A neutered cat has one ear tipped (shorter), as TNR programs mark them.
+// Up on a perch it is lifted, with a shadow below. Coat markings and the
+// collar go on top.
 function drawCat(g, c) {
   const base = c.coat ? c.coat.base : TY[c.t].col,
     s = (c.mc ? 10 : c.age < ADULT && P.gens ? 5.5 : 8) * (!c.fem && c.age >= ADULT ? 1.08 : 1),
@@ -241,16 +247,18 @@ function drawCat(g, c) {
   collar(g, c, s, -s * 0.02);
   g.restore();
 }
-function drawDots(g, list, col, r) {
-  g.fillStyle = col;
+// plain dots of one color for a list of things, as on a zoomed-out map
+function drawDots(g, list, color, radius) {
+  g.fillStyle = color;
   g.beginPath();
-  for (const o of list) {
-    g.moveTo(o.x + r, o.y);
-    g.arc(o.x, o.y, r, 0, 7);
+  for (const thing of list) {
+    g.moveTo(thing.x + radius, thing.y);
+    g.arc(thing.x, thing.y, radius, 0, 7);
   }
   g.fill();
 }
-// heat layers are rebuilt about once a second into a small image and stretched over the map
+// the color of each cause of death on the deaths overlay (its key, under
+// the map, uses the same colors)
 export const DEATH_COLORS = {
   Starved: '#d9a441',
   Dehydration: '#6ec1f0',
@@ -268,7 +276,14 @@ export const DEATH_COLORS = {
   FeLV: '#e5483b',
   'Old age': '#dddddd',
 };
-function drawOverlay(g, small, px) {
+// The overlay over a darkened map. Eating, sleeping and time by type are
+// grids of OVERLAY_CELL px squares, counted in overlays-and-records.js;
+// they are rebuilt into a small image every 60 ticks (about once a second
+// at 1x) and stretched over the map. Brightness is the square root of the
+// count over the largest count, so quiet places still show. Time by type
+// colors each square by the type seen there most, paler where types mix
+// (purity: that type's share of the square's count).
+function drawOverlay(g, zoomedOut, markerSize) {
   if (
     ovMode !== 'death' &&
     (!overlayCanvas || S.tick - overlayStamp >= 60 || overlayStamp < 0 || overlayStamp > S.tick)
@@ -277,53 +292,56 @@ function drawOverlay(g, small, px) {
     if (!overlayCanvas) setOverlayCanvas(document.createElement('canvas'));
     overlayCanvas.width = overlayGrids.w;
     overlayCanvas.height = overlayGrids.h;
-    const cg = overlayCanvas.getContext('2d'),
-      im = cg.createImageData(overlayGrids.w, overlayGrids.h),
-      D = im.data,
-      n = overlayGrids.w * overlayGrids.h;
+    const overlayContext = overlayCanvas.getContext('2d'),
+      image = overlayContext.createImageData(overlayGrids.w, overlayGrids.h),
+      pixels = image.data,
+      cellCount = overlayGrids.w * overlayGrids.h;
     if (ovMode === 'home') {
-      let mx = 0;
-      const tot = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        let s = 0;
-        for (const A of overlayGrids.home) s += A[i];
-        tot[i] = s;
-        if (s > mx) mx = s;
+      let most = 0;
+      const totals = new Float32Array(cellCount);
+      for (let i = 0; i < cellCount; i++) {
+        let total = 0;
+        for (const grid of overlayGrids.home) total += grid[i];
+        totals[i] = total;
+        if (total > most) most = total;
       }
-      const RGB = TY.map(t => [1, 3, 5].map(k => parseInt(t.col.slice(k, k + 2), 16)));
-      for (let i = 0; i < n; i++) {
-        if (!tot[i]) continue;
-        let b = 0,
-          bv = -1;
-        overlayGrids.home.forEach((A, t) => {
-          if (A[i] > bv) {
-            bv = A[i];
-            b = t;
+      const typeColors = TY.map(t => [1, 3, 5].map(k => parseInt(t.col.slice(k, k + 2), 16)));
+      for (let i = 0; i < cellCount; i++) {
+        if (!totals[i]) continue;
+        let topType = 0,
+          topCount = -1;
+        overlayGrids.home.forEach((grid, t) => {
+          if (grid[i] > topCount) {
+            topCount = grid[i];
+            topType = t;
           }
         });
-        const a = Math.sqrt(tot[i] / mx),
-          pur = bv / tot[i];
-        D[i * 4] = RGB[b][0];
-        D[i * 4 + 1] = RGB[b][1];
-        D[i * 4 + 2] = RGB[b][2];
-        D[i * 4 + 3] =
-          a < 0.03 ? 0 : Math.round(255 * Math.min(1, 0.2 + 1.1 * a) * (0.5 + 0.5 * pur));
+        const brightness = Math.sqrt(totals[i] / most),
+          purity = topCount / totals[i];
+        pixels[i * 4] = typeColors[topType][0];
+        pixels[i * 4 + 1] = typeColors[topType][1];
+        pixels[i * 4 + 2] = typeColors[topType][2];
+        pixels[i * 4 + 3] =
+          brightness < 0.03
+            ? 0
+            : Math.round(255 * Math.min(1, 0.2 + 1.1 * brightness) * (0.5 + 0.5 * purity));
       }
     } else {
-      const A = ovMode === 'eat' ? overlayGrids.eat : overlayGrids.sleep,
-        col = ovMode === 'eat' ? [255, 170, 40] : [120, 150, 255];
-      let mx = 0;
-      for (let i = 0; i < n; i++) if (A[i] > mx) mx = A[i];
-      for (let i = 0; i < n; i++) {
-        if (!A[i]) continue;
-        const a = Math.sqrt(A[i] / mx);
-        D[i * 4] = col[0];
-        D[i * 4 + 1] = col[1] + Math.round(60 * a);
-        D[i * 4 + 2] = col[2];
-        D[i * 4 + 3] = a < 0.03 ? 0 : Math.round(255 * Math.min(1, 0.15 + 1.1 * a));
+      const grid = ovMode === 'eat' ? overlayGrids.eat : overlayGrids.sleep,
+        color = ovMode === 'eat' ? [255, 170, 40] : [120, 150, 255];
+      let most = 0;
+      for (let i = 0; i < cellCount; i++) if (grid[i] > most) most = grid[i];
+      for (let i = 0; i < cellCount; i++) {
+        if (!grid[i]) continue;
+        const brightness = Math.sqrt(grid[i] / most);
+        pixels[i * 4] = color[0];
+        pixels[i * 4 + 1] = color[1] + Math.round(60 * brightness);
+        pixels[i * 4 + 2] = color[2];
+        pixels[i * 4 + 3] =
+          brightness < 0.03 ? 0 : Math.round(255 * Math.min(1, 0.15 + 1.1 * brightness));
       }
     }
-    cg.putImageData(im, 0, 0);
+    overlayContext.putImageData(image, 0, 0);
   }
   // deaths: one cross (x) per death in the cause's color, drawn over a dark outline; smaller crosses for kittens
   if (ovMode === 'death') {
@@ -338,15 +356,15 @@ function drawOverlay(g, small, px) {
       g.lineTo(x + r, y - r);
       g.stroke();
     };
-    for (const d of overlayGrids.deaths) {
-      if (ovCause && d.cause !== ovCause) continue;
-      const r = px(d.kit ? 3 : 4.5);
+    for (const death of overlayGrids.deaths) {
+      if (ovCause && death.cause !== ovCause) continue;
+      const r = markerSize(death.kit ? 3 : 4.5);
       g.strokeStyle = 'rgba(0,0,0,.75)';
-      g.lineWidth = px(d.kit ? 3.4 : 4.4);
-      cross(d.x, d.y, r);
-      g.strokeStyle = DEATH_COLORS[d.cause] || '#ffffff';
-      g.lineWidth = px(d.kit ? 1.6 : 2.2);
-      cross(d.x, d.y, r);
+      g.lineWidth = markerSize(death.kit ? 3.4 : 4.4);
+      cross(death.x, death.y, r);
+      g.strokeStyle = DEATH_COLORS[death.cause] || '#ffffff';
+      g.lineWidth = markerSize(death.kit ? 1.6 : 2.2);
+      cross(death.x, death.y, r);
     }
     g.lineCap = 'butt';
     return;
@@ -370,25 +388,32 @@ const CALL_STYLES = {
   purr: ['prr', '#cdbbff'],
 };
 let shownCalls = [];
-export function say(c, kind) {
-  if (!P.voc || busy || c.dead) return;
+// Shows a speech bubble over a cat (kind: a key of CALL_STYLES); the sim
+// calls this through view.say. A cat says nothing more for 2.5 s.
+export function say(cat, kind) {
+  if (!P.voc || busy || cat.dead) return;
   const now = performance.now();
-  if (c.vocT && now - c.vocT < 2500) return;
+  if (cat.vocT && now - cat.vocT < 2500) return;
   if (
-    !c.mc &&
+    !cat.mc &&
     (SPEEDS[spdIx] > 3 ||
-      shownCalls.filter(v => !v.c.mc && now - v.t < 1200).length >= 8 ||
+      shownCalls.filter(call => !call.c.mc && now - call.t < 1200).length >= 8 ||
       shownCalls.some(
-        v => now - v.t < 1200 && Math.abs(v.c.x - c.x) < 45 && Math.abs(v.c.y - c.y) < 30,
+        call =>
+          now - call.t < 1200 && Math.abs(call.c.x - cat.x) < 45 && Math.abs(call.c.y - cat.y) < 30,
       ))
   )
     return;
-  c.vocT = now;
-  shownCalls.push({ c, kind, t: now });
+  cat.vocT = now;
+  shownCalls.push({ c: cat, kind, t: now });
   if (shownCalls.length > 40) shownCalls = shownCalls.slice(-40);
 }
 // ---------- fight clouds: a cartoon scuffle of dust, flying paws and stars where a real fight breaks out ----------
 let scuffles = [];
+// Starts a fight cloud at the middle of the cats fighting, unless one is
+// already there; the sim calls this through view.scuffle. At most 6 at
+// once, each lasting 1.5 s. Its spin uses Math.random, which is allowed
+// here because it is only for looks.
 export function scuffle(cats) {
   if (!P.dust || busy || cats.length < 2) return;
   const now = performance.now();
@@ -411,6 +436,7 @@ export function scuffle(cats) {
     cols: cats.map(c => (c.coat ? c.coat.base : '#9a7a5a')),
   });
 }
+// a four-pointed star (8 corners, alternating long and short)
 function drawStar(g, x, y, r) {
   g.beginPath();
   for (let i = 0; i < 8; i++) {
@@ -421,75 +447,84 @@ function drawStar(g, x, y, r) {
   g.closePath();
   g.fill();
 }
-function drawScuffles(g, small, px) {
+// Each cloud fades in, holds and fades out over 1.5 s: puffs of dust,
+// paws in the fighters' coat colors, two stars and, unless zoomed out,
+// cartoon swearing.
+function drawScuffles(g, zoomedOut, markerSize) {
   if (!scuffles.length) return;
   const now = performance.now();
   scuffles = scuffles.filter(f => now - f.t < 1500);
   for (const f of scuffles) {
-    const k = (now - f.t) / 1500,
-      a = k < 0.08 ? k / 0.08 : k > 0.75 ? (1 - k) / 0.25 : 1,
-      r = px(16 + 3 * Math.min(3, f.n - 1)),
-      wob = now / 85;
+    const age = (now - f.t) / 1500,
+      alpha = age < 0.08 ? age / 0.08 : age > 0.75 ? (1 - age) / 0.25 : 1,
+      radius = markerSize(16 + 3 * Math.min(3, f.n - 1)),
+      wobble = now / 85;
     g.save();
     g.translate(f.x, f.y);
-    g.globalAlpha = a;
+    g.globalAlpha = alpha;
     for (let i = 0; i < 9; i++) {
-      const an = (i / 9) * 6.283 + now / 260 + f.s,
-        rr = r * (0.62 + 0.22 * Math.sin(wob + i * 1.7));
+      const angle = (i / 9) * 6.283 + now / 260 + f.s,
+        puffRadius = radius * (0.62 + 0.22 * Math.sin(wobble + i * 1.7));
       g.fillStyle = i % 3 === 0 ? '#cfc4ae' : i % 3 === 1 ? '#e8e0cf' : '#dad1bf';
       g.beginPath();
       g.arc(
-        Math.cos(an) * rr * 0.85,
-        Math.sin(an) * rr * 0.6,
-        r * (0.5 + 0.08 * Math.sin(wob * 1.3 + i)),
+        Math.cos(angle) * puffRadius * 0.85,
+        Math.sin(angle) * puffRadius * 0.6,
+        radius * (0.5 + 0.08 * Math.sin(wobble * 1.3 + i)),
         0,
         7,
       );
       g.fill();
     }
     g.lineCap = 'round';
-    g.lineWidth = px(2.4);
+    g.lineWidth = markerSize(2.4);
     for (let i = 0; i < 4; i++) {
-      const an = ((i % 2 ? 1 : -1) * now) / 150 + i * 1.6 + f.s,
-        x0 = Math.cos(an) * r * 0.75,
-        y0 = Math.sin(an) * r * 0.55;
+      const angle = ((i % 2 ? 1 : -1) * now) / 150 + i * 1.6 + f.s,
+        x0 = Math.cos(angle) * radius * 0.75,
+        y0 = Math.sin(angle) * radius * 0.55;
       g.strokeStyle = f.cols[i % f.cols.length];
       g.beginPath();
       g.moveTo(x0, y0);
-      g.lineTo(x0 + Math.cos(an) * r * 0.5, y0 + Math.sin(an) * r * 0.4);
+      g.lineTo(x0 + Math.cos(angle) * radius * 0.5, y0 + Math.sin(angle) * radius * 0.4);
       g.stroke();
     }
     g.fillStyle = '#ffd84d';
     for (let i = 0; i < 2; i++) {
-      const an = now / 230 + i * 3.14 + f.s;
-      drawStar(g, Math.cos(an) * r * 1.15, Math.sin(an) * r * 0.85 - px(3), px(3.4));
+      const angle = now / 230 + i * 3.14 + f.s;
+      drawStar(
+        g,
+        Math.cos(angle) * radius * 1.15,
+        Math.sin(angle) * radius * 0.85 - markerSize(3),
+        markerSize(3.4),
+      );
     }
-    if (!small) {
+    if (!zoomedOut) {
       g.fillStyle = '#3a3026';
-      g.font = '700 ' + Math.round(px(9)) + 'px Inter,system-ui,sans-serif';
+      g.font = '700 ' + Math.round(markerSize(9)) + 'px Inter,system-ui,sans-serif';
       g.textAlign = 'center';
-      g.fillText(['#@!', '%!*', '@#$'][Math.floor(now / 250 + f.s) % 3], 0, px(3));
+      g.fillText(['#@!', '%!*', '@#$'][Math.floor(now / 250 + f.s) % 3], 0, markerSize(3));
       g.textAlign = 'left';
     }
     g.restore();
   }
   g.globalAlpha = 1;
 }
-function drawVocs(g, small) {
+// The speech bubbles: each rises a little and fades over its last 0.5 s.
+function drawVocs(g, zoomedOut) {
   if (!shownCalls.length) return;
   const now = performance.now();
-  shownCalls = shownCalls.filter(v => now - v.t < 1200 && !v.c.dead);
+  shownCalls = shownCalls.filter(call => now - call.t < 1200 && !call.c.dead);
   g.font = '600 11px Inter,system-ui,sans-serif';
   g.textAlign = 'center';
-  for (const v of shownCalls) {
-    if (small && !v.c.mc) continue;
-    const [txt, col] = CALL_STYLES[v.kind],
-      a = 1 - Math.max(0, (now - v.t - 700) / 500),
-      rise = ((now - v.t) / 1200) * 6,
-      x = v.c.x,
-      y = v.c.y - (v.c.mc ? 20 : 15) - rise,
-      w = g.measureText(txt).width + 10;
-    g.globalAlpha = a;
+  for (const call of shownCalls) {
+    if (zoomedOut && !call.c.mc) continue;
+    const [text, color] = CALL_STYLES[call.kind],
+      alpha = 1 - Math.max(0, (now - call.t - 700) / 500),
+      rise = ((now - call.t) / 1200) * 6,
+      x = call.c.x,
+      y = call.c.y - (call.c.mc ? 20 : 15) - rise,
+      w = g.measureText(text).width + 10;
+    g.globalAlpha = alpha;
     g.fillStyle = 'rgba(15,18,22,.82)';
     g.beginPath();
     g.roundRect ? g.roundRect(x - w / 2, y - 9, w, 16, 7) : g.rect(x - w / 2, y - 9, w, 16);
@@ -499,8 +534,8 @@ function drawVocs(g, small) {
     g.lineTo(x, y + 11);
     g.lineTo(x + 3, y + 7);
     g.fill();
-    g.fillStyle = col;
-    g.fillText(txt, x, y + 3);
+    g.fillStyle = color;
+    g.fillText(text, x, y + 3);
   }
   g.globalAlpha = 1;
   g.textAlign = 'left';
@@ -702,19 +737,28 @@ function drawCoyote(g, k) {
   g.fill();
   g.restore();
 }
+// Draws one frame of the map, back to front: the painted background, traps,
+// feeding stations, water, garbage piles, prey, neighbors, leftovers and
+// bodies, the overlay, nests, play toys, cats with their health marks,
+// followed cats with their names, the selected cat's bracket and path,
+// cars, passers-by, people, the season's tint, flooding, rain or snow,
+// nightfall, coyotes, wild animals and the shadows of hawks and owls.
+// zoomedOut (fewer than 0.3 screen px per map px) draws most things as
+// plain dots; markerSize keeps a marker from shrinking below a readable size.
 export function draw() {
   const g = mapContext,
-    sc = scale,
-    small = sc < 0.3,
-    px = v => Math.max(v, (v * 0.45) / sc);
+    viewScale = scale,
+    zoomedOut = viewScale < 0.3,
+    markerSize = v => Math.max(v, (v * 0.45) / viewScale);
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (bg) drawBg(g);
   else {
     g.fillStyle = '#20341f';
     g.fillRect(0, 0, map.width, map.height);
   }
-  g.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
-  if (!small)
+  g.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+  // traps: a cage, orange for animal control, showing the cat inside if one
+  if (!zoomedOut)
     for (const t of S.traps) {
       g.save();
       g.translate(t.x, t.y);
@@ -733,6 +777,9 @@ export function draw() {
       g.stroke();
       g.restore();
     }
+  // feeding stations: blue bowls, filled in proportion to their stock (full at
+  // 500 with a caretaker, 70 with bowls that refill on their own); faded
+  // when the station is not in use (s.q, its number in its patch, is P.st or more)
   for (const s of S.stn) {
     const on = s.q < P.st;
     g.globalAlpha = on ? 1 : 0.25;
@@ -753,7 +800,9 @@ export function draw() {
     }
   }
   g.globalAlpha = 1;
-  if (P.heat && !small) {
+  // water: a puddle beside each bowl with water in it, and the drips,
+  // saucers and troughs cats drink from
+  if (P.heat && !zoomedOut) {
     for (const s of S.stn)
       if (s.q < P.st && (s.water || 0) > 0.03) {
         g.fillStyle = '#8fd3ff';
@@ -771,6 +820,7 @@ export function draw() {
       g.stroke();
     }
   }
+  // garbage piles (the old city's scraps are part of the background)
   if (P.scraps)
     for (const d of S.dumps) {
       if (d.city) continue;
@@ -778,7 +828,7 @@ export function draw() {
       g.fillRect(d.x - 16, d.y - 10, 30, 20);
       g.fillStyle = '#2c4636';
       g.fillRect(d.x - 16, d.y - 10, 30, 6);
-      if (!small) {
+      if (!zoomedOut) {
         g.fillStyle = 'rgba(255,255,255,.75)';
         g.font = '600 13px Inter,system-ui,sans-serif';
         g.textAlign = 'center';
@@ -786,30 +836,32 @@ export function draw() {
         g.textAlign = 'left';
       }
     }
-  if (small) {
+  // prey: dots when zoomed out; otherwise rats (with tails), rabbits, birds
+  // and mice, each facing its heading p.h, lighter while running
+  if (zoomedOut) {
     drawDots(
       g,
       S.prey.filter(p => !p.bird && !p.rat && !p.rabbit && !p.gone),
       '#c9b79c',
-      px(2.6),
+      markerSize(2.6),
     );
     drawDots(
       g,
       S.prey.filter(p => p.rat && !p.gone && !p.hid),
       '#5b4a3f',
-      px(3.4),
+      markerSize(3.4),
     );
     drawDots(
       g,
       S.prey.filter(p => p.rabbit && !p.gone),
       '#a8763e',
-      px(4),
+      markerSize(4),
     );
     drawDots(
       g,
       S.prey.filter(p => p.bird && !p.gone),
       '#c4462f',
-      px(3),
+      markerSize(3),
     );
   } else {
     g.strokeStyle = '#5c5148';
@@ -901,7 +953,7 @@ export function draw() {
   }
   // neighbors: a small house badge (square with a roof) colored green to red by annoyance; a different shape from the
   // round and cross-shaped markers so it can't be mistaken for one, and hidden while an overlay is on so overlay marks stand alone
-  if (!small && !ovMode && P.ac && S.nbrs)
+  if (!zoomedOut && !ovMode && P.ac && S.nbrs)
     for (const n of S.nbrs) {
       const f = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
       g.fillStyle = `hsl(${Math.round(120 - 120 * f)},65%,${48 - 8 * f}%)`;
@@ -917,14 +969,16 @@ export function draw() {
       g.fill();
       g.stroke();
     }
-  if (!small && S.left)
+  // leftover kills, and bodies (fading as they are eaten; flies circle a
+  // body in the open by day)
+  if (!zoomedOut && S.left)
     for (const b of S.left) {
       g.fillStyle = b.prey === 'bird' ? '#7a7466' : '#5b4a3c';
       g.beginPath();
       g.ellipse(b.x, b.y, b.prey === 'rabbit' ? 5 : b.prey === 'rat' ? 3.2 : 2.4, 1.5, 0.4, 0, 7);
       g.fill();
     }
-  if (!small && S.bodies)
+  if (!zoomedOut && S.bodies)
     for (const b of S.bodies) {
       const f = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1),
         z = b.kit ? 0.6 : 1;
@@ -954,8 +1008,9 @@ export function draw() {
       }
       g.restore();
     }
-  if (ovMode && overlayGrids) drawOverlay(g, small, px);
-  if (!small) {
+  // the overlay, then nests with kittens in them and the leaves cats play with
+  if (ovMode && overlayGrids) drawOverlay(g, zoomedOut, markerSize);
+  if (!zoomedOut) {
     for (const c of S.cats)
       if (c.nestPos && !c.dead && litterOf(c).some(k => k.nest)) {
         const [x, y] = c.nestPos;
@@ -968,7 +1023,7 @@ export function draw() {
         g.stroke();
       }
   }
-  if (!small) {
+  if (!zoomedOut) {
     const lc = ['#8fc45a', '#6fae4a', '#d08a2e', '#a87a4a'][Math.max(0, seas())];
     for (const c of S.cats)
       if (c.tgt && c.tgt.toy) {
@@ -985,17 +1040,19 @@ export function draw() {
         g.restore();
       }
   }
-  if (small)
+  if (zoomedOut)
     TY.forEach((t, i) =>
       drawDots(
         g,
         S.cats.filter(c => c.t === i && !c.mc),
         t.col,
-        px(5),
+        markerSize(5),
       ),
     );
   else for (const c of S.cats) if (!c.mc) drawCat(g, c);
-  if (!small)
+  // marks by a cat's head: grooming strokes, sneezes (cat flu), a wound
+  // (orange for an abscess), a heart for a queen in heat, a kitten carried
+  if (!zoomedOut)
     for (const c of S.cats) {
       const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8,
         hx = c.x + Math.cos(c.head) * s * 1.25,
@@ -1045,17 +1102,20 @@ export function draw() {
         g.stroke();
       }
     }
-  for (const c of S.mcs) if (!c.mc.end) small ? drawDots(g, [c], c.mc.coat, px(6)) : drawCat(g, c);
-  drawScuffles(g, small, px);
-  drawVocs(g, small);
-  const fs = Math.max(14, 12 / sc);
-  g.font = `700 ${fs}px Outfit,Inter,sans-serif`;
+  // followed cats on top, then fight clouds, speech bubbles, and the
+  // followed cats' yellow rings and names
+  for (const c of S.mcs)
+    if (!c.mc.end) zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c);
+  drawScuffles(g, zoomedOut, markerSize);
+  drawVocs(g, zoomedOut);
+  const labelSize = Math.max(14, 12 / viewScale);
+  g.font = `700 ${labelSize}px Outfit,Inter,sans-serif`;
   g.textAlign = 'center';
   for (const c of S.mcs)
     if (!c.mc.end) {
-      const rr = Math.max(17, 8 / sc);
+      const rr = Math.max(17, 8 / viewScale);
       g.strokeStyle = '#ffd84d';
-      g.lineWidth = Math.max(2, 1.5 / sc);
+      g.lineWidth = Math.max(2, 1.5 / viewScale);
       g.beginPath();
       g.arc(c.x, c.y, rr, 0, 7);
       g.stroke();
@@ -1065,11 +1125,13 @@ export function draw() {
       g.fillText(c.mc.name, c.x, c.y - rr - 5);
     }
   g.textAlign = 'left';
+  // the selected cat: corner brackets, and a dashed line along its route to
+  // its target when that is more than 12 px away
   if (SEL && S.cats.includes(SEL)) {
     const c = SEL,
-      r = Math.max(13, 7 / sc),
+      r = Math.max(13, 7 / viewScale),
       L = r * 0.45,
-      lw = Math.max(1.8, 1.2 / sc);
+      lw = Math.max(1.8, 1.2 / viewScale);
     if (c.tgt && !c.sleep && !c.nest && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) > 12) {
       g.strokeStyle = 'rgba(255,255,255,.6)';
       g.lineWidth = lw * 0.8;
@@ -1100,6 +1162,8 @@ export function draw() {
     }
     g.stroke();
   }
+  // cars, passers-by (seen from above, colored by person), and caretakers
+  // and adopters (green or purple, with a name; an adopter carrying a cat)
   for (const car of S.cars) {
     g.save();
     g.translate(car.x, car.y);
@@ -1113,8 +1177,8 @@ export function draw() {
     g.restore();
   }
   for (const w of S.walk || []) {
-    if (small) {
-      drawDots(g, [w], '#d98a3a', px(6));
+    if (zoomedOut) {
+      drawDots(g, [w], '#d98a3a', markerSize(6));
       continue;
     }
     g.save();
@@ -1139,8 +1203,8 @@ export function draw() {
     g.restore();
   }
   for (const h of S.hum) {
-    if (small) {
-      drawDots(g, [h], h.kind === 'care' ? '#2f9e6e' : '#c25bd6', px(7));
+    if (zoomedOut) {
+      drawDots(g, [h], h.kind === 'care' ? '#2f9e6e' : '#c25bd6', markerSize(7));
       continue;
     }
     g.save();
@@ -1180,6 +1244,7 @@ export function draw() {
     g.fillText(h.kind === 'care' ? h.name : 'Adopter', h.x, h.y - 16);
     g.textAlign = 'left';
   }
+  // a faint tint for the season, a little whiter while it snows
   {
     const si = seas();
     if (si >= 0) {
@@ -1196,6 +1261,8 @@ export function draw() {
       g.fillRect(0, 0, W, H);
     }
   }
+  // flooding: the flood-prone cells of the map (FM, not already water) in
+  // blue, drawn once into floodBg and reused
   if (S.flood && P.wx) {
     if (!floodBg) {
       setFloodBg(document.createElement('canvas'));
@@ -1215,11 +1282,13 @@ export function draw() {
     g.imageSmoothingEnabled = true;
     g.drawImage(floodBg, 0, 0, MW * MRES, MH * MRES);
   }
+  // rain (streaks) or, in winter, snow (dots): darker and denser the heavier
+  // it falls, at made-up positions that move with the tick
   if (S.wet > 0.05) {
     g.fillStyle = `rgba(40,52,70,${0.28 * S.wet})`;
     g.fillRect(0, 0, W, H);
     g.strokeStyle = `rgba(200,215,235,${0.25 + 0.3 * S.wet})`;
-    g.lineWidth = 1.2 / Math.max(sc, 0.3);
+    g.lineWidth = 1.2 / Math.max(viewScale, 0.3);
     g.beginPath();
     const n = Math.round(260 * S.wet * Math.min(4, K * K)),
       t = S.tick;
@@ -1236,18 +1305,21 @@ export function draw() {
     }
     g.stroke();
   }
-  const ph = (S.tick % DAY) / DAY;
-  let a = 0;
+  // nightfall: the map darkens over a tenth of a day around nightStart,
+  // stays dark, and lightens over the last 8% of the day; at night,
+  // windows glow and cars have headlights
+  const dayPoint = (S.tick % DAY) / DAY;
+  let darkness = 0;
   {
     const n = nightStart();
-    if (ph > n - 0.07 && ph < n + 0.03) a = (ph - (n - 0.07)) / 0.1;
-    else if (ph >= n + 0.03 && ph < 0.92) a = 1;
-    else if (ph >= 0.92) a = 1 - (ph - 0.92) / 0.08;
+    if (dayPoint > n - 0.07 && dayPoint < n + 0.03) darkness = (dayPoint - (n - 0.07)) / 0.1;
+    else if (dayPoint >= n + 0.03 && dayPoint < 0.92) darkness = 1;
+    else if (dayPoint >= 0.92) darkness = 1 - (dayPoint - 0.92) / 0.08;
   }
-  if (a > 0) {
-    g.fillStyle = `rgba(8,14,40,${0.5 * a})`;
+  if (darkness > 0) {
+    g.fillStyle = `rgba(8,14,40,${0.5 * darkness})`;
     g.fillRect(0, 0, W, H);
-    if (a > 0.6 && !small)
+    if (darkness > 0.6 && !zoomedOut)
       for (let ti = 0; ti < K * K; ti++) {
         const [ox, oy] = tileOrigin(ti),
           L = LY[ti];
@@ -1256,7 +1328,7 @@ export function draw() {
         g.arc(ox + L.house[0] + 33, oy + L.house[1] + 20, 60, 0, 7);
         g.fill();
       }
-    if (!small)
+    if (!zoomedOut)
       for (const car of S.cars) {
         g.save();
         g.translate(car.x, car.y);
@@ -1271,10 +1343,13 @@ export function draw() {
         g.restore();
       }
   }
-  if (small) drawDots(g, S.coys, '#c9a57a', px(7));
+  // coyotes, then wild animals: dogs have their own drawing; raccoons,
+  // opossums, skunks and foxes share one body plan, to scale (PX_PER_CM),
+  // with their own tails, ears and markings, and eyes that shine at night
+  if (zoomedOut) drawDots(g, S.coys, '#c9a57a', markerSize(7));
   else for (const k of S.coys) drawCoyote(g, k);
-  if (small) {
-    for (const a of S.wild) drawDots(g, [a], WILD[a.kind].col, px(6));
+  if (zoomedOut) {
+    for (const a of S.wild) drawDots(g, [a], WILD[a.kind].col, markerSize(6));
   } else
     for (const a of S.wild) {
       if (a.kind === 'dog') {

@@ -1663,3 +1663,16 @@ each file's header for exactly what it does. No changes to
   matches the normal page day by day for 5 years, so the edits touch only
   neutered cats.
 - Results are under review (produced with AI help).
+## 2026-12-22 — Names and comments for the map drawing (ui/, last part)
+
+- **What changed:** the names-and-comments pass now covers the last three
+  files in `src/ui/`: `looks.js`, `paint.js` and `draw.js`. Unclear names
+  are renamed (for example `SL` became `seasonNow`, `L` `layout`, `small`
+  `zoomedOut`, `px` `markerSize`), each function has a header comment, and
+  the long painting functions and `draw()` say what each block draws. The
+  usual short canvas names stay (`g` the context, `x`, `y`, `w`, `h`), as a
+  note at the top of `paint.js` explains. One unused local (a grass color
+  in `seasonLook`) is deleted.
+- **Behavior:** unchanged. Drawing reads the sim but never changes it or
+  draws from its random numbers; golden traces match (33 cases) and the
+  smoke test's drawing checks give the same state, `errors []`.
