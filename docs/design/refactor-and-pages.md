@@ -413,3 +413,6 @@ Today 7 papers are cited in the code and most rates have no source.
 - 2026-12-21: PR 35 merged (area 2, and `BREED` 1.95 to 6.0, Cho's
   choice). Area 3, food, hunting and body condition, added to
   `docs/SOURCES.md`; no rate changed.
+- 2026-12-22: PR 36 merged (area 3; a mouse 10 to 4 energy and Mouse
+  dodge chance 0.5 to 0.65, Cho's choice). Area 4, deaths from cars,
+  predators and weather, added to `docs/SOURCES.md`; no rate changed.

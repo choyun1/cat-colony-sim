@@ -692,6 +692,7 @@ export function step() {
         sp = 2.9;
         const real = isCat ? nd / 1.5 : nd / 0.6;
         if (real < 7) {
+          // a coyote that reaches a cat kills it (contact rules and sources: docs/SOURCES.md, area 4)
           if (isCat) {
             if (hasPlotArmor(tgt) && SR() < 0.85) {
               logEvent(tgt, 'coyx', 'Cornered by a coyote, but slipped away');
@@ -3517,6 +3518,7 @@ export function step() {
             ) *
               (c.wound < 0.5 ? 1 : 0.5)
           ) {
+            // struck but alive, badly hurt (survival chances by road kind are a tuning guess; docs/SOURCES.md, area 4)
             c.wound = Math.min(1, c.wound + 0.8);
             S.carInjured = (S.carInjured || 0) + 1;
             logEvent(c, 'carhurt', 'Hit by a car but survived, badly hurt');
