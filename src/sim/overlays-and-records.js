@@ -111,6 +111,7 @@ function recordArchive() {
       ...Object.fromEntries(TY.map((type, i) => [type.k.toLowerCase(), catsPerType[i]])),
       mice: S.mice || 0,
       rats: S.rats || 0,
+      rabbits: S.rabbits || 0,
       felv: cats.filter(cat => cat.felv).length,
       fiv: cats.filter(cat => cat.fiv).length,
       cat_flu: cats.filter(cat => cat.uri > 0).length,
@@ -125,6 +126,7 @@ function recordArchive() {
       adopted_total: S.adopted.reduce((sum, count) => sum + count, 0),
       mice_killed_total: S.kills ? S.kills.mouse : 0,
       rats_killed_total: S.kills ? S.kills.rat : 0,
+      rabbits_killed_total: S.kills ? S.kills.rabbit : 0,
       birds_killed_total: S.kills ? S.kills.bird : 0,
       rain: S.wet > 0.2 ? 'yes' : 'no',
       heatwave: S.hw > 0 ? 'yes' : 'no',
@@ -146,10 +148,11 @@ export function record() {
   S.queenT += S.cats.filter(cat => cat.fem && !cat.neut && cat.age >= ADULT).length * 120;
   const catsPerType = TY.map(() => 0);
   for (const cat of S.cats) catsPerType[cat.t]++;
-  // count living mice and rats (birds are not counted), and the mice's
+  // count living mice, rats and rabbits (birds are not counted), and the mice's
   // average fear
   let mice = 0,
     rats = 0,
+    rabbits = 0,
     fearSum = 0;
   for (const prey of S.prey) {
     if (prey.bird || prey.gone) continue;
@@ -157,11 +160,16 @@ export function record() {
       rats++;
       continue;
     }
+    if (prey.rabbit) {
+      rabbits++;
+      continue;
+    }
     mice++;
     fearSum += prey.fear || 0;
   }
   S.mice = mice;
   S.rats = rats;
+  S.rabbits = rabbits;
   S.mfear = mice ? fearSum / mice : null;
   // average traits of the adults: tameness, escalation, caution, playfulness
   {

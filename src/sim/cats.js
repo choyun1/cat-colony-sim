@@ -383,6 +383,9 @@ export function spawnPrey(tileIndex) {
   if (water(x, y) || inRoad(x, y)) return;
   S.prey.push(newPrey(x, y, rnd(0, 0.2)));
 }
+// what kind of prey this is: the key in S.kills and PALATABILITY
+export const preyKind = prey =>
+  prey.bird ? 'bird' : prey.rat ? 'rat' : prey.rabbit ? 'rabbit' : 'mouse';
 // one fixed shape for every mouse and bird, so the engine keeps them fast
 export function newPrey(x, y, fear, bird) {
   return {

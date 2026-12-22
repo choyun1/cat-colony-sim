@@ -591,7 +591,7 @@ export function draw() {
   if (small) {
     drawDots(
       g,
-      S.prey.filter(p => !p.bird && !p.rat && !p.gone),
+      S.prey.filter(p => !p.bird && !p.rat && !p.rabbit && !p.gone),
       '#c9b79c',
       px(2.6),
     );
@@ -600,6 +600,12 @@ export function draw() {
       S.prey.filter(p => p.rat && !p.gone && !p.hid),
       '#5b4a3f',
       px(3.4),
+    );
+    drawDots(
+      g,
+      S.prey.filter(p => p.rabbit && !p.gone),
+      '#a8763e',
+      px(4),
     );
     drawDots(
       g,
@@ -632,6 +638,32 @@ export function draw() {
         );
         g.stroke();
         g.strokeStyle = '#5c5148';
+        continue;
+      }
+      if (p.rabbit) {
+        // seen from above: a round body, a head with two long ears laid back, and a white tail; young ones are small
+        const z = p.grown ? 1.5 : 0.7 + (0.3 * p.weight) / 220;
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.h);
+        g.scale(z, z);
+        g.fillStyle = p.run ? '#c29560' : '#a07a50';
+        g.beginPath();
+        g.ellipse(0, 0, 6, 4, 0, 0, 7);
+        g.ellipse(6, 0, 3, 2.5, 0, 0, 7);
+        g.fill();
+        g.fillStyle = '#7d5c3a';
+        g.beginPath();
+        g.ellipse(2.5, 1.6, 3.2, 1, -0.2, 0, 7);
+        g.fill();
+        g.beginPath();
+        g.ellipse(2.5, -1.6, 3.2, 1, 0.2, 0, 7);
+        g.fill();
+        g.fillStyle = '#f4efe6';
+        g.beginPath();
+        g.arc(-6, 0, 1.8, 0, 7);
+        g.fill();
+        g.restore();
         continue;
       }
       if (p.bird) {
@@ -683,7 +715,7 @@ export function draw() {
     for (const b of S.left) {
       g.fillStyle = b.prey === 'bird' ? '#7a7466' : '#5b4a3c';
       g.beginPath();
-      g.ellipse(b.x, b.y, b.prey === 'rat' ? 3.2 : 2.4, 1.5, 0.4, 0, 7);
+      g.ellipse(b.x, b.y, b.prey === 'rabbit' ? 5 : b.prey === 'rat' ? 3.2 : 2.4, 1.5, 0.4, 0, 7);
       g.fill();
     }
   if (!small && S.bodies)

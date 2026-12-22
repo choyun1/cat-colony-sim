@@ -969,3 +969,44 @@ each file's header for exactly what it does. No changes to
   main. The two replayed runs in the first entry above showed starving cats
   lying down with no food in mind; the flags here were not replayed.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — rabbits as rarer, larger prey
+
+- **What changed:** a new prey animal in every landscape but the old city
+  (`src/sim/rabbits.js`), with a Rabbits switch, on by default. About three
+  grown rabbits a patch, which cats rarely kill, and young ones (75 to
+  220 g) from spring to autumn, which they can. A young one is worth 4 to
+  11 mice. Foxes and coyotes hunt both; hawks and owls take young ones.
+  Grown rabbits also die of other causes and are replaced.
+- **Why and source:** Cho asked for rabbits for realism and approved the
+  design with three changes on 2026-12-22. Sources, decisions and guesses:
+  `docs/design/rabbits.md`. The 220 g limit is from Paul & Friend 2020
+  (abstract read); the catch rate aims for 2 to 5 per fed adult per 365
+  simulated days, above the 1 to 2 a year of two house cats (Flux 2017).
+- **32-map Default test** (4 landscapes x seeds 1001 to 1008 x 6 years;
+  `results/rabbits-2026-12-22/`), paired by map, after minus before, mean
+  ± SE:
+  - Cats, average over the run: 50.4 to 51.9, +1.4 ± 1.2 (null). None of
+    the 26 measures is past 2 SE. The 8 Old city maps are unchanged, as
+    they should be.
+  - Rabbits caught per adult per 365 days: Farmstead 2.6, Industrial lot
+    3.8, Suburban edge 4.9. A map had about 25 young rabbits a year, and
+    cats took 10 to 16 of them.
+  - Cats killed about 0.2 grown rabbits per map per year. A grown rabbit
+    that died had lived about 0.9 years on the map, having arrived grown.
+- **32-map prey-only test:** cats on average 17.2 to 17.3, +0.1 ± 0.3
+  (null). Colonies that died out: 11 to 7 of 32 (5 survive that died out
+  before, 1 the other way round); with so few maps that switched this
+  could be chance (exact sign test, p = 0.22). These hungrier cats caught
+  8 to 15 rabbits per adult per 365 days.
+- **Also found:** garbage, not mice, limits rural prey-only colonies. On 12
+  rural maps over 3 years, cats got 74% of their energy in years 2 and 3
+  from the garbage pile and 24% from mice; without garbage all 12 colonies
+  were gone within 45 days (`docs/design/rabbits.md`).
+- **Checks:** with rabbits off, all 33 trace cases match the version before,
+  leaving the new setting and counters out of the comparison. Traces
+  re-recorded with rabbits on. Smoke test `errors []`. Fuzz (16 x 20 days,
+  seed 1): only the `stalled` kind, 12 flags; the new setting shifts the
+  fuzz test's random settings, so the count can't be compared with earlier
+  ones.
+- Results are under review (produced with AI help).

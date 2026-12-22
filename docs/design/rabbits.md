@@ -1,7 +1,7 @@
 # Rabbits as rarer, larger prey
 
-Status: proposal, waiting for Cho's answers (2026-12-22). No sim code
-changed. Written with AI help and under review.
+Status: accepted by Cho on 2026-12-22 with three changes (see "What came
+of it") and built. Written with AI help and under review.
 
 ## In short
 
@@ -10,8 +10,8 @@ but almost only young ones, up to about 220 g (Paul & Friend 2020), and not
 often: two house cats in New Zealand whose catches were all written down
 took about one to two young rabbits a year each (Flux 2017).
 
-Proposal: rural maps get a few grown rabbits, which cats can't kill, and
-young ones that turn up from spring to early fall, which cats can. One
+Proposal: rural maps get a few grown rabbits, which cats rarely kill, and
+young ones that turn up from spring to early fall, which they can. One
 young rabbit is worth about six mice. Fed cats would catch about 2 to 5 per
 cat per 365 days, against about 300 mice and 8 birds now.
 
@@ -167,4 +167,29 @@ Recommendation: **A**.
 
 ## What came of it
 
-(Nothing yet.)
+**2026-12-22, Cho's answers.** Cho asked why grown rabbits can't die, then
+approved everything with three changes, which replace the text above:
+
+- **Decision 1:** cats can kill a grown rabbit, but rarely. The Colorado
+  study counted rabbits that reached a rehabilitation center, so it would
+  miss any that a cat killed outright. No source was found for how often;
+  the odds are a guess.
+- **Decision 6:** foxes take grown rabbits too, not only young ones.
+- **Decision 2:** grown rabbits also die of other causes, set so that their
+  life fits the average of about 15 months (Virginia DWR).
+
+**2026-12-22, built (PR 55).** Choices made while building:
+
+- "4 weeks" is 4 weeks of the simulated year, about 3 simulated days, like
+  the other growth times in the sim.
+- A young rabbit weighs 75 g on leaving the nest and grows to 220 g, so its
+  weight depends on its age instead of being drawn at random.
+- A cat eats at most 220 g (44 energy) of a grown rabbit and leaves the rest
+  for scavengers. Cats that catch one together fight over no more than a
+  bowl's worth (8 energy) and share the rest, because the cost of a fight
+  grows with the prize.
+- With the first settings predators killed grown rabbits after about 2
+  months, so a fox or coyote now rarely catches one (3% per try), and one
+  that gets away stays out of reach for half a day.
+
+Results: `notes/NOTES.md`, 2026-12-22.

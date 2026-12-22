@@ -92,6 +92,7 @@ import {
   sheltered,
   spawnPrey,
   newPrey,
+  preyKind,
   catName,
   logEvent,
   hasPlotArmor,
@@ -142,6 +143,14 @@ import {
 } from './people.js';
 import { perchNear, wallBetween, learnAll, look, dailyPrune } from './knowledge.js';
 import { spawnRat, ratStep } from './rats.js';
+import {
+  rabbitStep,
+  addRabbits,
+  rabbitMeal,
+  rabbitRemains,
+  loseRabbit,
+  catchRabbit,
+} from './rabbits.js';
 import { caretakerLifeDay, vacateHouse, caretakerLog } from './caretaker-lives.js';
 import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
 import { woodsCover } from './season-looks.js';
@@ -196,7 +205,7 @@ export function step() {
       S.harvests++;
       let k = 0;
       for (const m of S.prey)
-        if (!m.bird && !m.gone && inCrop(m.x, m.y) && SR() < 0.5) {
+        if (!m.bird && !m.rabbit && !m.gone && inCrop(m.x, m.y) && SR() < 0.5) {
           m.gone = 1;
           k++;
         }
@@ -225,7 +234,7 @@ export function step() {
             [c.x, c.y] = nearestDry(c.x, c.y);
           }
         for (const m of S.prey)
-          if (!m.bird && !m.gone && water(m.x, m.y)) {
+          if (!m.bird && !m.rabbit && !m.gone && water(m.x, m.y)) {
             m.gone = 1;
             S.drowned++;
           }
@@ -283,7 +292,8 @@ export function step() {
       }
       for (let i = 0; i < S.KZ.length; i++) S.KZ[i] /= 868000;
     }
-    for (const m of S.prey) if (!m.bird && !m.rat && !m.gone) nz[tileOf(m.x, m.y) * 4 + zone(m)]++;
+    for (const m of S.prey)
+      if (!m.bird && !m.rat && !m.rabbit && !m.gone) nz[tileOf(m.x, m.y) * 4 + zone(m)]++;
     if (S.tick % 10 === 0) for (let i = 0; i < DG.length; i++) DG[i] *= 0.985;
     const born = [],
       inflow = [];
@@ -320,6 +330,10 @@ export function step() {
       }
       if (m.rat) {
         ratStep(m, nt);
+        continue;
+      }
+      if (m.rabbit) {
+        rabbitStep(m, nt);
         continue;
       }
       if ((S.tick + m.id) % 20 === 0) {
@@ -534,6 +548,7 @@ export function step() {
         break;
       }
     for (let n = (0.03 * KK * Kc) / MK; n > 0; n--) if (SR() < Math.min(1, n)) spawnPrey();
+    addRabbits();
     if (P.birds && !nt)
       for (let n = 0.08 * KK * (1 - wetNow()) * seasonValue(climateProfile().birds, 1); n > 0; n--)
         if (SR() < Math.min(1, n)) {
@@ -680,7 +695,7 @@ export function step() {
         }
       });
       near(preyGrid, k.x, k.y, 170, (m, d2) => {
-        if (m.bird) return;
+        if (m.bird || (m.rabbit && m.safeUntil > S.tick)) return;
         const d = Math.sqrt(d2) * 0.6;
         if (d < nd) {
           nd = d;
@@ -703,6 +718,9 @@ export function step() {
               tgt.dead = 'Coyote';
               k.need -= 6;
             }
+          } else if (tgt.rabbit) {
+            // a rabbit counts for more than a mouse and less than a cat; it is harder to catch once grown (tuning guesses)
+            if (catchRabbit(tgt, tgt.grown ? 0.03 : 0.4, 'coyote')) k.need -= tgt.grown ? 4 : 2;
           } else if (SR() < 0.4) {
             tgt.gone = 1;
             k.need -= 1;
@@ -960,7 +978,7 @@ export function step() {
       });
       if (!tgt)
         near(preyGrid, a.x, a.y, 90, (m, d2) => {
-          if (m.bird || m.gone || m.hid) return;
+          if (m.bird || m.gone || m.hid || (m.rabbit && m.safeUntil > S.tick)) return;
           const d = Math.sqrt(d2);
           if (d < td) {
             td = d;
@@ -981,7 +999,9 @@ export function step() {
             ? 'Stalking a kitten'
             : tgt.rat
               ? 'Hunting a rat'
-              : 'Hunting a mouse'
+              : tgt.rabbit
+                ? 'Hunting a rabbit'
+                : 'Hunting a mouse'
           : 'Prowling for prey';
       if (bold) {
         const d = Math.hypot(a.x - bold.x, a.y - bold.y) || 1;
@@ -1001,7 +1021,8 @@ export function step() {
               tgt.wound = Math.min(1, (tgt.wound || 0) + 0.4);
               logEvent(tgt, 'foxesc', 'Escaped a fox, bitten');
             }
-          } else {
+          } else if (tgt.rabbit) catchRabbit(tgt, tgt.grown ? 0.03 : 0.5, 'fox');
+          else {
             tgt.gone = 1;
             S.foxMice = (S.foxMice || 0) + 1;
           }
@@ -1220,6 +1241,7 @@ export function step() {
             m.hid ||
             m.nest ||
             (m.rat && m.big) ||
+            (m.rabbit && m.grown) ||
             (m.bird && nt) ||
             tileOf(m.x, m.y) !== ti
           )
@@ -1239,7 +1261,8 @@ export function step() {
           const m = pool[Math.floor(rnd(0, pool.length))];
           m.gone = 1;
           S.swoops.push({ x: m.x, y: m.y, t: S.tick, owl: nt });
-          if (m.bird) S.raptorBirds = (S.raptorBirds || 0) + 1;
+          if (m.rabbit) loseRabbit(m, 'raptor');
+          else if (m.bird) S.raptorBirds = (S.raptorBirds || 0) + 1;
           else S.raptorMice = (S.raptorMice || 0) + 1;
         }
       }
@@ -3550,7 +3573,7 @@ export function step() {
           : clamp(
               1 -
                 P.dodge -
-                (p.bird ? 0.2 : p.rat ? (p.big ? 0.7 : 0.55) : 0) +
+                (p.bird ? 0.2 : p.rat ? (p.big ? 0.7 : 0.55) : p.rabbit ? 0.15 : 0) +
                 (c.amb ? 0.25 : 0) -
                 (fresh && !c.amb ? 0.15 : 0) +
                 (c.sk - 0.55) * 0.5 -
@@ -3559,11 +3582,13 @@ export function step() {
                 0.2 * c.wound -
                 0.15 * (c.old || 0) -
                 0.15 * tiredness(c) -
-                (!p.bird && !p.rat ? 0.3 * (S.snow || 0) : 0) -
+                (!p.bird && !p.rat && !p.rabbit ? 0.3 * (S.snow || 0) : 0) -
                 (c._wd ? 0.12 * (1 - woodsCover()) : 0),
               0.03,
               0.97,
-            );
+            ) *
+            // a grown rabbit nearly always gets away (a tuning guess; docs/design/rabbits.md)
+            (p.rabbit && p.grown ? 0.02 : 1);
       if (p.bird && SR() > pc) {
         p.gone = 1;
         S.birdsGone++;
@@ -3601,9 +3626,15 @@ export function step() {
         });
         p.gone = 1;
         c.chase = 0;
-        const pv = PREY_V * (p.bird ? BIRD_VALUE : p.rat ? (p.big ? BIG_RAT_VALUE : RAT_VALUE) : 1);
-        S.kills[p.bird ? 'bird' : p.rat ? 'rat' : 'mouse']++;
-        if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : 0.15));
+        const kind = preyKind(p),
+          pv = p.rabbit
+            ? rabbitMeal(p)
+            : PREY_V * (p.bird ? BIRD_VALUE : p.rat ? (p.big ? BIG_RAT_VALUE : RAT_VALUE) : 1),
+          remains = p.rabbit ? rabbitRemains(p) : 0;
+        S.kills[kind]++;
+        if (p.rabbit) loseRabbit(p, 'cat');
+        if (P.heat)
+          c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : p.rabbit ? 0.4 : 0.15));
         DG[drinkGridIndex(p.x, p.y)] += 1;
         if (!p.bird)
           c.huntSpot = [
@@ -3634,9 +3665,7 @@ export function step() {
               kk = k;
             }
         }
-        setEatingPalatability(
-          p.bird ? PALATABILITY.bird : p.rat ? PALATABILITY.rat : PALATABILITY.mouse,
-        );
+        setEatingPalatability(PALATABILITY[kind]);
         if (kk) {
           c.carryK = kk;
           c.carryV = pv;
@@ -3647,7 +3676,7 @@ export function step() {
           const pre = c.E;
           gain(c, pv);
           const over = Math.max(0, pv - Math.max(0, 100 - pre)),
-            left = over * (1 - appetite(c, eatingPalatability));
+            left = over * (1 - appetite(c, eatingPalatability)) + remains;
           if (left >= 2) {
             S.left.push({
               x: p.x,
@@ -3655,18 +3684,20 @@ export function step() {
               ti: tileOf(p.x, p.y),
               t: S.tick,
               food: left,
-              prey: p.bird ? 'bird' : p.rat ? 'rat' : 'mouse',
+              prey: kind,
             });
             S.leftN = (S.leftN || 0) + 1;
             if (pre >= 90)
               logEvent(
                 c,
                 'leftkill',
-                'Caught a ' +
-                  (p.bird ? 'bird' : p.rat ? 'rat' : 'mouse') +
-                  ' when already full and left most of it',
+                'Caught a ' + kind + ' when already full and left most of it',
               );
           }
+        } else if (p.rabbit) {
+          // they fight over no more than a bowl's worth and share the rest: a fight costs in proportion to the prize
+          resolveContest(grp, Math.min(pv, BOUT));
+          for (const g of grp) gain(g, Math.max(0, pv - BOUT) / grp.length);
         } else resolveContest(grp, pv);
         setEatingPalatability(PALATABILITY.kibble);
         S.eaten++;
