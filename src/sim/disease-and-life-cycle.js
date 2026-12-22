@@ -28,81 +28,115 @@ import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 // exactly 1 at the default.
 const DEFAULT_YEAR_TICKS = 24000;
 export const catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
-export function infectURI(c, src) {
-  if (c.uri > 0 || c.uriImm > S.tick || c.dead) return;
-  c.uri = Math.round(rnd(500, 1200) * (YEAR / DEFAULT_YEAR_TICKS));
+// Gives a cat cat flu (an upper respiratory infection, c.uri = ticks of
+// illness left), unless it is already sick, still immune from a past bout
+// (uriImm) or dead. source: the cat it caught it from, for the log.
+export function infectURI(cat, source) {
+  if (cat.uri > 0 || cat.uriImm > S.tick || cat.dead) return;
+  cat.uri = Math.round(rnd(500, 1200) * (YEAR / DEFAULT_YEAR_TICKS));
   S.uriCases = (S.uriCases || 0) + 1;
-  logEvent(c, 'uri', 'Caught cat flu' + (src ? ' from ' + catName(src) : ''));
+  logEvent(cat, 'uri', 'Caught cat flu' + (source ? ' from ' + catName(source) : ''));
 }
-export function infectFeLV(c) {
-  if (c.felv || c.vacc || c.felvImm || c.dead) return;
-  if (SR() < (c.age < WEAN_A ? 0.7 : c.age < ADULT ? 0.4 : 0.15)) {
-    c.felv = S.tick || 1;
+// An exposure to FeLV. Vaccinated or already immune cats are safe. The
+// chance that the exposure becomes a lasting infection falls with age:
+// 70% for an unweaned kitten, 40% for an older kitten, 15% for an adult;
+// otherwise the cat clears the virus and is immune for good (felvImm).
+export function infectFeLV(cat) {
+  if (cat.felv || cat.vacc || cat.felvImm || cat.dead) return;
+  if (SR() < (cat.age < WEAN_A ? 0.7 : cat.age < ADULT ? 0.4 : 0.15)) {
+    cat.felv = S.tick || 1; // when infected (1, not 0, at tick 0, so it reads as true)
     // most kittens infected before weaning fade within weeks to a few months; older cats live on for a year or more
-    c.felvEnd =
+    // felvEnd: when FeLV kills it. Unweaned (75% of them): 0.04 to 0.3
+    // years; other kittens: 0.5 to 2.5; adults: 1 to 3.
+    cat.felvEnd =
       S.tick +
-      (c.age < WEAN_A && SR() < 0.75 ? rnd(0.04, 0.3) : c.age < ADULT ? rnd(0.5, 2.5) : rnd(1, 3)) *
+      (cat.age < WEAN_A && SR() < 0.75
+        ? rnd(0.04, 0.3)
+        : cat.age < ADULT
+          ? rnd(0.5, 2.5)
+          : rnd(1, 3)) *
         YEAR;
     S.felvCases = (S.felvCases || 0) + 1;
-    logEvent(c, 'felv', 'Infected with FeLV');
-  } else c.felvImm = true;
+    logEvent(cat, 'felv', 'Infected with FeLV');
+  } else cat.felvImm = true;
 }
-function infectFIV(c) {
-  if (c.fiv || c.dead) return;
-  c.fiv = S.tick || 1;
+// FIV: every exposure that reaches this function infects (the chance is in bite()).
+function infectFIV(cat) {
+  if (cat.fiv || cat.dead) return;
+  cat.fiv = S.tick || 1;
   S.fivCases = (S.fivCases || 0) + 1;
-  logEvent(c, 'fiv', 'Infected with FIV from a bite');
+  logEvent(cat, 'fiv', 'Infected with FIV from a bite');
 }
 // FeLV and (later on) FIV weaken the immune system. FIV's effect is small: FIV-positive cats' median
 // survival after the first test was 4.9 years against 6.0 for negative cats, and not significantly
 // different in two other groups (AAFP 2020 guidelines; docs/SOURCES.md, area 1), so 6.0 / 4.9, about 1.2
 // (it was 2, a tuning guess; NOTES.md, 2026-12-21). FeLV's x3 is a tuning guess.
 const FIV_ILLNESS_FACTOR = 1.2;
-export const immunityFactor = c =>
-  (c.felv && S.tick - c.felv > 0.3 * YEAR ? 3 : 1) *
-  (c.fiv && S.tick - c.fiv > 3 * YEAR ? FIV_ILLNESS_FACTOR : 1);
+// How much more likely the cat is to fall ill: x3 once FeLV has been in
+// it for 0.3 years, x1.2 once FIV has for 3 years.
+export const immunityFactor = cat =>
+  (cat.felv && S.tick - cat.felv > 0.3 * YEAR ? 3 : 1) *
+  (cat.fiv && S.tick - cat.fiv > 3 * YEAR ? FIV_ILLNESS_FACTOR : 1);
 // close contact between two cats: w is how close (1 grooming or nursing, .5 sleeping together, .2 just nearby, small for a shared bowl)
-export function contact(a, b, w) {
+// Checked both ways (a to b, then b to a). Cat flu passes with chance
+// 0.08 * closeness, doubled for kittens, x0.4 if vaccinated, up to x1.4
+// for a thin cat, times the immunity factor. FeLV passes with chance
+// 0.012 for grooming or nursing, half that sleeping together, a tenth
+// nearby, less at a shared bowl.
+export function contact(a, b, closeness) {
   if (!P.dis) return;
-  for (const [x, y] of [
+  for (const [sick, other] of [
     [a, b],
     [b, a],
   ]) {
     if (
-      x.uri > 0 &&
+      sick.uri > 0 &&
       SR() <
         0.08 *
           catFluRateScale() *
-          w *
-          (y.age < ADULT ? 2 : 1) *
-          (y.vacc ? 0.4 : 1) *
-          (0.6 + 0.8 * (1 - y.bc)) *
-          immunityFactor(y)
+          closeness *
+          (other.age < ADULT ? 2 : 1) *
+          (other.vacc ? 0.4 : 1) *
+          (0.6 + 0.8 * (1 - other.bc)) *
+          immunityFactor(other)
     )
-      infectURI(y, x);
-    if (x.felv && SR() < 0.012 * (w >= 1 ? 1 : w >= 0.5 ? 0.5 : w >= 0.2 ? 0.1 : w)) infectFeLV(y);
+      infectURI(other, sick);
+    if (
+      sick.felv &&
+      SR() <
+        0.012 * (closeness >= 1 ? 1 : closeness >= 0.5 ? 0.5 : closeness >= 0.2 ? 0.1 : closeness)
+    )
+      infectFeLV(other);
   }
 }
-export function felvLitterLoss(c) {
-  c.E -= 15;
-  c.cool = 500;
-  c.dads = null;
+// A queen with FeLV loses her litter: she loses 15 energy, can't come into
+// heat for 500 ticks, and forgets the toms she mated with.
+export function felvLitterLoss(mother) {
+  mother.E -= 15;
+  mother.cool = 500;
+  mother.dads = null;
   S.felvLost = (S.felvLost || 0) + 1;
-  logEvent(c, 'kit', 'Lost her litter (FeLV)');
+  logEvent(mother, 'kit', 'Lost her litter (FeLV)');
   return true;
 }
-export function bite(win, los) {
+// A bite in a fight can pass FeLV or FIV. Being bitten passes more than
+// biting: FeLV 15% winner to loser, 5% loser to winner; FIV 12% and 3%.
+export function bite(winner, loser) {
   if (!P.dis) return;
-  if (win.felv && SR() < 0.15) infectFeLV(los);
-  if (los.felv && SR() < 0.05) infectFeLV(win);
-  if (win.fiv && !los.fiv && SR() < 0.12) infectFIV(los);
-  if (los.fiv && !win.fiv && SR() < 0.03) infectFIV(win);
+  if (winner.felv && SR() < 0.15) infectFeLV(loser);
+  if (loser.felv && SR() < 0.05) infectFeLV(winner);
+  if (winner.fiv && !loser.fiv && SR() < 0.12) infectFIV(loser);
+  if (loser.fiv && !winner.fiv && SR() < 0.03) infectFIV(winner);
 }
-export const thinOf = c => Math.max(0, 1 - c.bc),
-  fatOf = c => Math.max(0, c.bc - 1);
+// Body condition c.bc is 1 at a normal weight: below 1 the cat is thin
+// (thinOf: how far below), above 1 it is fat (fatOf: how far above).
+export const thinOf = cat => Math.max(0, 1 - cat.bc),
+  fatOf = cat => Math.max(0, cat.bc - 1);
 // how likely a queen is to come into heat, by her condition: none when clearly thin (40% reserves or less), rising in a straight line to full at 90% and above
-export const fertility = c => clamp((Math.min(c.bc, 1) - 0.4) / 0.5, 0, 1);
-export const desperation = c => clamp((30 - c.E) / 30, 0, 1) * 0.5 + thinOf(c) * 0.5;
+export const fertility = cat => clamp((Math.min(cat.bc, 1) - 0.4) / 0.5, 0, 1);
+// How desperate for food a cat is, 0 to 1: half from low energy (0 at 30
+// or more, 1 at 0), half from thinness.
+export const desperation = cat => clamp((30 - cat.E) / 30, 0, 1) * 0.5 + thinOf(cat) * 0.5;
 // kittenhood: in the nest until NEST_A ticks old (living on milk), weaning until WEAN_A (following mom), then on their own
 // the life cycle in fractions of a (simulated) year, so it scales with the season length: a simulated day is a real day of behavior,
 // but the year is compressed (four seasons), so growing up, pregnancy and lifespan are set as shares of that year
@@ -117,6 +151,10 @@ export let YEAR = 24000,
 // docs/SOURCES.md, area 2). It was 1.95 (1.10 litters a year). Higher values add little, because the
 // breeding season limits how many litters fit in a year (NOTES.md, 2026-12-21).
 export const BREED = 6.0;
+// Sets the year and the kitten ages from the season length: a year is 4
+// seasons of P.slen days; the nest stage ends at 7.5% of a year (about 4
+// weeks), weaning at 16% (about 8 weeks), adulthood at 45% (about 5.4
+// months).
 export const setLifeClock = () => {
   YEAR = 4 * P.slen * DAY;
   NEST_A = Math.round(0.075 * YEAR);
@@ -124,143 +162,172 @@ export const setLifeClock = () => {
   ADULT = Math.round(0.45 * YEAR);
 };
 // where a mother makes her nest: a shed or cat house, under a brush pile, just inside the woods, in a hedgerow, or failing that at home
-export function finishMove(c) {
-  const mv = c.moveNest;
-  if (!mv || mv.pending) {
-    c.moveNest = null;
+//
+// finishMove ends a nest move: the nest kittens are now at the new nest
+// (moveNest.to), the mother is no longer carrying one, and she chooses
+// what to do next at once. A move that is still pending is dropped.
+export function finishMove(mother) {
+  const move = mother.moveNest;
+  if (!move || move.pending) {
+    mother.moveNest = null;
     return;
   }
-  for (const k of litterOf(c))
-    if (k.nest && k.age < NEST_A) {
-      k.carriedBy = null;
-      k.nest = mv.to;
-      k.nOff = [rnd(-5, 5), rnd(-4, 4)];
-      k.nestHid = mv.hid;
+  for (const kitten of litterOf(mother))
+    if (kitten.nest && kitten.age < NEST_A) {
+      kitten.carriedBy = null;
+      kitten.nest = move.to;
+      kitten.nOff = [rnd(-5, 5), rnd(-4, 4)]; // where in the nest it lies
+      kitten.nestHid = move.hid;
     }
-  c.carryKit = null;
-  c.nestPos = mv.to;
-  c.moveNest = null;
-  if (c.tgt && (c.tgt.k === 'fetch' || c.tgt.k === 'den')) c.tgt = null;
-  c.dec = 0;
+  mother.carryKit = null;
+  mother.nestPos = move.to;
+  mother.moveNest = null;
+  if (mother.tgt && (mother.tgt.k === 'fetch' || mother.tgt.k === 'den')) mother.tgt = null;
+  mother.dec = 0;
   S.moveCut = (S.moveCut || 0) + 1;
 }
-export const youngOf = c => (c.fem && c.litter ? litterOf(c).filter(k => k.age < WEAN_A) : []);
+// a mother's living, unweaned kittens
+export const youngOf = cat =>
+  cat.fem && cat.litter ? litterOf(cat).filter(kitten => kitten.age < WEAN_A) : [];
 // a mother confronting something near her kittens: it usually backs off; she risks a bite, and against a dog, rarely her life
-export function momConfront(c, o) {
-  const d = Math.hypot(o.x - c.x, o.y - c.y) || 1,
-    ux = (o.x - c.x) / d,
-    uy = (o.y - c.y) / d;
-  view.say(c, 'hiss');
+export function momConfront(mother, intruder) {
+  const distance = Math.hypot(intruder.x - mother.x, intruder.y - mother.y) || 1,
+    awayX = (intruder.x - mother.x) / distance, // unit vector from her toward it
+    awayY = (intruder.y - mother.y) / distance;
+  view.say(mother, 'hiss');
   S.momDefends = (S.momDefends || 0) + 1;
-  addNoise(c.x, c.y, 3);
-  if (o.t != null) {
-    const tom = o;
+  addNoise(mother.x, mother.y, 3);
+  // A tom (a cat: it has a type, t): he is sent 140 px away, avoids her
+  // for a day, and is hurt with chance 0.2; she is bitten with chance 0.1.
+  if (intruder.t != null) {
+    const tom = intruder;
     tom.tgt = {
       k: 'wander',
-      x: clamp(tom.x + ux * 140, 8, W - 8),
-      y: clamp(tom.y + uy * 140, 8, H - 8),
+      x: clamp(tom.x + awayX * 140, 8, W - 8),
+      y: clamp(tom.y + awayY * 140, 8, H - 8),
     };
     tom.dec = 60;
     tom.avoidT = S.tick + DAY;
     S.fights++;
-    view.scuffle([c, tom]);
+    view.scuffle([mother, tom]);
     if (SR() < 0.2) hurt(tom, BOUT, BOUT * 0.5);
     if (SR() < 0.1) {
-      c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
+      mother.wound = Math.min(1, (mother.wound || 0) + rnd(0.1, 0.3));
       S.momHurt = (S.momHurt || 0) + 1;
     }
-    logEvent(c, 'defend', 'Drove ' + catName(tom) + ' away from her kittens');
-    logEvent(tom, 'chased', 'Driven off by ' + catName(c) + ', guarding her kittens');
+    logEvent(mother, 'defend', 'Drove ' + catName(tom) + ' away from her kittens');
+    logEvent(tom, 'chased', 'Driven off by ' + catName(mother) + ', guarding her kittens');
     return;
   }
-  const a = o;
-  a.scared = S.tick + DAY / 2;
-  a.chase = null;
-  a.wx = clamp(a.x + ux * 220, a.ox + 20, a.ox + TW - 20);
-  a.wy = clamp(a.y + uy * 220, a.oy + 20, a.oy + TH - 20);
-  const risk = { fox: [0.15, 0], dog: [0.35, 0.04], raccoon: [0.3, 0] }[a.kind] || [0.2, 0];
-  if (!hasPlotArmor(c) && SR() < risk[1]) {
-    c.dead = 'Killed by a dog';
-    logEvent(c, 'defend', 'Killed defending her kittens from a dog');
+  // A wild animal: it is scared off for half a day toward a point 220 px
+  // away (inside its patch). Her risk, [chance of a wound, chance of
+  // death]: fox [0.15, 0], dog [0.35, 0.04], raccoon [0.3, 0], other
+  // [0.2, 0].
+  const animal = intruder;
+  animal.scared = S.tick + DAY / 2;
+  animal.chase = null;
+  animal.wx = clamp(animal.x + awayX * 220, animal.ox + 20, animal.ox + TW - 20);
+  animal.wy = clamp(animal.y + awayY * 220, animal.oy + 20, animal.oy + TH - 20);
+  const risk = { fox: [0.15, 0], dog: [0.35, 0.04], raccoon: [0.3, 0] }[animal.kind] || [0.2, 0];
+  if (!hasPlotArmor(mother) && SR() < risk[1]) {
+    mother.dead = 'Killed by a dog';
+    logEvent(mother, 'defend', 'Killed defending her kittens from a dog');
     return;
   }
   if (SR() < risk[0]) {
-    c.wound = Math.min(1, (c.wound || 0) + rnd(0.15, 0.45));
+    mother.wound = Math.min(1, (mother.wound || 0) + rnd(0.15, 0.45));
     S.momHurt = (S.momHurt || 0) + 1;
   }
   logEvent(
-    c,
+    mother,
     'defend',
-    'Drove a ' + (a.kind === 'raccoon' ? 'raccoon' : a.kind) + ' away from her kittens',
+    'Drove a ' + (animal.kind === 'raccoon' ? 'raccoon' : animal.kind) + ' away from her kittens',
   );
 }
-export function findNest(c, avoid) {
-  const ti = tileOf(c.x, c.y),
-    [ox, oy] = tileOrigin(ti),
-    L = LY[ti];
-  let best = [c.hx, c.hy],
-    bs = -0.1 - Math.hypot(c.hx - c.x, c.hy - c.y) / 900;
+// Picks a nest site for a mother, as [x, y], or null. Each candidate has a
+// value, less 1 point per 900 px from her: a nest of a queen of her own
+// female line within 260 px 1.4 (shared nests), a shed 1, a brush pile
+// 0.8, the woods' edge 0.7 (0.55 in the city), a hedgerow 0.6, home -0.1.
+// avoid: a spot (an old nest) to keep at least 70 px from.
+export function findNest(mother, avoid) {
+  const tileIndex = tileOf(mother.x, mother.y),
+    [originX, originY] = tileOrigin(tileIndex),
+    layout = LY[tileIndex];
+  let best = [mother.hx, mother.hy],
+    bestScore = -0.1 - Math.hypot(mother.hx - mother.x, mother.hy - mother.y) / 900;
   if (avoid && Math.hypot(best[0] - avoid[0], best[1] - avoid[1]) < 70) {
     best = null;
-    bs = -1e9;
+    bestScore = -1e9;
   }
-  const tryP = (x, y, v) => {
+  const consider = (x, y, value) => {
     x = clamp(x, 12, W - 12);
     y = clamp(y, 12, H - 12);
     if (avoid && Math.hypot(x - avoid[0], y - avoid[1]) < 70) return;
-    const sc = v - Math.hypot(x - c.x, y - c.y) / 900;
-    if (sc > bs && !water(x, y) && !inRoad(x, y)) {
-      bs = sc;
+    const score = value - Math.hypot(x - mother.x, y - mother.y) / 900;
+    if (score > bestScore && !water(x, y) && !inRoad(x, y)) {
+      bestScore = score;
       best = [x, y];
     }
   };
-  for (const o of S.cats)
+  for (const other of S.cats)
     if (
-      o !== c &&
-      o.nestPos &&
-      sameLine(o, c) &&
-      Math.hypot(o.nestPos[0] - c.x, o.nestPos[1] - c.y) < 260
+      other !== mother &&
+      other.nestPos &&
+      sameLine(other, mother) &&
+      Math.hypot(other.nestPos[0] - mother.x, other.nestPos[1] - mother.y) < 260
     )
-      tryP(o.nestPos[0] + rnd(-4, 4), o.nestPos[1] + rnd(-4, 4), 1.4);
-  for (const q of L.sheds)
-    tryP(
-      ox + q.x + q.w / 2 + rnd(-q.w * 0.25, q.w * 0.25),
-      oy + q.y + q.h / 2 + rnd(-q.h * 0.25, q.h * 0.25),
+      consider(other.nestPos[0] + rnd(-4, 4), other.nestPos[1] + rnd(-4, 4), 1.4);
+  for (const shed of layout.sheds)
+    consider(
+      originX + shed.x + shed.w / 2 + rnd(-shed.w * 0.25, shed.w * 0.25),
+      originY + shed.y + shed.h / 2 + rnd(-shed.h * 0.25, shed.h * 0.25),
       1,
     );
-  for (const p of L.piles) tryP(ox + p[0] + p[2] + 4, oy + p[1], 0.8);
+  for (const pile of layout.piles)
+    consider(originX + pile[0] + pile[2] + 4, originY + pile[1], 0.8);
+  // the point on the woods' ellipse (80% of the way out) facing her
   {
-    const w = L.woods,
-      a = Math.atan2(c.y - oy - w.cy, c.x - ox - w.cx);
-    tryP(
-      ox + w.cx + Math.cos(a) * w.rx * 0.8,
-      oy + w.cy + Math.sin(a) * w.ry * 0.8,
-      L.kind === 'city' ? 0.55 : 0.7,
+    const woods = layout.woods,
+      angle = Math.atan2(mother.y - originY - woods.cy, mother.x - originX - woods.cx);
+    consider(
+      originX + woods.cx + Math.cos(angle) * woods.rx * 0.8,
+      originY + woods.cy + Math.sin(angle) * woods.ry * 0.8,
+      layout.kind === 'city' ? 0.55 : 0.7,
     );
   }
-  for (const h of L.hedges) for (const p of h) tryP(ox + p[0], oy + p[1], 0.6);
+  for (const hedge of layout.hedges)
+    for (const point of hedge) consider(originX + point[0], originY + point[1], 0.6);
   if (!best) return null;
   return [clamp(best[0], 12, W - 12), clamp(best[1], 12, H - 12)];
 }
-export const litterOf = c => (c.litter ? c.litter.filter(k => !k.dead && k.mom === c) : []);
-export const isIdle = c => !c.tgt || c.tgt.k === 'home' || c.tgt.k === 'wander';
-export const playAge = c => (c.age < ADULT ? 4 : c.age < ADULT * 2 ? 1.5 : 1);
+// a mother's living kittens (c.litter also holds ones that died or were adopted out)
+export const litterOf = cat =>
+  cat.litter ? cat.litter.filter(kitten => !kitten.dead && kitten.mom === cat) : [];
+// nothing in particular to do: no target, heading home, or wandering
+export const isIdle = cat => !cat.tgt || cat.tgt.k === 'home' || cat.tgt.k === 'wander';
+// how playful a cat is for its age: 4x as a kitten, 1.5x as a young adult
+export const playAge = cat => (cat.age < ADULT ? 4 : cat.age < ADULT * 2 ? 1.5 : 1);
 // how a cat lies when it sleeps: curled tight in the cold, a loaf when it's mild, sprawled out when it's warm (or worn out from play)
-export function poseFor(c, post) {
-  const ph = (S.tick % DAY) / DAY;
-  let w =
+// Warmth score: the season's value (spring 0.45, summer 0.68, fall 0.3,
+// winter 0.05), less 0.45 in rain, +0.15 in a shed, +0.18 at midday
+// (30-60% of the day), -0.2 at night, +0.25 after play, -0.2 in a pile.
+// Above 0.62 sprawl, above 0.38 loaf, else curl.
+export function poseFor(cat, afterPlay) {
+  const dayShare = (S.tick % DAY) / DAY;
+  let warmth =
     seasonValue([0.45, 0.68, 0.3, 0.05], 0.5) -
     0.45 * wetNow() +
-    (inShed(c.x, c.y) ? 0.15 : 0) +
-    (ph > 0.3 && ph < 0.6 ? 0.18 : 0) -
+    (inShed(cat.x, cat.y) ? 0.15 : 0) +
+    (dayShare > 0.3 && dayShare < 0.6 ? 0.18 : 0) -
     (night() ? 0.2 : 0) +
-    (post ? 0.25 : 0) -
-    (c.pile ? 0.2 : 0);
-  return w > 0.62 ? 'sprawl' : w > 0.38 ? 'loaf' : 'curl';
+    (afterPlay ? 0.25 : 0) -
+    (cat.pile ? 0.2 : 0);
+  return warmth > 0.62 ? 'sprawl' : warmth > 0.38 ? 'loaf' : 'curl';
 }
-export function bump(a, b, v) {
-  a.fr.set(b.id, clamp(friend(a, b) + v, 0, 1));
-  b.fr.set(a.id, clamp(friend(b, a) + v, 0, 1));
+// raises the friendship of two cats with each other by amount (kept 0 to 1)
+export function bump(a, b, amount) {
+  a.fr.set(b.id, clamp(friend(a, b) + amount, 0, 1));
+  b.fr.set(a.id, clamp(friend(b, a) + amount, 0, 1));
 }
 // How far past full a cat keeps eating depends on the food: dense, tasty food (kibble, scraps) overrides satiety; prey is bulky and
 // a full cat usually leaves most of a kill. Neutered cats have bigger appetites. Only food actually eaten past full is stored, at FAT_CONVERSION.
@@ -269,31 +336,43 @@ export const PALATABILITY = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, r
 export let eatingPalatability = PALATABILITY.kibble;
 // the palatability of what a cat is eating now (eatingPalatability), set by step() for
 // each meal; a module cannot assign another module's variable
-export function setEatingPalatability(pal) {
-  eatingPalatability = pal;
+export function setEatingPalatability(palatability) {
+  eatingPalatability = palatability;
 }
-export const appetite = (c, pal) => Math.min(1, pal * (c.neut ? 1.3 : 1));
-export const gain = (c, e, pal = eatingPalatability) => {
-  const over = c.E + e - 100;
-  if (over > 0) {
-    const ate = Math.min(over, e) * appetite(c, pal);
-    if (c.bc >= 1) c.bc = Math.min(1.5, c.bc + (ate * FAT_CONVERSION) / BODY_RESERVE);
+// share of the food past full that the cat still eats (neutered x1.3)
+export const appetite = (cat, palatability) => Math.min(1, palatability * (cat.neut ? 1.3 : 1));
+// A cat eats food worth energy. Energy is capped at 100; of the part past
+// full, the share it still eats (appetite) is stored as body condition, at
+// FAT_CONVERSION per unit and BODY_RESERVE per point of condition, but
+// only once it is at normal weight (up to 1.5). A meal of 5 or more is
+// noted (ateT) and drawn on the "where cats eat" overlay.
+export const gain = (cat, energy, palatability = eatingPalatability) => {
+  const overFull = cat.E + energy - 100;
+  if (overFull > 0) {
+    const eatenPastFull = Math.min(overFull, energy) * appetite(cat, palatability);
+    if (cat.bc >= 1)
+      cat.bc = Math.min(1.5, cat.bc + (eatenPastFull * FAT_CONVERSION) / BODY_RESERVE);
   }
-  c.E = Math.min(100, c.E + e);
-  if (e >= 5) {
-    c.ateT = S.tick;
-    addToOverlay(overlayGrids && overlayGrids.eat, c.x, c.y, 1);
+  cat.E = Math.min(100, cat.E + energy);
+  if (energy >= 5) {
+    cat.ateT = S.tick;
+    addToOverlay(overlayGrids && overlayGrids.eat, cat.x, cat.y, 1);
   }
 };
-export function hurt(c, C, prize) {
-  const pa = hasPlotArmor(c);
-  c.grq = 'tense';
-  c.E -= C * (pa ? 0.5 : 1);
-  c.wound = Math.min(
+// A cat is hurt in a fight that cost `cost` over a prize of `prize`: it
+// loses `cost` energy, gets a wound of 0.15 to 0.45 times half of
+// cost/prize (that factor at most 1.5), and dies with chance
+// 0.0015 * cost/prize. Noki & Meko
+// with Cat armor take half the loss and a tenth of the risk.
+export function hurt(cat, cost, prize) {
+  const armored = hasPlotArmor(cat);
+  cat.grq = 'tense';
+  cat.E -= cost * (armored ? 0.5 : 1);
+  cat.wound = Math.min(
     1,
-    (c.wound || 0) + rnd(0.15, 0.45) * Math.min(1.5, C / prize / 2) * (pa ? 0.5 : 1),
+    (cat.wound || 0) + rnd(0.15, 0.45) * Math.min(1.5, cost / prize / 2) * (armored ? 0.5 : 1),
   );
-  if (SR() < ((0.0015 * C) / prize) * (pa ? 0.1 : 1)) c.dead = 'Fight injury';
+  if (SR() < ((0.0015 * cost) / prize) * (armored ? 0.1 : 1)) cat.dead = 'Fight injury';
 }
 
 export const HUMAN_NAMES = [
@@ -355,4 +434,5 @@ export const CAT_NAMES = [
   'Sardine',
   'Butters',
 ];
+// the most food a bowl can hold
 export const STOCK_CAP = 1500;
