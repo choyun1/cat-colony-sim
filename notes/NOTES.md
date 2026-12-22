@@ -1670,3 +1670,60 @@ each file's header for exactly what it does. No changes to
   `errors []`, fuzz (16 x 20 days, seed 1) only the known `stalled` kind,
   15 flags. The site built from it was opened at 1400 and 390 px: every tab
   opens, no page errors, and it is never wider than the screen.
+
+## 2026-12-22 — which effect of neutering keeps colonies from shrinking
+
+- **Why:** in the check against Miller 2014 (entry "neutering check against
+  Miller 2014"), Old city colonies shrank much less than the paper's. Cho
+  asked which effect of neutering is behind it. No sim code changed.
+- **How:** test copies of the page (commit 6c9dea9) with one effect off, or
+  all three, neutered by `tools/steady-neutering.mjs` (new option
+  `--keep-rank`):
+  - *energy*: a neutered cat uses 20% less energy;
+  - *leaving*: it never leaves when starving or pushed out, and half as
+    often over empty bowls;
+  - *fighting*: it escalates 40% less often, and its rank is halved.
+
+  72 maps, Old city, seeds 1001 to 1008, 4 untreated years and 20 with
+  neutering, paired by seed with the earlier runs. Files:
+  `results/neutering-effects-2026-12-22/`.
+- **Result:** adults in the last 5 years, mean ± SE over 8 maps. Untreated:
+  77.3 ± 2.1 with newcomers, 71.0 ± 2.6 isolated.
+
+  | Version | Newcomers, 30%: adults | change | Isolated, 20%: adults | change |
+  |---|---|---|---|---|
+  | all effects on | 104.7 ± 2.9 | | 75.2 ± 10.3 | |
+  | energy off | 86.7 ± 2.1 | -18.0 ± 1.5 | 77.9 ± 3.1 | +2.8 ± 12.2 (null) |
+  | leaving off | 96.8 ± 2.7 | -7.9 ± 1.2 | 89.7 ± 3.4 | +14.6 ± 11.6 (null) |
+  | fighting off | 100.5 ± 4.2 | -4.2 ± 3.6 (null) | 95.2 ± 3.5 | +20.1 ± 8.0 |
+  | all three off | 83.6 ± 2.6 | -21.1 ± 2.8 | 80.1 ± 3.5 | +5.0 ± 11.7 (null) |
+
+  - **With newcomers**, neutering added 27 adults to the untreated 77.
+    Turning off the energy saving removed 18 of them, leaving 8, fighting
+    no clear number. The effects overlap, so they do not add up.
+  - **With all three off colonies still did not shrink:** adults were 112 ± 5%
+    of the same version untreated, all cats 91 ± 5% (Miller: 67%).
+  - **Isolated:** no version came near Miller's 10%; all stayed at 108% to
+    135% of the untreated adults. The +20 with fighting off leans on one map
+    (seed 1002, 12 adults to 78), where all intact females had been lost by
+    chance in the earlier run, so it should not be read as an effect.
+- **Reading:** the energy saving is the largest single cause, but not the
+  root one. Untreated, these colonies are crowded: 42 adult deaths and 26
+  departures per 100 adult-years, and 147 births a year for about 77 adults.
+  With 30% neutered every half year, births fall to 51, but even with all
+  three effects off deaths fall to 24 and departures to 13. So fewer kittens
+  leave room for the adults to live longer. That is reasoned from these
+  counts, not tested by itself. In Miller 2014 crowding raises only kitten
+  deaths, and adults die at a fixed rate until the colony hits its cap.
+- **The 20% energy saving now has sources** (docs/SOURCES.md, area 3): 17.6%
+  less after neutering (Merenda 2021) and 25% below the standard figure
+  (Mitsuhashi 2011), abstracts read. It was marked as a tuning guess. No
+  change recommended.
+- **Limits:** one landscape, one neutering rate per condition, 20 years. A
+  neutered cat's bigger appetite (x1.3 of the food past full) stayed on in
+  every version.
+- **Checks:** with the new option unused, the script reproduces an earlier
+  run's first 5 years exactly. The all-off version, untreated and isolated,
+  matches the normal page day by day for 5 years, so the edits touch only
+  neutered cats.
+- Results are under review (produced with AI help).

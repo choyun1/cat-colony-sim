@@ -12,6 +12,7 @@
 //   --lands "Old city"     --seeds 1001-1008
 //   --warmup 4        years before the first round
 //   --years 20        years from the first round to the end
+//   --keep-rank       do not halve a neutered cat's rank (cat.dom)
 //   --rehoming        let caretakers find homes for cats (off by default,
 //                     only for checking this script against batch.mjs)
 //
@@ -59,10 +60,12 @@ function parseOptions(args) {
     warmup: 4,
     years: 20,
     rehoming: false,
+    keepRank: false,
   };
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
     if (flag === '--rehoming') o.rehoming = true;
+    else if (flag === '--keep-rank') o.keepRank = true;
     else if (flag === '--rates') o.rates = args[++i].split(',').map(Number);
     else if (flag === '--conditions') o.conditions = args[++i].split(',');
     else if (flag === '--lands') o.lands = args[++i].split(',');
@@ -76,7 +79,7 @@ function parseOptions(args) {
 }
 
 // Runs inside the page: one map, start to end.
-function runMap({ land, seed, set, rate, warmup, years, rehoming }) {
+function runMap({ land, seed, set, rate, warmup, years, rehoming, keepRank }) {
   const colony = window.__colony;
   colony.pauseUi();
   Object.assign(colony.P, { rix: 0 }, set, { land, seed });
@@ -112,7 +115,7 @@ function runMap({ land, seed, set, rate, warmup, years, rehoming }) {
         if (chance(seed, out.rounds.length, cat.id) * 100 >= rate) continue;
         done++;
         cat.neut = true;
-        cat.dom *= 0.5;
+        if (!keepRank) cat.dom *= 0.5;
         cat.estrus = 0;
         cat.preg = 0;
         cat.suitors = null;
@@ -162,13 +165,13 @@ const worker = async () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load' });
     const t0 = Date.now();
-    const { warmup, years, rehoming } = options;
+    const { warmup, years, rehoming, keepRank } = options;
     const set = { ...PEOPLE_OFF, ...CONDITIONS[job.condition] };
-    const result = await page.evaluate(runMap, { ...job, set, warmup, years, rehoming });
+    const result = await page.evaluate(runMap, { ...job, set, warmup, years, rehoming, keepRank });
     await page.close();
     if (errors.length) throw new Error(`${keyOf(job)}: page errors: ${errors.join(' | ')}`);
     const secs = Math.round((Date.now() - t0) / 1000);
-    appendFileSync(outPath, JSON.stringify({ ...job, settings: set, warmup, years_after: years, secs, ...result }) + '\n');
+    appendFileSync(outPath, JSON.stringify({ ...job, settings: set, warmup, years_after: years, keepRank, secs, ...result }) + '\n');
     console.error(`${keyOf(job)}: ${result.days.at(-1)[0]} cats at the end, ${secs} s`);
   }
 };

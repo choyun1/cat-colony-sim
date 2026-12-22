@@ -114,8 +114,10 @@ is a cross-check, not evidence about real cats.
 Given the paper's neutering rates, Old city colonies in this simulator
 shrink only at about twice the paper's rate when isolated, and do not
 clearly shrink at any rate up to 50% every half year when newcomers
-arrive. The likely reason is that neutering here also changes survival;
-the paper leaves such effects out on purpose. Numbers and limits:
+arrive. Neutering here also changes survival, which the paper leaves out on
+purpose. A second test turned those effects off: with newcomers, the
+neutered cats' lower energy use explained most of the extra adults, but
+colonies still did not shrink without it. Numbers and limits:
 `notes/NOTES.md`, 2026-12-22. The simulator has no TVHR option, so Ireland
 2016's comparison would need new code.
 
@@ -335,6 +337,18 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 
 ### Sources read
 
+- **[Merenda 2021]** Merenda MEZ, Sato J, Scheibel S, et al. Growth curve and
+  energy intake in male and female cats. *Top Companion Anim Med*
+  44:100518. https://doi.org/10.1016/j.tcam.2021.100518 . Read: abstract.
+  Eighteen cats neutered at 12 months and followed for 3 months.
+- **[Mitsuhashi 2011]** Mitsuhashi Y, Chamberlin AJ, Bigley KE, Bauer JE.
+  Maintenance energy requirement determination of cats after spaying. *Br J
+  Nutr* 106(Suppl 1):S135–138. https://doi.org/10.1017/S0007114511001899 .
+  Read: abstract. Twenty-two females.
+- **[Wei 2014]** Wei A, Fascetti AJ, Kim K, et al. Early effects of neutering
+  on energy expenditure in adult male cats. *PLOS ONE* 9(2):e89557.
+  https://doi.org/10.1371/journal.pone.0089557 . Read: abstract. Early
+  weight gain came from eating more, not from using less energy.
 - **[Bermingham 2010]** Bermingham EN, Thomas DG, Morris PJ, Hawthorne AJ.
   Energy requirements of adult cats. *Br J Nutr* 103(8):1083–1093.
   Read: abstract. Meta-analysis of 115 groups of healthy adult cats:
@@ -371,7 +385,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 
 | Rate | Code | Value | What it means per DAY | Status and source |
 |---|---|---|---|---|
-| Energy use at rest | `step` | 0.05 per tick, x0.7 kittens, x0.8 neutered, x0.75 to 1.5 with body condition, x0.75 resting | about 30 energy a day for an intact adult at normal condition | direction cited: neutered cats need less (Bermingham 2010 lists neutering among the factors). The values are a tuning guess. |
+| Energy use at rest | `step` | 0.05 per tick, x0.7 kittens, x0.8 neutered, x0.75 to 1.5 with body condition, x0.75 resting | about 30 energy a day for an intact adult at normal condition | neutered x0.8 cited: energy needed to hold weight fell 17.6% on average after neutering in 18 young cats (Merenda 2021), and spayed females needed 25% less than the National Research Council figure (Mitsuhashi 2011). In males, energy use had not fallen 9 days after neutering (Wei 2014). The other values are a tuning guess. |
 | Energy use moving | `step` | + 0.018 x type speed per tick of moving (was 0.012) | about 8 energy a day for an adult that moves 30% of the day | uncited: tuning guess. |
 | Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
 | Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
