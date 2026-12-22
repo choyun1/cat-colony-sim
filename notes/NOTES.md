@@ -1191,6 +1191,24 @@ each file's header for exactly what it does. No changes to
   counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
   so that branch never fires.
 
+## 2026-12-22 — clock numbers follow the length of the day, part 1
+
+- **What changed:** nothing in how the sim behaves. This is the first step
+  toward 1,200-tick days (`docs/design/longer-days.md`, accepted by Cho on
+  2026-12-22). Numbers that belong to the clock now follow `DAY` through two
+  new helpers in `src/sim/constants.js`: `TICK_SCALE`, for amounts and
+  chances per tick, and `clockTicks()`, for timers and checks every so many
+  ticks. A day is still 600 ticks, where both change nothing.
+- **Covered:** every file in `src/sim/` except `step.js`, which comes next:
+  weather changes, the cold's energy cost, length of cat flu, the pause
+  between litters, how often a mother nurses, how long a tom stays away from
+  a queen after giving way, and how often rats feed.
+- **Left in plain ticks on purpose:** walking, chases, how often animals look
+  around, and how long a cat plays or sits on a perch.
+- **Checks:** the 33 trace cases match the version before. Smoke test
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  16 flags.
+
 ## 2026-12-22 — adopters come by day and leave before dark
 
 - **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of
@@ -1267,20 +1285,59 @@ each file's header for exactly what it does. No changes to
   is added to the archive that the dashboard counts from (1.6 to 2.7% of
   ticks on three Old city maps). Not fixed here.
 
-## 2026-12-22 — clock numbers follow the length of the day, part 1
+## 2026-12-22 — neutering check against Miller 2014
 
-- **What changed:** nothing in how the sim behaves. This is the first step
-  toward 1,200-tick days (`docs/design/longer-days.md`, accepted by Cho on
-  2026-12-22). Numbers that belong to the clock now follow `DAY` through two
-  new helpers in `src/sim/constants.js`: `TICK_SCALE`, for amounts and
-  chances per tick, and `clockTicks()`, for timers and checks every so many
-  ticks. A day is still 600 ticks, where both change nothing.
-- **Covered:** every file in `src/sim/` except `step.js`, which comes next:
-  weather changes, the cold's energy cost, length of cat flu, the pause
-  between litters, how often a mother nurses, how long a tom stays away from
-  a queen after giving way, and how often rats feed.
-- **Left in plain ticks on purpose:** walking, chases, how often animals look
-  around, and how long a cat plays or sits on a perch.
-- **Checks:** the 33 trace cases match the version before. Smoke test
-  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
-  16 flags.
+- **Why:** Cho asked for a cross-check of neutering against the population
+  model of Miller et al. 2014 (PLOS ONE 9(11):e113553), which neuters a fixed
+  share of the intact cats every 6 months. No sim code changed.
+- **How:** a new script, `tools/steady-neutering.mjs`, neuters each intact
+  adult with a chance of 0 to 50% every half year (20 `DAY`), from outside
+  the sim. Off in every run: the TNR program, neutering by caretakers,
+  adoption, homes found by caretakers and animal control. 96 maps: Old city,
+  seeds 1001 to 1008, 6 rates, isolated (`imm` 0, `dump` 0) or with the
+  default newcomers, 4 untreated years and then 20 years of neutering. Runs
+  and full numbers: `results/miller-neutering-2026-12-22/`.
+- **Result:** cats in the last 5 years as a percentage of the same maps
+  untreated, mean ± SE over 8 maps. Adults are 0.45 `YEAR` or older. Miller:
+  Table S5, large urban, year 50, divided by its one untreated count (193).
+
+  | Neutered every half year | Isolated: Miller | adults | all cats | Newcomers: Miller | adults | all cats |
+  |---|---|---|---|---|---|---|
+  | 10% | 87% | 130 ± 5% | 110 ± 4% | 96% | 125 ± 4% | 110 ± 4% |
+  | 20% | 10% | 108 ± 15% | 84 ± 12% | 86% | 132 ± 3% | 105 ± 3% |
+  | 30% | 0% | 82 ± 17% | 60 ± 13% | 67% | 136 ± 3% | 106 ± 2% |
+  | 40% | 0% | 12 ± 3% | 8 ± 2% | 52% | 115 ± 9% | 88 ± 7% |
+  | 50% | 0% | 4 ± 3% | 3 ± 2% | 44% | 124 ± 4% | 92 ± 4% |
+
+  - **Isolated:** adults fall to half at about 35% per half year (read off
+    the table by straight lines), against about 15% in the paper. At 40%
+    all 8 colonies lost every intact female.
+  - **With newcomers:** adults never fell below the untreated number. All
+    cats, kittens included, were lower by 8.8 ± 4.2 of 110.8 at 50%.
+  - Neutering did cut births: with newcomers, from 147 a year to 25 at 50%.
+- **What offsets it:** with newcomers, from 0% to 50%, adult deaths fell
+  from 42 to 19 per 100 adult-years, starvation among them from 12 to 1,
+  and adults leaving the area from 26 to 4 per 100 adult-years. The share
+  of kittens reaching adulthood rose from 28% to 48%.
+- **Likely causes, not separated by a test:** in the code a neutered cat uses
+  20% less energy (`step`, a tuning guess whose direction is cited), is less
+  likely to leave (`step`), and fights less (`contests.js`); fewer kittens
+  also means less crowding and less disease. Miller 2014 has a fixed adult
+  death rate of about 10% a year and leaves out better survival with
+  neutering on purpose. The guess made before the runs, that these colonies
+  would shrink at lower rates than Miller's because more adults die, was
+  wrong.
+- **Against field data:** Gunther et al. 2022 (abstract; docs/SOURCES.md) saw
+  no decline in highly neutered areas with untreated neighbors, and longer
+  lives and more breeding offsetting neutering. So the direction is
+  plausible. The size is not checked: citywide they got about -7% a year
+  above 70% neutered.
+- **Limits:** one landscape. 20 years against 50: the isolated colonies at
+  30% were still falling, and 3 of 8 had no intact female left, so more
+  years would bring the isolated results closer to the paper's. "Isolated"
+  colonies still got about 1 to 2 replacement toms a year.
+- **Checks:** an untreated 2-year run with the script gave the same counters
+  each year and the same headcount each season as `tools/batch.mjs` with the
+  same settings. The first 4 years are identical at all 6 rates for every
+  seed. The share neutered per round came out at 9.7% to 51.8%, as set.
+- Results are under review (produced with AI help).
