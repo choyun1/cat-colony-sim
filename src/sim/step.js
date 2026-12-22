@@ -2275,11 +2275,24 @@ function runCaretakerDay(dayShare) {
       }
     }
 }
+// Caretakers on their rounds. A round takes about 3 hours, a guess at what
+// looks right. Most of it is walking, 690 px on average, so they walk faster
+// than adopters. Waits at a bowl are short (pat in makeCarer), so what
+// happens there happens often: the three checks below come 3 times as often
+// as they did when waits were 3 times as long
+// (docs/design/longer-days.md, decision 6).
+const CARER_WALK = 6, // px a tick
+  CARER_STUCK = 32, // ticks without getting closer before a stop within 40 px counts as reached
+  CARER_LOOK_EVERY = 3, // ticks between looks at which cats are near, and between treats
+  CARER_HANDS_EVERY = 13, // ticks between chances to pick a cat up
+  TRUST_IN_VIEW = 0.025, // trust gained by a cat that comes within 250 px, once a round
+  TRUST_CLOSE = 0.07, // the same within 80 px, on top
+  TRUST_TREAT = 0.04; // and for each treat
 // Adopters' visits: times as shares of a day, walking pace in px a tick. The 4-hour look is a compromise between a real visit (an hour or
 // two) and one long enough to see and to stroll past a few cats at this
 // scale; it is a guess, not from a source.
 const ADOPTER_LOOK = DAY / 6, // 4 hours (100 ticks of a 600-tick day)
-  ADOPTER_WALK = 2.4, // to and from the road, the same pace as caretakers
+  ADOPTER_WALK = 2.4, // to and from the road
   ADOPTER_SPARE = DAY / 60, // they aim to be back at the road this long before dark
   ADOPTER_LATEST = DAY / 4; // nobody sets out later than this before dark
 // The chance that an adopter takes a fully tame cat they have picked; for
@@ -2377,9 +2390,9 @@ function moveCaretakersAndAdopters(dayShare) {
   for (const person of S.hum) {
     let goalX,
       goalY,
-      speed = person.kind === 'care' ? 2.4 : ADOPTER_WALK;
-    // Caretakers walk 2.4 px a tick. An adopter who can't get back to the
-    // road gives up after 2,400 ticks, a caretaker's round after the adult age in ticks.
+      speed = person.kind === 'care' ? CARER_WALK : ADOPTER_WALK;
+    // An adopter who can't get back to the road gives up after 2,400 ticks, a
+    // caretaker's round after the adult age in ticks.
     if (person.kind === 'adopt' && ++person.age > 2400) {
       person.done = true;
       S.hTimeout = (S.hTimeout || 0) + 1;
@@ -2396,10 +2409,10 @@ function moveCaretakersAndAdopters(dayShare) {
         person.wait--;
         goalX = person.x;
         goalY = person.y;
-        // While waiting at a bowl: every 8 ticks, cats within 250 px that come
-        // into view gain a little trust (2.5%); every 40 ticks the caretaker may
-        // handle a cat (carerHands).
-        if (person.clk % 8 === 4) {
+        // While waiting at a bowl: cats within 250 px that come into view gain
+        // a little trust, and now and then the caretaker may handle a cat
+        // (carerHands).
+        if (person.clk % CARER_LOOK_EVERY === 1) {
           if (!person.seen2) person.seen2 = new Set();
           near(catGrid, person.x, person.y, 250, cat => {
             if (person.seen2.has(cat.id) || cat.nest) return;
@@ -2409,17 +2422,17 @@ function moveCaretakersAndAdopters(dayShare) {
               memory = { aff: 0, seen: 0, lastDay: 0, t: cat.t, tr: 0 };
               person.mem.set(cat.id, memory);
             }
-            trustAdd(cat, memory, 0.025);
+            trustAdd(cat, memory, TRUST_IN_VIEW);
           });
         }
-        if (person.clk % 40 === 20) carerHands(/** @type {Caretaker} */ (person));
-        // Every 8 ticks, treats: each cat within 80 px is seen (first time today:
-        // +1 seen, +7% trust, fondness + 4% x tameness). A cat is picked for a
+        if (person.clk % CARER_HANDS_EVERY === 6) carerHands(/** @type {Caretaker} */ (person));
+        // Treats: each cat within 80 px is seen (first time today:
+        // +1 seen, more trust, fondness + 4% x tameness). A cat is picked for a
         // treat with weight type preference x the caretaker's taste for its type
         // x tameness x (0.3 if its energy is 85 or more) x (1 + 3 x fondness) to
         // the power of how much they play favorites. A treat is 8 energy, +3%
-        // fondness, +4% trust. Past 60% fondness the cat gets a name.
-        if (++person.clk % 8 === 0) {
+        // fondness, and more trust. Past 60% fondness the cat gets a name.
+        if (++person.clk % CARER_LOOK_EVERY === 0) {
           let weightTotal = 0;
           /** @type {[Cat, number, CatMemory][]} */
           const candidates = [];
@@ -2434,7 +2447,7 @@ function moveCaretakersAndAdopters(dayShare) {
               person.seenToday.add(cat.id);
               memory.seen++;
               memory.lastDay = dayNumber();
-              trustAdd(cat, memory, 0.07);
+              trustAdd(cat, memory, TRUST_CLOSE);
               memory.aff = Math.min(1, memory.aff + 0.04 * tameness);
             }
             const weight =
@@ -2459,7 +2472,7 @@ function moveCaretakersAndAdopters(dayShare) {
                 S.treats++;
                 logEvent(cat, 'treat', 'Hand-fed by ' + person.name, 'treats');
                 memory.aff = Math.min(1, memory.aff + 0.03);
-                trustAdd(cat, memory, 0.04);
+                trustAdd(cat, memory, TRUST_TREAT);
                 if (memory.aff > 0.6 && !memory.name) {
                   const usedNames = new Set([...person.mem.values()].map(entry => entry.name));
                   let nameIndex = (cat.id * 7 + person.ti) % CAT_NAMES.length;
@@ -2500,8 +2513,8 @@ function moveCaretakersAndAdopters(dayShare) {
         }
       } else {
         // On the way: bury bodies within 90 px (not in cover). Then walk to the
-        // next stop; on reaching it (within 3 px, or within 40 px after 80
-        // ticks without getting closer) fill the bowl: a normal fill x
+        // next stop; on reaching it (within 3 px, or within 40 px after
+        // CARER_STUCK ticks without getting closer) fill the bowl: a normal fill x
         // generosity, x1.15 in fall and x1.4 in winter, capped at the bowl
         // limit (raised the same way). Then wait there the caretaker's usual
         // time (person.pat). The last stop is home.
@@ -2528,7 +2541,7 @@ function moveCaretakersAndAdopters(dayShare) {
           person.best = stopDist;
           person.bt = 0;
         } else person.bt++;
-        if (stopDist < 3 || (stopDist < 40 && person.bt > 80)) {
+        if (stopDist < 3 || (stopDist < 40 && person.bt > CARER_STUCK)) {
           person.best = null;
           const bowl = person.route[0][2];
           if (bowl && P.care && bowl.q < P.st) {

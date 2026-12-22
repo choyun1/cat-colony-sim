@@ -484,7 +484,7 @@ export function ui() {
                   ? 'rarely misses a day'
                   : 'sometimes skips',
               cr.punct > 0.6 ? 'punctual' : 'keeps loose hours',
-              cr.pat > 65 ? 'patient at the bowls' : cr.pat < 45 ? 'brisk' : '',
+              cr.pat > 22 ? 'patient at the bowls' : cr.pat < 15 ? 'brisk' : '',
               cr.fav > 0.66
                 ? 'plays favorites'
                 : cr.fav < 0.33

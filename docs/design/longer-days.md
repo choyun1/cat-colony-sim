@@ -232,3 +232,9 @@ tempt less often per choice, and toms' fights and grooming were scaled back.
 One-year tests were too short to tune with: without the walking cost the
 colony looked fine after a year and averaged 82 cats over six. Details:
 `notes/NOTES.md`, "a day is 1,200 ticks".
+
+**2026-12-22, step 5, caretakers' rounds.** A round takes 3.1 hours on
+average, was 7.7. Checks while waiting come about 3 times as often, which
+kept the day's treats and trust without raising the trust rates. The number
+of cats did not clearly change (+1.3 ± 2.5 on the 32-map Default test).
+Details: `notes/2026-12-22-shorter-caretaker-rounds.md`.
