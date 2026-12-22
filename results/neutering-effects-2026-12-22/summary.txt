@@ -1,0 +1,51 @@
+== newcomers, 0% every half year
+all effects on (8 maps): adults 77.3 +/- 2.1, all cats 110.8 +/- 3.8
+    per 100 adult-years: died 41.7, starved 11.6, left 25.5; births per year 147; adults neutered 10%; no intact female at the end 0
+    adults each map: 88 77 80 81 70 72 73 78
+all three off (8 maps): adults 75.2 +/- 3.3, all cats 109.0 +/- 5.2
+    minus all effects on: adults -2.1 +/- 2.8, all cats -1.8 +/- 5.0
+    per 100 adult-years: died 41.2, starved 12.5, left 28.9; births per year 139; adults neutered 4%; no intact female at the end 0
+    adults each map: 93 71 62 78 68 72 81 77
+
+== newcomers, 30% every half year (Miller 2014: 67% of cats left at year 50)
+all effects on (8 maps): adults 104.7 +/- 2.9, all cats 117.3 +/- 3.0; adults left 136 +/- 3%; all cats left 106 +/- 2%
+    per 100 adult-years: died 22.1, starved 2.3, left 6.5; births per year 51; adults neutered 79%; no intact female at the end 0
+    adults each map: 121 103 97 106 96 98 109 107
+energy off (8 maps): adults 86.7 +/- 2.1, all cats 99.3 +/- 2.7; adults left 113 +/- 3%; all cats left 90 +/- 3%
+    minus all effects on: adults -18.0 +/- 1.5, all cats -18.0 +/- 2.3
+    per 100 adult-years: died 26.0, starved 5.0, left 9.1; births per year 49; adults neutered 75%; no intact female at the end 0
+    adults each map: 97 81 82 90 83 83 93 84
+leaving off (8 maps): adults 96.8 +/- 2.7, all cats 108.7 +/- 2.3; adults left 126 +/- 3%; all cats left 99 +/- 3%
+    minus all effects on: adults -7.9 +/- 1.2, all cats -8.5 +/- 1.8
+    per 100 adult-years: died 21.7, starved 1.8, left 8.2; births per year 50; adults neutered 77%; no intact female at the end 0
+    adults each map: 109 97 85 102 92 91 99 98
+fighting off (8 maps): adults 100.5 +/- 4.2, all cats 112.2 +/- 4.4; adults left 130 +/- 5%; all cats left 102 +/- 4%
+    minus all effects on: adults -4.2 +/- 3.6, all cats -5.0 +/- 3.9
+    per 100 adult-years: died 22.2, starved 2.0, left 6.8; births per year 49; adults neutered 79%; no intact female at the end 0
+    adults each map: 121 99 96 110 96 103 100 80
+all three off (8 maps): adults 83.6 +/- 2.6, all cats 97.3 +/- 3.7; adults left 112 +/- 5%; all cats left 91 +/- 5%
+    minus all effects on: adults -21.1 +/- 2.8, all cats -19.9 +/- 3.1
+    per 100 adult-years: died 24.2, starved 3.8, left 12.9; births per year 51; adults neutered 70%; no intact female at the end 0
+    adults each map: 96 88 84 78 77 84 73 88
+
+== isolated, 20% every half year (Miller 2014: 10% of cats left at year 50)
+all effects on (8 maps): adults 75.2 +/- 10.3, all cats 89.7 +/- 12.9; adults left 108 +/- 15%; all cats left 84 +/- 12%
+    per 100 adult-years: died 22.9, starved 2.5, left 7.2; births per year 67; adults neutered 70%; no intact female at the end 1
+    adults each map: 103 12 85 58 79 89 101 74
+energy off (8 maps): adults 77.9 +/- 3.1, all cats 97.5 +/- 3.1; adults left 110 +/- 4%; all cats left 91 +/- 3%
+    minus all effects on: adults 2.8 +/- 12.2, all cats 7.8 +/- 14.4
+    per 100 adult-years: died 24.0, starved 4.1, left 9.8; births per year 66; adults neutered 62%; no intact female at the end 0
+    adults each map: 84 89 60 86 77 76 75 77
+leaving off (8 maps): adults 89.7 +/- 3.4, all cats 109.6 +/- 4.8; adults left 127 +/- 5%; all cats left 102 +/- 4%
+    minus all effects on: adults 14.6 +/- 11.6, all cats 19.9 +/- 14.6
+    per 100 adult-years: died 22.3, starved 2.8, left 9.2; births per year 74; adults neutered 66%; no intact female at the end 0
+    adults each map: 104 102 83 77 87 87 83 96
+fighting off (8 maps): adults 95.2 +/- 3.5, all cats 114.5 +/- 4.0; adults left 135 +/- 6%; all cats left 106 +/- 4%
+    minus all effects on: adults 20.1 +/- 8.0, all cats 24.8 +/- 10.4
+    per 100 adult-years: died 21.6, starved 2.8, left 7.4; births per year 69; adults neutered 70%; no intact female at the end 0
+    adults each map: 113 78 94 97 101 91 96 92
+all three off (8 maps): adults 80.1 +/- 3.5, all cats 102.3 +/- 4.3; adults left 113 +/- 2%; all cats left 95 +/- 3%
+    minus all effects on: adults 5.0 +/- 11.7, all cats 12.6 +/- 14.6
+    per 100 adult-years: died 23.4, starved 4.6, left 15.7; births per year 78; adults neutered 57%; no intact female at the end 0
+    adults each map: 96 89 67 81 78 69 75 84
+
