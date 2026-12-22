@@ -1341,3 +1341,42 @@ each file's header for exactly what it does. No changes to
   same settings. The first 4 years are identical at all 6 rates for every
   seed. The share neutered per round came out at 9.7% to 51.8%, as set.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — adopters can decide against a cat
+
+- **What changed (`src/sim/step.js`, `ADOPTER_TAKES`):** Cho asked whether
+  adopters always take a cat. They did whenever a cat out of its nest was
+  within 120 px, even a lone, nearly wild one, because tameness only set
+  which cat they picked. Now, having picked one, they take it with chance
+  0.59 x its tameness (about 53% for a typical Mellow, 21% for a Bully, 5%
+  for a Hider). Otherwise they leave without one. The adopter's info box
+  says which it was, and `S.adoptDeclined` counts them.
+- **Source:** 41% of shelter visitors who meant to adopt a dog and met one
+  did not adopt it (Protopopova & Wynne 2014, *Appl Anim Behav Sci*
+  157:109-116; read in a summary, not the paper). No such figure was found
+  for cats. Multiplying by tameness is a guess; tamer cats being adopted
+  more often is cited (Spehar 2019, `docs/SOURCES.md`).
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; before = `results/adopter-visits-2026-12-22/after.jsonl`,
+  after and full tables in `results/adopter-declines-2026-12-22/`),
+  paired by map, after minus before, mean ± SE:
+  - Cats adopted per map over the 6 years, all routes: 51.5 to 28.0,
+    -23.5 ± 1.7. 20.4 adopters per map decided against a cat.
+  - Cats, average over the run: 54.1 to 55.1, +1.0 ± 1.9 (null). At the
+    end: 52.3 to 56.7, +4.4 ± 3.1 (null).
+  - Kittens surviving to adulthood: 0.267 to 0.234, -0.032 ± 0.013.
+    Share of deaths from starvation: 0.075 to 0.092, +0.017 ± 0.008. This
+    fits cats that stay instead of being adopted competing for the same
+    food, but that was not tested, and with 26 measures one or two would
+    pass 2 SE by chance.
+  - Share of cats that are Gremlins: 0.134 to 0.159, +0.025 ± 0.011. Old
+    age as a share of deaths also passed 2 SE, at 0.001 to 0.002.
+  - Average tameness: 0.571 to 0.584, +0.014 ± 0.013 (null).
+- **Against real programs:** cats adopted, as a share of cats adopted plus
+  adults that died or left, fell from 35.3% to 22.4%. Real programs: 27% to
+  45% (`docs/SOURCES.md`, area 5). So adoption is now somewhat low. The
+  number of visits (2 a week) is a guess and could be raised; Cho to decide.
+- **Checks:** smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
+  known `stalled` kind, 16 flags. Traces re-recorded (33 cases);
+  they still match after merging `main` (gradual foliage, type checks).
+- Results are under review (produced with AI help).

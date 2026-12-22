@@ -2243,6 +2243,12 @@ const ADOPTER_LOOK = DAY / 6, // 4 hours (100 ticks of a 600-tick day)
   ADOPTER_WALK = 2.4, // to and from the road, the same pace as caretakers
   ADOPTER_SPARE = DAY / 60, // they aim to be back at the road this long before dark
   ADOPTER_LATEST = DAY / 4; // nobody sets out later than this before dark
+// The chance that an adopter takes a fully tame cat they have picked; for
+// other cats it is multiplied by their tameness. At a shelter, 41% of the
+// people who meant to adopt a dog and met one did not adopt it (Protopopova
+// & Wynne 2014, Applied Animal Behaviour Science 157:109-116). No such
+// figure was found for cats.
+const ADOPTER_TAKES = 0.59;
 // Ticks from now until nightfall (negative once it is dark).
 /** @param {number} dayShare */
 const ticksToNightfall = dayShare => (nightStart() - dayShare) * DAY;
@@ -2511,7 +2517,8 @@ function moveCaretakersAndAdopters(dayShare) {
       // strolling between spots up to 140 px apart at 1.1 px a tick; then
       // picks one cat within 120 px (not nesting) with weight type preference
       // x tameness squared (x0.05 for a nursing mother, who goes with her
-      // unweaned kittens), and walks back to the road. If dark is closer than
+      // unweaned kittens), takes it or decides not to (ADOPTER_TAKES), and
+      // walks back to the road. If dark is closer than
       // the walk back allows, they stop looking and pick right away.
       const walkBack = Math.hypot(person.x - person.sx, person.y - person.sy) / ADOPTER_WALK;
       if (!person.leaving && ticksToNightfall(dayShare) < walkBack + ADOPTER_SPARE) {
@@ -2565,6 +2572,13 @@ function moveCaretakersAndAdopters(dayShare) {
           for (const [cat, weight, nursing] of candidates) {
             pick -= weight;
             if (pick <= 0) {
+              // having picked a cat, they may still go home without it, the
+              // more so the less tame it is
+              if (SR() >= ADOPTER_TAKES * tameTo(cat, null)) {
+                person.declined = true;
+                S.adoptDeclined = (S.adoptDeclined || 0) + 1;
+                break;
+              }
               cat.dead = 'Adopted';
               person.took = TY[cat.t].col;
               if (nursing) {

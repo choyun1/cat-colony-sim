@@ -518,6 +518,13 @@ adult-years), added up over all maps.
   percentage of cat immigration (due to abandonment and spontaneous
   arrival) is around 21%". The abstract does not say what the 21% is a
   share of.
+- **[Protopopova 2014]** Protopopova A, Wynne CDL. Adopter-dog
+  interactions at the shelter: behavioral and contextual predictors of
+  adoption. *Appl Anim Behav Sci* 157:109–116. Read: only the summary at
+  https://faunalytics.org/adopter-dog-interactions-at-the-shelter-behavioral-and-contextual-predictors-of-adoption/ .
+  250 meetings between shelter visitors and a dog outside its kennel: 41%
+  of the people who meant to adopt did not. About dogs; no such figure
+  was found for cats.
 - **[Centonze 2002]** Centonze LA, Levy JK. Characteristics of free-roaming
   cats and their caretakers. *JAVMA* 220(11):1627–1633. Read: abstract.
   101 caretakers of 920 cats in 132 colonies in north central Florida:
@@ -590,7 +597,8 @@ this problem.
 | Abandoned pets already neutered | `step` | 50% of single adults | | direction cited: 29% of socialized adults at first capture (9 of 31, Spehar 2019). See difference 2. |
 | Strays already neutered | `step` | none | | cited: 1.9% to 2.3% of free-roaming cats (Scott 2002, Wallace 2006). |
 | Strays' sex | `step` | 30% of strays are female; the young toms that replace dispersed males (`S.tomDebt`) are all male | strays 29.6% ± 1.2% female (343 of 1,159); with replacement toms 22.8% ± 1.1% (343 of 1,502); dumped pets 51.5% ± 1.4%; all arrivals 35.3% ± 1.0% (936 of 2,654); mean ± SE over maps | uncited: tuning guess (Cho, 2026-12-22). Small counts point the same way: on a university campus 4 of 15 unsocialized adult immigrants of known sex were female (Animals 2018, 8(5):77); in Brazil's Federal District all 7 immigrants were adult males (Animals 2024, 14(17):2478). But Devillard 2003 (*J Anim Ecol* 72:203, abstract) found females, not males, dispersing in an urban population, and 68% of long-distance movers on Catalina Island were female (Guttilla 2010). |
-| Adoption visits | `P.rate`, `step` | 2 per 7 `DAY` per colony; the visitor picks a cat by type, tameness squared, and 0.05 for a nursing queen | 1,512 adoptions of all kinds, 15 per 100 cat-years, 24% of them kittens | value: tuning guess, checked below. Tamer cats go first: cited (74% of socialized against 25% of feral adults, Spehar 2019). |
+| Adoption visits | `P.rate`, `step` | 2 per 7 `DAY` per colony; the visitor picks a cat by type, tameness squared, and 0.05 for a nursing queen | 1,512 adoptions of all kinds, 15 per 100 cat-years, 24% of them kittens (895 since adopters can decline, see the note under Comparison) | value: tuning guess, checked below. Tamer cats go first: cited (74% of socialized against 25% of feral adults, Spehar 2019). |
+| Adopter takes the cat they picked | `ADOPTER_TAKES`, `step` | chance 0.59 x tameness (added 2026-12-22) | 652 adopters declined the cat they picked; 501 cats went with an adopter (kittens with their mother included) | 0.59: cited for dogs, 41% did not adopt (Protopopova 2014, read in summary). Multiplying by tameness: tuning guess; direction cited (Spehar 2019, above). |
 | Tame kittens adopted from traps | `P.kitadopt`, `step` | trapped kittens under 1.5 x weaning age (12 weeks), or with tameness above 0.45 | 148 kittens | direction cited: 46% of feral and all socialized kittens adopted (Spehar 2019). Cutoffs: tuning guess. |
 | Caretaker finds a home | `carerHands` | a cat with trust 0.7 or more, at most one per 16 to 40 `DAY` | 235 cats | direction cited: caretakers adopt feral adults that grew sociable (Spehar 2019). Values: tuning guess. |
 | TNR traps | `P.tnr`, `step` | 4 a week per colony (Steady) | 5,060 set, 1,212 catches (24% of trap-days) | uncited: tuning guess (no capture rate per trap found). |
@@ -628,6 +636,10 @@ this problem.
   2019), all as shares of the cats enrolled. Kittens are 24% of the
   sim's adoptions and 30% at UCF. Both are in line. No change
   recommended.
+  - 2026-12-22: adopters can now decide against the cat they picked
+    (`ADOPTER_TAKES`). On the 32-map test the same share fell from 35.3%
+    (1,648 of 4,669) to 22.4% (895 of 3,987), which is below the lowest
+    real program (27%). See NOTES.md for that date.
 
 ### Differences to decide
 
