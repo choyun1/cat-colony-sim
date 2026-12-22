@@ -84,7 +84,9 @@ is a cross-check, not evidence about real cats.
   the Vortex software, without a map or behavior, run for 50 years. For
   an isolated population it expects decline when 15% to 20% of the
   breeding cats are sterilized every 6 months; with cats arriving from
-  untreated neighbors, 30% of the unsterilized cats every 6 months.
+  untreated neighbors, 30% of the unsterilized cats every 6 months. At that
+  30% the colony does not disappear: it averages 129 cats at year 50,
+  against 193 untreated (Table S5, large urban population).
 - **[Venning 2021]** Venning KRW, Saltré F, Bradshaw CJA. Predicting targets
   and costs for feral-cat reduction on large islands using stochastic
   population models. *Conservation Science and Practice* 3(8):e448.
@@ -103,10 +105,24 @@ is a cross-check, not evidence about real cats.
   built to argue for vaccination and neutering over culling. No paper
   found.
 
-**A possible cross-check, not run:** give the simulator Miller 2014's
-sterilization rates, with and without newcomers, and see whether colonies
-shrink at similar rates. The simulator now has no TVHR option, so Ireland
+**Cross-check with Miller 2014, run 2026-12-22:** the two models disagree.
+Given the paper's neutering rates, Old city colonies in this simulator
+shrink only at about twice the paper's rate when isolated, and do not
+clearly shrink at any rate up to 50% every half year when newcomers
+arrive. The likely reason is that neutering here also changes survival;
+the paper leaves such effects out on purpose. Numbers and limits:
+`notes/NOTES.md`, 2026-12-22. The simulator has no TVHR option, so Ireland
 2016's comparison would need new code.
+
+- **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
+  free-roaming cat population requires high-intensity neutering in spatial
+  contiguity to mitigate compensatory effects. *PNAS* 119(15):e2119000119.
+  https://doi.org/10.1073/pnas.2119000119 . Read: abstract. A 12-year field
+  experiment over 20 km² of an Israeli city, not a model. Cats did not
+  decline in highly neutered areas while the rest of the city was not
+  neutered as much, "presumably due to cat immigration". With over 70%
+  neutered in the whole city they fell about 7% a year, limited by "a
+  rebound increase in cat reproduction and longevity".
 
 ## Area 1: disease
 
