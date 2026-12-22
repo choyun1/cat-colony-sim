@@ -10,6 +10,7 @@ import { ROADS, W, H } from './map/tiles.js';
 import { tileOf, inRoad, crossesWater, routeLen, crossesRoad, inWoods, water } from './routing.js';
 import { wetNow, heatNow, inPile, inHedge, inShed, huntTimeFactor, dayNumber } from './weather.js';
 import { catGrid, preyGrid, near } from './spatial-grid.js';
+import { rabbitMeal } from './rabbits.js';
 import {
   sightRange,
   hearingRange,
@@ -551,7 +552,12 @@ export function choose(c, nt) {
             ? p.big
               ? BIG_RAT_VALUE * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05)
               : 0.8
-            : 1) *
+            : p.rabbit
+              ? // half its worth, as a young one is harder to catch than a mouse; a grown one tempts only a strong, skilled
+                // adult, and not much (tuning guesses; docs/design/rabbits.md)
+                (rabbitMeal(p) / PREY_V) *
+                (!p.grown ? 0.5 : c.ab > 0.95 && c.sk > 0.6 && c.age >= ADULT ? 0.05 : 0)
+              : 1) *
         hm *
         (1 + 0.3 * desperation(c)) *
         odds,

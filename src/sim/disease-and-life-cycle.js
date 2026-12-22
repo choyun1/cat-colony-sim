@@ -330,7 +330,14 @@ export function bump(a, b, amount) {
 }
 // How far past full a cat keeps eating depends on the food: dense, tasty food (kibble, scraps) overrides satiety; prey is bulky and
 // a full cat usually leaves most of a kill. Neutered cats have bigger appetites. Only food actually eaten past full is stored, at FAT_CONVERSION.
-export const PALATABILITY = { kibble: 0.7, treat: 0.8, mouse: 0.15, bird: 0.2, rat: 0.3 },
+export const PALATABILITY = {
+    kibble: 0.7,
+    treat: 0.8,
+    mouse: 0.15,
+    bird: 0.2,
+    rat: 0.3,
+    rabbit: 0.3,
+  },
   FAT_CONVERSION = 0.6;
 export let eatingPalatability = PALATABILITY.kibble;
 // the palatability of what a cat is eating now (eatingPalatability), set by step() for
