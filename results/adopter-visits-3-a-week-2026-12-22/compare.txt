@@ -1,0 +1,51 @@
+A: results/adopter-visits-3-a-week-2026-12-22/before.jsonl
+B: results/adopter-visits-3-a-week-2026-12-22/after.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        58.4   56.3  -2.125 ± 2.751 
+Cats, average over the run             56.4   55.6  -0.796 ± 1.822 
+Cats, lowest                           30.3   27.8  -2.563 ± 1.172 *
+Cats, highest                          84.7   88.4  +3.719 ± 2.223 
+Kittens born                            242    254    +12.4 ± 15.6 
+Kittens surviving to adulthood        0.225  0.232  +0.006 ± 0.009 
+Adults neutered at the end            0.682  0.660  -0.021 ± 0.024 
+Adopted                                27.5   34.5  +7.031 ± 1.306 *
+Taken by animal control               1.813  2.781  +0.969 ± 0.870 
+Food eaten by bowl raiders            12893  12418      -475 ± 580 
+Litters per breeding queen per year   1.316  1.350  +0.034 ± 0.019 
+Average age at death, adults (years)  3.126  2.954  -0.172 ± 0.061 *
+Average tameness                      0.586  0.563  -0.023 ± 0.013 
+Average aggression                    0.430  0.432  +0.002 ± 0.013 
+Deaths: illness (all kinds)           0.638  0.637  -0.000 ± 0.012 
+Deaths: predators                     0.206  0.194  -0.013 ± 0.009 
+Deaths: starvation                    0.085  0.097  +0.012 ± 0.009 
+Deaths: cars                          0.045  0.046  +0.001 ± 0.005 
+Deaths: fights and toms               0.018  0.016  -0.002 ± 0.002 
+Deaths: old age                       0.002  0.002  -0.000 ± 0.001 
+Share that are Bullys                 0.127  0.139  +0.012 ± 0.013 
+Share that are Gremlins               0.142  0.161  +0.018 ± 0.018 
+Share that are Bolds                  0.284  0.251  -0.033 ± 0.017 
+Share that are Mellows                0.160  0.147  -0.013 ± 0.013 
+Share that are Loners                 0.155  0.166  +0.011 ± 0.010 
+Share that are Hiders                 0.131  0.137  +0.006 ± 0.016 
+
+* |B - A| is at least 2 standard errors from zero
+
+results/adopter-declines-2026-12-22/adoptions.py, same two files:
+32 maps
+adopted, all kinds                  27.50 ->    34.53  +7.03 +- 1.31
+  of them kittens                    6.59 ->     8.25  +1.66 +- 0.81
+  Bully                              1.78 ->     2.03  +0.25 +- 0.31
+  Gremlin                            4.06 ->     4.75  +0.69 +- 0.55
+  Bold                               9.88 ->    14.06  +4.19 +- 1.01
+  Mellow                             8.91 ->     9.75  +0.84 +- 0.55
+  Loner                              1.97 ->     2.53  +0.56 +- 0.41
+  Hider                              0.91 ->     1.41  +0.50 +- 0.27
+adopted from traps (kittens)         4.22 ->     4.56  +0.34 +- 0.48
+rehomed by caretakers                8.09 ->     7.66  -0.44 +- 0.23
+adopters who decided against it     21.81 ->    29.44  +7.62 +- 1.23
+share adopted by map, %             23.22 ->    26.20  +2.99 +- 0.95
+kittens tamed by people             80.91 ->    94.44  +13.53 +- 6.92
+share adopted, all maps added up, before: 880 of 3913 = 22.5%
+share adopted, all maps added up, after: 1105 of 4294 = 25.7%

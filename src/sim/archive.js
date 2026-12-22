@@ -15,6 +15,7 @@ import { shelterFor } from './movement.js';
 
 // ---------- archive: every cat that has lived here, for family trees, female lines and the CSV export ----------
 // Adds a cat to the archive (S.arch, by id) the first time it is seen,
+// which for a kitten or a newcomer is the tick it is born or arrives,
 // and returns its entry. The entry keeps what the family tree and export
 // need, and links the cat into its parents' lists of kittens.
 /**
@@ -46,7 +47,7 @@ export function archiveAdd(cat) {
     name: cat.mc ? cat.mc.name : null,
     nick: cat.nick || null,
     tr: { ...cat.tr },
-    neut: false,
+    neut: !!cat.neut,
     age: cat.age,
   };
   S.arch.set(cat.id, entry);
