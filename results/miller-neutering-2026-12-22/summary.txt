@@ -1,0 +1,94 @@
+== isolated
+0% every half year: adults, last 5 years 71.0 +/- 2.6, all cats 108.1 +/- 3.0; adults neutered 0%
+    per year: births 157.4, reached adulthood 44.0, pets abandoned 0.0, strays and toms arriving 2.2
+    adults per 100 adult-years: died 40.5 (starved 10.1), left the area 24.0
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 36 58 70 70 73 71 72 74 74 72 72 72 69 69 69 74 73 71 69 72 71 68 72 72
+10% every half year: adults, last 5 years 92.3 +/- 4.5, all cats 119.1 +/- 6.5; adults neutered 51%
+    adults left, % of untreated: 130 +/- 5; difference 21.2 +/- 3.2
+    all cats left, % of untreated: 110 +/- 4; difference 11.1 +/- 4.5
+    Miller 2014, cats left at year 50: 87%
+    per year: births 105.4, reached adulthood 36.5, pets abandoned 0.0, strays and toms arriving 1.9
+    adults per 100 adult-years: died 27.6 (starved 6.6), left the area 15.1
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 36 58 70 70 71 73 78 79 81 84 89 93 93 94 92 92 93 93 95 90 92 95 92 93
+20% every half year: adults, last 5 years 75.2 +/- 10.3, all cats 89.7 +/- 12.9; adults neutered 70%
+    adults left, % of untreated: 108 +/- 15; difference 4.1 +/- 11.2
+    all cats left, % of untreated: 84 +/- 12; difference -18.3 +/- 13.3
+    Miller 2014, cats left at year 50: 10%
+    per year: births 66.6, reached adulthood 23.5, pets abandoned 0.0, strays and toms arriving 1.4
+    adults per 100 adult-years: died 22.9 (starved 2.5), left the area 7.2
+    maps with no intact female on the last day: 1 of 8; with no cats: 0 of 8
+    adults by year: 36 58 70 70 76 81 84 88 87 89 92 89 87 86 83 82 79 80 82 77 77 73 74 75
+30% every half year: adults, last 5 years 59.1 +/- 13.1, all cats 66.4 +/- 15.4; adults neutered 81%
+    adults left, % of untreated: 82 +/- 17; difference -11.9 +/- 12.4
+    all cats left, % of untreated: 60 +/- 13; difference -41.6 +/- 13.5
+    Miller 2014, cats left at year 50: 0%
+    per year: births 39.2, reached adulthood 15.6, pets abandoned 0.0, strays and toms arriving 1.3
+    adults per 100 adult-years: died 19.3 (starved 1.1), left the area 4.9
+    maps with no intact female on the last day: 3 of 8; with no cats: 0 of 8
+    adults by year: 36 58 70 70 74 79 82 82 80 79 80 82 82 82 82 77 72 69 67 64 60 59 57 56
+40% every half year: adults, last 5 years 9.0 +/- 2.7, all cats 9.0 +/- 2.7; adults neutered 99%
+    adults left, % of untreated: 12 +/- 3; difference -62.1 +/- 1.7
+    all cats left, % of untreated: 8 +/- 2; difference -99.1 +/- 2.0
+    Miller 2014, cats left at year 50: 0%
+    per year: births 17.7, reached adulthood 7.3, pets abandoned 0.0, strays and toms arriving 0.7
+    adults per 100 adult-years: died 19.7 (starved 0.7), left the area 3.8
+    maps with no intact female on the last day: 8 of 8; with no cats: 3 of 8
+    adults by year: 36 58 70 70 77 85 90 90 85 81 76 71 64 57 48 39 32 26 21 16 11 8 6 4
+50% every half year: adults, last 5 years 3.5 +/- 2.2, all cats 3.5 +/- 2.2; adults neutered 100%
+    adults left, % of untreated: 4 +/- 3; difference -67.6 +/- 2.1
+    all cats left, % of untreated: 3 +/- 2; difference -104.6 +/- 2.3
+    Miller 2014, cats left at year 50: 0%
+    per year: births 7.8, reached adulthood 3.9, pets abandoned 0.0, strays and toms arriving 0.5
+    adults per 100 adult-years: died 19.5 (starved 0.5), left the area 2.4
+    maps with no intact female on the last day: 8 of 8; with no cats: 7 of 8
+    adults by year: 36 58 70 70 76 78 77 73 69 63 57 51 45 37 30 25 19 13 9 6 4 3 2 2
+
+== newcomers
+0% every half year: adults, last 5 years 77.3 +/- 2.1, all cats 110.8 +/- 3.8; adults neutered 10%
+    per year: births 147.4, reached adulthood 40.6, pets abandoned 6.5, strays and toms arriving 8.0
+    adults per 100 adult-years: died 41.7 (starved 11.6), left the area 25.5
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 43 70 75 79 81 81 79 79 78 76 74 77 78 76 79 80 79 78 82 80 78 78 76 74
+10% every half year: adults, last 5 years 96.5 +/- 2.6, all cats 121.6 +/- 3.1; adults neutered 50%
+    adults left, % of untreated: 125 +/- 4; difference 19.3 +/- 2.4
+    all cats left, % of untreated: 110 +/- 4; difference 10.8 +/- 3.7
+    Miller 2014, cats left at year 50: 96%
+    per year: births 102.3, reached adulthood 32.3, pets abandoned 6.2, strays and toms arriving 7.9
+    adults per 100 adult-years: died 30.8 (starved 6.5), left the area 15.0
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 43 70 75 79 84 83 87 91 92 94 95 97 94 91 92 92 96 95 96 96 97 93 97 100
+20% every half year: adults, last 5 years 102.0 +/- 3.8, all cats 116.6 +/- 5.1; adults neutered 69%
+    adults left, % of untreated: 132 +/- 3; difference 24.7 +/- 2.2
+    all cats left, % of untreated: 105 +/- 3; difference 5.7 +/- 3.0
+    Miller 2014, cats left at year 50: 86%
+    per year: births 71.4, reached adulthood 24.6, pets abandoned 6.3, strays and toms arriving 7.8
+    adults per 100 adult-years: died 25.5 (starved 3.9), left the area 9.8
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 43 70 75 79 84 89 94 93 94 98 100 104 102 102 101 99 102 101 102 101 104 103 100 101
+30% every half year: adults, last 5 years 104.7 +/- 2.9, all cats 117.3 +/- 3.0; adults neutered 79%
+    adults left, % of untreated: 136 +/- 3; difference 27.4 +/- 2.1
+    all cats left, % of untreated: 106 +/- 2; difference 6.4 +/- 2.5
+    Miller 2014, cats left at year 50: 67%
+    per year: births 51.3, reached adulthood 19.2, pets abandoned 5.6, strays and toms arriving 7.5
+    adults per 100 adult-years: died 22.1 (starved 2.3), left the area 6.5
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 43 70 75 79 88 93 95 99 102 107 103 101 98 101 105 103 102 103 105 106 103 104 107 105
+40% every half year: adults, last 5 years 88.7 +/- 7.0, all cats 97.1 +/- 8.0; adults neutered 83%
+    adults left, % of untreated: 115 +/- 9; difference 11.4 +/- 6.7
+    all cats left, % of untreated: 88 +/- 7; difference -13.7 +/- 8.1
+    Miller 2014, cats left at year 50: 52%
+    per year: births 35.8, reached adulthood 14.8, pets abandoned 5.7, strays and toms arriving 7.0
+    adults per 100 adult-years: died 21.2 (starved 1.0), left the area 4.7
+    maps with no intact female on the last day: 0 of 8; with no cats: 0 of 8
+    adults by year: 43 70 75 79 90 96 102 102 101 105 105 99 98 99 96 95 91 89 88 87 89 88 90 90
+50% every half year: adults, last 5 years 96.2 +/- 4.5, all cats 102.0 +/- 4.6; adults neutered 89%
+    adults left, % of untreated: 124 +/- 4; difference 18.9 +/- 3.4
+    all cats left, % of untreated: 92 +/- 4; difference -8.8 +/- 4.2
+    Miller 2014, cats left at year 50: 44%
+    per year: births 24.9, reached adulthood 12.0, pets abandoned 6.3, strays and toms arriving 6.7
+    adults per 100 adult-years: died 18.8 (starved 0.8), left the area 3.6
+    maps with no intact female on the last day: 1 of 8; with no cats: 0 of 8
+    adults by year: 43 70 75 79 91 95 95 95 97 99 99 100 99 97 96 94 92 95 97 98 97 97 95 94
+
