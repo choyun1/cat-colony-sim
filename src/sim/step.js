@@ -240,9 +240,10 @@ export function step() {
   fillGrid(catGrid, S.cats);
   fillGrid(preyGrid, S.prey);
   fillAgents();
+  // with no caretakers the bowls refill by themselves, unless that is switched off too (then they stay empty)
   if (!P.care)
     for (const s of S.act) {
-      s.stock = Math.min(70, s.stock + (supply * P.share) / P.st);
+      s.stock = P.autoBowls ? Math.min(70, s.stock + (supply * P.share) / P.st) : 0;
       s.water = 1;
     }
   if (P.scraps) for (const d of S.dumps) d.stock = Math.min(30, d.stock + 0.4);

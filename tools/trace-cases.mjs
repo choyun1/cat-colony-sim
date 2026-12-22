@@ -50,4 +50,6 @@ export const traceCases = [
   { name: 'world-off', settings: { land: 'Mix', seed: 1501, ...allOff(['wx', 'raid', 'pred', 'seasons', 'road', 'coyote', 'heat', 'rats', 'birds']) }, days: year },
   { name: 'cats-off', settings: { land: 'Mix', seed: 1502, ...allOff(['hier', 'ally', 'gens', 'dis', 'scraps']) }, days: year },
   { name: 'people-off', settings: { land: 'Mix', seed: 1503, ...allOff(['care', 'life', 'adopt', 'ac', 'kitadopt']) }, days: year },
+  // no one feeds the cats: caretakers off and the bowls stay empty, so they live on hunting and scraps
+  { name: 'no-feeding', settings: { land: 'Mix', seed: 1504, ...allOff(['care', 'autoBowls']) }, days: year },
 ];

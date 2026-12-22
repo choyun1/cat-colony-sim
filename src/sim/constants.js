@@ -112,6 +112,9 @@ export const P = {
   coyote: true,
   gens: true,
   care: true,
+  // with caretakers off, whether the bowls still refill by themselves (true) or stay empty (false: cats live on
+  // hunting and scraps only)
+  autoBowls: true,
   adopt: true,
   rate: 2,
   tnr: 4,
@@ -159,6 +162,7 @@ export const TOG = [
   ['dust', 'Fight clouds', 'cats'],
   ['armor', 'Plot armor', 'cats'],
   ['care', 'Caretakers and passers-by', 'people'],
+  ['autoBowls', 'Bowls refill without caretakers', 'food'],
   ['life', 'Caretaker life events', 'people'],
   ['adopt', 'Adopters', 'people'],
   ['ac', 'Animal control', 'people'],

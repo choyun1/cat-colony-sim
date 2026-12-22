@@ -701,3 +701,56 @@ each file's header for exactly what it does. No changes to
   put from day 16 to 18. Thin cats are more common with less food from
   mice; not looked into further.
 - Results are under review (produced with AI help).
+
+## 2026-12-21 — no-feeding test: can the cats live without anyone feeding them?
+
+- **What changed:** a new setting, "Bowls refill without caretakers"
+  (`P.autoBowls`, `src/sim/constants.js`, on by default). Until now,
+  switching off Caretakers and passers-by left the bowls refilling by
+  themselves, almost always full. With `autoBowls` off as well, the bowls
+  stay empty, so cats live on hunting and scraps. Default runs are
+  unchanged: the golden traces matched once the new setting was left out
+  of the fingerprint (temporary edit of `tools/lib/fingerprint.js`). The
+  traces were then re-recorded (the settings list is part of the trace
+  hash), with a new case `no-feeding` (33 cases). Fuzz picks up the new
+  toggle by itself. Help text explains the setting. Cho asked for this
+  test (2026-12-21).
+- **Runs (32-map Default, `tools/batch.mjs`, 6 years;
+  `results/no-feeding-2026-12-21/`):**
+  - No caretakers, empty bowls (TNR, adopters, strays and dumped pets as
+    default): cats on average 51.5 to 17.1, -34.4 ± 2.1 (paired);
+    no colony died out. By landscape: Farmstead 37.4 to 6.6, Suburban
+    edge 31.9 to 6.0, Industrial lot 46.1 to 7.9, Old city 90.7 to 48.0
+    (the city's trash and dumps feed it). Starvation share of deaths
+    0.08 to 0.24.
+  - Also no people and no newcomers (no TNR, adopters, animal control,
+    strays or dumped pets): 15 of 32 colonies died out within 6 years
+    (Suburban edge 8 of 8, Farmstead 4, Industrial lot 3, Old city 0).
+  - Same, with the mouse value and dodge chance from before today's
+    change (`PREY_V` 10, dodge 0.5): 3 of 32 died out (all Suburban
+    edge); cats on average 18.4 against 13.5 with the new values,
+    -4.8 ± 0.7.
+- **Comparison with real numbers:** Liberg, Sandell, Pontier & Natoli
+  2000 (*The Domestic Cat*, 2nd ed., ch. 7, Table 7.2; read: the density
+  section) group 1-to-2000+ cats per km² by food: over 100 per km² only
+  in towns with rich refuse or daily feeding; 5 to 100 where farm cats
+  get most of their food from people or feral cats have rich, clumped
+  prey; under 5 per km² where feral cats live on dispersed prey (rabbits,
+  rodents). Such low-density feral populations persist. The sim has no
+  map scale in km², so only ratios can be compared: rural maps carry
+  about a fifth of their fed numbers without feeding, the city about
+  half (refuse), in the direction Liberg describes. But in the sim,
+  colonies living only on prey are not self-sustaining on most rural
+  maps once newcomers stop, which disagrees with real feral cats
+  persisting on prey. Today's lower mouse value made this much worse
+  (3 to 15 of 32 maps). Why the rural maps cannot carry even a few cats
+  on mice was not looked into (likely candidates: mouse numbers per
+  map, kitten survival 0.17, the energy budget).
+- **Checks:** default behavior unchanged (see above); traces re-recorded
+  (33 cases); smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only
+  the known `stalled` kind, but 18 flags (was 3), 7 in run 11 (Old city,
+  2x2 grid, 241 cats) and 11 in run 15 (Industrial lot, 2x2 grid). Both
+  runs have caretakers and full bowls: the new toggle shifts the random
+  draws that pick every later fuzz setting, so all 16 runs are different
+  maps from before. Not looked into further.
+- Results are under review (produced with AI help).
