@@ -14,7 +14,11 @@ import { lastRows } from '../sim/overlays-and-records.js';
 import { map, eco, setEco } from './looks.js';
 import { seasonRepaint, resize } from './paint.js';
 import { draw } from './draw.js';
-import { drawCharts, realityRows, ui } from './charts-and-panels.js';
+import { ui } from './charts-and-panels.js';
+import { drawCharts, chartIsPointedAt } from './dashboard.js';
+import { realityRows } from './reality-check.js';
+import { drawFamilies } from './family.js';
+import { openTabFromAddress, whenTabOpens } from './tabs.js';
 import { restart } from './controls.js';
 import { updateInsp } from './inspect.js';
 
@@ -184,6 +188,7 @@ try {
   }).observe(map);
 } catch (e) {}
 let lastDraw = 0,
+  lastChartDraw = 0,
   stepsOwed = 0;
 function loop(now) {
   requestAnimationFrame(loop);
@@ -212,9 +217,14 @@ function loop(now) {
   if (mapSeen) draw();
   if (++frameCount % (eco ? 4 : 8) === 0) {
     ui();
-    drawCharts();
     updateInsp();
     seasonRepaint();
+  }
+  // The dashboard is redrawn about once a second, and waits while the pointer is
+  // on a chart so that the numbers being read stay put.
+  if (now - lastChartDraw > (eco ? 2000 : 1000) && !chartIsPointedAt()) {
+    lastChartDraw = now;
+    drawCharts();
   }
 }
 let hudOn = true;
@@ -249,6 +259,8 @@ ecoLabel();
 if (eco) {
   resize();
 }
+whenTabOpens('families', drawFamilies);
 ui();
+openTabFromAddress();
 drawCharts();
 requestAnimationFrame(loop);

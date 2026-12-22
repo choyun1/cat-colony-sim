@@ -134,7 +134,10 @@ controls); `styles.css` is its style sheet.
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
 | `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; resizing. |
 | `ui/draw.js` | Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds, and draw(). |
-| `ui/charts-and-panels.js` | Charts, the reality-check table and the side panels (ui()). |
+| `ui/tabs.js` | The tabs under the map, the Map options and Sim options panels, and the chapters of How it works: what is shown and what is hidden. |
+| `ui/reality-check.js` | The reality check: this run beside figures measured in real cats, with their sources. |
+| `ui/charts-and-panels.js` | The labels on the map, the full list of counts, and the cards for cats and caretakers (ui()). |
+| `ui/dashboard.js` | The dashboard's charts (drawCharts()) and the shapes they are made of. |
 | `ui/batch.js` | Skip 10 days, batch runs and A/B comparisons. |
 | `ui/controls.js` | Buttons, sliders and map clicks. |
 | `ui/inspect.js` | The inspect pane for the selected cat, info cards, following a cat. |

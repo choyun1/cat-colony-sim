@@ -1,4 +1,5 @@
-//# Charts, the reality-check table and the side panels (ui()).
+//# The labels on the map, the full list of counts and the cards for cats
+//# and caretakers (ui()). The charts are in dashboard.js.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -13,6 +14,7 @@ import { WEAN_A, ADULT } from '../sim/disease-and-life-cycle.js';
 import { myTrust } from '../sim/trust.js';
 import { ovMode, familyShownT, setLastRows } from '../sim/overlays-and-records.js';
 import { INFO, showInfo } from './inspect.js';
+import { drawRealityCheck } from './reality-check.js';
 import { memoCard, renderFam, drawLines } from './family.js';
 import { ovInfo } from './overlay-controls.js';
 
@@ -25,255 +27,6 @@ export function chartContext(cv) {
   const g = cv.getContext('2d');
   g.setTransform(r, 0, 0, r, 0, 0);
   return [g, w, h];
-}
-export function drawCharts() {
-  {
-    const [g, w, h] = chartContext($('chTnr'));
-    g.clearRect(0, 0, w, h);
-    const T = S.nhist || [];
-    if (P.tnrMode === 'Campaign') {
-      g.strokeStyle = 'rgba(127,209,163,.7)';
-      g.setLineDash([5, 4]);
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(0, h - 3 - P.tgt * (h - 6));
-      g.lineTo(w, h - 3 - P.tgt * (h - 6));
-      g.stroke();
-      g.setLineDash([]);
-    }
-    if (T.length > 1) {
-      const mx = Math.max(1, ...T.map(r => r[1]));
-      for (const [k, col, sc] of [
-        [0, '#7fd1a3', 1],
-        [1, '#ffd84d', 1 / mx],
-      ]) {
-        g.strokeStyle = col;
-        g.lineWidth = 2;
-        g.beginPath();
-        T.forEach((r, i) => {
-          const x = (i / (T.length - 1)) * w,
-            y = h - 3 - Math.min(1, r[k] * sc) * (h - 6);
-          i ? g.lineTo(x, y) : g.moveTo(x, y);
-        });
-        g.stroke();
-      }
-    }
-  }
-  {
-    const [g, w, h] = chartContext($('chTr'));
-    g.clearRect(0, 0, w, h);
-    const T = S.thist;
-    g.strokeStyle = 'rgba(255,255,255,.12)';
-    g.lineWidth = 1;
-    for (const v of [0.25, 0.5, 0.75]) {
-      g.beginPath();
-      g.moveTo(0, h - v * h);
-      g.lineTo(w, h - v * h);
-      g.stroke();
-    }
-    if (T.length > 1)
-      ['#f6efe0', '#e5483b', '#6fc3df', '#ff9f1c'].forEach((col, k) => {
-        g.strokeStyle = col;
-        g.lineWidth = 2;
-        g.beginPath();
-        let st = false;
-        T.forEach((r, i) => {
-          if (r[k] == null) return;
-          const x = (i / (T.length - 1)) * w,
-            y = h - 3 - Math.min(1, r[k]) * (h - 6);
-          st ? g.lineTo(x, y) : g.moveTo(x, y);
-          st = true;
-        });
-        g.stroke();
-      });
-  }
-  {
-    const [g, w, h] = chartContext($('chMice'));
-    g.clearRect(0, 0, w, h);
-    const M = S.mhist,
-      Cn = S.hist.map(r => r.reduce((a, b) => a + b, 0));
-    const line = (A, col) => {
-      if (A.length < 2) return;
-      const mx = Math.max(...A, 1);
-      g.strokeStyle = col;
-      g.lineWidth = 2;
-      g.beginPath();
-      A.forEach((v, i) => {
-        const x = (i / (A.length - 1)) * w,
-          y = h - 4 - (v / mx) * (h - 8);
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      });
-      g.stroke();
-    };
-    line(M, '#d8b88f');
-    line(Cn, '#ffd84d');
-  }
-  let [g, w, h] = chartContext($('chMix'));
-  g.clearRect(0, 0, w, h);
-  const H_ = S.hist;
-  if (H_.length > 1) {
-    const n = H_.length;
-    for (let t = 5; t >= 0; t--) {
-      g.fillStyle = TY[t].col;
-      g.beginPath();
-      for (let i = 0; i < n; i++) {
-        const tot = H_[i].reduce((a, b) => a + b, 0) || 1;
-        let cum = 0;
-        for (let k = 0; k <= t; k++) cum += H_[i][k];
-        const x = (i / (n - 1)) * w,
-          y = h - (cum / tot) * h;
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.lineTo(w, h);
-      g.lineTo(0, h);
-      g.closePath();
-      g.fill();
-    }
-  }
-  [g, w, h] = chartContext($('chLost'));
-  g.clearRect(0, 0, w, h);
-  const L = S.lostHist;
-  g.strokeStyle = '#3a4b52';
-  g.lineWidth = 1;
-  [0.5, 0.58].forEach(v => {
-    const y = h - v * h;
-    g.setLineDash([4, 4]);
-    g.beginPath();
-    g.moveTo(0, y);
-    g.lineTo(w, y);
-    g.stroke();
-  });
-  g.setLineDash([]);
-  g.fillStyle = '#9fb0ae';
-  g.font = '12px Inter,sans-serif';
-  g.fillText('50%', 4, h - 0.5 * h - 4);
-  g.fillText('58%', 34, h - 0.58 * h - 4);
-  if (L.length > 1) {
-    g.strokeStyle = '#ffd84d';
-    g.lineWidth = 2;
-    g.beginPath();
-    L.forEach((v, i) => {
-      const x = (i / (L.length - 1)) * w,
-        y = h - Math.min(1, v) * h;
-      i ? g.lineTo(x, y) : g.moveTo(x, y);
-    });
-    g.stroke();
-  }
-}
-// real-world figures: Nutter et al. 2004 (kitten survival, North Carolina colonies); Miller et al. 2014 model inputs from the literature (litters, litter size);
-// Warner 1985 (farm cats, Illinois: average survival 3 to 5 years); Burling et al. 2017 (FeLV and FIV in 62,301 cats in the US and Canada; feral subset);
-// Foley et al. 2005, as quoted by Wolf et al. 2021, who dispute the model (share neutered for a colony to decline); Andersen et al. 2004
-// (share neutered each year); docs/SOURCES.md, area 5
-export function realityRows() {
-  const yr = 4 * P.slen * DAY,
-    C = S.cats,
-    n = C.length || 1,
-    still = C.filter(c => c.age < ADULT).length,
-    known = S.births - still,
-    toms = C.filter(c => !c.fem && c.age >= ADULT),
-    queens = C.filter(c => c.fem && c.age >= ADULT),
-    ad = C.filter(c => c.age >= ADULT),
-    fivT = toms.length ? toms.filter(c => c.fiv).length / toms.length : 0,
-    fivQ = queens.length ? queens.filter(c => c.fiv).length / queens.length : 0;
-  return [
-    [
-      'Kittens surviving to adulthood',
-      known >= 20 ? (known - S.kdead) / known : null,
-      v => Math.round(v * 100) + '%',
-      [0.1, 0.4],
-      'About 25%: 75% of kittens in managed free-roaming colonies died or disappeared before six months',
-      'Nutter et al. 2004',
-    ],
-    [
-      'Litters per breeding queen per year',
-      S.queenT > yr * 2 ? (S.litters || 0) / (S.queenT / yr) : null,
-      v => v.toFixed(1),
-      [1, 2.5],
-      'About 1.4 a year on average; up to 3 is possible',
-      'Literature values used in Miller et al. 2014',
-    ],
-    [
-      'Average litter size',
-      (S.litters || 0) >= 5 ? S.births / S.litters : null,
-      v => v.toFixed(1),
-      [2.5, 5],
-      'About 3.5 kittens',
-      'Literature values used in Miller et al. 2014',
-    ],
-    [
-      'Average age at death, adults (years)',
-      S.adDied >= 10 ? S.adAge / S.adDied / yr : null,
-      v => v.toFixed(1),
-      [1.5, 6],
-      'Farm cats lived 3 to 5 years on average; under 1% reached 7',
-      'Warner 1985',
-    ],
-    [
-      'FeLV-positive',
-      P.dis ? C.filter(c => c.felv).length / n : null,
-      v => (v * 100).toFixed(1) + '%',
-      [0.01, 0.08],
-      '3.1% of all cats tested; 5.6% of feral cats',
-      'Burling et al. 2017',
-    ],
-    [
-      'Mammals killed per cat per year (daily rate × 365)',
-      S.adT > 40 * DAY
-        ? ((S.kills.mouse + S.kills.rat + S.kills.rabbit) / (S.adT / DAY)) * 365
-        : null,
-      v => Math.round(v) + '',
-      [139, 329],
-      '139 to 329 a year for un-owned cats (US and European studies)',
-      'Loss et al. 2013',
-    ],
-    [
-      'Birds killed per cat per year (daily rate × 365)',
-      P.birds && S.adT > 40 * DAY ? (S.kills.bird / (S.adT / DAY)) * 365 : null,
-      v => Math.round(v) + '',
-      [23, 46],
-      '23 to 46 a year for un-owned cats (US and European studies)',
-      'Loss et al. 2013',
-    ],
-    [
-      'FIV-positive',
-      P.dis ? C.filter(c => c.fiv).length / n : null,
-      v => (v * 100).toFixed(1) + '%',
-      [0.02, 0.13],
-      '3.6% of all cats tested; 11.6% of feral cats',
-      'Burling et al. 2017',
-    ],
-    [
-      'FIV in toms compared with queens',
-      P.dis && fivQ > 0 ? fivT / fivQ : null,
-      v => v.toFixed(1) + '×',
-      [1.5, 5],
-      'Males had about 3 times the odds',
-      'Burling et al. 2017',
-    ],
-    [
-      'Adults neutered now',
-      ad.length ? ad.filter(c => c.neut).length / ad.length : null,
-      v => Math.round(v * 100) + '%',
-      null,
-      'One model needs 71% to 94% neutered for a colony to shrink (later authors dispute it); another needs over 75% of fertile cats neutered each year',
-      'Foley et al. 2005 (disputed by Wolf et al. 2021); Andersen et al. 2004',
-    ],
-  ];
-}
-function realityUI() {
-  $('reality').innerHTML =
-    '<thead><tr><th>Measure</th><th>This run</th><th>Real world</th><th>Source</th></tr></thead><tbody>' +
-    realityRows()
-      .map(([k, v, f, r, txt, src]) => {
-        let cell = '<span style="color:var(--mute)">not enough data yet</span>';
-        if (v != null) {
-          const ok = !r || (v >= r[0] && v <= r[1]);
-          cell = `<b style="color:${!r ? 'var(--ink)' : ok ? '#7fd1a3' : '#e8a33c'}">${f(v)}</b>${r && !ok ? ' <span style="color:#e8a33c">(' + (v < r[0] ? 'low' : 'high') + ')</span>' : ''}`;
-        }
-        return `<tr><td>${k}</td><td>${cell}</td><td>${txt}</td><td style="color:var(--mute)">${src}</td></tr>`;
-      })
-      .join('') +
-    '</tbody>';
 }
 export const ACTIVITY_TEXT = {
     rest: 'Too weak to roam; lying still to save energy',
@@ -307,7 +60,7 @@ export const ACTIVITY_TEXT = {
     road: 'Waiting to cross the road',
   };
 export function ui() {
-  realityUI();
+  drawRealityCheck();
   const n = TY.map(() => 0);
   for (const c of S.cats) n[c.t]++;
   $('legend').innerHTML =
@@ -335,7 +88,6 @@ export function ui() {
       : ' · classic map') +
     ' · ' +
     climName();
-  $('lostBig').textContent = S.lastLost == null ? '–' : Math.round(S.lastLost * 100) + '%';
   const hp = S.contests ? (S.hawkSum / S.contests).toFixed(2) : '–';
   const rows = [
     ['Contests', S.contests],
@@ -644,7 +396,8 @@ export function ui() {
     if (ovMode === 'death') ovInfo();
   }
   setLastRows(rows);
-  $('ledger').innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  if (!$('numbers').hidden)
+    $('ledger').innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
   const ranked = [...S.cats].sort((a, b) => b.dom - a.dom);
   $('cards').innerHTML = S.mcs.length
     ? S.mcs
@@ -729,11 +482,4 @@ export function ui() {
           .join('')
       : '';
   }
-  $('rank').innerHTML = ranked
-    .slice(0, 6)
-    .map(
-      (c, i) =>
-        `<li><i style="background:${c.mc ? c.mc.coat : TY[c.t].col}"></i>${i + 1}. ${catName(c)}<em>${c.dom.toFixed(1)}</em></li>`,
-    )
-    .join('');
 }

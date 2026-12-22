@@ -12,8 +12,16 @@
 //    map (selects whatever is there), presses Track, then Skip 10 days and
 //    waits for the skip to finish.
 // 3. Clicks every toggle twice, every climate, TNR mode, starting mix and
-//    overlay button, then Restart, and lets it run.
-// 4. Drawing check: for two maps, runs 3 days twice from the same seed,
+//    overlay button, then Restart, and lets it run. The options sit in two
+//    panels (Map options, Sim options), and the sim options in groups, so
+//    it opens each one first.
+// 4. Opens every tab, every dashboard view and period and every chapter of
+//    How it works, on a computer screen and at phone width (390 px), and
+//    checks that each shows something and that the page is never wider than
+//    the screen. Checks that the dashboard's sum of cats that joined and
+//    left comes to the number of cats alive, and that an address ending in
+//    #reality opens that tab.
+// 5. Drawing check: for two maps, runs 3 days twice from the same seed,
 //    once with the page paused (as in batch runs) and once drawing the map,
 //    the panels and the charts after every tick, and compares the full
 //    state hashes (tools/lib/fingerprint.js). They must be equal: drawing
@@ -62,6 +70,7 @@ const page = await openPage();
 await page.waitForTimeout(3000);
 const landscapes = await page.locator('#lands button').allTextContents();
 for (const land of landscapes) {
+  await page.click('#mapOptions');
   await page.locator('#lands button', { hasText: land }).first().click();
   await page.click('#gen');
   for (let i = 0; i < 4; i++) await page.click('#spd');
@@ -75,16 +84,68 @@ for (const land of landscapes) {
 }
 
 // 3: every toggle, climate, TNR mode, mix and overlay button
-await page.locator('[id^="t_"]').first().waitFor();
-await clickAll(page, '[id^="t_"]');
-await clickAll(page, '[id^="t_"]');
-for (const group of ['#climates', '#tnrModes', '#presets', '#ovbar']) await clickAll(page, `${group} button`);
+const clicksPerToggle = {};
+await page.click('#simOptions');
+for (const group of await page.locator('#simGroups button').all()) {
+  await group.click();
+  for (const toggle of await page.locator('[id^="t_"]').all()) {
+    if (!(await toggle.isVisible())) continue;
+    await toggle.click();
+    await toggle.click();
+    clicksPerToggle[await toggle.getAttribute('id')] = 2;
+  }
+  await clickAll(page, '#tnrModes button');
+}
+const toggleCount = await page.locator('[id^="t_"]').count();
+if (!toggleCount || Object.keys(clicksPerToggle).length !== toggleCount) errors.push(`clicked ${Object.keys(clicksPerToggle).length} of ${toggleCount} toggles`);
+await page.click('#mapOptions');
+for (const group of ['#climates', '#presets', '#ovbar']) await clickAll(page, `${group} button`);
 await page.click('#reset');
 await page.waitForTimeout(3000);
 console.error(`buttons: ok so far (${errors.length} errors)`);
-await page.close();
 
-// 4: drawing must not change the simulation
+// 4: every tab, on a computer screen and on a phone
+for (const [screen, viewport] of [['computer', { width: 1400, height: 1000 }], ['phone', { width: 390, height: 844 }]]) {
+  await page.setViewportSize(viewport);
+  const check = async (name) => {
+    await page.waitForTimeout(150);
+    const seen = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      text: document.querySelector('.pane:not([hidden])').innerText.trim().length,
+      empty: [...document.querySelectorAll('.pane:not([hidden]) .chart')].filter((chart) => !chart.childElementCount).length,
+    }));
+    if (seen.width > viewport.width) errors.push(`${screen}, ${name}: the page is ${seen.width} px wide`);
+    if (seen.text < 40 || seen.empty) errors.push(`${screen}, ${name}: ${seen.text} characters, ${seen.empty} empty charts`);
+  };
+  for (const tab of await page.locator('#tabs button').all()) {
+    const name = await tab.textContent();
+    await tab.click();
+    await check(name);
+    for (const button of await page.locator('.pane:visible > .chips button').all()) {
+      await button.click();
+      await check(`${name}, ${await button.textContent()}`);
+    }
+  }
+  await page.locator('#tabs button').first().click();
+  await page.click('#dashViews [data-view="overview"]');
+  for (const days of ['0', '30', '10']) {
+    await page.click(`#dashViews [data-days="${days}"]`);
+    const [sum, alive] = await page.evaluate(() => {
+      window.__colony.drawCharts();
+      const note = [...document.querySelectorAll('#dash .note')].find((p) => p.textContent.includes('joined'));
+      return [Number(note.textContent.match(/= (\d+) cats now/)[1]), window.__colony.S.cats.length];
+    });
+    if (sum !== alive) errors.push(`${screen}: joined minus left gives ${sum} cats, but ${alive} are alive (period ${days})`);
+  }
+  console.error(`tabs, ${screen}: ok so far (${errors.length} errors)`);
+}
+await page.close();
+const linked = await context.newPage();
+await linked.goto(pageUrl + '#reality', { waitUntil: 'load' });
+if (!(await linked.locator('#pane-reality').isVisible())) errors.push('an address ending in #reality did not open the Reality check tab');
+await linked.close();
+
+// 5: drawing must not change the simulation
 for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   const hashes = [];
   for (const drawing of [false, true]) {
