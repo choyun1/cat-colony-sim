@@ -113,6 +113,47 @@ so the default maps should hardly move. The 2-day rule itself is a
 tuning guess. I found no source for how long cats keep checking an
 empty feeding site.
 
+How a cat finds out that an empty bowl has started to fill, under 1A:
+
+- **By chance (already in the code).** Whenever a cat comes within its
+  sight range of a bowl, it reads the bowl's stock right then and
+  updates its memory. A cat that passes a bowl a new caretaker has
+  started filling sees the food, and from then on that bowl follows the
+  2-day rule. The only thing 1A removes is a special trip to a bowl the
+  cat has only ever seen empty.
+- **By following other cats (not in the code; decision 1b).**
+
+### 1b. Learning a bowl from other cats
+
+Cho asked (2026-12-22) whether cats should also rediscover a bowl by
+following the crowd. Now a cat notices other cats at a bowl only when
+the bowl itself is in sight, so the crowd tells it nothing it would not
+see anyway.
+
+Sources: evidence for cats learning from other cats is thin and mostly
+about lab tasks, not feeding sites. Chesler 1969 (Science
+166:901–903) found kittens learned a lever press for food faster by
+watching their mother than an unfamiliar cat. Fugazza et al. 2021
+(Animal Cognition 24:121–131) review the cat work and call it limited
+and specific to the setting; they note the older studies cannot tell
+copying apart from simply being drawn to the place or object another
+cat used ("local" or "stimulus enhancement"). I found no study of feral
+cats learning feeding sites from each other.
+
+- A. **Seeing cats eat counts as seeing food.** When a cat sees another
+  cat eating (within its sight range) at a bowl it remembers as never
+  stocked, it marks the bowl as stocked and may go there. This is
+  local enhancement in its simplest form.
+- B. **Kittens learn their mother's bowls.** A kitten copies the bowl
+  memory of its mother at weaning. Closest to Chesler 1969, but it
+  does not help adults find a new bowl.
+- C. Leave it; chance discovery only.
+
+Recommendation: **A**, as a tuning-level rule with the two citations
+above and marked as such. It is small, only affects bowls a cat
+remembers as never stocked, and lets news of a new feeding spot spread
+through a colony. B could come later.
+
 ### 2. Sticking with a hunt
 
 Now: every 15 ticks the cat runs `choose()` again. A bowl it is already
