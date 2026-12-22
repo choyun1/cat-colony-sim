@@ -284,7 +284,9 @@ function conditions(host) {
 }
 // Counted from the archive of every cat that has lived here, so that the start
 // plus those who joined minus those who left is always the number of cats now,
-// less any in S.held: away for a while at the vet or being neutered.
+// less any away for a while at the vet or being neutered. S.held lists those,
+// but a cat a caretaker picks up stays in S.cats until the next tick, so only
+// those no longer in S.cats count as away (nor one that died in that tick).
 function comingsAndGoings(host) {
   const from = windowStart(),
     joined = { 'born here': 0, 'moved in': 0, 'dumped pet': 0 },
@@ -315,7 +317,7 @@ function comingsAndGoings(host) {
       ),
     joinedAll = sum(Object.values(joined)),
     leftAll = sum(Object.values(left)),
-    away = S.held.length;
+    away = S.held.filter(stay => !stay.c.dead && !S.cats.includes(stay.c)).length;
   host.innerHTML = `<div class="pair"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ''} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
 }
 // What cats are doing now, in a few groups: target kinds (c.tgt.k) not
