@@ -6,7 +6,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { TW, TH, DAY, BOUT, P, SR, rnd, clamp } from './constants.js';
+import { TW, TH, DAY, BOUT, P, SR, rnd, clamp, clockTicks } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { LY, W, H } from './map/tiles.js';
@@ -26,7 +26,7 @@ import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 // at any season length, and CAT_FLU_RATE_SCALE scales the per-tick spread, death and energy-drain values
 // the other way, so that one illness costs the same at any season length (NOTES.md, 2026-12-21). Both are
 // exactly 1 at the default.
-const DEFAULT_YEAR_TICKS = 24000;
+const DEFAULT_YEAR_TICKS = 40 * DAY;
 export const catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
 // Gives a cat cat flu (an upper respiratory infection, c.uri = ticks of
 // illness left), unless it is already sick, still immune from a past bout
@@ -37,7 +37,7 @@ export const catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
  */
 export function infectURI(cat, source) {
   if (cat.uri > 0 || cat.uriImm > S.tick || cat.dead) return;
-  cat.uri = Math.round(rnd(500, 1200) * (YEAR / DEFAULT_YEAR_TICKS));
+  cat.uri = Math.round(rnd(clockTicks(500), clockTicks(1200)) * (YEAR / DEFAULT_YEAR_TICKS));
   S.uriCases = (S.uriCases || 0) + 1;
   logEvent(cat, 'uri', 'Caught cat flu' + (source ? ' from ' + catName(source) : ''));
 }
@@ -122,11 +122,11 @@ export function contact(a, b, closeness) {
   }
 }
 // A queen with FeLV loses her litter: she loses 15 energy, can't come into
-// heat for 500 ticks, and forgets the toms she mated with.
+// heat for 20 hours, and forgets the toms she mated with.
 /** @param {Cat} mother */
 export function felvLitterLoss(mother) {
   mother.E -= 15;
-  mother.cool = 500;
+  mother.cool = clockTicks(500);
   mother.dads = null;
   S.felvLost = (S.felvLost || 0) + 1;
   logEvent(mother, 'kit', 'Lost her litter (FeLV)');
@@ -162,10 +162,11 @@ export const desperation = cat => clamp((30 - cat.E) / 30, 0, 1) * 0.5 + thinOf(
 // the life cycle in fractions of a (simulated) year, so it scales with the season length: a simulated day is a real day of behavior,
 // but the year is compressed (four seasons), so growing up, pregnancy and lifespan are set as shares of that year
 // (sources for each value, in weeks and months of that year: docs/SOURCES.md, area 2)
-export let YEAR = 24000,
-  NEST_A = 1800,
-  WEAN_A = 3840,
-  ADULT = 10800;
+// (the starting values are for the default season length; setLifeClock sets them again on every reset)
+export let YEAR = 40 * DAY,
+  NEST_A = 3 * DAY,
+  WEAN_A = 6.4 * DAY,
+  ADULT = 18 * DAY;
 // How readily an unneutered adult queen comes into heat; step() multiplies it by the climate's seasonal
 // value, her fertility and crowding. 6.0 gives about 1.3 litters per breeding queen per year in the 32-map
 // test (1.36 on the Mid-Atlantic map) against 1.4 in free-roaming queens in North Carolina (Nutter 2004;

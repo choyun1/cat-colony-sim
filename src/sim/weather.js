@@ -5,7 +5,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { RW, DAY, P, SR, rnd, clamp } from './constants.js';
+import { RW, DAY, P, SR, rnd, clamp, TICK_SCALE, clockTicks } from './constants.js';
 import { S } from './shared-state.js';
 import { roadNear, LANDS } from './map/terrain.js';
 import { LY, MM, DGW, DGH } from './map/tiles.js';
@@ -28,6 +28,7 @@ import { envOf } from './movement.js';
 // Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain or storm), then dry again.
 // Each spell's length is random (exponential), with a mean set by the Wetness slider and the season.
 // Default climate: wet spells average about half a day, dry spells about two days.
+// Tick counts here are ticks of a 600-tick day (clockTicks).
 // The sky (S.wxs, an index into WEATHER_NAMES) changes every 60 ticks:
 // - a wet spell's peak is set when it starts: storm with chance
 //   0.1 + 0.35 x wetness, else rain 55% of the time, else drizzle. It is
@@ -46,7 +47,7 @@ export function weatherStep() {
   if (!S.sp || --S.sp.left <= 0) {
     const wet = S.sp ? !S.sp.wet : false,
       mean = DAY * (wet ? 0.25 + 0.75 * wetness : 3 - 2.6 * wetness);
-    const length = Math.max(90, Math.round(-Math.log(1 - SR()) * mean)); // exponential draw
+    const length = Math.max(clockTicks(90), Math.round(-Math.log(1 - SR()) * mean)); // exponential draw
     S.sp = {
       wet,
       left: length,
@@ -54,18 +55,18 @@ export function weatherStep() {
       pk: wet ? (SR() < 0.1 + 0.35 * wetness ? 4 : SR() < 0.55 ? 3 : 2) : 0,
     };
   }
-  if (S.tick % 60) return;
+  if (S.tick % clockTicks(60)) return;
   const spell = S.sp,
     elapsed = spell.len - spell.left;
   if (spell.wet) {
-    if (elapsed < 90 || spell.left < 90)
+    if (elapsed < clockTicks(90) || spell.left < clockTicks(90))
       S.wxs = 2; // starts and ends as drizzle
     else if (SR() < 0.2)
       S.wxs = clamp(spell.pk + (SR() < 0.5 ? -1 : 0), 2, 4); // eases off now and then
     else if (S.wxs < 2 || SR() < 0.3) S.wxs = spell.pk;
   } else
     S.wxs =
-      spell.left < DAY * 0.25 || elapsed < 60
+      spell.left < DAY * 0.25 || elapsed < clockTicks(60)
         ? 1
         : S.wxs === 1 && SR() < 0.9
           ? 1
@@ -80,7 +81,7 @@ export const WEATHER_NAMES = ['Clear', 'Overcast', 'Drizzle', 'Rain', 'Storm'],
 // sky's wetness
 export const wetNow = () => (P.wx && S ? S.wet : 0);
 // climate: one per map (a region), with a default per landscape. Each profile sets the seasonal values the rest of the model reads.
-// cold: extra energy cats burn per tick from cold; heat: how hot afternoons get; rain: tilt toward wet (+) or dry (-);
+// cold: extra energy cats burn from cold, per tick of a 600-tick day; heat: how hot afternoons get; rain: tilt toward wet (+) or dry (-);
 // snow: 1 = snows when wet in winter, a fraction = only some winter storms are snow, 0 = never; breed: chance of a queen coming into heat;
 // mB/mD: mouse births and deaths; birds and rats: how many come and breed; torpor: how much raccoons and skunks hole up (used by wildlife);
 // pred: how hard foxes, coyotes and raptors hunt (higher while feeding young)
@@ -247,7 +248,7 @@ const climMemoNow = () => {
 export const climName = () => climMemoNow().name;
 export const climateProfile = () => climMemoNow().profile;
 // extra energy a cat burns per tick from cold, this season
-export const coldNow = () => seasonValue(climateProfile().cold, 0);
+export const coldNow = () => seasonValue(climateProfile().cold, 0) * TICK_SCALE;
 // summer heat: zero at night and in winter, peaking mid-afternoon, strongest in summer; heatwaves push it higher, cloud and rain pull it down.
 // 0 to 1: the season's heat for the climate times a sine hump that rises
 // from 5% of the day, peaks at 35% and is back to zero at 65%; down to
