@@ -229,3 +229,7 @@ real suburban cats rely on people.
   change on average (+0.6 ± 1.6), but Old city holds 7.4 ± 3.1 fewer cats.
   Surviving rural colonies are still tiny, about 1 to 4 cats after 6
   years.
+- **2026-12-22, retest on the current main (PR #40):** with the new leaving
+  age and older replacement toms merged in, 11 of 32 prey-only colonies die
+  out against 15 on main, which could be chance. Cats on average rise by
+  3.6 ± 0.9. Fed maps, Old city included, show no clear change.

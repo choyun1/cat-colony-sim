@@ -21,3 +21,7 @@ was rerun on the old page and matched exactly).
   `old-city-hungry-chase-bonus-fast-rush.jsonl`; the final page gave the
   same result on the one seed rerun (1001).
 - `compare-final.txt`: the final version against the "before" batches.
+- `default-merged.jsonl`, `prey-only-merged.jsonl`: 32 maps with the final
+  version merged with main at c92d976. `prey-only-main.jsonl`: that main
+  without the fixes. `compare-merged.txt` compares them; the fed "before"
+  batch is `results/replacement-tom-age-2026-12-22/after.jsonl`.

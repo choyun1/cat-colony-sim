@@ -245,7 +245,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     <p><b>Starvation.</b> Running out of energy isn't instantly fatal. A cat then lives off its body reserves (about two days' worth for an adult, less for a kitten) and gets steadily weaker as they drain: slower, worse at pouncing, weaker in fights, more prone to illness and to cold. It dies only if the reserves run out. Hunger also changes behavior: a hungry cat values prey more, braves roads and people it would normally avoid, and is far more willing to escalate over food, bold and aggressive cats much more so than cautious ones. When there's nothing to eat in sight, a starving cat lies still to save energy rather than wandering. Once it eats well again it rebuilds its reserves, which takes extra food, so a recovering cat eats more than usual for a while.</p>
     <p><b>Fat and breeding.</b> A cat that keeps eating past full stores the surplus as fat, up to half again its normal reserves. How far past full it eats depends on the food: kibble and scraps are dense and tasty enough to override a full stomach, while a full cat that catches a mouse usually eats a little and leaves the rest lying there, where rats, raccoons, opossums, foxes or coyotes soon find it. Neutered cats burn less and eat more, so a well-fed neutered colony fattens up; a hunting colony stays lean. Fat is a buffer for hard times, but carrying it costs energy and makes a cat slower, a clumsier pouncer and worse at dodging cars. Queens come into heat at a daily rate set by season and climate (often in spring, rarely in autumn, almost never in a cold winter; much of the year in a Mediterranean climate), and a thin queen is less likely to come into heat and has smaller litters.</p>
     <p><b>Toms, queens and female lines.</b> Toms are bigger and stronger fighters, and unneutered toms roam about twice as far. Every cat belongs to its mother's female line, the backbone of a real colony: related queens tend to nest together and nurse whichever kittens are in the shared nest. A queen in heat (shown with a small heart) draws the unneutered toms nearby; the ones that stay close court her, rivals that escalate fight (the loser is wounded and backs off), and each kitten's father is drawn from her suitors, weighted by time spent with her and fights won, so a litter can have several fathers. Pregnancy follows, then the litter. Many young toms leave home at one to two years old, fewer if they are neutered or live in the old city: some settle on another patch, others leave the area for good, while newcomers to the colony are mostly toms. An unrelated tom that comes across an unguarded nest may kill the kittens; a mother or related queen nearby keeps them safe.</p>
-    <p><b>TNR program.</b> TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Neutered share chart shows how close the colony is to the target; field studies suggest a colony shrinks only once roughly three quarters of its adults are neutered, because the intact remainder breeds faster when there's more food to go round.</p>
+    <p><b>TNR program.</b> TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Neutered share chart shows how close the colony is to the target; models suggest a colony shrinks only once roughly three quarters of its adults are neutered, because the intact remainder breeds faster when there's more food to go round.</p>
     <p><b>Neighbors and animal control.</b> Each colony has a few neighbors (the houses on a suburban street, the warehouse managers on an industrial lot, the nearest buildings in the old city, a farm or two out in the country), shown as a small house badge by the door that turns from green to red as they lose patience; tap one to see who they are. Annoyance builds from what happens near their house: a dead cat in the yard or on the road out front (the quickest way to a complaint), toms yowling and fighting and queens calling at night, spraying, kittens under the porch and raccoons drawn to the bowls, and simply too many cats around. It fades over a few days. Some neighbors like the cats and some can't stand them, and every complaint leaves a grudge. A managed colony draws fewer complaints for real reasons: neutered toms rarely fight or spray, and spayed queens don't call or raise kittens. When a neighbor is about to call, the caretaker may talk them down; if they call anyway, the caretaker moves the nearest bowl away from their house, clears away dead cats and traps more cats for neutering for a few days. Animal control doesn't always come (rural counties least often) and sets its traps (orange-edged) mostly by the complaining house. What happens to a caught cat depends on where: in the old city the shelter neuters, ear-tips and returns healthy adults and adopts out kittens; on suburban and industrial land it removes cats but lets ear-tipped ones go; in the country it removes everything it catches. Removal opens up space and food, so more newcomers drift in over the following weeks (the vacuum effect).</p>
     <p><b>Abandoned pets.</b> About once a season per colony by default (set it with Abandoned pets), someone dumps a pet cat by the roadside, sometimes a whole box of kittens: dumped pets are tame, poor hunters and naive about roads, and adult ones are often already neutered.</p>
     <p><b>Bowl raiders.</b> Raccoons, opossums and skunks (switch them off with Bowl raiders) come out at dusk from the woods, raccoons also from the scraps, and make for any bowl or scrap point that still has food in it, eating until full and heading home before dawn. Raccoons take over a bowl: cats keep clear, and one that won't give way gets wounded, while kittens can be killed. Opossums are mostly tolerated and end up sharing; only cautious cats avoid them. Cats give skunks a wide berth; one that gets too close is sprayed, and for a while no other cat will groom it or sleep next to it. Like the coyotes, their numbers grow when they eat well and shrink when they don't. A caretaker whose bowls get raided often starts taking them in at dusk, the standard advice, which starves the raiders out over the following weeks. There are none in the old city.</p>
@@ -924,149 +924,159 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function makeNeighbors() {
     S.nbrs = [];
     S.tnrPush = LY.map(() => 0);
-    for (let ti = 0; ti < K * K; ti++) {
-      const rg = mulberry(P.seed * 313 + ti * 71 + 9), L = LY[ti], [ox, oy] = tileOrigin(ti), homes = [];
-      const ctr = (b) => [ox + b.x + b.w / 2, oy + b.y + b.h];
-      if (L.kind === "suburb") {
-        for (const b of L.sheds) if (b.k === "house") homes.push(ctr(b));
+    for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+      const patchRandom = mulberry(P.seed * 313 + tileIndex * 71 + 9), layout = LY[tileIndex], [originX, originY] = tileOrigin(tileIndex), homes = [];
+      const doorOf = (building) => [
+        originX + building.x + building.w / 2,
+        originY + building.y + building.h
+      ];
+      if (layout.kind === "suburb") {
+        for (const building of layout.sheds) if (building.k === "house") homes.push(doorOf(building));
       }
-      if (L.kind === "ind") {
-        for (const b of L.sheds) if (b.k === "wh") homes.push(ctr(b));
+      if (layout.kind === "ind") {
+        for (const building of layout.sheds) if (building.k === "wh") homes.push(doorOf(building));
       }
-      if (L.kind === "farm") {
-        for (const b of L.sheds) if (b.k === "barn") homes.push(ctr(b));
-        homes.push(fieldSpot(ti, rg));
+      if (layout.kind === "farm") {
+        for (const building of layout.sheds) if (building.k === "barn") homes.push(doorOf(building));
+        homes.push(fieldSpot(tileIndex, patchRandom));
       }
-      if (L.kind === "city") {
-        const bl = (L.blocks || []).map(ctr), st = S.stn.filter((s) => s.ti === ti);
-        bl.sort(
-          (a, b) => Math.min(...st.map((s) => Math.hypot(a[0] - s.x, a[1] - s.y))) - Math.min(...st.map((s) => Math.hypot(b[0] - s.x, b[1] - s.y)))
-        );
-        homes.push(...bl.slice(0, 5));
-        for (let i = 0; i < 3 && bl.length > 5; i++)
-          homes.push(bl[5 + Math.floor(rg() * (bl.length - 5))]);
+      if (layout.kind === "city") {
+        const blockDoors = (layout.blocks || []).map(doorOf), stations = S.stn.filter((station) => station.ti === tileIndex);
+        const distanceToNearestBowl = (door) => Math.min(...stations.map((station) => Math.hypot(door[0] - station.x, door[1] - station.y)));
+        blockDoors.sort((a, b) => distanceToNearestBowl(a) - distanceToNearestBowl(b));
+        homes.push(...blockDoors.slice(0, 5));
+        for (let i = 0; i < 3 && blockDoors.length > 5; i++)
+          homes.push(blockDoors[5 + Math.floor(patchRandom() * (blockDoors.length - 5))]);
       }
-      const hh = [ox + L.house[0], oy + L.house[1]];
-      for (let [x, y] of homes.filter((h) => Math.hypot(h[0] - hh[0], h[1] - hh[1]) > 60).slice(0, 8)) {
+      const carerHouse = [originX + layout.house[0], originY + layout.house[1]];
+      for (let [x, y] of homes.filter((home) => Math.hypot(home[0] - carerHouse[0], home[1] - carerHouse[1]) > 60).slice(0, 8)) {
         if (water(x, y) || inRoad(x, y)) [x, y] = nearestDry(x, y);
-        const z = (rg() + rg() + rg() - 1.5) * 1.4;
+        const spread = (patchRandom() + patchRandom() + patchRandom() - 1.5) * 1.4;
         S.nbrs.push({
-          ti,
+          ti: tileIndex,
           x,
           y,
           id: S.nid++,
-          name: HUMAN_NAMES[Math.floor(rg() * HUMAN_NAMES.length)],
-          biz: L.kind === "ind",
-          tol: NEIGHBOR_TOLERANCE[L.kind] * Math.exp(0.6 * z),
+          name: HUMAN_NAMES[Math.floor(patchRandom() * HUMAN_NAMES.length)],
+          biz: layout.kind === "ind",
+          // a business, not a home
+          tol: NEIGHBOR_TOLERANCE[layout.kind] * Math.exp(0.6 * spread),
           grudge: 0,
           c: { body: 0, noise: 0, mess: 0, crowd: 0 },
+          // annoyance by cause
           lastC: -99,
+          // day of the last complaint
           complaints: 0,
           talked: 0
+          // times the caretaker talked them out of calling
         });
       }
     }
   }
-  var complaintThreshold = (n) => 100 * n.tol * (1 - n.grudge);
-  var annoyanceTotal = (n) => n.c.body + n.c.noise + n.c.mess + n.c.crowd;
-  var addAnnoyance = (x, y, ti, k, v, rr = 1) => {
+  var complaintThreshold = (neighbor) => 100 * neighbor.tol * (1 - neighbor.grudge);
+  var annoyanceTotal = (neighbor) => neighbor.c.body + neighbor.c.noise + neighbor.c.mess + neighbor.c.crowd;
+  var addAnnoyance = (x, y, tileIndex, cause, amount, rangeScale = 1) => {
     if (!P.ac || !S.nbrs) return;
-    for (const n of S.nbrs)
-      if (n.ti === ti && Math.abs(n.x - x) < NEIGHBOR_RANGE[LY[ti].kind] * rr && Math.hypot(n.x - x, n.y - y) < NEIGHBOR_RANGE[LY[ti].kind] * rr)
-        n.c[k] += v;
+    const range = NEIGHBOR_RANGE[LY[tileIndex].kind] * rangeScale;
+    for (const neighbor of S.nbrs)
+      if (neighbor.ti === tileIndex && Math.abs(neighbor.x - x) < range && // cheap check first
+      Math.hypot(neighbor.x - x, neighbor.y - y) < range)
+        neighbor.c[cause] += amount;
   };
-  var addNoise = (x, y, v) => addAnnoyance(x, y, tileOf(x, y), "noise", v * (night() ? 1 : 0.35));
-  function neighborComplains(n) {
-    const ti = n.ti, kind = LY[ti].kind, day = dayNumber();
-    let cause = "crowd", m = -1;
-    for (const k in n.c)
-      if (n.c[k] > m) {
-        m = n.c[k];
-        cause = k;
+  var addNoise = (x, y, amount) => addAnnoyance(x, y, tileOf(x, y), "noise", amount * (night() ? 1 : 0.35));
+  function neighborComplains(neighbor) {
+    const tileIndex = neighbor.ti, kind = LY[tileIndex].kind, day = dayNumber();
+    let cause = "crowd", largest = -1;
+    for (const each in neighbor.c)
+      if (neighbor.c[each] > largest) {
+        largest = neighbor.c[each];
+        cause = each;
       }
-    const cr = S.carers && S.carers[ti], ok = cr && !cr.vacant && !(cr.away >= day);
-    n.lastC = day;
-    if (ok && SR() < 0.4 * (cr.gen || 1) * (1 - n.grudge)) {
-      n.talked++;
+    const carer = S.carers && S.carers[tileIndex], carerAvailable = carer && !carer.vacant && !(carer.away >= day);
+    neighbor.lastC = day;
+    if (carerAvailable && SR() < 0.4 * (carer.gen || 1) * (1 - neighbor.grudge)) {
+      neighbor.talked++;
       S.talked = (S.talked || 0) + 1;
-      n.grudge = Math.min(0.6, n.grudge + 0.04);
-      for (const k in n.c) n.c[k] *= 0.4;
+      neighbor.grudge = Math.min(0.6, neighbor.grudge + 0.04);
+      for (const each in neighbor.c) neighbor.c[each] *= 0.4;
       caretakerLog(
-        cr,
-        "Talked " + n.name + " out of calling animal control about " + COMPLAINT_CAUSES[cause]
+        carer,
+        "Talked " + neighbor.name + " out of calling animal control about " + COMPLAINT_CAUSES[cause]
       );
       return;
     }
-    n.complaints++;
-    n.grudge = Math.min(0.6, n.grudge + 0.12);
-    for (const k in n.c) n.c[k] *= 0.3;
-    const ck = "cmp" + cause[0].toUpperCase() + cause.slice(1);
-    S[ck] = (S[ck] || 0) + 1;
-    if (ok)
+    neighbor.complaints++;
+    neighbor.grudge = Math.min(0.6, neighbor.grudge + 0.12);
+    for (const each in neighbor.c) neighbor.c[each] *= 0.3;
+    const counterName = "cmp" + cause[0].toUpperCase() + cause.slice(1);
+    S[counterName] = (S[counterName] || 0) + 1;
+    if (carerAvailable)
       caretakerLog(
-        cr,
-        n.name + (n.biz ? " at the warehouse" : "") + " called animal control about " + COMPLAINT_CAUSES[cause]
+        carer,
+        neighbor.name + (neighbor.biz ? " at the warehouse" : "") + " called animal control about " + COMPLAINT_CAUSES[cause]
       );
     S.acLast = S.acLast || {};
-    if (SR() < ANIMAL_CONTROL_RESPONSE[kind] * (day - (S.acLast[ti] ?? -99) < 10 ? 0.2 : 1)) {
-      S.acDue.push({ ti, x: n.x, y: n.y });
-      S.acLast[ti] = day;
+    if (SR() < ANIMAL_CONTROL_RESPONSE[kind] * (day - (S.acLast[tileIndex] ?? -99) < 10 ? 0.2 : 1)) {
+      S.acDue.push({ ti: tileIndex, x: neighbor.x, y: neighbor.y });
+      S.acLast[tileIndex] = day;
     }
-    if (!ok) return;
-    const R = NEIGHBOR_RANGE[kind], near_ = S.act.filter((s) => s.ti === ti && Math.hypot(s.x - n.x, s.y - n.y) < R * 1.4);
-    if (near_.length) {
-      const s0 = near_[0];
-      let best = null, bd = -1;
-      for (let i = 0; i < 12; i++) {
-        const p = fieldSpot(ti);
-        if (Math.hypot(p[0] - cr.home[0], p[1] - cr.home[1]) > 420) continue;
-        const d = Math.min(
-          ...S.nbrs.filter((o) => o.ti === ti).map((o) => Math.hypot(o.x - p[0], o.y - p[1]))
+    if (!carerAvailable) return;
+    const range = NEIGHBOR_RANGE[kind], nearbyStations = S.act.filter(
+      (station) => station.ti === tileIndex && Math.hypot(station.x - neighbor.x, station.y - neighbor.y) < range * 1.4
+    );
+    if (nearbyStations.length) {
+      const station = nearbyStations[0];
+      let best = null, bestClearance = -1;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const spot = fieldSpot(tileIndex);
+        if (Math.hypot(spot[0] - carer.home[0], spot[1] - carer.home[1]) > 420) continue;
+        const clearance = Math.min(
+          ...S.nbrs.filter((other) => other.ti === tileIndex).map((other) => Math.hypot(other.x - spot[0], other.y - spot[1]))
         );
-        if (d > bd) {
-          bd = d;
-          best = p;
+        if (clearance > bestClearance) {
+          bestClearance = clearance;
+          best = spot;
         }
       }
-      if (best && bd > R * 1.2) {
-        s0.x = best[0];
-        s0.y = best[1];
-        for (const k of S.cats) {
-          k.kn.delete(s0);
-          k.mem.delete(s0);
-          if (k.tgt && k.tgt.s === s0) {
-            k.tgt = null;
-            k.dec = 0;
+      if (best && bestClearance > range * 1.2) {
+        station.x = best[0];
+        station.y = best[1];
+        for (const cat of S.cats) {
+          cat.kn.delete(station);
+          cat.mem.delete(station);
+          if (cat.tgt && cat.tgt.s === station) {
+            cat.tgt = null;
+            cat.dec = 0;
           }
         }
         S.bowlsMoved = (S.bowlsMoved || 0) + 1;
-        caretakerLog(cr, "Moved a feeding station away from " + n.name + "'s");
+        caretakerLog(carer, "Moved a feeding station away from " + neighbor.name + "'s");
       }
     }
-    cr.clean = day + 5;
-    S.tnrPush[ti] += 3;
+    carer.clean = day + 5;
+    S.tnrPush[tileIndex] += 3;
   }
-  function makeCarer(ti, gnum = 0) {
-    const rg = mulberry(P.seed * 131 + ti * 977 + 5 + gnum * 7919), [ox, oy] = tileOrigin(ti), L = LY[ti], R = (a, b) => a + rg() * (b - a);
-    let home = [ox + L.house[0] + 33, oy + L.house[1] + 52];
+  function makeCarer(tileIndex, generation = 0) {
+    const personRandom = mulberry(P.seed * 131 + tileIndex * 977 + 5 + generation * 7919), [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex], between = (low, high) => low + personRandom() * (high - low);
+    let home = [originX + layout.house[0] + 33, originY + layout.house[1] + 52];
     if (water(...home) || inRoad(...home)) home = nearestDry(...home);
     return {
       kind: "care",
-      ti,
+      ti: tileIndex,
       id: S.nid++,
-      name: HUMAN_NAMES[Math.floor(rg() * HUMAN_NAMES.length)],
+      name: HUMAN_NAMES[Math.floor(personRandom() * HUMAN_NAMES.length)],
       home,
       x: home[0],
       y: home[1],
       inside: true,
-      gen: R(0.7, 1.3) * (L.kind === "farm" || L.kind === "suburb" ? 1.2 : 1),
-      hardy: R(0, 1),
-      rel: R(0.75, 1),
-      start: R(0.04, 0.12),
-      punct: R(0, 1),
-      pat: Math.round(R(30, 90)),
-      fav: R(0, 1),
-      taste: TY.map(() => Math.exp((rg() - 0.5) * 0.9)),
+      gen: between(0.7, 1.3) * (layout.kind === "farm" || layout.kind === "suburb" ? 1.2 : 1),
+      hardy: between(0, 1),
+      rel: between(0.75, 1),
+      start: between(0.04, 0.12),
+      punct: between(0, 1),
+      pat: Math.round(between(30, 90)),
+      fav: between(0, 1),
+      taste: TY.map(() => Math.exp((personRandom() - 0.5) * 0.9)),
       mem: /* @__PURE__ */ new Map(),
       log: [],
       route: [],
@@ -1077,8 +1087,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       named: 0,
       today: -1,
       todayStart: 0.08,
-      gnum,
-      age0: Math.round(gnum ? R(25, 65) : R(30, 75))
+      gnum: generation,
+      // age in years: 30 to 75 for the first caretaker, 25 to 65 for a newcomer
+      age0: Math.round(generation ? between(25, 65) : between(30, 75))
     };
   }
 
@@ -4450,141 +4461,145 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:sim/rats.js
   function buildRats() {
-    S.ratHome = LY.map((L, ti) => {
-      const [ox, oy] = tileOrigin(ti), h = [
-        [ox + L.dump[0], oy + L.dump[1]],
-        [ox + L.house[0] + 20, oy + L.house[1] + 40]
+    S.ratHome = LY.map((layout, tileIndex) => {
+      const [originX, originY] = tileOrigin(tileIndex), burrows = [
+        [originX + layout.dump[0], originY + layout.dump[1]],
+        [originX + layout.house[0] + 20, originY + layout.house[1] + 40]
       ];
-      for (const sh of L.sheds) h.push([ox + sh.x + sh.w / 2, oy + sh.y + sh.h + 4]);
-      for (const p of L.piles) h.push([ox + p[0], oy + p[1]]);
-      for (const st of S.stn) if (st.ti === ti) h.push([st.x, st.y + 16]);
-      return h.map((q) => water(q[0], q[1]) || inRoad(q[0], q[1]) ? nearestDry(q[0], q[1]) : q);
+      for (const shed of layout.sheds)
+        burrows.push([originX + shed.x + shed.w / 2, originY + shed.y + shed.h + 4]);
+      for (const pile of layout.piles) burrows.push([originX + pile[0], originY + pile[1]]);
+      for (const station of S.stn)
+        if (station.ti === tileIndex) burrows.push([station.x, station.y + 16]);
+      return burrows.map(
+        (spot) => water(spot[0], spot[1]) || inRoad(spot[0], spot[1]) ? nearestDry(spot[0], spot[1]) : spot
+      );
     });
     if (P.rats)
-      for (let ti = 0; ti < K * K; ti++) {
-        const n = Math.round((RAT_CAPACITY[LY[ti].kind] || 0) * 0.6), hs = S.ratHome[ti];
-        for (let i = 0; i < n; i++) {
-          const h = hs[Math.floor(rnd(0, hs.length))];
-          spawnRat(h[0] + rnd(-10, 10), h[1] + rnd(-10, 10), SR() < 0.6);
+      for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+        const startCount = Math.round((RAT_CAPACITY[LY[tileIndex].kind] || 0) * 0.6), burrows = S.ratHome[tileIndex];
+        for (let i = 0; i < startCount; i++) {
+          const burrow = burrows[Math.floor(rnd(0, burrows.length))];
+          spawnRat(burrow[0] + rnd(-10, 10), burrow[1] + rnd(-10, 10), SR() < 0.6);
         }
       }
   }
   function spawnRat(x, y, big) {
     if (water(x, y) || inRoad(x, y)) return null;
-    const m = newPrey(x, y, 0);
-    m.rat = true;
-    m.big = big;
-    m.born = big ? S.tick - Math.round(0.2 * YEAR) : S.tick;
-    m.rl = Math.round(rnd(0.5, 1.2) * YEAR);
-    m.waryT = void 0;
-    m.stand = void 0;
-    let h = null, hd = 1e9;
-    for (const q of S.ratHome[tileOf(x, y)] || []) {
-      const d = Math.hypot(q[0] - x, q[1] - y);
-      if (d < hd) {
-        hd = d;
-        h = q;
+    const rat = newPrey(x, y, 0);
+    rat.rat = true;
+    rat.big = big;
+    rat.born = big ? S.tick - Math.round(0.2 * YEAR) : S.tick;
+    rat.rl = Math.round(rnd(0.5, 1.2) * YEAR);
+    rat.waryT = void 0;
+    rat.stand = void 0;
+    let home = null, homeDistance = 1e9;
+    for (const burrow of S.ratHome[tileOf(x, y)] || []) {
+      const distance = Math.hypot(burrow[0] - x, burrow[1] - y);
+      if (distance < homeDistance) {
+        homeDistance = distance;
+        home = burrow;
       }
     }
-    [m.hx, m.hy] = h || [x, y];
-    S.prey.push(m);
-    return m;
+    [rat.hx, rat.hy] = home || [x, y];
+    S.prey.push(rat);
+    return rat;
   }
   var RAT_SEE = 50;
   var RAT_SMELL = 15;
   var RAT_WARY = 30;
-  function ratStep(m, nt) {
-    if (--m.rl <= 0) {
-      m.gone = 1;
+  function ratStep(rat, night2) {
+    if (--rat.rl <= 0) {
+      rat.gone = 1;
       S.ratDied = (S.ratDied || 0) + 1;
       return;
     }
-    if (!m.big && S.tick - m.born > 0.15 * YEAR) m.big = true;
-    const ph = S.tick % DAY / DAY;
-    if (!nt && ph > 0.05 && ph < nightStart() - 0.05) {
-      m.hid = true;
-      m.nest = true;
-      m.x += (m.hx - m.x) * 0.05;
-      m.y += (m.hy - m.y) * 0.05;
+    if (!rat.big && S.tick - rat.born > 0.15 * YEAR) rat.big = true;
+    const dayShare = S.tick % DAY / DAY;
+    if (!night2 && dayShare > 0.05 && dayShare < nightStart() - 0.05) {
+      rat.hid = true;
+      rat.nest = true;
+      rat.x += (rat.hx - rat.x) * 0.05;
+      rat.y += (rat.hy - rat.y) * 0.05;
       return;
     }
-    m.nest = false;
-    if ((S.tick + m.id) % 3 === 0) {
-      let th = null, td = 1e9;
-      near(catGrid, m.x, m.y, RAT_SEE, (c, d2) => {
-        if (c.sleep && d2 > RAT_SMELL * RAT_SMELL) return;
-        if (d2 < td) {
-          td = d2;
-          th = c;
+    rat.nest = false;
+    if ((S.tick + rat.id) % 3 === 0) {
+      let threat = null, threatDistanceSquared = 1e9;
+      near(catGrid, rat.x, rat.y, RAT_SEE, (cat, distanceSquared) => {
+        if (cat.sleep && distanceSquared > RAT_SMELL * RAT_SMELL) return;
+        if (distanceSquared < threatDistanceSquared) {
+          threatDistanceSquared = distanceSquared;
+          threat = cat;
         }
       });
-      if (th) {
-        if (!(m.waryT > S.tick)) m.stand = m.big && th.age >= ADULT && SR() < 0.5;
-        m.waryT = S.tick + RAT_WARY;
+      if (threat) {
+        if (!(rat.waryT > S.tick)) rat.stand = rat.big && threat.age >= ADULT && SR() < 0.5;
+        rat.waryT = S.tick + RAT_WARY;
       }
     }
-    const wary = m.waryT > S.tick;
-    if (!wary) m.stand = false;
-    if (wary && !m.stand && Math.hypot(m.x - m.hx, m.y - m.hy) < 10) {
-      m.hid = true;
-      m.run = 0;
+    const wary = rat.waryT > S.tick;
+    if (!wary) rat.stand = false;
+    if (wary && !rat.stand && Math.hypot(rat.x - rat.hx, rat.y - rat.hy) < 10) {
+      rat.hid = true;
+      rat.run = 0;
       return;
     }
-    m.hid = false;
-    let tx = m.wx, ty = m.wy, sp = 0.6;
-    if (wary && !m.stand) {
-      tx = m.hx;
-      ty = m.hy;
-      sp = 1.8;
-      m.run = 1;
+    rat.hid = false;
+    let goalX = rat.wx, goalY = rat.wy, speed = 0.6;
+    if (wary && !rat.stand) {
+      goalX = rat.hx;
+      goalY = rat.hy;
+      speed = 1.8;
+      rat.run = 1;
     } else {
-      m.run = 0;
-      if (Math.hypot(m.x - m.wx, m.y - m.wy) < 3) {
-        const a = rnd(0, 6.28), r = rnd(10, m.big ? 120 : 50);
-        m.wx = m.hx + Math.cos(a) * r;
-        m.wy = m.hy + Math.sin(a) * r;
-        if (water(m.wx, m.wy) || inRoad(m.wx, m.wy) && SR() < 0.8) {
-          m.wx = m.x;
-          m.wy = m.y;
+      rat.run = 0;
+      if (Math.hypot(rat.x - rat.wx, rat.y - rat.wy) < 3) {
+        const angle = rnd(0, 6.28), distance = rnd(10, rat.big ? 120 : 50);
+        rat.wx = rat.hx + Math.cos(angle) * distance;
+        rat.wy = rat.hy + Math.sin(angle) * distance;
+        if (water(rat.wx, rat.wy) || inRoad(rat.wx, rat.wy) && SR() < 0.8) {
+          rat.wx = rat.x;
+          rat.wy = rat.y;
         }
       }
     }
-    const d = Math.hypot(tx - m.x, ty - m.y) || 1, nx = m.x + (tx - m.x) / d * Math.min(sp, d), ny = m.y + (ty - m.y) / d * Math.min(sp, d);
-    if (!water(nx, ny)) {
-      m.x = nx;
-      m.y = ny;
-    } else if (!m.run) {
-      m.wx = m.x;
-      m.wy = m.y;
+    const goalDistance = Math.hypot(goalX - rat.x, goalY - rat.y) || 1, nextX = rat.x + (goalX - rat.x) / goalDistance * Math.min(speed, goalDistance), nextY = rat.y + (goalY - rat.y) / goalDistance * Math.min(speed, goalDistance);
+    if (!water(nextX, nextY)) {
+      rat.x = nextX;
+      rat.y = nextY;
+    } else if (!rat.run) {
+      rat.wx = rat.x;
+      rat.wy = rat.y;
     }
-    if (!(m.x > -20 && m.x < W + 20 && m.y > -20 && m.y < H + 20)) {
-      m.gone = 1;
+    if (!(rat.x > -20 && rat.x < W + 20 && rat.y > -20 && rat.y < H + 20)) {
+      rat.gone = 1;
       return;
     }
-    m.h = Math.atan2(ty - m.y, tx - m.x);
-    if (inRoad(m.x, m.y) && S.cars.length) {
+    rat.h = Math.atan2(goalY - rat.y, goalX - rat.x);
+    if (inRoad(rat.x, rat.y) && S.cars.length) {
       for (const car of S.cars)
-        if (Math.abs(car.x - m.x) < 22 && Math.abs(car.y - m.y) < 22) {
-          m.gone = 1;
+        if (Math.abs(car.x - rat.x) < 22 && Math.abs(car.y - rat.y) < 22) {
+          rat.gone = 1;
           break;
         }
     }
-    if ((S.tick + m.id) % 20 === 0) {
-      for (const b of (S.bodies || []).concat(S.left || []))
-        if (b.food > 0 && Math.abs(b.x - m.x) < 20 && Math.abs(b.y - m.y) < 20) {
-          const e = Math.min(0.3, b.food);
-          b.food -= e;
-          S.scavRat = (S.scavRat || 0) + e;
+    if ((S.tick + rat.id) % 20 === 0) {
+      for (const remains of (S.bodies || []).concat(S.left || []))
+        if (remains.food > 0 && Math.abs(remains.x - rat.x) < 20 && Math.abs(remains.y - rat.y) < 20) {
+          const eaten = Math.min(0.3, remains.food);
+          remains.food -= eaten;
+          S.scavRat = (S.scavRat || 0) + eaten;
         }
-      for (const st of S.act)
-        if (st.stock > 0 && Math.abs(st.x - m.x) < 25 && Math.abs(st.y - m.y) < 25) {
-          const e = Math.min(st.stock, m.big ? 1.2 : 0.6);
-          st.stock -= e;
-          S.ratAte = (S.ratAte || 0) + e;
+      for (const station of S.act)
+        if (station.stock > 0 && Math.abs(station.x - rat.x) < 25 && Math.abs(station.y - rat.y) < 25) {
+          const eaten = Math.min(station.stock, rat.big ? 1.2 : 0.6);
+          station.stock -= eaten;
+          S.ratAte = (S.ratAte || 0) + eaten;
         }
-      near(catGrid, m.x, m.y, 18, (k) => {
-        if (k.nest && k.age < NEST_A * 0.6 && !k.dead && !hasPlotArmor(k) && (!k.mom || k.mom.dead || Math.hypot(k.mom.x - k.x, k.mom.y - k.y) > 60) && SR() < (m.big ? 0.01 : 3e-3)) {
-          k.dead = "Killed by a rat";
+      near(catGrid, rat.x, rat.y, 18, (kitten) => {
+        if (kitten.nest && kitten.age < NEST_A * 0.6 && !kitten.dead && !hasPlotArmor(kitten) && (!kitten.mom || kitten.mom.dead || Math.hypot(kitten.mom.x - kitten.x, kitten.mom.y - kitten.y) > 60) && SR() < (rat.big ? 0.01 : 3e-3)) {
+          kitten.dead = "Killed by a rat";
           S.ratKits = (S.ratKits || 0) + 1;
           return false;
         }
@@ -6678,7 +6693,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const e = Math.floor(rnd(0, 4)), x = e === 0 ? 8 : e === 1 ? W - 8 : rnd(20, W - 20), y = e === 2 ? 8 : e === 3 ? H - 8 : rnd(20, H - 20);
       if (!water(x, y) && !inRoad(x, y)) {
         const k = newCat(t, x, y, 55, null, null, null, false);
-        k.age = Math.round(rnd(ADULT * 1.5, ADULT * 2.2));
+        k.age = Math.round(rnd(1, 2) * YEAR);
         const [hx, hy] = homeSpot(t, tileOf(x, y));
         k.hx = hx;
         k.hy = hy;
@@ -11307,8 +11322,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         ad.length ? ad.filter((c) => c.neut).length / ad.length : null,
         (v) => Math.round(v * 100) + "%",
         null,
-        "Models say 71% to 94% must be neutered for a colony to shrink",
-        "Foley et al. 2005; Andersen et al. 2004"
+        "One model needs 71% to 94% neutered for a colony to shrink (later authors dispute it); another needs over 75% of fertile cats neutered each year",
+        "Foley et al. 2005 (disputed by Wolf et al. 2021); Andersen et al. 2004"
       ]
     ];
   }

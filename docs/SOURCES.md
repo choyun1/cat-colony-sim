@@ -470,6 +470,16 @@ adult-years), added up over all maps.
   225(12):1871–1876. Read: abstract. A model: control needs more than 75%
   of the fertile population neutered *each year*, or at least 50%
   euthanized each year.
+- **[Wolf 2021]** Wolf PJ, Kreisler RE, Levy JK. Cats are not fish: a
+  Ricker model fails to account for key aspects of trap–neuter–return
+  programs. *Animals* 11(7):1928.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC8300256/ . Read: the passages
+  on critical neutering rates and the conclusion. It quotes Foley et al.
+  2005 (*JAVMA* 227(11):1775–1781; only its abstract was read here): for
+  a population to shrink, 71% of cats in San Diego County and 94% in
+  Alachua County must be neutered, as a standing share, which means
+  neutering 14% and 19% a year. Its authors conclude that this kind of
+  model is not valid for judging TNR programs.
 - **[Miller 2014]** Miller PS, Boone JD, Briggs JR, et al. Simulating
   free-roaming cat population management options in open demographic
   environments. *PLOS ONE* 9(11):e113553.
@@ -507,7 +517,7 @@ this problem.
 
 | Rate | Code | Value | What it gives in the 32-map test | Status and source |
 |---|---|---|---|---|
-| Strays arriving | `P.imm`, `step` | 1 per 7 `DAY` per colony, plus vacancies left by removed cats (`S.vac`) and replacements for dispersed males (`S.tomDebt`, 0.85 per male) | 1,643 cats, 8.6 per colony-year | direction cited: arrivals continue under management (Levy 2003, Natoli 2006). Value: tuning guess, checked below as a share of all new cats. |
+| Strays arriving | `P.imm`, `step` | 1 per 7 `DAY` per colony, plus vacancies left by removed cats (`S.vac`) and replacements for dispersed males (`S.tomDebt`, 0.85 per male, aged 1 to 2 `YEAR`, was 8 to 12 months) | 1,643 cats, 8.6 per colony-year | direction cited: arrivals continue under management (Levy 2003, Natoli 2006). Value: tuning guess, checked below as a share of all new cats. |
 | Abandoned pets | `P.dump`, `step` | 1 drop-off per season per colony; 25% are a box of 2 to 4 kittens | 1,233 cats, 6.4 per colony-year | direction cited: abandonment (Levy 2003, Natoli 2006). Value: tuning guess, close to Miller 2014's assumed 8 kittens a year; most of ours are adults, which Miller calls comparatively rare. |
 | Abandoned pets already neutered | `step` | 50% of single adults | | direction cited: 29% of socialized adults at first capture (9 of 31, Spehar 2019). See difference 2. |
 | Strays already neutered | `step` | none | | cited: 1.9% to 2.3% of free-roaming cats (Scott 2002, Wallace 2006). |
@@ -515,7 +525,7 @@ this problem.
 | Tame kittens adopted from traps | `P.kitadopt`, `step` | trapped kittens under 1.5 x weaning age (12 weeks), or with tameness above 0.45 | 148 kittens | direction cited: 46% of feral and all socialized kittens adopted (Spehar 2019). Cutoffs: tuning guess. |
 | Caretaker finds a home | `carerHands` | a cat with trust 0.7 or more, at most one per 16 to 40 `DAY` | 235 cats | direction cited: caretakers adopt feral adults that grew sociable (Spehar 2019). Values: tuning guess. |
 | TNR traps | `P.tnr`, `step` | 4 a week per colony (Steady) | 5,060 set, 1,212 catches (24% of trap-days) | uncited: tuning guess (no capture rate per trap found). |
-| Campaign target | `P.tgt` | 75% of adults neutered | not used by default | direction cited: Andersen 2004's figure is 75% neutered *per year*, not a standing share, so 75% coverage is not the same threshold. |
+| Campaign target | `P.tgt` | 75% of adults neutered | not used by default | cited, but disputed: inside Foley 2005's 71% to 94% as a standing share (Wolf 2021, who reject the model). Andersen 2004's 75% is neutered *per year*, a different quantity. |
 | Neutering by hand | `carerHands` | a cat with trust 0.65 or more; 50% per check | 1,452 of 2,128 neuterings (68%) | uncited: tuning guess. See difference 1. |
 | Share of adults neutered | outcome | | 57% (mean at the ends of years 2 to 6) | cited: 70% in colonies already in a TNR program (Centonze 2002). |
 | Returned after neutering | `step` | after 0.6 `DAY`, the next morning | | uncited: tuning guess. |
@@ -579,9 +589,14 @@ this problem.
    (Foley et al. 2005; Andersen et al. 2004) next to the share of adults
    neutered now. Andersen's figure is more than 75% of the fertile cats
    neutered *each year*, a different quantity. Foley's abstract gives no
-   percentage, so the 71% to 94% could not be confirmed. Recommendation:
+   percentage, so the 71% to 94% could not be confirmed from it. Recommendation:
    check the range in Foley's full text, then correct the wording. It
    changes only the panel's text.
+   *Changed 2026-12-22 (Cho):* the 71% to 94% is confirmed through Wolf
+   2021 and is a standing share, so it does belong beside the share
+   neutered now. The panel now names it as one disputed model and gives
+   Andersen's figure separately, "each year". The help text said "field
+   studies suggest" about three quarters; it now says "models suggest".
 
 ### Not yet checked
 
