@@ -72,7 +72,7 @@ is updated for tabs. New: a test that no tab scrolls sideways on a phone.
 
 ## What came of it (2026-12-22)
 
-Built as in the mockup, with every recommended option. Differences found
+Built in PR 70, as in the mockup, with every recommended option. Differences found
 while building:
 
 - The mockup never counted nursing mothers as nursing, because it compared a
@@ -84,3 +84,4 @@ while building:
   TNR and the homes caretakers found, which the mockup also showed apart.
 - The dashboard redraws about once a second, and waits while the pointer is
   on a chart.
+- The live site moved from v74 to this version (commit 3cb5189) at Cho's word.
