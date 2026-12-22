@@ -11,27 +11,34 @@ import { climName, yearPhase } from './weather.js';
 
 // ---------- the look of the land through the year, by climate ----------
 // keyframes are [time of year, value] and wrap around the year; colors blend smoothly between them
-export const hexC = h => [
-  parseInt(h.slice(1, 3), 16),
-  parseInt(h.slice(3, 5), 16),
-  parseInt(h.slice(5, 7), 16),
+// a color '#rrggbb' as [red, green, blue], each 0 to 255
+export const hexC = hex => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
 ];
+// the color a share t of the way from color a to color b (each '#rrggbb'
+// or [r, g, b])
 export const mixC = (a, b, t) => {
   a = typeof a === 'string' ? hexC(a) : a;
   b = typeof b === 'string' ? hexC(b) : b;
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 };
-export const kfAt = (K, yp) => {
-  let i = K.length - 1;
-  for (let j = 0; j < K.length; j++) if (K[j][0] <= yp) i = j;
-  const a = K[i],
-    b = K[(i + 1) % K.length];
-  let span = b[0] - a[0];
+// The value of a keyframe list at time of year yearShare (0 to 1): the
+// last keyframe at or before it, blended straight toward the next one
+// (the first again after the last, across the new year). Numbers blend
+// as numbers, colors as colors.
+export const kfAt = (keyframes, yearShare) => {
+  let i = keyframes.length - 1; // before the first keyframe: the last one, from last year
+  for (let j = 0; j < keyframes.length; j++) if (keyframes[j][0] <= yearShare) i = j;
+  const from = keyframes[i],
+    to = keyframes[(i + 1) % keyframes.length];
+  let span = to[0] - from[0];
   if (span <= 0) span += 1;
-  let t = yp - a[0];
+  let t = yearShare - from[0];
   if (t < 0) t += 1;
   t = clamp(t / span, 0, 1);
-  return typeof a[1] === 'number' ? a[1] + (b[1] - a[1]) * t : mixC(a[1], b[1], t);
+  return typeof from[1] === 'number' ? from[1] + (to[1] - from[1]) * t : mixC(from[1], to[1], t);
 };
 // ever: share of trees that keep their leaves; evc: their color; grass: the ground; leaf/den: deciduous leaves' color and how full they are;
 // aut: how far into autumn color; flw: wildflowers in the meadows; sand: a desert floor instead of grass
@@ -354,13 +361,17 @@ export const LOOKS = {
     ],
   },
 };
+// the look table for the map's climate
 export const lookOf = () => LOOKS[climName()] || LOOKS['New England'];
-// how much the woods hide a cat or a mouse: the evergreens plus whatever leaves the rest have on
+// how much the woods hide a cat or a mouse: the evergreens plus whatever leaves the rest have on.
+// 0 to 1: the evergreen share plus the rest times how full the leaves
+// are (den). In New England midwinter that is 0.35; in full leaf, 1.
+// Always 1 with seasons off. Worked out once per tick.
 export const woodsCover = () => {
   if (!S) return 1;
   if (S._wcT === S.tick) return S._wc;
-  const yp = yearPhase(),
-    L = lookOf();
+  const yearShare = yearPhase(),
+    look = lookOf();
   S._wcT = S.tick;
-  return (S._wc = yp < 0 ? 1 : L.ever + (1 - L.ever) * kfAt(L.den, yp));
+  return (S._wc = yearShare < 0 ? 1 : look.ever + (1 - look.ever) * kfAt(look.den, yearShare));
 };
