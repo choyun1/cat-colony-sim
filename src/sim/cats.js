@@ -87,6 +87,9 @@ export function newCat(t, x, y, E, ab, G, cg, fem) {
     dom: 0,
     age: Math.floor(ADULT + SR() ** 1.6 * 5 * YEAR),
     life: rnd(9, 15) * YEAR,
+    // when a male may leave home (step()): real toms go at 1 to 3 years, in one colony all between 1 and 2
+    // (Liberg 2000; docs/SOURCES.md, area 6)
+    leaveHomeAge: Math.round(rnd(1, 2) * YEAR),
     cool: Math.floor(rnd(0, 1100)),
     neut: false,
     hx: x,

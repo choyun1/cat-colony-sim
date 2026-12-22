@@ -2176,14 +2176,16 @@ export function step() {
       }
       if (c.wound === 0) c.abscess = false;
     }
-    // young toms leave home: some move to another patch, some leave the area altogether
-    // (real toms leave later, mostly at 1 to 3 years: docs/SOURCES.md, area 6)
+    // young toms leave home, once, at an age between 1 and 2 years drawn for each cat: some move to another patch,
+    // some leave the area altogether. A male that arrived from elsewhere before that age decides too, since toms also
+    // move on between groups (Liberg 2000). Fewer leave in the old city: no males left a dense urban colony
+    // (Devillard 2003; NOTES.md, 2026-12-22; docs/SOURCES.md, area 6)
     if (
       !c.fem &&
-      c.age === Math.round(ADULT * 1.6) &&
+      c.age === c.leaveHomeAge &&
       !c.hero &&
       P.gens &&
-      SR() < (c.neut ? 0.2 : 0.6)
+      SR() < (c.neut || LY[tileOf(c.x, c.y)].kind === 'city' ? 0.2 : 0.6)
     ) {
       if (K > 1 && SR() < 0.6) {
         let ti = tileOf(c.x, c.y),
