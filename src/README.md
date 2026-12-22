@@ -132,7 +132,7 @@ controls); `styles.css` is its style sheet.
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
-| `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; resizing. |
+| `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; fading from one picture of the land to the next; resizing. |
 | `ui/draw.js` | Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds, and draw(). |
 | `ui/tabs.js` | The tabs under the map, the Map options and Sim options panels, and the chapters of How it works: what is shown and what is hidden. |
 | `ui/reality-check.js` | The reality check: this run beside figures measured in real cats, with their sources. |
