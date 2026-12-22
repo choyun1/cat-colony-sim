@@ -1,0 +1,63 @@
+A: results/leave-age-2026-12-22/after.jsonl
+B: results/replacement-tom-age-2026-12-22/after.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        52.3   48.4  -3.844 ± 3.117 
+Cats, average over the run             49.5   48.2  -1.307 ± 1.363 
+Cats, lowest                           26.0   23.6  -2.438 ± 1.256 
+Cats, highest                          81.3   80.4  -0.969 ± 1.827 
+Kittens born                            240    229   -10.2 ± 8.501 
+Kittens surviving to adulthood        0.227  0.233  +0.006 ± 0.012 
+Adults neutered at the end            0.609  0.596  -0.014 ± 0.033 
+Adopted                                47.4   47.8  +0.375 ± 1.203 
+Taken by animal control               1.688  1.531  -0.156 ± 0.277 
+Food eaten by bowl raiders            14078  13971      -106 ± 304 
+Litters per breeding queen per year   1.347  1.317  -0.030 ± 0.012 *
+Average age at death, adults (years)  2.968  3.023  +0.054 ± 0.050 
+Average tameness                      0.582  0.580  -0.002 ± 0.014 
+Average aggression                    0.412  0.427  +0.015 ± 0.015 
+Deaths: illness (all kinds)           0.643  0.645  +0.003 ± 0.011 
+Deaths: predators                     0.200  0.196  -0.004 ± 0.012 
+Deaths: starvation                    0.085  0.088  +0.004 ± 0.004 
+Deaths: cars                          0.047  0.044  -0.003 ± 0.005 
+Deaths: fights and toms               0.017  0.018  +0.001 ± 0.003 
+Deaths: old age                       0.001  0.001  +0.000 ± 0.001 
+Share that are Bullys                 0.133  0.139  +0.007 ± 0.015 
+Share that are Gremlins               0.132  0.133  +0.001 ± 0.018 
+Share that are Bolds                  0.247  0.280  +0.033 ± 0.018 
+Share that are Mellows                0.166  0.143  -0.023 ± 0.019 
+Share that are Loners                 0.151  0.163  +0.012 ± 0.013 
+Share that are Hiders                 0.171  0.142  -0.029 ± 0.012 *
+
+* |B - A| is at least 2 standard errors from zero
+all 32
+  left, all                   16.44 ->    17.13  +0.69 +- 1.25
+  left, coming of age          5.31 ->     5.29  -0.03 +- 0.42
+  replacement toms             4.20 ->     4.22  +0.02 +- 0.35
+  fights over queens         118.23 ->   119.00  +0.78 +- 2.65
+  adult deaths in fights       1.21 ->     1.17  -0.04 +- 0.20
+Farmstead 8
+  left, all                   15.11 ->    18.07  +2.96 +- 4.31
+  left, coming of age          6.79 ->     6.23  -0.56 +- 0.83
+  replacement toms             5.53 ->     5.09  -0.45 +- 0.71
+  fights over queens         118.75 ->   115.66  -3.09 +- 5.71
+  adult deaths in fights       0.82 ->     0.79  -0.03 +- 0.28
+Industrial lot 8
+  left, all                   17.63 ->    18.83  +1.19 +- 2.40
+  left, coming of age          6.13 ->     5.57  -0.56 +- 1.39
+  replacement toms             4.88 ->     4.45  -0.42 +- 1.15
+  fights over queens         118.37 ->   116.86  -1.51 +- 4.79
+  adult deaths in fights       1.76 ->     1.30  -0.46 +- 0.44
+Old city 8
+  left, all                    9.07 ->     8.36  -0.71 +- 0.95
+  left, coming of age          3.00 ->     3.49  +0.49 +- 0.31
+  replacement toms             2.36 ->     2.82  +0.46 +- 0.26
+  fights over queens         164.99 ->   170.84  +5.86 +- 6.04
+  adult deaths in fights       0.53 ->     0.53  +0.00 +- 0.08
+Suburban edge 8
+  left, all                   23.93 ->    23.25  -0.68 +- 1.12
+  left, coming of age          5.33 ->     5.86  +0.53 +- 0.49
+  replacement toms             4.01 ->     4.50  +0.49 +- 0.36
+  fights over queens          70.80 ->    72.65  +1.85 +- 5.03
+  adult deaths in fights       1.72 ->     2.06  +0.33 +- 0.61
