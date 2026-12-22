@@ -39,6 +39,8 @@
 //                  in the same bed at each check (17 of 20 flags on fuzz
 //                  seed 1; NOTES.md, 2026-12-20). Well-fed cats that doze
 //                  for days by a full bowl are not flagged.
+//   adopter-after-dark  an adopter on the map at night, checked every tick;
+//                  they should be back at the road before nightfall.
 // Uncaught page errors are reported too.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -129,6 +131,7 @@ for (let run = 0; run < runs; run++) {
       }
       return null;
     };
+    const lateAdopters = new Set(); // flagged once each
     const lastSeen = new Map(); // cat id -> {wet}
     // cat id -> {x, y, since, flagged}: where a thin cat's current stay began, and the tick it began
     const stays = new Map();
@@ -148,6 +151,11 @@ for (let run = 0; run < runs; run++) {
     for (let day = 1; day <= days; day++) {
       for (let t = 0; t < c.DAY; t++) {
         c.step();
+        for (const person of c.S.hum)
+          if (person.kind === 'adopt' && c.night() && !lateAdopters.has(person)) {
+            lateAdopters.add(person);
+            flag('adopter-after-dark', `at (${person.x.toFixed(0)}, ${person.y.toFixed(0)}), here for ${person.age} ticks`);
+          }
         if (t % 10 === 0) for (const cat of c.S.cats) if (!cat.dead) checkStay(cat);
       }
       const S = c.S, { W, H } = c.map;

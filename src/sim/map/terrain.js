@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TW, TH, clamp } from '../constants.js';
 import { RM, WM, MW, MH, W, H, K } from './tiles.js';
 import { tileOrigin, gridAt } from '../routing.js';
@@ -13,6 +14,13 @@ import { distToSegment } from '../weather.js';
 export const MRES = 10;
 // Marks every cell of a map grid whose center lies within `radius` px of
 // the segment a-b with `value`, stepping along the segment every 4 px.
+/**
+ * @param {Uint8Array} grid
+ * @param {Point} a
+ * @param {Point} b
+ * @param {number} radius
+ * @param {number} value
+ */
 export function stampSeg(grid, a, b, radius, value) {
   const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) + 1,
     cellReach = Math.ceil(radius / MRES);
@@ -33,21 +41,28 @@ export function stampSeg(grid, a, b, radius, value) {
   }
 }
 // a number drawn evenly between low and high from the given random stream
+/**
+ * @param {() => number} random
+ * @param {number} low
+ * @param {number} high
+ */
 export const uniformWith = (random, low, high) => low + random() * (high - low);
 // ---------- terrain: a smooth height field (hills and hollows) plus a gentle overall tilt, so water has somewhere to run ----------
 const HEIGHT_CELL = 50;
-let heightField = null,
+// null while the map has no height field; only heightAt can be called then
+let heightField = /** @type {Float32Array} */ (/** @type {any} */ (null)),
   heightFieldW = 0,
   heightFieldH = 0;
 // buildMap drops the height field when the map has none (a module cannot
 // assign another module's variable)
 export function clearHeightField() {
-  heightField = null;
+  heightField = /** @type {any} */ (null);
 }
 // Builds the height field, one value per 50 px cell: three layers of
 // smooth random noise, with hills about 420, 170 and 70 px apart and
 // heights 1, 0.45 and 0.18, plus a tilt in a random direction that
 // rises 1.1 across the map's longer side. Then rescaled to 0 to 1.
+/** @param {() => number} random */
 export function genHeight(random) {
   heightFieldW = Math.ceil(W / HEIGHT_CELL) + 2;
   heightFieldH = Math.ceil(H / HEIGHT_CELL) + 2;
@@ -102,6 +117,10 @@ export function normalizeHeightField() {
 }
 // height at (x, y), 0 to 1, blended straight between the four nearest
 // cells (0.5 everywhere when there is no height field)
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const heightAt = (x, y) => {
   if (!heightField) return 0.5;
   const gridX = clamp(x / HEIGHT_CELL, 0, heightFieldW - 1.001),
@@ -122,6 +141,11 @@ export const heightAt = (x, y) => {
 // Each cell drops by depth x exp(-d^2 / (2 sigma^2)), where d is its
 // distance to the nearest of every other point of the stream: the full
 // depth on the stream, about 60% of it at sigma px away.
+/**
+ * @param {Point[]} points
+ * @param {number} depth
+ * @param {number} sigma
+ */
 export function carve(points, depth, sigma) {
   for (let j = 0; j < heightFieldH; j++)
     for (let i = 0; i < heightFieldW; i++) {
@@ -137,10 +161,21 @@ export function carve(points, depth, sigma) {
     }
 }
 // more than `margin` px outside the map
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} margin
+ */
 export const outsideWorld = (x, y, margin) =>
   x < -margin || y < -margin || x > W + margin || y > H + margin;
 // a random point on one side of the map (0 top, 1 right, 2 bottom,
 // 3 left), `margin` px outside it
+/**
+ * @param {() => number} random
+ * @param {number} side
+ * @param {number} margin
+ * @returns {Point}
+ */
 const pointOnEdge = (random, side, margin) =>
   side === 0
     ? [random() * W, -margin]
@@ -150,6 +185,7 @@ const pointOnEdge = (random, side, margin) =>
         ? [random() * W, H + margin]
         : [-margin, random() * H];
 // for each side, the direction pointing into the map
+/** @type {Point[]} */
 const INWARD = [
   [0, 1],
   [-1, 0],
@@ -157,6 +193,11 @@ const INWARD = [
   [1, 0],
 ];
 // distance from (x, y) to the nearest segment of a line of points
+/**
+ * @param {Point[]} points
+ * @param {number} x
+ * @param {number} y
+ */
 export function distToPolyline(points, x, y) {
   let nearest = 1e9;
   for (let i = 1; i < points.length; i++)
@@ -172,9 +213,13 @@ export function distToPolyline(points, x, y) {
 // 6 x (W + H) / 25 steps. A stream that leaves the map counts only if
 // it is neither too short (under 80% of the shorter side) nor too long
 // (over 2.2 x the longer side). Returns its points, or null.
+/**
+ * @param {() => number} random
+ * @returns {Point[] | null}
+ */
 export function traceStream(random) {
   for (let attempt = 0; attempt < 6; attempt++) {
-    let best = null,
+    let best = /** @type {[Point, number] | null} */ (null),
       bestHeight = -1;
     for (let i = 0; i < 14; i++) {
       const side = Math.floor(random() * 4),
@@ -185,13 +230,15 @@ export function traceStream(random) {
         best = [point, side];
       }
     }
-    let [[x, y], side] = best,
+    let [[x, y], side] = /** @type {[Point, number]} */ (best),
       [dx, dy] = INWARD[side];
     x -= dx * 20;
     y -= dy * 20;
+    /** @type {Point[]} */
     const points = [[x, y]];
     let accepted = false;
     const firstVisit = new Map(),
+      /** @type {(x: number, y: number) => string} */
       cellKey = (x, y) => Math.floor(x / 45) + ',' + Math.floor(y / 45);
     for (let step = 0; step < Math.ceil((6 * (W + H)) / 25); step++) {
       // a stream that circles back on itself has got stuck in a hollow: give up on this one and try another
@@ -233,11 +280,21 @@ export function traceStream(random) {
 // 0.3 rad (17 degrees). It ends within 45 px of its target (then joins
 // it exactly), when stopAt says so, more than 60 px off the map, past
 // maxLength px, or after 500 steps.
+/**
+ * @param {() => number} random
+ * @param {Point} start
+ * @param {Point} direction
+ * @param {Point | null} target
+ * @param {((x: number, y: number) => boolean) | null} stopAt
+ * @param {number} maxLength
+ * @param {number} [wiggle]
+ */
 function traceRoad(random, start, direction, target, stopAt, maxLength, wiggle = 1) {
   let [x, y] = start,
     [dx, dy] = direction,
     drift = 0,
     length = 0;
+  /** @type {Point[]} */
   const points = [[x, y]];
   for (let step = 0; step < 500; step++) {
     drift = (drift + (random() - 0.5) * 0.05 * wiggle) * 0.9;
@@ -270,13 +327,14 @@ function traceRoad(random, start, direction, target, stopAt, maxLength, wiggle =
     length += 40;
     points.push([x, y]);
     if (target && Math.hypot(target[0] - x, target[1] - y) < 45) {
-      points.push(target.slice());
+      points.push(/** @type {Point} */ (target.slice()));
       return points;
     }
     if (stopAt && stopAt(x, y)) return points;
     if (outsideWorld(x, y, 60) || length > maxLength) break;
   }
-  if (target && !outsideWorld(target[0], target[1], 0)) points.push(target.slice());
+  if (target && !outsideWorld(target[0], target[1], 0))
+    points.push(/** @type {Point} */ (target.slice()));
   return points;
 }
 // each kind of road: w, its width in px; tm, how often cars come (x1 on
@@ -288,6 +346,11 @@ const ROAD_KINDS = {
   lane: { w: 24, tm: 0.12 },
   alley: { w: 24, tm: 0.08 },
 };
+/**
+ * @param {Point[]} points
+ * @param {RoadSketch['k']} kind
+ * @returns {RoadSketch}
+ */
 export const makeRoad = (points, kind) => ({ pts: points, k: kind, ...ROAD_KINDS[kind] });
 // main roads cross the whole map, some end at a T-junction with another road; then each patch that needs one gets its own
 // street, access road or farm lane, which runs from the patch until it meets a road or the map edge, or ends in a turnaround.
@@ -298,8 +361,13 @@ export const makeRoad = (points, kind) => ({ pts: points, k: kind, ...ROAD_KINDS
 // the time) and runs to that point. Otherwise it runs from one edge to
 // another (the opposite edge 60% of the time).
 // tileKinds: the kind of each patch.
+/**
+ * @param {() => number} random
+ * @param {LandKind[]} tileKinds
+ */
 export function genRoads(random, tileKinds) {
-  const roads = [],
+  const /** @type {RoadSketch[]} */ roads = [],
+    /** @type {(low: number, high: number) => number} */
     between = (low, high) => low + random() * (high - low),
     mainCount =
       K === 1 ? (random() < 0.2 ? 0 : random() < 0.75 ? 1 : 2) : K + Math.floor(random() * K);
@@ -312,6 +380,7 @@ export function genRoads(random, tileKinds) {
         const edgeDistance = [joinY, W - joinX, H - joinY, joinX],
           farthestFirst = [0, 1, 2, 3].sort((a, b) => edgeDistance[b] - edgeDistance[a]),
           side = farthestFirst[random() < 0.6 ? 0 : 1];
+        /** @type {Point} */
         const start =
           side % 2 === 0
             ? [clamp(joinX + between(-0.3, 0.3) * W, 0, W), side === 0 ? -60 : H + 60]
@@ -365,9 +434,12 @@ export function genRoads(random, tileKinds) {
     // 560, 690 to 850; each kept 85% of the time), tilted up to 0.12 rad.
     // Each is traced both ways from a middle point to the patch edge.
     if (kind === 'city') {
+      /** @type {(x: number, y: number) => boolean} */
       const inTile = (x, y) =>
           x >= originX && x <= originX + TW && y >= originY && y <= originY + TH,
+        /** @type {(x: number, y: number) => boolean} */
         leftTile = (x, y) => !inTile(x, y),
+        /** @type {(point: Point) => Point} */
         clampToTile = point => [
           clamp(point[0], originX, originX + TW),
           clamp(point[1], originY, originY + TH),
@@ -379,10 +451,12 @@ export function genRoads(random, tileKinds) {
           .map(offset => [1, offset]),
       ];
       for (const [vertical, offset] of alleyLines) {
+        /** @type {Point} */
         const center = vertical
             ? [originX + offset, originY + between(200, 450)]
             : [originX + between(300, 700), originY + offset],
           angle = (vertical ? Math.PI / 2 : 0) + between(-0.12, 0.12),
+          /** @type {Point} */
           dir = [Math.cos(angle), Math.sin(angle)];
         const forward = traceRoad(random, center, dir, null, leftTile, 1400, 0.8),
           backward = traceRoad(random, center, [-dir[0], -dir[1]], null, leftTile, 1400, 0.8),
@@ -401,9 +475,12 @@ export function genRoads(random, tileKinds) {
     // one-patch map, else 900. Farm lanes wiggle most.
     if (hasThroughRoad || (kind === 'farm' && random() < 0.4)) continue;
     const roadKind = kind === 'suburb' ? 'street' : kind === 'ind' ? 'access' : 'lane',
+      /** @type {Point} */
       center = [originX + between(330, 670), originY + between(220, 430)],
       angle = (random() < 0.5 ? 0 : Math.PI / 2) + between(-0.35, 0.35),
+      /** @type {Point} */
       dir = [Math.cos(angle), Math.sin(angle)];
+    /** @type {(x: number, y: number) => boolean} */
     const stopAt = (x, y) => roads.some(road => distToPolyline(road.pts, x, y) < 22),
       maxLength = kind === 'farm' ? 1600 : K === 1 ? 700 : 900,
       wiggle = kind === 'farm' ? 1.4 : 0.5;
@@ -417,6 +494,7 @@ export function genRoads(random, tileKinds) {
 // opposite one, a point every 25 px, swinging side to side by a damped
 // random walk (each step's push up to +-7 px, pulled back toward the
 // straight line by 1.2% of the offset, and slowed by 8%).
+/** @param {() => number} random */
 export function genStream(random) {
   const side1 = Math.floor(random() * 4),
     side2 = (side1 + 2) % 4,
@@ -426,6 +504,7 @@ export function genStream(random) {
     normalX = -(end[1] - start[1]) / length,
     normalY = (end[0] - start[0]) / length,
     steps = Math.ceil(length / 25),
+    /** @type {Point[]} */
     points = [];
   let offset = 0,
     swing = 0;
@@ -443,6 +522,10 @@ export function genStream(random) {
 }
 // a road's points with the distance along it at each point (cum) and
 // its total length
+/**
+ * @param {Point[]} points
+ * @returns {MeasuredLine}
+ */
 export function finishRoad(points) {
   const cumulative = [0];
   for (let i = 1; i < points.length; i++)
@@ -454,6 +537,11 @@ export function finishRoad(points) {
 }
 // The point `distance` px along a road, and the road's heading there:
 // [x, y, angle]. Finds the segment by binary search on the distances.
+/**
+ * @param {MeasuredLine} road
+ * @param {number} distance
+ * @returns {[number, number, number]}
+ */
 export function roadAt(road, distance) {
   const cumulative = road.cum;
   let lo = 0,
@@ -476,6 +564,11 @@ for (const scale of [1, 0.5])
     ROAD_PROBE_OFFSETS.push([Math.cos(i * 0.3927) * scale, Math.sin(i * 0.3927) * scale]);
 // whether a road or water lies within `radius` px of (x, y), checked at
 // the 33 probe points above
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ */
 export const roadNear = (x, y, radius) => {
   if (!RM) return false;
   for (const [unitX, unitY] of ROAD_PROBE_OFFSETS) {
@@ -489,6 +582,7 @@ export const roadNear = (x, y, radius) => {
   return false;
 };
 // the fixed farm patch used when random maps are off (P.rmap)
+/** @returns {Layout} */
 export function classicTile() {
   return {
     kind: 'farm',
@@ -516,6 +610,7 @@ export function classicTile() {
   };
 }
 // the landscape names in the menu and the kind of patch each makes
+/** @type {Record<string, LandKind | 'mix' | 'classic'>} */
 export const LANDS = {
     'Farmstead': 'farm',
     'Suburban edge': 'suburb',

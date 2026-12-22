@@ -5,6 +5,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 // The six personality types. Each sets the average of a cat's traits
 // (a cat's own values vary around these; see genetics.js): k name, tame
 // tameness, esc readiness to fight, cau caution, soc sociability (below
@@ -107,6 +108,7 @@ export const TW = 1000,
   MK = 310;
 // All settings, with their defaults. What each means: docs/GLOSSARY.md
 // ("Settings"); the page's controls change them.
+/** @type {Settings} */
 export const P = {
   k: 1,
   rmap: true,
@@ -193,6 +195,7 @@ export const TOG = [
 ];
 // Newcomers' likely type: relative weights for the six types, in TY's
 // order (Bully, Gremlin, Bold, Mellow, Loner, Hider)
+/** @type {Record<string, number[]>} */
 export const PRIOR = {
   'Equal': [1, 1, 1, 1, 1, 1],
   'Dumped pets': [0.3, 0.8, 1, 2, 0.3, 0.6],
@@ -201,6 +204,7 @@ export const PRIOR = {
 };
 // which cats people favor: relative weights for the six types, in TY's
 // order
+/** @type {Record<string, number[]>} */
 export const PREF = {
   'Affectionate': [0.3, 0.6, 1, 1.5, 0.3, 0.3],
   'Playful': [0.5, 1.5, 1.2, 0.5, 0.3, 0.3],
@@ -208,23 +212,31 @@ export const PREF = {
   'No preference': [1, 1, 1, 1, 1, 1],
 };
 // starting mixes of types: relative numbers of each, in TY's order
+/** @type {Record<string, () => number[]>} */
 export const PRESETS = {
   'Equal mix': () => [1, 1, 1, 1, 1, 1],
   'Peaceful + 1 bully': () => [0, 0, 0, 1, 1, 1],
   'Bully-heavy': () => [3, 1, 1, 1, 1, 1],
 };
 // a page element by its id
+/** @param {string} id */
 export const $ = id => document.getElementById(id);
 // SR is the random generator all simulation randomness goes through.
 // reset() seeds it; a module cannot assign another module's variable, so
 // other files replace it with setSR().
 export let SR = Math.random;
+/** @param {() => number} next */
 export function setSR(next) {
   SR = next;
 }
 // a number drawn evenly between low and high; a value held between low
 // and high
+/**
+ * @param {number} low
+ * @param {number} high
+ */
 export const rnd = (low, high) => low + SR() * (high - low),
+  /** @type {(value: number, low: number, high: number) => number} */
   clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 // A roughly normal random number, mean 0: the sum of 6 even draws, minus
 // 3. Its standard deviation is sqrt(6 / 12) = 0.71, not 1, and it never
@@ -237,6 +249,10 @@ export const gauss = () => {
 // A seeded random generator (the widely used "mulberry32"): returns a
 // function giving numbers from 0 to 1, the same sequence for the same
 // seed. The map and the simulation each get their own.
+/**
+ * @param {number} seed
+ * @returns {() => number}
+ */
 export function mulberry(seed) {
   return () => {
     seed |= 0;
@@ -246,5 +262,5 @@ export function mulberry(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// how fast the simulation runs, in steps per frame, for the Speed button
+// how fast the simulation runs, in steps per frame, for the Speed slider
 export const SPEEDS = [0.5, 1, 3, 8, 20];

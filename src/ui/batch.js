@@ -10,7 +10,8 @@ import { dayNumber } from '../sim/weather.js';
 import { ADULT } from '../sim/disease-and-life-cycle.js';
 import { reset } from '../sim/reset.js';
 import { step } from '../sim/step.js';
-import { drawCharts, ui } from './charts-and-panels.js';
+import { ui } from './charts-and-panels.js';
+import { drawCharts } from './dashboard.js';
 
 // ---------- fast-forward and batch runs (no drawing) ----------
 function chunked(work, done) {

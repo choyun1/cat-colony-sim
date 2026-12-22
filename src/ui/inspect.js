@@ -14,10 +14,11 @@ import { trustCap, carerOf, myTrust } from '../sim/trust.js';
 import { standing } from '../sim/contests.js';
 import { archiveName } from '../sim/archive.js';
 import { map, scale } from './looks.js';
+import { openTab } from './tabs.js';
 import { ACTIVITY_TEXT, FLEE_TEXT, ui } from './charts-and-panels.js';
 
 // ---------- inspect pane for the selected cat ----------
-const escapeHtml = v =>
+export const escapeHtml = v =>
   String(v).replace(
     /[&<>"']/g,
     ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
@@ -200,6 +201,7 @@ $('inspTrack').onclick = () => {
 };
 $('inspCard').onclick = () => {
   if (!SEL) return;
+  openTab('cats');
   ui();
   const el = document.querySelector(`#cards .card[data-cid="${SEL.id}"]`);
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -357,8 +359,10 @@ function infoText(k, o) {
         ? o.took
           ? 'Leaving with a cat'
           : 'Leaving empty-handed'
-        : 'Looking for a cat to take home',
-      'Visits at random and takes home one cat it can get near, favoring tame cats and the chosen preference.',
+        : o.arriving
+          ? 'Walking in from the road'
+          : 'Looking for a cat to take home',
+      'Comes by day, looks around for about 4 hours, is gone by dark, and takes home one cat it can get near, favoring tame cats and the chosen preference.',
     ];
   if (k === 'walk')
     return [

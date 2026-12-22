@@ -14,7 +14,11 @@ import { lastRows } from '../sim/overlays-and-records.js';
 import { map, eco, setEco } from './looks.js';
 import { seasonRepaint, resize } from './paint.js';
 import { draw } from './draw.js';
-import { drawCharts, realityRows, ui } from './charts-and-panels.js';
+import { ui } from './charts-and-panels.js';
+import { drawCharts, chartIsPointedAt } from './dashboard.js';
+import { realityRows } from './reality-check.js';
+import { drawFamilies } from './family.js';
+import { openTabFromAddress, whenTabOpens } from './tabs.js';
 import { restart } from './controls.js';
 import { updateInsp } from './inspect.js';
 
@@ -153,11 +157,32 @@ $('play').onclick = () => {
   $('play').classList.toggle('on', run);
 };
 $('reset').onclick = restart;
-$('spd').onclick = () => {
-  setSpdIx((spdIx + 1) % SPEEDS.length);
-  effAvg = SPEEDS[spdIx];
-  $('spd').textContent = 'Speed ' + SPEEDS[spdIx] + '×';
+// The speed slider has one stop per entry of SPEEDS, evenly spaced; its value is the
+// position in that list, not the speed itself. Clicking a number under it goes to that stop.
+$('spd').max = SPEEDS.length - 1;
+$('spdStops').innerHTML = SPEEDS.map((speed, i) => `<span data-stop="${i}">${speed}×</span>`).join(
+  '',
+);
+function showSpeed() {
+  const speed = SPEEDS[spdIx] + '×';
+  $('spd').value = spdIx;
+  $('spd').setAttribute('aria-valuetext', speed);
+  $('spdNow').textContent = speed;
+  $('spdLag').textContent = '';
+  for (const label of $('spdStops').children)
+    label.classList.toggle('now', +label.dataset.stop === spdIx);
+}
+function chooseSpeed(index) {
+  setSpdIx(index);
+  effAvg = SPEEDS[index];
+  showSpeed();
+}
+$('spd').oninput = () => chooseSpeed(+$('spd').value);
+$('spdStops').onclick = event => {
+  const stop = event.target.dataset.stop;
+  if (stop !== undefined) chooseSpeed(+stop);
 };
+showSpeed();
 let lastMapWidth = 0;
 const mapResizeObserver = new ResizeObserver(() => {
   if (map.clientWidth !== lastMapWidth) {
@@ -184,6 +209,7 @@ try {
   }).observe(map);
 } catch (e) {}
 let lastDraw = 0,
+  lastChartDraw = 0,
   stepsOwed = 0;
 function loop(now) {
   requestAnimationFrame(loop);
@@ -206,15 +232,19 @@ function loop(now) {
     if (stepsOwed > want * 15) stepsOwed = 0;
     effAvg = effAvg * 0.85 + (n / (dt / 1000) / 60) * 0.15;
     const lag = want > 1 && effAvg < want * 0.85;
-    $('spd').textContent =
-      'Speed ' + want + '×' + (lag ? ' (running at ' + Math.max(1, Math.round(effAvg)) + '×)' : '');
+    $('spdLag').textContent = lag ? 'running at ' + Math.max(1, Math.round(effAvg)) + '×' : '';
   }
   if (mapSeen) draw();
   if (++frameCount % (eco ? 4 : 8) === 0) {
     ui();
-    drawCharts();
     updateInsp();
     seasonRepaint();
+  }
+  // The dashboard is redrawn about once a second, and waits while the pointer is
+  // on a chart so that the numbers being read stay put.
+  if (now - lastChartDraw > (eco ? 2000 : 1000) && !chartIsPointedAt()) {
+    lastChartDraw = now;
+    drawCharts();
   }
 }
 let hudOn = true;
@@ -249,6 +279,8 @@ ecoLabel();
 if (eco) {
   resize();
 }
+whenTabOpens('families', drawFamilies);
 ui();
+openTabFromAddress();
 drawCharts();
 requestAnimationFrame(loop);

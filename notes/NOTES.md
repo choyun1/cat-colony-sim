@@ -1084,6 +1084,189 @@ each file's header for exactly what it does. No changes to
   the fuzz test.
 - Results are under review (produced with AI help).
 
+## 2026-12-22 — the page is redesigned: tabs, charts and grouped options
+
+- **What changed:** only the page. The map and its options fill the first
+  screen, and the rest is in six tabs: Dashboard, Cats and caretakers,
+  Families, Reality check, Experiments, How it works. Map options are green
+  and sim options yellow. Charts replace most of the colony ledger, whose
+  full list stays under Dashboard, All numbers. The help text is the same,
+  split into topics, apart from two renamed topics and three places that
+  named a part of the page that moved. Cho asked for it and approved a
+  mockup; see `docs/design/webpage-redesign.md`.
+- **Length:** on a 1400 px wide screen the page was 14,408 px tall. After 45
+  simulated days it is now 1,250 to 1,900 px, and 2,500 px for Cats and
+  caretakers with both main characters.
+- **Where the numbers come from:** joined, left and causes of death are
+  counted from the archive of every cat (`S.arch`); lines over time from the
+  daily table (`S.daily`), which the CSV export also uses. The ends of the
+  reality check lines were picked for looks and have no source.
+- **Checks:** the 33 trace cases match the version before, so the simulation
+  is unchanged. The smoke test now opens every tab, view and chapter on a
+  computer screen and at 390 px, and checks that joined minus left gives the
+  number of cats alive: `errors []`.
+  Fuzz (16 x 20 days, seed 1): same output, line for line, as the
+  version before (16 flags, all of the known `stalled` kind).
+
+## 2026-12-22 — animal drawings: dogs, coyotes, foxes, raiders to scale
+
+- **What changed (`src/ui/draw.js`, drawing only):** Cho asked for dogs that
+  look like dogs, coyotes thinner than dogs, fox ears, and raiders drawn to
+  scale. Dogs now have folded flap ears, a pale muzzle, legs and a curled
+  tail. Coyotes are narrow, with pointed ears and a black-tipped tail. Foxes
+  have black-backed ears. The size of each animal, nose to rump, is now its
+  real length times 0.35 px per cm, the scale at which a grown female cat
+  (50 cm) is already drawn (about 17.6 px).
+- **Lengths, nose to rump (before to after, px):** raccoon 57 cm (27 to 20),
+  opossum 41 cm (29 to 14), skunk 37 cm (27 to 13), fox 60 cm (30 to 21),
+  coyote 90 cm (35 to 32), dog 90 cm (36 to 32).
+- **Sources:** raccoon, skunk, fox (eastern US average) and coyote: total
+  minus tail length, Mammals of Minnesota, University of Minnesota Duluth
+  (mnmammals.d.umn.edu). Opossum: averages on Wikipedia, "Virginia opossum".
+  Cat: stray and feral cats in Western Australia, females 504 mm (Animals
+  2020, 10, 707; PMC7222765). The dog's length is an estimate for a medium
+  stray, and all body widths are drawing choices. Mice, rats, rabbits and
+  birds were not rescaled.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). Smoke
+  test `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled`
+  kind, 16 flags.
+
+## 2026-12-22 — the live site moves from v74 to commit 3cb5189
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 70 instead of v74. It brings the page redesign and every simulation
+  change since v74, listed in the entries above. The claude.ai artifact still
+  shows v74. Cho said to update the live site.
+- **Checks:** the published page is the one checked for PR 70 after merging
+  `main` (33 trace cases match, smoke test `errors []`). The site built from
+  it was opened at 1400 and 390 px: every tab opens, no page errors, and it
+  is never wider than the screen.
+
+## 2026-12-22 — the speed control becomes a slider
+
+- **What changed (page only):** Cho asked for the simulation speed to be a
+  sliding bar with fixed points. The Speed button, which stepped through the
+  speeds one click at a time, is now a slider that snaps to the same five
+  speeds: 0.5×, 1×, 3×, 8× and 20×. The stops are evenly spaced, so distance
+  along the bar is not proportional to speed. The numbers under the bar can
+  be clicked, and the arrow keys work. When the computer can't keep up,
+  "running at N×" still shows, now under the word Speed.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). The
+  smoke test now clicks every speed and tries the arrow key: `errors []`.
+  Fuzz (16 x 20 days, seed 1): only the known `stalled` kind, 16 flags.
+
+## 2026-12-22 — the live site moves to commit f46626a
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 74 instead of commit 3cb5189. It brings the speed slider and PR 71
+  (part of the simulation step split into named functions, same behavior).
+  The claude.ai artifact still shows v74. Cho said to update the live site.
+- **Checks:** the page's scripts are the ones checked for PR 74 (33 trace
+  cases match, smoke test `errors []`). The site built from it was opened at
+  1400 and 390 px: the slider works, no page errors, and it is never wider
+  than the screen.
+
+## 2026-12-22 — step() split into named functions: 1.75x faster
+
+- **What changed (`src/sim/step.js`):** as part of the names-and-comments
+  pass (Cho asked on 2026-12-22 to split step() at the same time), step()
+  is now a short list of calls to named functions: the world (weather,
+  prey, traffic, wild animals), people and newcomers, 21 phases for each
+  cat, meals, friendships and death records. The functions run in the
+  same order, so the random draws are the same. Why it is faster: V8's
+  optimizing compiler refuses functions over 60 KB of bytecode, and
+  step() was over 114 KB (profile of 2026-12-21,
+  `/mnt/project-files/diagnostics/profile-2026-12-21/`); the pieces are
+  small enough to be optimized.
+- **Behavior:** unchanged. Golden traces match (33 cases, every
+  checkpoint identical), and the 32-map outputs below are identical.
+- **32-map Default test** (`results/step-split-2026-12-22/`, before =
+  step.js as of 8e77e39, after = the split; paired by map): seconds per
+  map 161.9 before, 92.5 after, -69.4 ± 2.4, 1.75x faster; all 32 maps give
+  identical outputs apart from the time. The machine was slower than on
+  2026-12-21 (86 s/map after PR 29), so the ratio is the result, not the
+  seconds.
+- **Also found, not changed:** strays arrive 30% female (now marked a
+  tuning guess in docs/SOURCES.md, area 5). In `kittenStages`, a mother
+  counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
+  so that branch never fires.
+
+## 2026-12-22 — adopters come by day and leave before dark
+
+- **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of
+  `moveCaretakersAndAdopters`):** Cho noticed adopters hanging around until
+  night. Each was told to look around for 420 ticks of a 600-tick day
+  (about 17 hours), and appeared and vanished in the middle of a patch.
+  Now an adopter starts beside the road nearest the spot they will visit,
+  walks in at 2.4 px a tick (a caretaker's pace), looks around for 100
+  ticks (4 hours), picks a cat as before (within 120 px, same weights) and
+  walks back to the road.
+- **Before dark:** nobody sets out in the last 150 ticks (6 hours) before
+  nightfall, spots too far to reach and return from in time are skipped,
+  and an adopter running late cuts the look short. In winter this means
+  they come in the first hours of the morning.
+- **Source:** none. The 4 hours, the 6 hours and the pace are guesses. A
+  real visit is probably shorter, but at this scale an hour is 25 ticks.
+- **Visits** (`visits.mjs` in the results folder below): on 12 one-year, one-patch maps (5 landscapes with seed 1001,
+  Suburban edge with seed 1002 in 7 climates), adopters spent 0 ticks on
+  the map after dark; before, 1,221 to 3,551 per map. A visit lasted 161
+  to 196 ticks on average (map means); before, 561 to 779. Visits per map
+  went from 8.2 to 10.6 a year; the Adopters setting of 2 a week asks for
+  11.4. The old long visits kept others away, because a patch has room for
+  one adopter at a time.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; files and full table in
+  `results/adopter-visits-2026-12-22/`), paired by map, after minus before,
+  mean ± SE. No summary measure moved by 2 SE or more:
+  - Cats adopted per map over the 6 years: 48.8 to 51.5, +2.7 ± 1.9.
+  - Kittens that grew up tamer from being near people (`socialized`): 86.6
+    to 94.2 per map, +7.6 ± 7.0; per 100 births, 29.5 to 27.8, -1.7 ± 1.2.
+  - Average tameness: 0.568 to 0.571, +0.002 ± 0.015.
+  - Cats, average over the run: 52.1 to 54.1, +2.0 ± 2.2.
+  - A small rise in adoptions, or a small drop in how many kittens are
+    tamed, can't be ruled out with 32 maps.
+- **Checks:** traces re-recorded (33 cases); the case with adopters off is
+  unchanged, and the other 32 moved. Smoke test `errors []`. The fuzz test
+  has a new check, `adopter-after-dark`, which flags the version before and
+  not this one. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags.
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — the land changes gradually through the year
+
+- **What changed (`src/ui/paint.js`, `src/ui/looks.js`, drawing only):** Cho
+  found the foliage changes jarring and asked for a gradual change.
+  1. The background is still repainted 64 times a year, and when snow builds
+     or melts or the field is harvested, but each new picture now fades in
+     over the last one. The fade lasts as long as the last wait between
+     repaints, 1.5 to 13 s, and 1.5 s after a skip.
+  2. Bug fixed: a meadow's flowers and the trees in the woods drew from one
+     random sequence, so whenever the number of flowers changed, the trees
+     and hedge leaves got new places, sizes and kinds. Each meadow now has
+     its own sequence, and every tree stays put all year.
+  3. Each deciduous tree buds, turns and drops its leaves a little before or
+     after its neighbors, by the same amount every year.
+- **Source for the spread:** Denéchère et al. 2021, Int J Biometeorol
+  65:369-379 (doi 10.1007/s00484-019-01762-6): the standard deviation of
+  single trees' dates within a population averaged 4.0 days for budburst
+  (range 1.7 to 9.7) and 8.5 days for autumn (4.2 to 15.7), over 14
+  populations of 9 European species. Used as shares of a 365-day year.
+  Guesses: a normal distribution cut at 2.5 standard deviations, spring and
+  autumn timing independent of each other, and the same spread in all
+  climates. How well the woods hide animals still follows the average tree.
+- **Result:** share of the land that changes by more than 25 of 255 color
+  levels within 0.2 s, worst moment in autumn on one Farmstead map in New
+  England: before 8.1% at 1x and 8.4% at 8x, after 0% and 0.07%.
+- **Cost:** on a 5x5 map, headless, a frame took 20.6 ms during a fade and
+  17.6 ms without one (one run each). A repaint is not clearly slower.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). Fuzz:
+  only the known `stalled` kind, 16 flags. Smoke test: the first run reported
+  the dashboard's count of cats one short of the number alive, on the phone
+  screen; a second run gave `errors []`. This is older than this change: on
+  the version before, a newcomer or litter can be alive for a while before it
+  is added to the archive that the dashboard counts from (1.6 to 2.7% of
+  ticks on three Old city maps). Not fixed here.
+
 ## 2026-12-22 — neutering check against Miller 2014
 
 - **Why:** Cho asked for a cross-check of neutering against the population

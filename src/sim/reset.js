@@ -33,7 +33,6 @@ import {
 // makes the starting colony state S. Everything random after this point
 // comes from that one seeded stream, which is what makes runs repeatable.
 export function reset() {
-  // @ts-expect-error: rix is a setting that only batch runs create
   setSR(mulberry((P.seed * 2654435761 + 12345 + (P.rix || 0) * 7777777) >>> 0));
   setSEL(null);
   setLifeClock();
