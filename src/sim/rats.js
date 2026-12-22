@@ -4,7 +4,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { DAY, P, SR, rnd } from './constants.js';
+import { DAY, P, SR, rnd, clockTicks } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
 import { tileOf, tileOrigin, inRoad, water } from './routing.js';
@@ -192,12 +192,12 @@ export function ratStep(rat, night) {
         rat.gone = 1;
         break;
       }
-  // Every 20 ticks it feeds: up to 0.3 from each body or leftover prey
+  // 30 times a day (every 20 ticks of 600) it feeds: up to 0.3 from each body or leftover prey
   // within 20 px; from each cat bowl within 25 px, up to 1.2 (grown) or
   // 0.6 (young); and it may kill a newborn kitten in a nest within 18 px
   // whose mother is dead or more than 60 px away (chance 1% for a grown
   // rat, 0.3% for a young one, per check).
-  if ((S.tick + rat.id) % 20 === 0) {
+  if ((S.tick + rat.id) % clockTicks(20) === 0) {
     for (const remains of (S.bodies || []).concat(S.left || []))
       if (
         remains.food > 0 &&
