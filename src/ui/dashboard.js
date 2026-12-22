@@ -193,6 +193,7 @@ const count = test => S.cats.filter(test).length;
 const isThin = cat => (cat.bc ?? 1) < 0.6;
 const LEFT_ALIVE = { Adopted: 'Adopted', Dispersed: 'Left the area', Removed: 'Animal control' };
 
+// A number tile: a name, today's value and a small line of it over the days.
 function tile(host, name, value, valueOfDay, days) {
   host.innerHTML = `<h3>${name}</h3><b>${value}</b><div></div>`;
   timeChart(
@@ -202,6 +203,7 @@ function tile(host, name, value, valueOfDay, days) {
     { height: 38, bare: true },
   );
 }
+// One filled line of a daily-record column (key) over the days shown.
 function lineOverDays(host, name, key, color) {
   const days = shownDays();
   timeChart(
@@ -211,6 +213,7 @@ function lineOverDays(host, name, key, color) {
     { filled: true },
   );
 }
+// The tiles across the top of the dashboard.
 const TILES = {
   cats: host => tile(host, 'Cats', S.cats.length, row => row.cats, shownDays()),
   kittens: host =>
@@ -315,6 +318,8 @@ function comingsAndGoings(host) {
     away = S.held.length;
   host.innerHTML = `<div class="pair"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ''} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
 }
+// What cats are doing now, in a few groups: target kinds (c.tgt.k) not
+// listed here count as "Moving about", and a cat with no target as resting.
 const ACTIVITY_GROUPS = {
   stn: 'Eating or at a bowl',
   breakfast: 'Eating or at a bowl',
@@ -341,6 +346,8 @@ function activities(host) {
   }
   host.innerHTML = countBars(Object.entries(groups), BLUE);
 }
+// Deaths by cause in the period shown, adults and kittens, most common
+// first. Cats adopted, gone or removed by animal control are not deaths.
 function deathCauses(host) {
   const causes = {};
   for (const cat of S.arch.values()) {
@@ -443,6 +450,7 @@ function fightLosses(host) {
     { height: 190, share: true, filled: true },
   );
 }
+// The 8 highest-ranked cats by rank score (c.dom), in their collar colors.
 function topCats(host) {
   const top = [...S.cats].sort((a, b) => b.dom - a.dom).slice(0, 8);
   host.innerHTML = bars(
@@ -454,6 +462,7 @@ function topCats(host) {
     Math.max(0.1, ...top.map(cat => cat.dom)),
   );
 }
+// How contests over food or space ended, and how alliance stands went.
 function contestEnds(host) {
   host.innerHTML =
     splitBar([

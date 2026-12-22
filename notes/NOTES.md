@@ -1191,3 +1191,23 @@ each file's header for exactly what it does. No changes to
   counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
   so that branch never fires.
 
+
+## 2026-12-22 — Names and comments for the page code (ui/, first part)
+
+- **What changed:** the names-and-comments pass, done for `src/sim/` in
+  PRs 42 to 77, now covers ten of the thirteen files in `src/ui/` (all
+  but the map drawing: `paint.js`, `draw.js`, `looks.js`, which wait for
+  the foliage work to merge). Unclear local names are renamed (for example
+  `bf`, `bv`, `rv` in the inspector became `bestFriend`,
+  `bestFriendship`, `rival`), each function has a header comment, and
+  blocks say what they do. Two unused locals were deleted (`ms` in the
+  batch results, `lv` in the caretaker cards), and one unused lookup
+  (`live` in the family tree).
+- **Behavior:** unchanged. The page code draws no random numbers and
+  changes no sim state differently; golden traces match (33 cases) and
+  the smoke test gives `errors []`.
+- **Also found, not changed:** the inspector's "Knows N bowls" and the
+  cards' "Places known: bowls" count garbage piles and city scraps as
+  bowls (anything a cat knows that is not water). The Reality check's
+  "Kittens surviving to adulthood" counts a kitten that was adopted or
+  removed as a survivor, since `S.kdead` counts only deaths.

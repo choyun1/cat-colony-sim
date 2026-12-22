@@ -18,16 +18,19 @@ import { drawRealityCheck } from './reality-check.js';
 import { memoCard, renderFam, drawLines } from './family.js';
 import { ovInfo } from './overlay-controls.js';
 
-export function chartContext(cv) {
-  const r = Math.min(2, window.devicePixelRatio || 1);
-  const w = cv.clientWidth,
-    h = cv.clientHeight;
-  cv.width = w * r;
-  cv.height = h * r;
-  const g = cv.getContext('2d');
-  g.setTransform(r, 0, 0, r, 0, 0);
-  return [g, w, h];
+// Sizes a canvas to its box on the page, at up to twice the pixels on a
+// sharp screen, and returns [drawing context, width, height] in page pixels.
+export function chartContext(canvas) {
+  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const width = canvas.clientWidth,
+    height = canvas.clientHeight;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return [ctx, width, height];
 }
+// What a cat is doing, in words, by its target's kind (c.tgt.k) ...
 export const ACTIVITY_TEXT = {
     rest: 'Too weak to roam; lying still to save energy',
     play: 'Playing',
@@ -52,6 +55,7 @@ export const ACTIVITY_TEXT = {
     fetch: 'Fetching a kitten to move it',
     trap: 'Sniffing at a trap',
   },
+  // ... or by what it is keeping away from or waiting on (c.fl), which wins
   FLEE_TEXT = {
     sleep: 'Asleep',
     hum: 'Keeping away from a person',
@@ -59,21 +63,29 @@ export const ACTIVITY_TEXT = {
     coy: 'Running from a coyote',
     road: 'Waiting to cross the road',
   };
+// Updates everything around the map that is text: the reality check, the
+// collar-color key with counts, the header (day, cats, day or night,
+// weather, map), the Numbers list (also kept for the stats CSV), the
+// followed cats' cards and the caretakers' cards. The family tree and
+// female lines are redrawn every 300 ticks (half a day). Called about 4
+// times a second while the sim runs.
 export function ui() {
   drawRealityCheck();
-  const n = TY.map(() => 0);
-  for (const c of S.cats) n[c.t]++;
+  const countByType = TY.map(() => 0);
+  for (const c of S.cats) countByType[c.t]++;
   $('legend').innerHTML =
     '<span style="color:var(--mute)">Collar color = personality:</span>' +
-    TY.map((t, i) => `<span><i style="background:${t.col}"></i>${t.k} ${n[i]}</span>`).join('');
+    TY.map(
+      (t, i) => `<span><i style="background:${t.col}"></i>${t.k} ${countByType[i]}</span>`,
+    ).join('');
   {
-    const yl = 4 * P.slen,
-      d = dayNumber() - 1;
+    const daysPerYear = 4 * P.slen,
+      daysDone = dayNumber() - 1;
     $('hDay').textContent =
       'Year ' +
-      (Math.floor(d / yl) + 1) +
+      (Math.floor(daysDone / daysPerYear) + 1) +
       ' · Day ' +
-      ((d % yl) + 1) +
+      ((daysDone % daysPerYear) + 1) +
       (seas() >= 0 ? ' · ' + SEAS[seas()] : '');
   }
   $('hPop').textContent = S.cats.length + ' cats';
@@ -88,11 +100,14 @@ export function ui() {
       : ' · classic map') +
     ' · ' +
     climName();
-  const hp = S.contests ? (S.hawkSum / S.contests).toFixed(2) : '–';
+  // The Numbers list: [label, value] rows, run totals unless the label says
+  // "now". Most counters are in S (reset.js); "|| 0" covers counters a run
+  // has not started yet.
+  const escalatorsPerContest = S.contests ? (S.hawkSum / S.contests).toFixed(2) : '–';
   const rows = [
     ['Contests', S.contests],
     ['Fights', S.fights],
-    ['Escalators per contest', hp],
+    ['Escalators per contest', escalatorsPerContest],
     ['Alliance stands won / lost', S.coalWin + ' / ' + S.coalLoss],
     ['Births', P.gens ? S.births : 'off'],
     ['Mice alive', S.mice ?? 0],
@@ -230,9 +245,18 @@ export function ui() {
     [
       'Cats asleep right now (curled / loaf / sprawled)',
       (() => {
-        const z = S.cats.filter(c => c.sleep),
-          n = k => z.filter(c => (c.pose || 'curl') === k).length;
-        return z.length + ' (' + n('curl') + ' / ' + n('loaf') + ' / ' + n('sprawl') + ')';
+        const sleepers = S.cats.filter(c => c.sleep),
+          inPose = pose => sleepers.filter(c => (c.pose || 'curl') === pose).length;
+        return (
+          sleepers.length +
+          ' (' +
+          inPose('curl') +
+          ' / ' +
+          inPose('loaf') +
+          ' / ' +
+          inPose('sprawl') +
+          ')'
+        );
       })(),
     ],
     ['Cats playing right now', S.cats.filter(c => c.tgt && c.tgt.k === 'play').length],
@@ -240,8 +264,8 @@ export function ui() {
     [
       'Cats grooming now (themselves / each other)',
       (() => {
-        const z = S.cats.filter(c => c.gr > 0 && !c.sleep);
-        return z.filter(c => !c.grO).length + ' / ' + z.filter(c => c.grO).length;
+        const awake = S.cats.filter(c => c.gr > 0 && !c.sleep);
+        return awake.filter(c => !c.grO).length + ' / ' + awake.filter(c => c.grO).length;
       })(),
     ],
     ['Grooming sessions (self / mutual)', (S.selfGr || 0) + ' / ' + (S.alloGr || 0)],
@@ -306,11 +330,11 @@ export function ui() {
     [
       'FeLV+ / FIV+ now',
       (() => {
-        const n = S.cats.length || 1;
+        const catCount = S.cats.length || 1;
         return (
-          Math.round((100 * S.cats.filter(c => c.felv).length) / n) +
+          Math.round((100 * S.cats.filter(c => c.felv).length) / catCount) +
           '% / ' +
-          Math.round((100 * S.cats.filter(c => c.fiv).length) / n) +
+          Math.round((100 * S.cats.filter(c => c.fiv).length) / catCount) +
           '%'
         );
       })(),
@@ -342,11 +366,13 @@ export function ui() {
     [
       'Hunting skill, adults / kittens',
       (() => {
-        const a = S.cats.filter(c => c.age >= ADULT),
-          k = S.cats.filter(c => c.age < ADULT),
-          m = v =>
-            v.length ? Math.round((100 * v.reduce((x, c) => x + c.sk, 0)) / v.length) + '%' : '–';
-        return m(a) + ' / ' + m(k);
+        const adults = S.cats.filter(c => c.age >= ADULT),
+          kittens = S.cats.filter(c => c.age < ADULT),
+          averageSkill = group =>
+            group.length
+              ? Math.round((100 * group.reduce((x, c) => x + c.sk, 0)) / group.length) + '%'
+              : '–';
+        return averageSkill(adults) + ' / ' + averageSkill(kittens);
       })(),
     ],
     ['Biggest sleeping pile', (S.maxPile || 0) + 1],
@@ -398,16 +424,19 @@ export function ui() {
   setLastRows(rows);
   if (!$('numbers').hidden)
     $('ledger').innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  // Cards for the followed cats (S.mcs), from each one's story (c.mc: name,
+  // tallies in st, diary in log, how it ended in end), then the end card of
+  // a followed cat that has died, if any (memoCard, family.js).
   const ranked = [...S.cats].sort((a, b) => b.dom - a.dom);
   $('cards').innerHTML = S.mcs.length
     ? S.mcs
         .map(c => {
-          const m = c.mc,
-            g = k => m.st[k] || 0;
-          const status = m.end
-            ? m.end.why === 'Adopted'
-              ? 'Adopted on day ' + m.end.d
-              : 'Died on day ' + m.end.d
+          const story = c.mc,
+            stat = k => story.st[k] || 0;
+          const status = story.end
+            ? story.end.why === 'Adopted'
+              ? 'Adopted on day ' + story.end.d
+              : 'Died on day ' + story.end.d
             : 'Rank ' +
               (ranked.indexOf(c) + 1) +
               ' of ' +
@@ -416,34 +445,38 @@ export function ui() {
               ' · ' +
               ((c.age / DAY) | 0) +
               ' days old';
-          return `<div class="card" data-cid="${c.id}"><header><i style="background:${m.coat}"></i><div><h3>${m.name}${c.nick && !m.name.includes(c.nick) ? ' “' + c.nick + '”' : ''}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ''} ${c.fem ? 'queen' : 'tom'}</div></div></header>
-      <div class="st">${status}${hasPlotArmor(c) ? ' · plot armor' : ''} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? '' : `<div class="ty">${c.sleep ? (c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep') : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Settling in'}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
-      <div class="kv"><span>Fights won / lost</span><span>${g('won')} / ${g('lost')}</span><span>Meals taken / given up</span><span>${g('took')} / ${g('backed')}</span><span>Meals shared</span><span>${g('shared')}</span><span>Alliance stands won / lost</span><span>${g('allyWin')} / ${g('allyLoss')}</span><span>Health</span><span>${[c.uri > 0 ? 'cat flu' : '', c.felv ? 'FeLV+' : '', c.fiv ? 'FIV+' : '', c.vacc ? 'vaccinated' : '', c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '', c.old > 0 ? 'elderly' : '', c.estrus > 0 ? 'in heat' : '', c.preg > 0 ? 'pregnant' : ''].filter(Boolean).join(', ') || 'healthy'}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? ' (starving)' : (c.bc ?? 1) < 0.6 ? ' (underweight)' : (c.bc ?? 1) > 1.1 ? ' (well padded)' : ''}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ''}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${g('caught')} / ${g('missed')}</span><span>Play sessions</span><span>${g('plays')}</span><span>Places known: bowls / water</span><span>${(() => {
-        let b = 0,
-          w = 0;
-        for (const s of c.kn.keys()) Array.isArray(s) || s.kind ? w++ : b++;
-        return b + ' / ' + w;
-      })()}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${g('naps')}</span><span>Groomed others / was groomed</span><span>${g('groomed')} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${g('treats')}</span>${P.gens ? `<span>Kittens</span><span>${g('kits')}</span>` : ''}</div>
-      <ol>${m.log.map(l => `<li><span>Day ${l.d}</span>${l.text}</li>`).join('')}</ol></div>`;
+          return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? ' “' + c.nick + '”' : ''}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ''} ${c.fem ? 'queen' : 'tom'}</div></div></header>
+      <div class="st">${status}${hasPlotArmor(c) ? ' · plot armor' : ''} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${story.end ? '' : `<div class="ty">${c.sleep ? (c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep') : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Settling in'}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
+      <div class="kv"><span>Fights won / lost</span><span>${stat('won')} / ${stat('lost')}</span><span>Meals taken / given up</span><span>${stat('took')} / ${stat('backed')}</span><span>Meals shared</span><span>${stat('shared')}</span><span>Alliance stands won / lost</span><span>${stat('allyWin')} / ${stat('allyLoss')}</span><span>Health</span><span>${[c.uri > 0 ? 'cat flu' : '', c.felv ? 'FeLV+' : '', c.fiv ? 'FIV+' : '', c.vacc ? 'vaccinated' : '', c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '', c.old > 0 ? 'elderly' : '', c.estrus > 0 ? 'in heat' : '', c.preg > 0 ? 'pregnant' : ''].filter(Boolean).join(', ') || 'healthy'}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? ' (starving)' : (c.bc ?? 1) < 0.6 ? ' (underweight)' : (c.bc ?? 1) > 1.1 ? ' (well padded)' : ''}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ''}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat('caught')} / ${stat('missed')}</span><span>Play sessions</span><span>${stat('plays')}</span><span>Places known: bowls / water</span><span>${(() => {
+        let bowlsKnown = 0,
+          waterSpotsKnown = 0;
+        for (const place of c.kn.keys())
+          Array.isArray(place) || place.kind ? waterSpotsKnown++ : bowlsKnown++;
+        return bowlsKnown + ' / ' + waterSpotsKnown;
+      })()}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat('naps')}</span><span>Groomed others / was groomed</span><span>${stat('groomed')} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat('treats')}</span>${P.gens ? `<span>Kittens</span><span>${stat('kits')}</span>` : ''}</div>
+      <ol>${story.log.map(entry => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join('')}</ol></div>`;
         })
         .join('') + memoCard()
     : memoCard() ||
       '<p class="note">Turn on "Include Noki & Meko" and restart, or select a cat on the map and press Track.</p>';
   {
-    const lv = (v, a, b, c) => (v < a ? b : v > c ? '' : '');
-    const cs = (S.carers || []).slice(0, 4);
+    // Caretaker cards, at most 4: manner from their traits (generosity,
+    // reliability, punctuality, patience, favoritism), the types they like
+    // most and least (cr.taste, one weight per type), and up to 4 favorite
+    // cats (affection over 0.15) from their memory of cats (cr.mem).
+    const shownCarers = (S.carers || []).slice(0, 4);
     $('carenote').textContent = P.care
       ? (S.carers.length > 4 ? 'Showing 4 of ' + S.carers.length + '. ' : '') +
         'Each lives in the house, fills the bowls on rounds, hand-feeds, and gets to know individual cats.'
       : 'Caretaker is switched off: bowls refill on their own and nobody hand-feeds.';
     $('carers').innerHTML = P.care
-      ? cs
+      ? shownCarers
           .map(cr => {
-            const fav = [...cr.mem.entries()]
-              .filter(([, m]) => m.aff > 0.15)
+            const favorites = [...cr.mem.entries()]
+              .filter(([, memory]) => memory.aff > 0.15)
               .sort((a, b) => b[1].aff - a[1].aff)
               .slice(0, 4);
-            const tr = [
+            const manner = [
               cr.gen > 1.1 ? 'Generous' : cr.gen < 0.9 ? 'Thrifty' : 'Steady with food',
               cr.rel > 0.93
                 ? 'never misses a day'
@@ -460,8 +493,8 @@ export function ui() {
             ]
               .filter(Boolean)
               .join(', ');
-            const lk = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]),
-              st = cr.vacant
+            const tastesRanked = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]),
+              status = cr.vacant
                 ? 'Gone: ' + cr.why.toLowerCase()
                 : cr.away >= dayNumber()
                   ? 'Away'
@@ -470,14 +503,16 @@ export function ui() {
                       ? 'Home, rounds done'
                       : 'Home'
                     : 'On rounds';
-            return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${st}</div></div></header>
-       <div class="st">${tr}. Has a soft spot for ${TY[lk[0][1]].k.toLowerCase()}s, less taken with ${TY[lk[5][1]].k.toLowerCase()}s.</div>
+            return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${status}</div></div></header>
+       <div class="st">${manner}. Has a soft spot for ${TY[tastesRanked[0][1]].k.toLowerCase()}s, less taken with ${TY[tastesRanked[5][1]].k.toLowerCase()}s.</div>
        <div class="kv"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Usual start</span><span>${(() => {
-         const m = Math.round((((6 + cr.start * 24) % 24) * 60) / 5) * 5;
-         return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' am';
+         // cr.start is the time of day as a fraction of a day from 6 am
+         // (0.04 to 0.12: about 7 to 9 am), rounded to 5 minutes
+         const minutes = Math.round((((6 + cr.start * 24) % 24) * 60) / 5) * 5;
+         return Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') + ' am';
        })()}</span></div>
-       ${fav.length ? '<div class="ty" style="margin-bottom:4px">Favorites</div><ol>' + fav.map(([id, m]) => `<li><span>${'♥'.repeat(1 + Math.floor(m.aff * 3))}</span>${m.name ? '“' + m.name + '”, ' : ''}${TY[m.t].k.toLowerCase()} #${id}</li>`).join('') + '</ol>' : ''}
-       ${cr.log.length ? '<ol style="margin-top:8px">' + cr.log.map(l => `<li><span>Day ${l.d}</span>${l.text}</li>`).join('') + '</ol>' : ''}</div>`;
+       ${favorites.length ? '<div class="ty" style="margin-bottom:4px">Favorites</div><ol>' + favorites.map(([id, memory]) => `<li><span>${'♥'.repeat(1 + Math.floor(memory.aff * 3))}</span>${memory.name ? '“' + memory.name + '”, ' : ''}${TY[memory.t].k.toLowerCase()} #${id}</li>`).join('') + '</ol>' : ''}
+       ${cr.log.length ? '<ol style="margin-top:8px">' + cr.log.map(entry => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join('') + '</ol>' : ''}</div>`;
           })
           .join('')
       : '';
