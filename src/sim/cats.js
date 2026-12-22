@@ -5,6 +5,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TY, DAY, P, SR, rnd, clamp, gauss } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
@@ -26,6 +27,10 @@ import { underCover } from './movement.js';
 // ---------- senses ----------
 // How far a cat sees, in px: 220 times its senses trait, x0.75 at night,
 // down to x0.75 in rain, x1.3 sitting still on a perch.
+/**
+ * @param {Cat} cat
+ * @param {boolean} night
+ */
 export const sightRange = (cat, night) =>
   220 *
   cat.tr.sen *
@@ -33,12 +38,18 @@ export const sightRange = (cat, night) =>
   (1 - 0.25 * wetNow()) *
   (cat._pe && !cat.moving ? 1.3 : 1);
 // How far it hears: 70 px times its senses, down to half in rain.
+/** @param {Cat} cat */
 export const hearingRange = cat => 70 * cat.tr.sen * (1 - 0.5 * wetNow());
 // How far it notices prey that is keeping still: 110 to 180 px (cautious
 // cats watch more), times senses, x0.75 at night, less in tall meadow
 // grass (by season) or a standing crop (x0.55 until the harvest), down to
 // half in snow, x0.2 for hidden prey and x0.4 in a nest. Never less than
 // 45 px times senses (less for hidden or nesting prey).
+/**
+ * @param {Cat} cat
+ * @param {boolean} night
+ * @param {Prey} prey
+ */
 export const stillPreyRange = (cat, night, prey) =>
   Math.max(
     (110 + 70 * cat.tr.cau) *
@@ -57,11 +68,17 @@ export const stillPreyRange = (cat, night, prey) =>
     45 * cat.tr.sen * (prey.hid ? 0.2 : 1) * (prey.nest ? 0.5 : 1),
   );
 // sleep debt: how far past ready-for-bed a cat has been kept up (1 = a whole day overdue); slows it, dulls it, shortens its temper
+/** @param {Cat} cat */
 export const tiredness = cat => clamp(((cat.sd || 0) - 0.25) / 0.75, 0, 1); // penalties: none for the first 6 hours owed, full at a day
+/** @param {Cat} cat */
 export const sleepDebt = cat => Math.min(1, cat.sd || 0); // how much sleep is owed (drives catnaps)
 // How far away a cat reacts to a threat: the larger of 60% of its sight
 // and its hearing, times 0.5 + caution, x1.4 with Cat armor, down 30%
 // when tired.
+/**
+ * @param {Cat} cat
+ * @param {boolean} night
+ */
 export const threatRange = (cat, night) =>
   Math.max(sightRange(cat, night) * 0.6, hearingRange(cat)) *
   (0.5 + cat.tr.cau) *
@@ -73,6 +90,7 @@ export const napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
 // Tries to take a nap: here and now if the spot is safe, on a perch, or
 // under cover by day; otherwise it heads for a refuge within 120 px to
 // nap there. Returns false if neither is possible.
+/** @param {Cat} cat */
 export function napTry(cat) {
   if (safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) {
     cat.sleep = true;
@@ -99,7 +117,20 @@ export function napTry(cat) {
 // random age (skewed young, up to about 5 years past adulthood) and will
 // live 9 to 15 years. Every field a cat has is listed here; what they
 // mean: docs/GLOSSARY.md.
+/**
+ * @param {number} type
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [energy]
+ * @param {number} [ability]
+ * @param {Traits} [genes]
+ * @param {CoatGenes} [coatGenes]
+ * @param {boolean} [female]
+ * @returns {Cat}
+ */
 export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
+  // G, tr, cg and coat are filled in right after this
+  /** @type {Cat} */
   const c = {
     id: S.nid++,
     joinT: S.tick || 0,
@@ -225,10 +256,10 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     hero: false,
     line: 0,
     wound: 0,
-    G: null,
-    tr: null,
-    cg: null,
-    coat: null,
+    G: /** @type {any} */ (null),
+    tr: /** @type {any} */ (null),
+    cg: /** @type {any} */ (null),
+    coat: /** @type {any} */ (null),
     tame0: 0,
     // Fields that other code creates on first use. They start here as
     // undefined, which reads exactly like a missing field (no code checks
@@ -302,6 +333,11 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
 // of the time. Otherwise a random field spot, mostly not in the woods
 // (70% of woods spots are turned down); loners (soc < 0) keep more than
 // 250 px from the house. After 30 tries, any field spot.
+/**
+ * @param {number} type
+ * @param {number} [tileIndex]
+ * @returns {Point}
+ */
 export function homeSpot(type, tileIndex) {
   tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
   const [originX, originY] = tileOrigin(tileIndex),
@@ -325,11 +361,12 @@ export function homeSpot(type, tileIndex) {
   return fieldSpot(tileIndex);
 }
 // whether the cat's home is within 120 px of a shed's center
+/** @param {Cat} cat */
 export function sheltered(cat) {
   const layout = patchAt(cat.hx, cat.hy),
     [originX, originY] = tileOrigin(tileOf(cat.hx, cat.hy));
   return layout.sheds.some(
-    shed =>
+    (/** @type {Box} */ shed) =>
       Math.hypot(originX + shed.x + shed.w / 2 - cat.hx, originY + shed.y + shed.h / 2 - cat.hy) <
       120,
   );
@@ -340,12 +377,14 @@ export function sheltered(cat) {
 // 15%, spread evenly over the ellipse's inner 90%), along a hedgerow
 // (next 10%), or any field spot. A mouse that would start in water or on
 // a road is not added.
+/** @param {number} [tileIndex] */
 export function spawnPrey(tileIndex) {
   tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
-  let x,
-    y,
+  // every branch below sets x and y
+  let /** @type {any} */ x,
+    /** @type {any} */ y,
     draw = SR();
   if (layout.crop && draw < 0.25) {
     x = originX + layout.crop.x + rnd(4, layout.crop.w - 4);
@@ -384,6 +423,7 @@ export function spawnPrey(tileIndex) {
   S.prey.push(newPrey(x, y, rnd(0, 0.2)));
 }
 // what kind of prey this is: the key in S.kills and PALATABILITY
+/** @param {Prey} prey */
 export const preyKind = prey =>
   prey.bird ? 'bird' : prey.rat ? 'rat' : prey.rabbit ? 'rabbit' : 'mouse';
 // one fixed shape for every mouse and bird, so the engine keeps them fast
@@ -415,10 +455,17 @@ export function newPrey(x, y, fear, bird) {
   };
 }
 // a cat's name: Noki's or Meko's name, else type and number ("Bold #12")
+/** @param {Cat} cat */
 export const catName = cat => (cat.mc ? cat.mc.name : TY[cat.t].k + ' #' + cat.id);
 // Notes something that happened to a cat. Every cat keeps its 3 latest
 // events (c.lg, at most one of a kind per day) for the inspector. Noki &
 // Meko also count it under `stat` and keep a diary of 9 entries.
+/**
+ * @param {Cat} cat
+ * @param {string} key
+ * @param {string | null} text
+ * @param {string} [stat]
+ */
 export function logEvent(cat, key, text, stat) {
   if (text) {
     const day = dayNumber(),
@@ -438,14 +485,21 @@ export function logEvent(cat, key, text, stat) {
   if (cat.mc.log.length > 9) cat.mc.log.pop();
 }
 // makes a cat one of the story cats (Noki & Meko), with a diary
+/**
+ * @param {Cat} cat
+ * @param {string} name
+ * @param {string} coat
+ */
 export function makeMC(cat, name, coat) {
   cat.mc = { name, coat, st: {}, last: {}, log: [], end: null };
 }
 // Cat armor: Noki & Meko are harder to hurt when that setting is on
+/** @param {Cat} cat */
 export const hasPlotArmor = cat => P.armor && cat.hero;
 // How well a cat fights: its ability, x0.75 to x1 by body condition,
 // x0.7 rising to x1 between weaning and twice adult age, down 30% when
 // wounded and 35% when old; +0.35 with Cat armor.
+/** @param {Cat} cat */
 export const fightAbility = cat =>
   cat.ab *
     (0.75 + 0.25 * cat.bc) *
@@ -454,6 +508,10 @@ export const fightAbility = cat =>
     (1 - 0.35 * (cat.old || 0)) +
   (hasPlotArmor(cat) ? 0.35 : 0);
 // how friendly cat a is toward cat b, 0 to 1
+/**
+ * @param {Cat} a
+ * @param {Cat} b
+ */
 export const friend = (a, b) => a.fr.get(b.id) || 0;
 // average playfulness of each personality type, in TY's order
 export const TYPE_PLAYFULNESS = [0.25, 1, 0.6, 0.45, 0.2, 0.15];

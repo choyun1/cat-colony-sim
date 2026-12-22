@@ -61,6 +61,53 @@ rat behavior (`sim/rats.js`).
 - `docs/HANDOFF.md` section 8: Bradshaw 2012 ch. 8 and Devillard et al.
   2003 (dispersal), used for behavior in v74.
 
+## Related work: other models of cats and dogs
+
+Models that ask similar questions, added 2026-12-22 at Cho's request.
+None of them sets a rate here, and no code was taken from any of them.
+A model's result follows from its own assumptions, so agreeing with one
+is a cross-check, not evidence about real cats.
+
+- **[Ireland 2016]** Ireland T, Miller Neilan R. A spatial agent-based
+  model of feral cats and analysis of population and nuisance controls.
+  *Ecological Modelling* 337:123–136.
+  https://doi.org/10.1016/j.ecolmodel.2016.06.014 . Read: abstract, on its
+  [CoMSES page](https://catalog.comses.net/publications/59581), which
+  lists NetLogo and R and says the code was not found. The closest
+  published relative of this simulator: individual cats survive, breed
+  and move on a map. It compares TNR with trap-vasectomy-hysterectomy-return
+  (TVHR), which leaves a cat infertile but still making the hormones that
+  drive mating behavior. Both can cut the population greatly; TVHR does
+  moderately better on numbers, TNR much better on nuisance such as
+  spraying and noise. Used in area 5 (nuisance from intact cats).
+- **[Miller 2014]** Full entry in area 5. An individual-based model built in
+  the Vortex software, without a map or behavior, run for 50 years. For
+  an isolated population it expects decline when 15% to 20% of the
+  breeding cats are sterilized every 6 months; with cats arriving from
+  untreated neighbors, 30% of the unsterilized cats every 6 months.
+- **[Venning 2021]** Venning KRW, Saltré F, Bradshaw CJA. Predicting targets
+  and costs for feral-cat reduction on large islands using stochastic
+  population models. *Conservation Science and Practice* 3(8):e448.
+  https://doi.org/10.1111/csp2.448 . Code in R:
+  https://github.com/KathrynVenning/FeralCatEradication . Read: abstract
+  and the code's README. Culling, not TNR, on Kangaroo Island, Australia:
+  removing at least 35% of the cats every year for 10 years leaves 10% of
+  the starting number. A population model with no individual cats.
+- **Feline-Simulation-GAMA-Env**, GitHub user razyrick:
+  https://github.com/razyrick/Feline-Simulation-GAMA-Env . Read: README. An
+  "academic project" on stray cat reproduction
+  in the GAMA modeling platform. No paper found.
+- **Urban Stray Dog Populations**, GitHub user HudaF:
+  https://github.com/HudaF/Urban-Stray-Dog-Populations-Agent-Based-Modeling .
+  Read: README. A NetLogo model of stray dogs and rabies in Pakistan,
+  built to argue for vaccination and neutering over culling. No paper
+  found.
+
+**A possible cross-check, not run:** give the simulator Miller 2014's
+sterilization rates, with and without newcomers, and see whether colonies
+shrink at similar rates. The simulator now has no TVHR option, so Ireland
+2016's comparison would need new code.
+
 ## Area 1: disease
 
 ### Sources read
@@ -491,7 +538,8 @@ adult-years), added up over all maps.
   passages on abandonment and dispersal. Their model adds four abandoned
   6-month-old kittens per 6 months to a 0.5 km² area. That is their
   assumption, not a measurement; they call abandoned adults
-  "comparatively rare".
+  "comparatively rare". Their sterilization results are under "Related
+  work" above.
 - **[Gunther 2015]** Gunther I, Raz T, Berke O, Klement E. Nuisances and
   welfare of free-roaming cats in urban settings and their association
   with cat reproduction. *Prev Vet Med* 119(3–4):203–210. Read: abstract.
@@ -543,6 +591,7 @@ this problem.
 | Trips and illness | `caretakerLifeDay` | 1.5 a year, 1 to 4 `DAY` each (1.3 to 5 weeks of the sim's year) | 629 `DAY`, 8% of the year | uncited: tuning guess. |
 | New caretaker in an empty house | `caretakerLifeDay` | 2 a year; a tolerant neighbor may feed before that | 12 | uncited: tuning guess. |
 | Neighbors' causes of annoyance | `COMPLAINT_CAUSES` | dead cats, noise, mess, too many cats | 229 complaints: mess 38%, too many cats 36%, dead cats 23%, noise 3% | causes cited: carcasses (Gunther 2015), noise and soiling (Rand 2024). See difference 3. |
+| Nuisance from intact cats | `step`, neighbors | annoyance added at each half-day check, per cat near a house: mess 0.4 for an intact tom and 0.12 for any other adult; at night, noise 2.5 for a queen in heat | | direction supported by another model, not by data: with TNR, nuisance falls much more than with a surgery that keeps the hormones (Ireland 2016). Values: tuning guess. |
 | Neighbors' tolerance and grudges, animal control's response | `sim/people.js` | tolerance 1 to 1.8 and response 35% to 80% by landscape | 82 visits, 31 cats removed | uncited: tuning guess. |
 | Animal control policy | `ANIMAL_CONTROL_POLICY` | farm: removes every cat; suburb, industrial: spares ear-tipped cats; city: neuters and returns healthy adults | | uncited: tuning guess (which policy goes with which landscape). |
 | Passers-by feeding cats | `step` | Old city only; 90% carry 1 to 3 snacks | | uncited: tuning guess. |

@@ -1083,3 +1083,26 @@ each file's header for exactly what it does. No changes to
   cases) and the smoke test (`errors []`) were rerun, not the 32 maps or
   the fuzz test.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — animal drawings: dogs, coyotes, foxes, raiders to scale
+
+- **What changed (`src/ui/draw.js`, drawing only):** Cho asked for dogs that
+  look like dogs, coyotes thinner than dogs, fox ears, and raiders drawn to
+  scale. Dogs now have folded flap ears, a pale muzzle, legs and a curled
+  tail. Coyotes are narrow, with pointed ears and a black-tipped tail. Foxes
+  have black-backed ears. The size of each animal, nose to rump, is now its
+  real length times 0.35 px per cm, the scale at which a grown female cat
+  (50 cm) is already drawn (about 17.6 px).
+- **Lengths, nose to rump (before to after, px):** raccoon 57 cm (27 to 20),
+  opossum 41 cm (29 to 14), skunk 37 cm (27 to 13), fox 60 cm (30 to 21),
+  coyote 90 cm (35 to 32), dog 90 cm (36 to 32).
+- **Sources:** raccoon, skunk, fox (eastern US average) and coyote: total
+  minus tail length, Mammals of Minnesota, University of Minnesota Duluth
+  (mnmammals.d.umn.edu). Opossum: averages on Wikipedia, "Virginia opossum".
+  Cat: stray and feral cats in Western Australia, females 504 mm (Animals
+  2020, 10, 707; PMC7222765). The dog's length is an estimate for a medium
+  stray, and all body widths are drawing choices. Mice, rats, rabbits and
+  birds were not rescaled.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). Smoke
+  test `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled`
+  kind, 16 flags.

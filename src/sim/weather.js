@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { RW, DAY, P, SR, rnd, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { roadNear, LANDS } from './map/terrain.js';
@@ -83,6 +84,7 @@ export const wetNow = () => (P.wx && S ? S.wet : 0);
 // snow: 1 = snows when wet in winter, a fraction = only some winter storms are snow, 0 = never; breed: chance of a queen coming into heat;
 // mB/mD: mouse births and deaths; birds and rats: how many come and breed; torpor: how much raccoons and skunks hole up (used by wildlife);
 // pred: how hard foxes, coyotes and raptors hunt (higher while feeding young)
+/** @type {Record<string, Climate>} */
 export const CLIMS = {
   'New England': {
     cold: [0.003, 0, 0.006, 0.013],
@@ -183,6 +185,7 @@ export const CLIMS = {
     note: 'Very hot, dry summers with a short stormy monsoon and cool, dry winters; water is the hard part.',
   },
 };
+/** @type {Record<string, string>} */
 export const CLIMDEF = {
   farm: 'New England',
   suburb: 'Midwest',
@@ -194,11 +197,12 @@ export const CLIMDEF = {
 const climMain = () => {
   if (!LY || !LY.length) return null;
   if (LY[0]._cm !== undefined) return LY[0]._cm;
+  /** @type {Record<string, number>} */
   const countByKind = {};
   for (const layout of LY) countByKind[layout.kind] = (countByKind[layout.kind] || 0) + 1;
   let best = null;
   for (const kind in countByKind) if (!best || countByKind[kind] > countByKind[best]) best = kind;
-  LY[0]._cm = best;
+  LY[0]._cm = /** @type {LandKind | null} */ (best);
   return best;
 };
 // the climate setting, or for "Match landscape" the default for the
@@ -206,19 +210,20 @@ const climMain = () => {
 const climNameNow = () =>
   P.climate && P.climate !== 'Match landscape'
     ? P.climate
-    : CLIMDEF[LANDS[P.land]] || CLIMDEF[climMain()] || 'New England';
+    : CLIMDEF[LANDS[P.land]] || CLIMDEF[/** @type {string} */ (climMain())] || 'New England';
 // climName() and climateProfile() are called thousands of times a tick, so they keep
 // their last answer and work it out again only when something it depends on
 // has changed: the climate and landscape settings, or the map (LY, a new
 // array for each map, and its length). The answer is always the same as
 // working it out afresh (NOTES.md, 2026-12-21).
+/** @type {{ climate?: string, land?: string, layout?: Layout[], tiles: number, name: string, profile: Climate }} */
 const climMemo = {
   climate: undefined,
   land: undefined,
   layout: undefined,
   tiles: -1,
-  name: undefined,
-  profile: undefined,
+  name: /** @type {any} */ (undefined),
+  profile: /** @type {any} */ (undefined),
 };
 const climMemoNow = () => {
   const memo = climMemo,
@@ -266,19 +271,37 @@ export const heatNow = () => {
 /** @type {Record<string, number>} */
 export const RAT_CAPACITY = { farm: 20, suburb: 8, ind: 30, city: 45 };
 // in a crop field (meadow-grid cells marked 2, the crop; not on a road)
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inCrop = (x, y) => gridAt(MM, x, y) === 2 && !inRoad(x, y);
 // inside one of the patch's piles (each pile is [x, y, radius])
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inPile = (x, y) => {
   const patchX = localX(x),
     patchY = localY(y);
   return patchAt(x, y).piles.some(pile => Math.hypot(pile[0] - patchX, pile[1] - patchY) < pile[2]);
 };
 // index of the 50 px cell of the danger grid (DG) that holds (x, y)
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const dangerGridIndex = (x, y) =>
   clamp((y / 50) | 0, 0, DGH - 1) * DGW + clamp((x / 50) | 0, 0, DGW - 1);
 // Distance from point (px, py) to the segment a-b. t is how far along a-b
 // the nearest point lies (0 at a, 1 at b), found by projecting the point
 // onto the line and clamping to the segment.
+/**
+ * @param {number} px
+ * @param {number} py
+ * @param {Point} a
+ * @param {Point} b
+ */
 export function distToSegment(px, py, a, b) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -286,6 +309,10 @@ export function distToSegment(px, py, a, b) {
   return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
 }
 // within 10 px of a hedgerow or 7 px of a fence or wall
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inHedge = (x, y) => {
   const layout = patchAt(x, y),
     patchX = localX(x),
@@ -301,6 +328,11 @@ export const inHedge = (x, y) => {
 // coyotes keep to wild ground (woods, meadows, fields, open ground away from buildings) and cross yards and streets quickly.
 // nearBuilt: within `margin` px of a shed or city building, or within
 // margin + 60 px of the house's center.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} margin
+ */
 export const nearBuilt = (x, y, margin) => {
   const layout = patchAt(x, y),
     patchX = localX(x),
@@ -327,6 +359,10 @@ export const nearBuilt = (x, y, margin) => {
 };
 // wild ground: off roads and water, and in woods, meadow or crop, or
 // more than 90 px from buildings
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const wildGround = (x, y) =>
   !inRoad(x, y) &&
   !water(x, y) &&
@@ -334,6 +370,7 @@ export const wildGround = (x, y) =>
 // Picks a coyote's next waypoint on its patch: x 150 to 950 px across,
 // y from 60 px down to its limit (fb). Up to 14 tries to land on wild
 // ground; after that the last try is kept.
+/** @param {WildAnimal} coyote */
 export const coyoteWaypoint = coyote => {
   let x, y;
   for (let attempt = 0; attempt < 14; attempt++) {
@@ -345,6 +382,10 @@ export const coyoteWaypoint = coyote => {
   coyote.wy = y;
 };
 // inside a shed
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inShed = (x, y) => {
   const patchX = localX(x),
     patchY = localY(y);
@@ -354,6 +395,10 @@ export const inShed = (x, y) => {
   );
 };
 // within 9 px (each way) of a tree trunk
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const atTree = (x, y) => {
   const patchX = localX(x),
     patchY = localY(y);
@@ -364,10 +409,11 @@ export const atTree = (x, y) => {
 // Safe from a predator: in a trap; or, for an animal with no cat type,
 // in a shed or at a tree; or, for a cat, in a shed, up a tree, or (once
 // weaned) on a perch.
+/** @param {Cat | WildAnimal} animal */
 export const safeSpot = animal => {
   if (animal.inTrap) return true;
   if (animal.t == null) return inShed(animal.x, animal.y) || atTree(animal.x, animal.y);
-  envOf(animal);
+  envOf(/** @type {Cat} */ (animal));
   return animal._sh || animal._tr || (animal._pe && animal.age >= WEAN_A);
 };
 // The nearest place to escape to on the cat's patch, closer than
@@ -382,6 +428,7 @@ export function refuge(cat, maxDist) {
   const tileIndex = tileOf(cat.x, cat.y),
     [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
+  /** @type {Point | null} */
   let best = null,
     bestDist = maxDist;
   if (cat.age >= WEAN_A) {
@@ -418,6 +465,7 @@ const seasNow = () =>
     : -1;
 // seas() keeps its last answer the same way, until the tick, the colony or a
 // season setting changes (NOTES.md, 2026-12-21)
+/** @type {{ state?: State, tick?: number, on?: boolean, slen?: number, first?: string, season: number }} */
 const seasMemo = {
   state: undefined,
   tick: undefined,
@@ -446,6 +494,10 @@ export const seas = () => {
   return memo.season;
 };
 // this season's entry of a four-season list, or `none` with seasons off
+/**
+ * @param {number[]} bySeason
+ * @param {number} none
+ */
 export const seasonValue = (bySeason, none) => {
   const season = seas();
   return season < 0 ? none : bySeason[season];
@@ -456,6 +508,7 @@ export const yearPhase = () => {
   return ((S.tick / (P.slen * DAY) + Math.max(0, SEAS.indexOf(P.season0))) / 4) % 1;
 };
 // each climate's latitude sets how long the days are through the year (sunrise to sunset, plus an hour of twilight)
+/** @type {Record<string, number>} */
 const CLIMATE_LATITUDE = {
   'New England': 42.4,
   'Midwest': 41.9,
@@ -471,6 +524,7 @@ const CLIMATE_LATITUDE = {
 // (24 / pi) x acos(-tan(latitude) x tan(declination)) hours; plus 1 hour
 // of twilight. At 42.4 degrees north (New England) that is about 9.9 hours
 // at midwinter and 16.1 at midsummer.
+/** @param {number} yearShare */
 const dayLenH = yearShare => {
   const latitude = ((CLIMATE_LATITUDE[climName()] || 42) * Math.PI) / 180,
     declination = ((23.44 * Math.PI) / 180) * Math.sin(2 * Math.PI * yearShare);

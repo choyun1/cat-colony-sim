@@ -29,6 +29,16 @@
  */
 
 /**
+ * A rectangle on a patch, such as a shed: its top-left corner, measured from
+ * the patch's own corner, and its size, px.
+ * @typedef {object} Box
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} h
+ */
+
+/**
  * One value per heritable trait (sim/genetics.js, TRAITS). Used for a cat's
  * genes (G) and for the traits it shows (tr).
  * @typedef {object} Traits
@@ -185,6 +195,198 @@
  * @property {number} [done] 1 once it has been checked
  */
 
+// ---------- settings ----------
+
+/**
+ * All settings (P in sim/constants.js). docs/GLOSSARY.md ("Settings") gives
+ * each one's label on the page.
+ * @typedef {object} Settings
+ * @property {number} k map size, patches per side
+ * @property {boolean} rmap random maps; false: the fixed farm patch
+ * @property {string} land landscape (LANDS in sim/map/terrain.js)
+ * @property {number} seed map seed
+ * @property {number} n0 cats per colony at the start
+ * @property {number} food food supply, times the default
+ * @property {number} share share of food from bowls, 0 to 1
+ * @property {number} st bowls in use per patch
+ * @property {number} cost fight cost, times the prize
+ * @property {number} dodge base chance that prey escapes a pounce, 0 to 1
+ * @property {number} traf traffic, times the default
+ * @property {boolean} wx weather
+ * @property {number} rain wetness, 0 to 1
+ * @property {boolean} seasons
+ * @property {number} slen season length, days
+ * @property {boolean} hier hierarchy
+ * @property {boolean} ally alliances
+ * @property {boolean} road traffic
+ * @property {boolean} coyote coyotes
+ * @property {boolean} gens kittens
+ * @property {boolean} care caretakers and passers-by
+ * @property {boolean} autoBowls bowls refill without caretakers
+ * @property {boolean} adopt adopters
+ * @property {number} rate adopters' visits per week
+ * @property {number} tnr traps set per week per colony
+ * @property {string} tnrMode Off, Steady or Campaign
+ * @property {number} tgt campaign target, share of adults neutered, 0 to 1
+ * @property {boolean} kitadopt adopt out tame kittens
+ * @property {boolean} ac animal control
+ * @property {number} dump abandoned pets per season per colony
+ * @property {number} imm newcomers per week
+ * @property {string} prior newcomers' likely type (PRIOR)
+ * @property {boolean} mc include Noki and Meko
+ * @property {boolean} armor plot armor
+ * @property {boolean} birds
+ * @property {boolean} scraps
+ * @property {string} pref which cats people favor (PREF)
+ * @property {string} preset starting mix of types (PRESETS)
+ * @property {number} bruns batch panel: runs
+ * @property {number} bdays batch panel: days per run
+ * @property {boolean} dis contagious disease
+ * @property {boolean} raid bowl raiders
+ * @property {boolean} pred other predators
+ * @property {boolean} life caretaker life events
+ * @property {boolean} heat summer heat and thirst
+ * @property {boolean} rats
+ * @property {boolean} rabbits
+ * @property {boolean} voc cat calls
+ * @property {boolean} dust fight clouds
+ * @property {string} season0 starting season
+ * @property {string} climate a name in CLIMS, or 'Match landscape'
+ * @property {number} [rix] batch runs: run number, so that runs on one map
+ *   differ
+ * @property {number} [crQuit] test runs: the year in which caretakers quit
+ * @property {number} [crRel] test runs: caretakers' reliability, times theirs
+ */
+
+// ---------- the map ----------
+
+/**
+ * The kind of a patch: farmstead, suburban edge, industrial lot or old city.
+ * @typedef {'farm' | 'suburb' | 'ind' | 'city'} LandKind
+ */
+
+/**
+ * An ellipse, such as woods or a pond: its center and half-widths, px.
+ * @typedef {object} Ellipse
+ * @property {number} cx
+ * @property {number} cy
+ * @property {number} rx
+ * @property {number} ry
+ */
+
+/**
+ * A fence or wall: its points, and what it is made of.
+ * @typedef {Point[] & { k?: 'stone' | 'fence' | 'chain' }} Wall
+ */
+
+/**
+ * A building: barn, garden shed, neighbor's house, warehouse or cat house.
+ * col is a neighbor's house's color, 0 to 4.
+ * @typedef {Box & { k: 'barn' | 'shed' | 'house' | 'wh' | 'cathouse',
+ *   col?: number }} Shed
+ */
+
+/**
+ * A city building. c is its color, 0 to 5; gap, the space to leave around
+ * it, px, is there only while a place is being looked for.
+ * @typedef {Box & { c: number, gap?: number }} Block
+ */
+
+/**
+ * What one patch holds (LY, one per patch; made by genTile in
+ * sim/map/tiles.js). All positions are measured from the patch's top left
+ * corner, px.
+ * @typedef {object} Layout
+ * @property {LandKind} kind
+ * @property {Ellipse} woods woods; in the old city, a park
+ * @property {Point} house the caretaker's house: its middle
+ * @property {Point[]} stn where the four bowls can be
+ * @property {Point} dump the scrap pile
+ * @property {Point} den where predators come from, in the woods
+ * @property {Ellipse | null} pond
+ * @property {Point[]} trees
+ * @property {Shed[]} sheds
+ * @property {Point[][]} hedges each hedge's points
+ * @property {(Box & { rect: true })[]} meadows
+ * @property {(Box & { ang: number }) | null} crop ang: 0 if wider than tall,
+ *   else 1
+ * @property {[number, number, number][]} piles brush, rubble or pallets:
+ *   x, y, radius
+ * @property {Wall[]} walls
+ * @property {(Box & { k?: 'square' })[]} lots parking lots; square: the
+ *   market square
+ * @property {(Box & { k: 'lawn' | 'pasture' })[]} lawns
+ * @property {Point[][]} drives each driveway's two ends
+ * @property {[number, number, 'stall' | 'cafe' | 'bowl'][]} [scraps] old city
+ *   only: x, y, what it is
+ * @property {Block[]} [blocks] old city only
+ * @property {LandKind | null} [_cm] first patch only: the map's most common
+ *   kind, kept by climMain
+ */
+
+/**
+ * A line of points with the distance along it at each one (cum) and its
+ * length, px.
+ * @typedef {{ pts: Point[], cum: number[], len: number }} MeasuredLine
+ */
+
+/**
+ * A road's kind, as first drawn: w its width, px; tm how often cars come,
+ * times a main road's.
+ * @typedef {object} RoadSketch
+ * @property {Point[]} pts
+ * @property {'main' | 'access' | 'street' | 'lane' | 'alley'} k
+ * @property {number} w
+ * @property {number} tm
+ */
+
+/**
+ * A road (ROADS); cds are the middles of its turnarounds.
+ * @typedef {RoadSketch & MeasuredLine & { cds: Point[] }} Road
+ */
+
+/**
+ * A stream (STREAMS); br are its footbridges, and ditch marks a drainage
+ * ditch.
+ * @typedef {{ pts: Point[], br: Point[], ditch?: boolean }} Stream
+ */
+
+/**
+ * A point on a road, in patch px: a is the road's heading, ri its index in
+ * ROADS, s the distance along it, px.
+ * @typedef {{ x: number, y: number, a: number, ri: number, s: number }} RoadPoint
+ */
+
+/**
+ * A walk around water: the points after the start, and its length, px.
+ * @typedef {{ pts: Point[], len: number }} Route
+ */
+
+/**
+ * The route grid (sim/routing.js): 1 for each 16 px square in water. _eb
+ * marks the steps between squares that water blocks; _wm is the water grid
+ * it was made from.
+ * @typedef {Uint8Array & { _eb: Uint8Array, _wm: Uint8Array }} RouteGrid
+ */
+
+/**
+ * One climate (CLIMS in sim/weather.js, which says what each value does).
+ * Lists give spring, summer, autumn and winter.
+ * @typedef {object} Climate
+ * @property {number[]} cold
+ * @property {number[]} heat
+ * @property {number[]} rain
+ * @property {number} snow
+ * @property {number[]} breed
+ * @property {number[]} mB
+ * @property {number[]} mD
+ * @property {number[]} birds
+ * @property {number[]} rats
+ * @property {number[]} torpor
+ * @property {number[]} pred
+ * @property {string} note
+ */
+
 // ---------- places: bowls, scraps and water ----------
 
 /**
@@ -240,6 +442,36 @@
  * @property {number} ti patch (index into LY)
  * @property {string} kind what it is, such as 'drip' or 'saucer'
  * @property {number} water water in it: 1 full, 0 dry
+ */
+
+/**
+ * A raised spot to sit and watch from (S.perch, one list per patch). Made by
+ * buildPerches in sim/knowledge.js.
+ * @typedef {object} Perch
+ * @property {number} x
+ * @property {number} y
+ * @property {string} k what it is: 'fence post', 'fence', 'wall', 'roof',
+ *   'pallets' or 'ledge'
+ * @property {number} [bad] 1 if in water or on a road; those are dropped
+ */
+
+/**
+ * A place a cat can know (the keys of Cat.kn). A Point is a stretch of
+ * water's edge (S.wpts).
+ * @typedef {FoodSpot | WaterSpot | Point} Place
+ */
+
+/**
+ * The map overlay counts (overlayGrids in sim/overlays-and-records.js): one
+ * number per 20 px cell, row by row.
+ * @typedef {object} OverlayGrids
+ * @property {number} w cells across
+ * @property {number} h cells down
+ * @property {Float32Array} eat meals eaten there
+ * @property {Float32Array} sleep times a cat was seen asleep there
+ * @property {Float32Array[]} home times a cat was seen there, by personality
+ *   type
+ * @property {any[]} deaths where and why cats died
  */
 
 // ---------- a cat ----------
@@ -440,7 +672,7 @@
  * @property {boolean} felvImm fought FeLV off; immune
  * @property {number} fiv FIV: tick when infected, as for felv; 0 if not
  * @property {boolean} vacc vaccinated
- * @property {boolean} shel its home gives shelter
+ * @property {boolean | null} shel its home gives shelter
  *
  * Hunting
  * @property {number} sk hunting skill, 0 to 1
@@ -798,5 +1030,15 @@
  * @property {Caretaker[]} carers one per patch
  * @property {Neighbor[]} nbrs
  * @property {number[]} neutered cats neutered, by personality type
+ * @property {number[]} adopted cats adopted, by personality type
+ * @property {Record<string, number>} deaths by cause (CauseOfDeath)
+ * @property {Perch[][]} perch perches, by patch
+ * @property {Point[][]} wpts water's edge, by patch
+ * @property {number[][]} hist history for the charts: cats of each type
+ * @property {number[]} mhist history: mice
+ * @property {(number | null)[][]} thist history: adults' average tameness,
+ *   escalation, caution and playfulness; null when there are no adults
+ * @property {[number, number][]} nhist history: share of adults neutered, and
+ *   number of cats
  * @property {Map<number, ArchivedCat>} arch every cat so far, by id
  */
