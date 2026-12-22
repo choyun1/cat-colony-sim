@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { dayNumber } from './weather.js';
@@ -17,6 +18,7 @@ import { makeCarer } from './people.js';
 // turned into daily ones by multiplying by yearFraction, the share of a
 // sim year that one sim day is (1/40 at the default season length).
 // All yearly rates below are tuning guesses (docs/SOURCES.md, area 5).
+/** @param {Caretaker} carer */
 export function caretakerLifeDay(carer) {
   const day = dayNumber(),
     yearFraction = 1 / (4 * P.slen);
@@ -26,7 +28,8 @@ export function caretakerLifeDay(carer) {
   // any grudge, at least 1.6) may start putting some food out, at most once.
   if (carer.vacant && !carer.noRepl && !carer.nbFeed && S.nbrs) {
     const friendlyNeighbors = S.nbrs.filter(
-      neighbor => neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6,
+      (/** @type {{ ti: number, tol: number, grudge: number, name: string }} */ neighbor) =>
+        neighbor.ti === carer.ti && neighbor.tol * (1 - neighbor.grudge) >= 1.6,
     );
     if (friendlyNeighbors.length && SR() < 0.35) {
       const neighbor = friendlyNeighbors[Math.floor(SR() * friendlyNeighbors.length)];
@@ -47,7 +50,7 @@ export function caretakerLifeDay(carer) {
     }
     return;
   }
-  if (carer.away >= day) return; // still away
+  if (/** @type {number} */ (carer.away) >= day) return; // still away
 
   // At most one life event a day, checked in this order:
   // moving away (8% a year), stopping for good (1% a year under 60,
@@ -107,6 +110,10 @@ export function caretakerLifeDay(carer) {
 
 // The caretaker leaves the house (moved, stopped or died): the house is
 // marked empty, and the nicknames the caretaker gave cats are dropped.
+/**
+ * @param {Caretaker} carer
+ * @param {string} why
+ */
 export function vacateHouse(carer, why) {
   caretakerLog(carer, why);
   carer.vacant = true;
@@ -120,6 +127,10 @@ export function vacateHouse(carer, why) {
 }
 
 // Adds a line to the caretaker's diary shown in the page (the 7 latest).
+/**
+ * @param {Caretaker} carer
+ * @param {string} text
+ */
 export function caretakerLog(carer, text) {
   carer.log.unshift({ d: dayNumber(), text });
   if (carer.log.length > 7) carer.log.pop();

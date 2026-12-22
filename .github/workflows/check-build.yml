@@ -23,3 +23,6 @@ jobs:
       # Files already reformatted (all but those in .prettierignore) must
       # stay in Prettier's format.
       - run: npm run format:check
+      # Files that start with "// @ts-check" must have no type errors, such
+      # as a misspelled cat field or a possible null used as a cat.
+      - run: npm run types:check

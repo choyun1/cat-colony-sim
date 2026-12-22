@@ -94,6 +94,10 @@ own checks.
   stays formatted (`npm run format:check`). To show that a change is
   only formatting, check with `node tools/same-code.mjs <old page>
   sim/colony.html` that the page's code is unchanged.
+- Files in `src/sim/` that start with `// @ts-check` are type checked: run
+  `npm run types:check` after editing `src/` (seconds; CI runs it too) and
+  expect no output from the checker. Field descriptions are in
+  `src/sim/types.js`; see `src/README.md`.
 
 ## 4. Code style
 

@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { BOUT, SR, rnd } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
@@ -14,14 +15,23 @@ import { standing, noteWin, familiar } from './contests.js';
 
 // ---------- toms, queens and female lines ----------
 // an intact adult male, alive
+/** @param {Cat} cat */
 export const isTom = cat => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
 // two cats of the same female line: c.line is passed from mother to kitten, starting from a founder's id
+/**
+ * @param {Cat} a
+ * @param {Cat} b
+ */
 export const sameLine = (a, b) => a.line != null && a.line === b.line;
 
 // Picks the father of a kitten. A queen remembers each tom that mated with
 // her and how often (mother.dads, a list of [tom, matings]); one is drawn at
 // random, weighted by matings. If none of them is still alive, the father
 // is an unseen tom from outside the map, with random founder genes and coat.
+/**
+ * @param {Cat} mother
+ * @returns {Cat | OutsideTom}
+ */
 export function pickDadFrom(mother) {
   const livingDads = (mother.dads || []).filter(([tom]) => !tom.dead);
   if (!livingDads.length) {
@@ -39,6 +49,10 @@ export function pickDadFrom(mother) {
 }
 
 // rival toms around a queen in heat: the ones that escalate fight, and the winner gets most of the matings
+/**
+ * @param {Cat[]} toms
+ * @param {Cat & { suitors: Map<Cat, number> }} queen in heat
+ */
 export function tomFight(toms, queen) {
   addNoise(toms[0].x, toms[0].y, 5);
   // Each tom decides whether to escalate. Base chance: his escalation trait

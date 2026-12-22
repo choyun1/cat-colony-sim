@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { MRES } from './map/terrain.js';
@@ -18,9 +19,14 @@ import { perchNear } from './knowledge.js';
 //
 // Each option gets a score and the highest wins; walking distance costs
 // 1 point per 600 px. Returns [x, y, the friend slept beside or null].
+/**
+ * @param {Cat} cat
+ * @returns {[number, number, Cat | null]}
+ */
 export function findBed(cat) {
   const traits = cat.tr;
   // home: 0.25, less the walk back
+  /** @type {[number, number, Cat | null]} */
   let best = [cat.hx, cat.hy, null],
     bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600;
   // beside a sleeping friend within 250 px (sociable cats only; not if
@@ -71,6 +77,7 @@ export function findBed(cat) {
 // perch, in the woods) in fields starting with "_". The cache is reused
 // within the same tick, and for up to 6 ticks while the cat has moved
 // 6 px or less, because these lookups are slow. Returns the cat.
+/** @param {Cat} cat */
 export const envOf = cat => {
   if (
     cat._et !== S.tick &&
@@ -89,6 +96,7 @@ export const envOf = cat => {
   return cat;
 };
 // under a shed, at a tree, in a hedgerow or in the woods
+/** @param {Cat} cat */
 export const underCover = cat => {
   envOf(cat);
   return cat._sh || cat._tr || cat.inH || cat._wd;
@@ -97,6 +105,10 @@ export const underCover = cat => {
 // otherwise, if the patch's woods are within 450 px, the point on the
 // way there that is just inside them (60% of the woods' x radius from
 // their center); otherwise null.
+/**
+ * @param {Cat} cat
+ * @returns {Point | null}
+ */
 export function shelterFor(cat) {
   const refugeSpot = refuge(cat, 300);
   if (refugeSpot) return refugeSpot;
@@ -116,6 +128,11 @@ export function shelterFor(cat) {
 // Checks rings of radius 1 to 39 grid steps, 8 points per step of
 // radius, and returns the first dry point inside the map; (x, y) itself if
 // none.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @returns {Point}
+ */
 export function nearestDry(x, y) {
   for (let ring = 1; ring < 40; ring++)
     for (let k = 0; k < 8 * ring; k++) {
@@ -141,9 +158,18 @@ export function nearestDry(x, y) {
 // 8 px since the last check and is not yet within 6 px of its goal
 // (goalX, goalY), it is moved to the nearest dry spot to the point
 // halfway to the goal, and its water-avoidance state is cleared.
+/**
+ * @param {Walker} walker
+ * @param {number} goalX
+ * @param {number} goalY
+ * @param {number} every
+ */
 export function unstick(walker, goalX, goalY, every) {
   if ((S.tick + (walker.id || 0)) % every) return false;
-  const moved = walker.ux == null ? 99 : Math.hypot(walker.x - walker.ux, walker.y - walker.uy);
+  const moved =
+    walker.ux == null
+      ? 99
+      : Math.hypot(walker.x - walker.ux, walker.y - /** @type {number} */ (walker.uy));
   walker.ux = walker.x; // position at this check
   walker.uy = walker.y;
   if (moved >= 8 || Math.hypot(goalX - walker.x, goalY - walker.y) < 6) return false;
@@ -167,12 +193,20 @@ export function unstick(walker, goalX, goalY, every) {
 // av: side (1 or -1, 0 = none chosen); avN: wet steps on this side;
 // avL: how many before turning back; avT: dry steps to keep the side after
 // reaching dry ground. walker may be null (no memory: always side 1).
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} nextX
+ * @param {number} nextY
+ * @param {Walker | null} walker
+ * @returns {Point}
+ */
 export function moveAround(x, y, nextX, nextY, walker) {
   if (water(x, y)) return [nextX, nextY]; // already wet (shouldn't happen): always allowed to wade out
   if (!water(nextX, nextY)) {
     // dry step: keep the chosen side for 60 more dry steps, then forget it
     if (walker) {
-      if (walker.avT > 0) walker.avT--;
+      if (/** @type {number} */ (walker.avT) > 0) /** @type {number} */ (walker.avT)--;
       else {
         walker.av = 0;
         walker.avN = 0;
@@ -187,11 +221,11 @@ export function moveAround(x, y, nextX, nextY, walker) {
   // no way round on this side yet (a long stream, or the map edge): turn back and search the other way, twice as far each time
   // (avN counts from 0 when missing: only cats are created with it, and ++ on a missing field gives NaN, which never turned back; NOTES.md, 2026-12-20)
   if (walker && (walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
-    walker.av = -walker.av;
+    walker.av = -(/** @type {number} */ (walker.av));
     walker.avN = 0;
     walker.avL = (walker.avL || 250) * 2;
   }
-  const side = walker ? walker.av : 1;
+  const side = walker ? /** @type {number} */ (walker.av) : 1;
   for (let turn = 1; turn <= 8; turn++) {
     // rotate the step by turn * 0.4 radians toward the chosen side
     const angle = side * turn * 0.4,

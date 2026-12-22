@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TY, SR } from './constants.js';
 import { S } from './shared-state.js';
 import { LY } from './map/tiles.js';
@@ -16,6 +17,10 @@ import { shelterFor } from './movement.js';
 // Adds a cat to the archive (S.arch, by id) the first time it is seen,
 // and returns its entry. The entry keeps what the family tree and export
 // need, and links the cat into its parents' lists of kittens.
+/**
+ * @param {Cat} cat
+ * @returns {ArchivedCat}
+ */
 export function archiveAdd(cat) {
   if (!S.arch) S.arch = new Map();
   let entry = S.arch.get(cat.id);
@@ -55,13 +60,14 @@ export function archiveAdd(cat) {
 
 // Leaves a dead cat's body on the map (S.bodies), where scavengers can eat
 // it and people may find it.
+/** @param {Cat} cat */
 export function leaveBody(cat) {
   if (!S.bodies) S.bodies = [];
   // A cat dying of illness, old age, hunger, thirst or a fight injury
   // (not in a nest) crawls into cover first with chance 0.65.
   const hidden =
     ['Disease', 'Cat flu', 'FeLV', 'Old age', 'Starved', 'Dehydration', 'Fight injury'].includes(
-      cat.dead,
+      /** @type {string} */ (cat.dead),
     ) &&
     !cat.nest &&
     SR() < 0.65;
@@ -83,7 +89,7 @@ export function leaveBody(cat) {
     nearBuilding =
       Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) < 170 ||
       layout.sheds.some(
-        shed =>
+        (/** @type {{ x: number, y: number, w: number, h: number }} */ shed) =>
           Math.hypot(x - originX - shed.x - shed.w / 2, y - originY - shed.y - shed.h / 2) < 110,
       );
   const spot = onRoad
@@ -112,7 +118,15 @@ export function leaveBody(cat) {
 // The nearest body or leftover prey (S.left) with food left, within
 // radius of (x, y) and on patch tileIndex if given, as [item, distance];
 // null if none.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {number} [tileIndex]
+ * @returns {[Remains, number] | null}
+ */
 export function bodyNear(x, y, radius, tileIndex) {
+  /** @type {Remains | null} */
   let best = null,
     bestDistance = radius;
   for (const remains of (S.bodies || []).concat(S.left || [])) {
@@ -130,6 +144,7 @@ export function bodyNear(x, y, radius, tileIndex) {
 // Records a cat's death in its archive entry, with a snapshot of its
 // last state (body condition, energy, skill, road fear, traits, health)
 // and, for Noki & Meko, their diary.
+/** @param {Cat} cat */
 export function archiveDeath(cat) {
   const entry = archiveAdd(cat);
   entry.died = S.tick;
@@ -165,6 +180,7 @@ export function archiveDeath(cat) {
 
 // The name shown for an archived cat: its story name, its nickname in
 // quotes, or its type and number ("Hider #12").
+/** @param {ArchivedCat | null | undefined} entry */
 export const archiveName = entry =>
   entry
     ? entry.name || (entry.nick ? '“' + entry.nick + '”' : TY[entry.t].k + ' #' + entry.id)
@@ -174,10 +190,15 @@ export const archiveName = entry =>
 // archive, else the mother's generation + 1. Cached in generations, not
 // in the entry: the panels ask for generations while drawing, and drawing
 // must not change the simulation's state (NOTES.md, 2026-12-22).
+/** @type {WeakMap<ArchivedCat, number>} */
 const generations = new WeakMap();
+/**
+ * @param {ArchivedCat | null | undefined} entry
+ * @returns {number}
+ */
 export function archiveGeneration(entry) {
   if (!entry) return 0;
-  if (generations.has(entry)) return generations.get(entry);
+  if (generations.has(entry)) return /** @type {number} */ (generations.get(entry));
   const mother = entry.momId != null ? S.arch.get(entry.momId) : null;
   const generation = mother ? archiveGeneration(mother) + 1 : 0;
   generations.set(entry, generation);
