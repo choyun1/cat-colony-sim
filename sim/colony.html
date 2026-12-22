@@ -2784,7 +2784,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const weight = amount / (loser.hs || 1);
       loser.hwx = loser.hwx == null ? winner.x : loser.hwx * (1 - weight) + winner.x * weight;
       loser.hwy = loser.hwy == null ? winner.y : loser.hwy * (1 - weight) + winner.y * weight;
-      if (loser.hs >= HARASS_THRESHOLD && !(loser.moveOffT > S.tick)) loser.pushedOut = winner;
+      if (loser.hs >= HARASS_THRESHOLD && !(loser.moveOffT > S.tick))
+        loser.pushedOut = winner;
     }
     if (amount >= 1) loser.avoid = { id: winner.id, until: S.tick + 2 * DAY };
   };
@@ -5408,7 +5409,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       });
       if (threat) {
-        if (!(rat.waryT > S.tick)) rat.stand = rat.big && threat.age >= ADULT && SR() < 0.5;
+        if (!(rat.waryT > S.tick))
+          rat.stand = rat.big && threat.age >= ADULT && SR() < 0.5;
         rat.waryT = S.tick + RAT_WARY;
       }
     }

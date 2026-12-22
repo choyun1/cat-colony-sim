@@ -387,6 +387,13 @@ export function spawnPrey(tileIndex) {
 export const preyKind = prey =>
   prey.bird ? 'bird' : prey.rat ? 'rat' : prey.rabbit ? 'rabbit' : 'mouse';
 // one fixed shape for every mouse and bird, so the engine keeps them fast
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} fear
+ * @param {boolean} [bird]
+ * @returns {Prey}
+ */
 export function newPrey(x, y, fear, bird) {
   return {
     x,

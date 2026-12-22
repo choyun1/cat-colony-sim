@@ -5,6 +5,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { climName, yearPhase } from './weather.js';
@@ -12,6 +13,10 @@ import { climName, yearPhase } from './weather.js';
 // ---------- the look of the land through the year, by climate ----------
 // keyframes are [time of year, value] and wrap around the year; colors blend smoothly between them
 // a color '#rrggbb' as [red, green, blue], each 0 to 255
+/**
+ * @param {string} hex
+ * @returns {number[]}
+ */
 export const hexC = hex => [
   parseInt(hex.slice(1, 3), 16),
   parseInt(hex.slice(3, 5), 16),
@@ -19,6 +24,12 @@ export const hexC = hex => [
 ];
 // the color a share t of the way from color a to color b (each '#rrggbb'
 // or [r, g, b])
+/**
+ * @param {string | number[]} a
+ * @param {string | number[]} b
+ * @param {number} t
+ * @returns {number[]}
+ */
 export const mixC = (a, b, t) => {
   a = typeof a === 'string' ? hexC(a) : a;
   b = typeof b === 'string' ? hexC(b) : b;
@@ -28,6 +39,11 @@ export const mixC = (a, b, t) => {
 // last keyframe at or before it, blended straight toward the next one
 // (the first again after the last, across the new year). Numbers blend
 // as numbers, colors as colors.
+/**
+ * @param {[number, any][]} keyframes
+ * @param {number} yearShare
+ * @returns {number | number[]}
+ */
 export const kfAt = (keyframes, yearShare) => {
   let i = keyframes.length - 1; // before the first keyframe: the last one, from last year
   for (let j = 0; j < keyframes.length; j++) if (keyframes[j][0] <= yearShare) i = j;
@@ -42,6 +58,7 @@ export const kfAt = (keyframes, yearShare) => {
 };
 // ever: share of trees that keep their leaves; evc: their color; grass: the ground; leaf/den: deciduous leaves' color and how full they are;
 // aut: how far into autumn color; flw: wildflowers in the meadows; sand: a desert floor instead of grass
+/** @type {Record<string, Look>} */
 export const LOOKS = {
   'New England': {
     ever: 0.35,
@@ -373,5 +390,8 @@ export const woodsCover = () => {
   const yearShare = yearPhase(),
     look = lookOf();
   S._wcT = S.tick;
-  return (S._wc = yearShare < 0 ? 1 : look.ever + (1 - look.ever) * kfAt(look.den, yearShare));
+  return (S._wc =
+    yearShare < 0
+      ? 1
+      : look.ever + (1 - look.ever) * /** @type {number} */ (kfAt(look.den, yearShare)));
 };
