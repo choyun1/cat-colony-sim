@@ -9,6 +9,7 @@ import { archiveName, archiveGeneration } from '../sim/archive.js';
 import { familyCatId, setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js';
 import { chartContext, ui } from './charts-and-panels.js';
 import { followCat } from './inspect.js';
+import { openTab } from './tabs.js';
 
 // ---------- family tree ----------
 export function memoCard() {
@@ -153,8 +154,14 @@ for (const id of ['cards', 'fam', 'lines'])
       ui();
     }
     renderFam();
+    if (id === 'cards') openTab('families');
     if (id !== 'fam') $('fam').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
+// a hidden tab has no width to draw in, so this tab draws when it opens
+export function drawFamilies() {
+  renderFam();
+  drawLines();
+}
 // ---------- female lines over time ----------
 const LINE_COLORS = [
   '#ffd84d',
