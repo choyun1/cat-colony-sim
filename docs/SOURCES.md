@@ -40,8 +40,8 @@ out.
 | 2. Life cycle and breeding | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/toms-and-queens.js` | done (this page) |
 | 3. Food, hunting and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | done (this page) |
 | 4. Deaths from cars, predators, weather | `sim/step.js`, `sim/wildlife.js`, `sim/weather.js` | done (this page) |
-| 5. People: caretakers, neighbors, TNR, adoption | `sim/people.js`, `sim/trust.js`, `sim/caretaker-lives.js`, `sim/step.js` | not yet |
-| 6. Behavior: senses, fights, movement, rats | `sim/cats.js`, `sim/contests.js`, `sim/movement.js`, `sim/rats.js` | not yet |
+| 5. People: caretakers, neighbors, TNR, adoption | `sim/people.js`, `sim/trust.js`, `sim/caretaker-lives.js`, `sim/step.js` | done (this page) |
+| 6. Behavior: senses, sleep, fights, movement, personality, rats | `sim/cats.js`, `sim/genetics.js`, `sim/contests.js`, `sim/toms-and-queens.js`, `sim/movement.js`, `sim/rats.js`, `sim/step.js` | done (this page) |
 
 ## Sources already cited before this audit
 
@@ -256,8 +256,8 @@ gives 0.27 (results/fiv-illness-2026-12-21) against about 25% in Nutter
 - Nutter 2004's full text (how litters per year was counted; Bradshaw
   2012 for weaning and dispersal).
 - Breeding season by climate: no source per region was looked for.
-- Dispersal of thin or hungry cats (`step`, 0.12 and 0.5 per DAY): left
-  for area 6 (behavior).
+- Dispersal of thin or hungry cats (`step`, 0.12 and 0.5 per DAY): see
+  area 6 (behavior).
 
 ## Area 3: food, hunting and body condition
 
@@ -410,3 +410,312 @@ starvation 4. Illness is about 72% of kitten deaths and trauma 22%.
 - Nutter 2004's full breakdown of kitten deaths.
 - Car-strike survival and road mortality rates for free-roaming cats.
 - Predation rates by foxes, raptors and raccoons on kittens.
+
+## Area 5: people (caretakers, neighbors, TNR, adoption)
+
+Outcomes below come from the 32-map Default test on the current defaults
+(`results/no-feeding-2026-12-21/default.jsonl`: 4 landscapes x 8 seeds x
+6 years, so 192 colony-years, about 9,900 cat-years and 8,037
+adult-years), added up over all maps.
+
+### Sources read
+
+- **[Levy 2003]** Levy JK, Gale DW, Gale LA. Evaluation of the effect of a
+  long-term trap-neuter-return and adoption program on a free-roaming cat
+  population. *JAVMA* 222(1):42–46. Read: abstract. University of Central
+  Florida campus, 155 cats over 11 years: 75% feral and 25% socialized;
+  47% adopted, 15% remained, 15% disappeared, 11% euthanized, 6% died, 6%
+  moved to the woods nearby; 68 cats in 1996 fell to 23 in 2002, while
+  stray and abandoned cats kept arriving.
+- **[Spehar 2019]** Spehar DD, Wolf PJ. Back to school: an updated
+  evaluation of the effectiveness of a long-term trap-neuter-return
+  program on a university's free-roaming cat population. *Animals*
+  9(10):768. https://pmc.ncbi.nlm.nih.gov/articles/PMC6826864/ . Read:
+  results and discussion. The same campus over 28 years, 204 cats: 45%
+  adopted, against 30% in a Chicago program and 27% in a Sydney one; 28
+  of the 92 adopted cats (30%) were kittens when they left; 74% of
+  socialized adults were adopted and 25% of feral adults; 14 cats (7%)
+  were already neutered when first caught, 9 of them among the 31
+  socialized adults (29%).
+- **[Kreisler 2019]** Kreisler RE, Cornell HN, Levy JK. Decrease in
+  population and increase in welfare of community cats in a twenty-three
+  year trap-neuter-return program in Key Largo, FL. *Front Vet Sci* 6:7.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6367225/ . Read: the methods
+  and results passages on trapping and outcomes. Cats were trapped when
+  an unmarked one turned up at a feeding station; last recorded outcome
+  of 2,530 cats: 1,111 released, 510 adopted and 201 sent to the
+  adoption center (28% together).
+- **[Natoli 2006]** Natoli E, Maragliano L, Cariola G, et al. Management of
+  feral domestic cats in the urban environment of Rome (Italy). *Prev Vet
+  Med* 77(3–4):180–185. Read: abstract. 103 colonies under TNR: "the
+  percentage of cat immigration (due to abandonment and spontaneous
+  arrival) is around 21%". The abstract does not say what the 21% is a
+  share of.
+- **[Centonze 2002]** Centonze LA, Levy JK. Characteristics of free-roaming
+  cats and their caretakers. *JAVMA* 220(11):1627–1633. Read: abstract.
+  101 caretakers of 920 cats in 132 colonies in north central Florida:
+  median age 45 years (19 to 74); most said their cats were too wild to
+  be adopted; mean colony 7 cats before TNR and 5.1 after; 70% neutered
+  at the time of the survey.
+- **[Scott 2002]** Scott KC, Levy JK, Crawford PC. Characteristics of
+  free-roaming cats evaluated in a trap-neuter-return program. *JAVMA*
+  221(8):1136–1138, and **[Wallace 2006]** Wallace JL, Levy JK. Population
+  characteristics of feral cats admitted to seven trap-neuter-return
+  programs in the United States. *J Feline Med Surg* 8(4):279–284. Read:
+  abstracts. 1.9% of 5,323 and 2.3% of 103,643 cats were already neutered
+  when brought in.
+- **[Andersen 2004]** Andersen MC, Martin BJ, Roemer GW. Use of matrix
+  population models to estimate the efficacy of euthanasia versus
+  trap-neuter-return for management of free-roaming cats. *JAVMA*
+  225(12):1871–1876. Read: abstract. A model: control needs more than 75%
+  of the fertile population neutered *each year*, or at least 50%
+  euthanized each year.
+- **[Miller 2014]** Miller PS, Boone JD, Briggs JR, et al. Simulating
+  free-roaming cat population management options in open demographic
+  environments. *PLOS ONE* 9(11):e113553.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC4245120/ . Read: the methods
+  passages on abandonment and dispersal. Their model adds four abandoned
+  6-month-old kittens per 6 months to a 0.5 km² area. That is their
+  assumption, not a measurement; they call abandoned adults
+  "comparatively rare".
+- **[Gunther 2015]** Gunther I, Raz T, Berke O, Klement E. Nuisances and
+  welfare of free-roaming cats in urban settings and their association
+  with cat reproduction. *Prev Vet Med* 119(3–4):203–210. Read: abstract.
+  87,764 calls to five Israeli cities, sorted into carcasses, kittens,
+  births, aggression, cats entering buildings, and injured cats. No
+  shares per category in the abstract.
+- **[Rand 2024]** Rand JS, Scotney RL, Enright A, et al. A situational
+  analysis of attitudes toward stray cats and preferences and priorities
+  for their management. *Animals* 14(20):2953. Read: abstract. 343
+  residents of Ipswich, Australia: of those who had seen stray cats, 38%
+  had serious or moderately serious problems; key concerns were killing
+  birds (38%) and other animals (35%), noise (33%) and soiling (32%); 18%
+  caught the cat or called the council.
+
+### Time scale
+
+The settings "per week" (strays, adoption visits, TNR traps) use weeks of
+7 `DAY`, not YEAR / 52. The 40-day default year holds 5.7 such weeks, so
+"4 traps a week" means about 23 a year. This is a labeling matter while
+results per cat-year are in line, which is what the comparison below
+checks. It does mean that these rates per year grow with the season
+length: twice as long a season brings twice as many strays a year.
+Dumping (per season) and caretakers' life events (per YEAR) do not have
+this problem.
+
+### Rates
+
+| Rate | Code | Value | What it gives in the 32-map test | Status and source |
+|---|---|---|---|---|
+| Strays arriving | `P.imm`, `step` | 1 per 7 `DAY` per colony, plus vacancies left by removed cats (`S.vac`) and replacements for dispersed males (`S.tomDebt`, 0.85 per male) | 1,643 cats, 8.6 per colony-year | direction cited: arrivals continue under management (Levy 2003, Natoli 2006). Value: tuning guess, checked below as a share of all new cats. |
+| Abandoned pets | `P.dump`, `step` | 1 drop-off per season per colony; 25% are a box of 2 to 4 kittens | 1,233 cats, 6.4 per colony-year | direction cited: abandonment (Levy 2003, Natoli 2006). Value: tuning guess, close to Miller 2014's assumed 8 kittens a year; most of ours are adults, which Miller calls comparatively rare. |
+| Abandoned pets already neutered | `step` | 50% of single adults | | direction cited: 29% of socialized adults at first capture (9 of 31, Spehar 2019). See difference 2. |
+| Strays already neutered | `step` | none | | cited: 1.9% to 2.3% of free-roaming cats (Scott 2002, Wallace 2006). |
+| Adoption visits | `P.rate`, `step` | 2 per 7 `DAY` per colony; the visitor picks a cat by type, tameness squared, and 0.05 for a nursing queen | 1,512 adoptions of all kinds, 15 per 100 cat-years, 24% of them kittens | value: tuning guess, checked below. Tamer cats go first: cited (74% of socialized against 25% of feral adults, Spehar 2019). |
+| Tame kittens adopted from traps | `P.kitadopt`, `step` | trapped kittens under 1.5 x weaning age (12 weeks), or with tameness above 0.45 | 148 kittens | direction cited: 46% of feral and all socialized kittens adopted (Spehar 2019). Cutoffs: tuning guess. |
+| Caretaker finds a home | `carerHands` | a cat with trust 0.7 or more, at most one per 16 to 40 `DAY` | 235 cats | direction cited: caretakers adopt feral adults that grew sociable (Spehar 2019). Values: tuning guess. |
+| TNR traps | `P.tnr`, `step` | 4 a week per colony (Steady) | 5,060 set, 1,212 catches (24% of trap-days) | uncited: tuning guess (no capture rate per trap found). |
+| Campaign target | `P.tgt` | 75% of adults neutered | not used by default | direction cited: Andersen 2004's figure is 75% neutered *per year*, not a standing share, so 75% coverage is not the same threshold. |
+| Neutering by hand | `carerHands` | a cat with trust 0.65 or more; 50% per check | 1,452 of 2,128 neuterings (68%) | uncited: tuning guess. See difference 1. |
+| Share of adults neutered | outcome | | 57% (mean at the ends of years 2 to 6) | cited: 70% in colonies already in a TNR program (Centonze 2002). |
+| Returned after neutering | `step` | after 0.6 `DAY`, the next morning | | uncited: tuning guess. |
+| Trust | `sim/trust.js` | ceiling 0.3 + 1.1 x tameness; +0.07 for each day met, +0.04 per hand-fed treat, +0.025 for being near; halved after a trapping | | uncited: tuning guess. |
+| Vet care | `carerHands` | sick or hurt cat with trust 0.65: 50% per check, cured, back in 1.5 to 3 `DAY` | 907 trips | uncited: tuning guess. (Kreisler 2019 describes trapping sick cats for care.) |
+| Food put out | `step` (7 x `P.food` x `P.share` per tick), `makeCarer` | caretakers differ by a factor of 0.7 to 1.3, x1.2 on farms and in suburbs | | uncited: tuning guess. |
+| Daily rounds | `makeCarer`, `step` | made on 75% to 100% of days by caretaker, less in rain | | uncited: tuning guess. |
+| Caretakers' ages | `makeCarer` | 30 to 75 years, uniform (new ones 25 to 65) | | cited: median 45, range 19 to 74 (Centonze 2002). The code's median, 52, is a little old. |
+| Moving away | `caretakerLifeDay` | 8% a year | 13 in 192 caretaker-years | uncited: tuning guess. |
+| Giving up or dying | `caretakerLifeDay` | 1% a year under 60, 5% from 60, 15% from 75 | 1 | uncited: tuning guess. |
+| Trips and illness | `caretakerLifeDay` | 1.5 a year, 1 to 4 `DAY` each (1.3 to 5 weeks of the sim's year) | 629 `DAY`, 8% of the year | uncited: tuning guess. |
+| New caretaker in an empty house | `caretakerLifeDay` | 2 a year; a tolerant neighbor may feed before that | 12 | uncited: tuning guess. |
+| Neighbors' causes of annoyance | `COMPLAINT_CAUSES` | dead cats, noise, mess, too many cats | 229 complaints: mess 38%, too many cats 36%, dead cats 23%, noise 3% | causes cited: carcasses (Gunther 2015), noise and soiling (Rand 2024). See difference 3. |
+| Neighbors' tolerance and grudges, animal control's response | `sim/people.js` | tolerance 1 to 1.8 and response 35% to 80% by landscape | 82 visits, 31 cats removed | uncited: tuning guess. |
+| Animal control policy | `ANIMAL_CONTROL_POLICY` | farm: removes every cat; suburb, industrial: spares ear-tipped cats; city: neuters and returns healthy adults | | uncited: tuning guess (which policy goes with which landscape). |
+| Passers-by feeding cats | `step` | Old city only; 90% carry 1 to 3 snacks | | uncited: tuning guess. |
+
+### Comparison
+
+- **New cats.** Strays and abandoned pets are 27% of all new cats (2,876
+  of 10,556; the rest, 7,680, were born). Natoli 2006 gives about 21%, if
+  its share is also of all new cats, which the abstract does not say. The
+  sim is a little higher, on the side of more cats. No change
+  recommended.
+- **Adoption.** Real programs count cats enrolled, not kittens that died
+  in the nest, so the fair comparison leaves kitten deaths out: of the
+  4,545 cats that were adopted as kittens, or left or died as adults,
+  1,512 were adopted, or 33%. Real programs: 45% at
+  UCF, 30% Chicago, 27% Sydney (Spehar 2019) and 28% Key Largo (Kreisler
+  2019), all as shares of the cats enrolled. Kittens are 24% of the
+  sim's adoptions and 30% at UCF. Both are in line. No change
+  recommended.
+
+### Differences to decide
+
+1. **Most cats are neutered by hand, not in traps.** Caretakers picking
+   up trusting cats do 68% of the neutering (1,452 of 2,128); all other
+   routes, traps included, do at most 32%. In the sources, trapping is
+   the usual way (Kreisler 2019), most caretakers call their cats too
+   wild to be adopted (Centonze 2002), and 75% of the UCF cats were feral
+   (Levy 2003). In the sim, a cat needs a tameness of only 0.32 to reach
+   the trust of 0.65 that allows it, which is below the average of four
+   of the six types (Bully 0.35, Gremlin 0.55, Bold 0.7, Mellow 0.9). No
+   source gives the share neutered by hand, so the size of the gap is
+   unknown. Raising the threshold would mean fewer neutered cats and so
+   more kittens, unless trapping made up for it. Recommendation: leave
+   it, because the result, 57% of adults neutered, is already below
+   Centonze's 70%.
+2. **Half of abandoned adult pets arrive neutered**, against 29% of
+   socialized adults at UCF (9 of 31, a small sample, and not all of them
+   abandoned pets). Lowering it to 30% would change about 0.6 cats per
+   colony-year. Recommendation: leave it.
+3. **Noise causes only 3% of complaints** (8 of 229). In Rand 2024, noise
+   and soiling concern residents about equally (33% and 32%). A survey of
+   concerns is not a count of complaints, so this is a weak comparison,
+   but the sim's ratio of mess to noise is about 11 to 1. Raising the
+   noise from fights and queens in heat would bring more complaints, and
+   so more visits by animal control. Recommendation: leave it.
+4. **The reality-check panel's neutering row leaves out "per year".** It
+   says "Models say 71% to 94% must be neutered for a colony to shrink"
+   (Foley et al. 2005; Andersen et al. 2004) next to the share of adults
+   neutered now. Andersen's figure is more than 75% of the fertile cats
+   neutered *each year*, a different quantity. Foley's abstract gives no
+   percentage, so the 71% to 94% could not be confirmed. Recommendation:
+   check the range in Foley's full text, then correct the wording. It
+   changes only the panel's text.
+
+### Not yet checked
+
+- Natoli 2006's full text (what the 21% is a share of), and the counts of
+  births and arrivals in Centonze 2002's full text.
+- Catches per trap-day for free-roaming cats.
+- How many pet cats are abandoned per year in a given area.
+- How often caretakers stop or move, and how much they feed.
+
+## Area 6: behavior (senses, sleep, fights, movement, personality, rats)
+
+Distances in the sim are pixels with no scale in meters, so ranges of
+sight, hearing, travel and home range cannot be compared with field
+studies. This area compares what has no length in it: shares of the day,
+ages, ratios between groups. Daily behavior is compared per `DAY`. Test
+outcomes are from the same 32 maps as area 5 (321,474 adult-days).
+
+### Sources read
+
+- **[Guitterres-Rivas 1980]** Guitterres-Rivas E. El ciclo vigilia-sueño
+  del gato I. *Archives Open Neurobiology* (Madrid) 43:185–200, as listed
+  in Boston University's Phylogeny of Sleep database
+  (https://www.bu.edu/phpbin/sleep/record/?id=120, which gives this
+  spelling). Read: the database record, not the paper. 35 adult
+  laboratory cats, 24-hour brain-wave recordings: 12.2 hours of sleep a
+  day, 8.9 without drowsiness; sleep in many bouts.
+- **[Horn 2011]** Horn JA, Mateus-Pinilla N, Warner RE, Heske EJ. Home
+  range, habitat use, and activity patterns of free-roaming domestic
+  cats. *J Wildl Manage* 75(5):1177–1185. Read: abstract, and the
+  University of Illinois news release for the percentages. Unowned cats
+  were more nocturnal and more active than owned ones, and "highly
+  active" (running, stalking) 14% of the time against 3%; no consistent
+  difference in home range between the sexes.
+- **[Finkler 2011]** Finkler H, Gunther I, Terkel J. Behavioral differences
+  between urban feeding groups of neutered and sexually intact
+  free-roaming cats following a trap-neuter-return procedure. *JAVMA*
+  238(9):1141–1149. Read: abstract. 184 cats in 4 feeding groups in
+  Israel, weekly for a year: fewer hostile encounters in the neutered
+  groups; of 199 between males, 1 was between two neutered males.
+- **[Cafazzo 2019]** Cafazzo S, Bonanni R, Natoli E. Neutering effects on
+  social behaviour of urban unowned free-roaming domestic cats. *Animals*
+  9(12):1105. https://pmc.ncbi.nlm.nih.gov/articles/PMC6940995/ . Read:
+  results and discussion. One Rome colony of about 17 cats, neutered
+  together: a linear rank order before and after, with the same ranking
+  at food; aggression fell away from food (n = 6 cats, p = 0.027) but not
+  detectably at food (n = 7, p = 0.18); urine spraying almost stopped;
+  cats were less active and spent less time close together.
+- **[Liberg 2000]** Liberg O, Sandell M, Pontier D, Natoli E. Density,
+  spatial organisation and reproductive tactics in the domestic cat and
+  other felids. In: Turner DC, Bateson P (eds.), *The Domestic Cat*, 2nd
+  ed., Cambridge University Press, 2000, ch. 7. Read: the natal dispersal
+  section. Females mostly stay where they were born; males leave more
+  often. In one group-living population all males left between the ages
+  of 1 and 2 years (citing Dards 1983). In rural Sweden 16 of 19 barn
+  toms left in their 2nd or 3rd year of life, against 7 of 19 house pets
+  that were partly protected from dominant toms (Table 7.6).
+- **[McCune 1995]** McCune S. The impact of paternity and early
+  socialisation on the development of cats' behaviour to people and novel
+  objects. *Appl Anim Behav Sci* 45:109–124. Read: abstract. Kittens
+  handled between 2 and 12 weeks of age, and kittens of a friendly
+  father, were friendlier to people at one year.
+- **[Salonen 2019]** Salonen M, Vapalahti K, Tiira K, Mäki-Tanila A, Lohi
+  H. Breed differences of heritable behaviour traits in cats. *Sci Rep*
+  9:7949. Read: abstract. Owner survey of 5,726 cats: heritability of
+  seven behavior traits 0.40 to 0.53, estimated in three breeds.
+- **[Say 1999]** Say L, Pontier D, Natoli E. High variation in multiple
+  paternity of domestic cats (*Felis catus* L.) in relation to
+  environmental conditions. *Proc R Soc B* 266:2071–2074. Read: abstract.
+  70% to 83% of litters had more than one father in a dense urban
+  population, 0% to 22% in a rural one.
+- **[Pontier 1999]** Pontier D, Natoli E. Infanticide in rural male cats
+  (*Felis catus* L.) as a reproductive mating tactic. *Aggr Behav*
+  25(6):445–449. Read: abstract. Six cases seen, all by adult males
+  unknown to the observers, all of kittens in their first week; mothers
+  fought back but could not prevent it.
+- **[Childs 1986]** Childs JE. Size-dependent predation on rats (*Rattus
+  norvegicus*) by house cats (*Felis catus*) in an urban setting. *J
+  Mammal* 67(1):196–199. Read: whole note. Baltimore alleys, about 912
+  hours: five kills seen; all 22 carcasses that could be weighed were
+  under 200 g, while trapped rats averaged 393 g; cats rarely chased
+  large rats and never touched one. It quotes an older estimate, from rat
+  remains in droppings, of about 28 rats per cat per year (Jackson 1951,
+  not read).
+- **[Glass 2009]** Glass GE, Gardner-Santana LC, Holt RD, et al. Trophic
+  garnishes: cat–rat interactions in an urban environment. *PLOS ONE*
+  4(6):e5794. Read: abstract. Baltimore: killed rats averaged 145 g,
+  trapped ones 385 g; cats "only occasionally" take rats and have little
+  effect on their number.
+
+### Rates
+
+| Rate | Code | Value | What it gives | Status and source |
+|---|---|---|---|---|
+| Sleep | `step`, `sim/decisions.js` | the need for sleep fills in 0.33 `DAY` awake and drains in 0.45 `DAY` asleep; bedtime most likely around midday, least at dawn and dusk | fed adults sleep 41% of the day, 9.8 hours (6 rural runs of 10 days, project folder `diagnostics/timebudget-2026-12-22`) | cited: 8.9 to 12.2 hours in the laboratory (Guitterres-Rivas 1980). Time of day: tuning guess (Horn 2011: unowned cats are more nocturnal than owned ones). |
+| Sleep debt, catnaps | `sim/cats.js` | penalties from 6 hours owed; naps of 1 to 2 hours | | uncited: tuning guess. |
+| Sight and hearing | `sim/cats.js` | sight 220 px x senses, x0.75 at night, less in rain; hearing 70 px x senses | | uncited: tuning guess (no scale in meters). |
+| Heritability of personality | `HERITABILITY` (`sim/genetics.js`) | 0.45 for every trait | | cited: 0.40 to 0.53 (Salonen 2019, pedigreed pets; speed, senses and fighting ability were not among the traits). |
+| The six personality types | `TY` (`sim/constants.js`) | trait averages per type | | uncited: tuning guess. |
+| Tamer after handling as a kitten | `step` | up to +0.3 tameness for time near people before weaning (8.3 weeks) | | direction cited: handling at 2 to 12 weeks (McCune 1995). Size: tuning guess. The code's window closes earlier than McCune's. |
+| Contests at food | `resolveContest` | a cat fights or yields by aggression, hunger, rank, friendship, familiarity and past results | 31 contests and 2.7 fights per 100 adult-days | uncited: tuning guess (no rate per cat-day found). |
+| Neutering lowers aggression at food | `resolveContest` | x0.6 on the chance to fight | | direction cited: Finkler 2011 (lower rate in neutered feeding groups); Cafazzo 2019 found no detectable change at food in 7 cats. Size: tuning guess. |
+| Neutered males don't fight over queens or spray | `isTom` | intact toms only | 3.4 tom fights per 100 adult-days | cited: 1 of 199 encounters between males was between two neutered ones (Finkler 2011); spraying almost stopped (Cafazzo 2019). |
+| Rank after neutering | `step`, `carerHands` | rank score x0.5 | | uncited: tuning guess. Cafazzo 2019 found the same ranking after neutering, but the whole group was neutered together, and halving every score keeps the order too, so it does not test one neutered cat among intact ones. |
+| Winner's chance, fight cost, coalitions, tolerance of familiar cats | `sim/contests.js` | see code | | uncited: tuning guess. |
+| Harassed cats shift their range | `noteWin`, `step` | after about 2 lost contests, fading over 10 `DAY` | | direction cited before this audit (`docs/HANDOFF.md` section 8). Values: tuning guess. |
+| Young males leave home | `step` | once, at 1.6 x `ADULT` (8.6 months): 60% of intact, 20% of neutered males | with the other reasons for leaving, 1,328 adults left, 16.5 per 100 adult-years | direction cited: males leave, females mostly stay (Liberg 2000). See difference 1. |
+| Hungry cats leave | `step` | 0.5 a `DAY` after 0.8 `DAY` of steady hunger, 0.12 a `DAY` when very thin | 417 left with empty bowls (part of the 1,328) | direction cited: Liberg 2000 links females' leaving to food. Values: tuning guess. |
+| Several fathers per litter | `pickDadFrom`, `step` | each kitten's father is drawn separately, weighted by the matings each tom won | not measured | cited: common in towns, rare in the country (Say 1999). Whether the sim shows that contrast was not measured. |
+| Toms kill kittens | `step` | 0.0015 per check for an unguarded nest with unrelated kittens | 37 kittens, 0.5 per 100 born | direction cited: it happens (Pontier 1999), but no rate, and all cases seen were in the first week (the code allows it for the whole nest age, 3.9 weeks). Value: tuning guess. |
+| Cats against rats | `sim/decisions.js`, `step` | a grown rat is worth chasing mostly for bold, strong adults and is caught in at most about 1 pounce in 10; young rats more easily | 2,148 rats killed; 2.4 per adult a year at the daily rate x 365, 3.0 in Old city | cited for size: cats take young rats and avoid grown ones (Childs 1986, Glass 2009). For the number, sources disagree: "only occasionally" (Glass 2009) against about 28 a year (Jackson 1951, in Childs 1986). |
+| Rats' numbers and behavior | `RAT_CAPACITY` (`sim/weather.js`), `sim/rats.js` | 8 to 45 per map by landscape; see code | | uncited: tuning guess; the papers on wariness are listed under "Sources already cited". |
+| Rats kill kittens | `ratStep` | 1% (grown rat) or 0.3% per check for a newborn left alone | 52 kittens, 0.7 per 100 born | uncited: tuning guess. |
+| Walking speeds, steering, beds, perches | `sim/movement.js`, `sim/knowledge.js` | see code | | uncited: tuning guess (no scale in meters). |
+
+### Differences to decide
+
+1. **Young males leave home too early, and fewer of them do.** The code
+   decides once, at 8.6 months of age: 60% of intact males leave. In
+   Liberg 2000, males left between 1 and 2 years of age in one population
+   (all of them), and in their 2nd or 3rd year in another (16 of 19 barn
+   toms, 84%; 7 of 19 protected house pets, 37%). A dense urban colony
+   showed no male dispersal at all (Devillard et al. 2003, as summarized
+   in `docs/HANDOFF.md`), while the code's 60% is the same in Old city.
+   Leaving is not the end of the count: each one that leaves the map
+   brings in 0.85 of a new tom. Recommendation: move the age to between 1
+   and 2 years, drawn per cat, and use 20% in Old city, the share the
+   code already uses there for harassed young males; keep 60% elsewhere,
+   which lies between Liberg's two groups. This changes behavior, so it
+   needs its own 32-map test.
+
+### Not yet checked
+
+- Rates of hostile encounters per cat (Finkler 2011's full text).
+- Hours of sleep in free-roaming cats; the laboratory figure is all that
+  was found.
+- Share of litters with several fathers in the sim (needs a counter).
+- Neutering and rank for a single cat in a mostly intact colony.

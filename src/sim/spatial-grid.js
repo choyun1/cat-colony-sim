@@ -8,9 +8,16 @@ import { S } from './shared-state.js';
 import { W, H } from './map/tiles.js';
 
 // ---------- spatial grid ----------
+// The map is cut into square cells CELL px on a side. Each grid is one
+// array per cell, listing the animals or people standing in it, so a
+// search near a point looks only at the few cells around it instead of
+// at every animal on the map.
 let gridCols, gridRows;
 export let catGrid, preyGrid, wildGrid, peopleGrid, walkerGrid, coyoteGrid;
 const makeGrid = () => Array.from({ length: gridCols * gridRows }, () => []);
+
+// Builds empty grids sized to the current map; reset() calls it after
+// making a new map.
 export function initGrids() {
   gridCols = Math.ceil(W / CELL);
   gridRows = Math.ceil(H / CELL);
@@ -21,46 +28,61 @@ export function initGrids() {
   walkerGrid = makeGrid();
   coyoteGrid = makeGrid();
 }
-// everything within r of (x,y) from a grid: lets a cat check only the people and animals near it, not every one on the map
-export function nearList(g, x, y, r) {
-  const out = [];
-  near(g, x, y, r, o => {
-    out.push(o);
+
+// Everything within radius of (x, y) in a grid, as a list: lets a cat
+// check only the people and animals near it, not every one on the map.
+export function nearList(grid, x, y, radius) {
+  const found = [];
+  near(grid, x, y, radius, item => {
+    found.push(item);
   });
-  return out;
+  return found;
 }
+
+// Refills the grids of wild animals, people, dog walkers and coyotes from
+// their lists in the colony state. (Cats and prey are filled in step.)
 export function fillAgents() {
   fillGrid(wildGrid, S.wild || []);
   fillGrid(peopleGrid, S.hum || []);
   fillGrid(walkerGrid, S.walk || []);
   fillGrid(coyoteGrid, S.coys || []);
 }
-export function fillGrid(g, list) {
+
+// Empties a grid, then puts each living item of the list into the cell
+// under its position (positions off the map go into the nearest edge
+// cell).
+export function fillGrid(grid, list) {
   // emptying only the cells that hold something is faster and leaves the grid the same (NOTES.md, 2026-12-21)
-  for (const a of g) if (a.length) a.length = 0;
-  for (const o of list) {
-    if (o.dead || o.gone) continue;
-    g[
-      clamp((o.y / CELL) | 0, 0, gridRows - 1) * gridCols + clamp((o.x / CELL) | 0, 0, gridCols - 1)
-    ].push(o);
+  for (const cell of grid) if (cell.length) cell.length = 0;
+  for (const item of list) {
+    if (item.dead || item.gone) continue;
+    const row = clamp((item.y / CELL) | 0, 0, gridRows - 1),
+      col = clamp((item.x / CELL) | 0, 0, gridCols - 1);
+    grid[row * gridCols + col].push(item);
   }
 }
-export function near(g, x, y, r, fn) {
-  const x0 = clamp(((x - r) / CELL) | 0, 0, gridCols - 1),
-    x1 = clamp(((x + r) / CELL) | 0, 0, gridCols - 1),
-    y0 = clamp(((y - r) / CELL) | 0, 0, gridRows - 1),
-    y1 = clamp(((y + r) / CELL) | 0, 0, gridRows - 1),
-    r2 = r * r;
-  for (let cy = y0; cy <= y1; cy++)
-    for (let cx = x0; cx <= x1; cx++) {
-      const a = g[cy * gridCols + cx];
-      for (let i = 0; i < a.length; i++) {
-        const o = a[i];
-        if (o.dead || o.gone) continue;
-        const dx = o.x - x,
-          dy = o.y - y,
-          d2 = dx * dx + dy * dy;
-        if (d2 <= r2 && fn(o, d2) === false) return;
+
+// Calls visit(item, squaredDistance) for every living item within radius
+// of (x, y). If visit returns false the search stops early.
+export function near(grid, x, y, radius, visit) {
+  // the block of cells that the circle can touch
+  const firstCol = clamp(((x - radius) / CELL) | 0, 0, gridCols - 1),
+    lastCol = clamp(((x + radius) / CELL) | 0, 0, gridCols - 1),
+    firstRow = clamp(((y - radius) / CELL) | 0, 0, gridRows - 1),
+    lastRow = clamp(((y + radius) / CELL) | 0, 0, gridRows - 1),
+    radiusSquared = radius * radius;
+  for (let row = firstRow; row <= lastRow; row++)
+    for (let col = firstCol; col <= lastCol; col++) {
+      const cell = grid[row * gridCols + col];
+      // a plain index loop: this is one of the hottest loops in the sim
+      for (let i = 0; i < cell.length; i++) {
+        const item = cell[i];
+        if (item.dead || item.gone) continue;
+        // compare squared distances, which skips a square root per item
+        const dx = item.x - x,
+          dy = item.y - y,
+          squaredDistance = dx * dx + dy * dy;
+        if (squaredDistance <= radiusSquared && visit(item, squaredDistance) === false) return;
       }
     }
 }

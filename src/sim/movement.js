@@ -14,136 +14,197 @@ import { catGrid, near } from './spatial-grid.js';
 import { friend } from './cats.js';
 import { perchNear } from './knowledge.js';
 
-// steer around ponds
 // where to sleep: next to a sleeping friend (sociable cats), in a tree or shed (cautious cats), a hedgerow, or just at home
-export function findBed(c) {
-  const ty = c.tr;
-  let best = [c.hx, c.hy, null],
-    bs = 0.25 - Math.hypot(c.hx - c.x, c.hy - c.y) / 600;
-  near(catGrid, c.x, c.y, 250, o => {
-    if (o === c || !o.sleep || o.pile >= 4 || o.sprayed > S.tick || c.sprayed > S.tick) return;
-    const f = friend(c, o);
-    if (f < 0.15 || ty.soc <= 0) return;
-    const sc = 0.4 + ty.soc * f * 1.5 - Math.hypot(o.x - c.x, o.y - c.y) / 600;
-    if (sc > bs) {
-      bs = sc;
-      best = [o.x + rnd(-7, 7), o.y + rnd(-7, 7), o];
+//
+// Each option gets a score and the highest wins; walking distance costs
+// 1 point per 600 px. Returns [x, y, the friend slept beside or null].
+export function findBed(cat) {
+  const traits = cat.tr;
+  // home: 0.25, less the walk back
+  let best = [cat.hx, cat.hy, null],
+    bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600;
+  // beside a sleeping friend within 250 px (sociable cats only; not if
+  // the pile already has 4 or either cat smells of skunk):
+  // 0.4 + 1.5 * sociability * friendship
+  near(catGrid, cat.x, cat.y, 250, other => {
+    if (
+      other === cat ||
+      !other.sleep ||
+      other.pile >= 4 ||
+      other.sprayed > S.tick ||
+      cat.sprayed > S.tick
+    )
+      return;
+    const friendship = friend(cat, other);
+    if (friendship < 0.15 || traits.soc <= 0) return;
+    const score =
+      0.4 + traits.soc * friendship * 1.5 - Math.hypot(other.x - cat.x, other.y - cat.y) / 600;
+    if (score > bestScore) {
+      bestScore = score;
+      best = [other.x + rnd(-7, 7), other.y + rnd(-7, 7), other];
     }
   });
-  const r = refuge(c, 250);
-  if (r) {
-    const sc = 0.2 + ty.cau * 0.9 - Math.hypot(r[0] - c.x, r[1] - c.y) / 600;
-    if (sc > bs) {
-      bs = sc;
-      best = [r[0], r[1], null];
+  // a refuge (tree, shed) within 250 px: 0.2 + 0.9 * caution
+  const refugeSpot = refuge(cat, 250);
+  if (refugeSpot) {
+    const score =
+      0.2 + traits.cau * 0.9 - Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600;
+    if (score > bestScore) {
+      bestScore = score;
+      best = [refugeSpot[0], refugeSpot[1], null];
     }
   }
-  if (c.inH) {
-    const sc = 0.15 + ty.cau * 0.6;
-    if (sc > bs) {
-      bs = sc;
-      best = [c.x, c.y, null];
+  // right here, if already in a hedgerow: 0.15 + 0.6 * caution
+  if (cat.inH) {
+    const score = 0.15 + traits.cau * 0.6;
+    if (score > bestScore) {
+      bestScore = score;
+      best = [cat.x, cat.y, null];
     }
   }
   return best;
 }
+
 // shelter from rain: a shed or tree is best, a hedgerow or the woods will do
-export const envOf = c => {
+//
+// envOf caches what is at the cat's spot (in a shed, at a tree, at a
+// perch, in the woods) in fields starting with "_". The cache is reused
+// within the same tick, and for up to 6 ticks while the cat has moved
+// 6 px or less, because these lookups are slow. Returns the cat.
+export const envOf = cat => {
   if (
-    c._et !== S.tick &&
-    (c._et == null || S.tick - c._et >= 6 || Math.abs(c.x - c._ex) + Math.abs(c.y - c._ey) > 6)
+    cat._et !== S.tick &&
+    (cat._et == null ||
+      S.tick - cat._et >= 6 ||
+      Math.abs(cat.x - cat._ex) + Math.abs(cat.y - cat._ey) > 6)
   ) {
-    c._sh = inShed(c.x, c.y);
-    c._tr = atTree(c.x, c.y);
-    c._pe = !!perchNear(c.x, c.y, 7);
-    c._wd = inWoods(c.x, c.y);
-    c._et = S.tick;
-    c._ex = c.x;
-    c._ey = c.y;
+    cat._sh = inShed(cat.x, cat.y);
+    cat._tr = atTree(cat.x, cat.y);
+    cat._pe = !!perchNear(cat.x, cat.y, 7);
+    cat._wd = inWoods(cat.x, cat.y);
+    cat._et = S.tick; // when the cache was filled, and where
+    cat._ex = cat.x;
+    cat._ey = cat.y;
   }
-  return c;
+  return cat;
 };
-export const underCover = c => {
-  envOf(c);
-  return c._sh || c._tr || c.inH || c._wd;
+// under a shed, at a tree, in a hedgerow or in the woods
+export const underCover = cat => {
+  envOf(cat);
+  return cat._sh || cat._tr || cat.inH || cat._wd;
 };
-export function shelterFor(c) {
-  const r = refuge(c, 300);
-  if (r) return r;
-  const L = patchAt(c.x, c.y),
-    [ox, oy] = tileOrigin(tileOf(c.x, c.y)),
-    w = L.woods;
-  const wx = ox + w.cx,
-    wy = oy + w.cy,
-    d = Math.hypot(wx - c.x, wy - c.y);
-  if (d < 450) {
-    const k = Math.max(0, 1 - (w.rx * 0.6) / d);
-    return [c.x + (wx - c.x) * k, c.y + (wy - c.y) * k];
+// Where to go for shelter: a refuge within 300 px if there is one;
+// otherwise, if the patch's woods are within 450 px, the point on the
+// way there that is just inside them (60% of the woods' x radius from
+// their center); otherwise null.
+export function shelterFor(cat) {
+  const refugeSpot = refuge(cat, 300);
+  if (refugeSpot) return refugeSpot;
+  const layout = patchAt(cat.x, cat.y),
+    [originX, originY] = tileOrigin(tileOf(cat.x, cat.y)),
+    woods = layout.woods;
+  const woodsX = originX + woods.cx,
+    woodsY = originY + woods.cy,
+    distance = Math.hypot(woodsX - cat.x, woodsY - cat.y);
+  if (distance < 450) {
+    const shareOfWay = Math.max(0, 1 - (woods.rx * 0.6) / distance);
+    return [cat.x + (woodsX - cat.x) * shareOfWay, cat.y + (woodsY - cat.y) * shareOfWay];
   }
   return null;
 }
 // last-resort rescue: nearest dry, road-free spot (spiral search on the 10 px grid)
+// Checks rings of radius 1 to 39 grid steps, 8 points per step of
+// radius, and returns the first dry point inside the map; (x, y) itself if
+// none.
 export function nearestDry(x, y) {
-  for (let r = 1; r < 40; r++)
-    for (let k = 0; k < 8 * r; k++) {
-      const a = (k / (8 * r)) * 6.283,
-        X = x + Math.cos(a) * r * MRES,
-        Y = y + Math.sin(a) * r * MRES;
-      if (X > 4 && Y > 4 && X < W - 4 && Y < H - 4 && !water(X, Y) && !inRoad(X, Y)) return [X, Y];
+  for (let ring = 1; ring < 40; ring++)
+    for (let k = 0; k < 8 * ring; k++) {
+      const angle = (k / (8 * ring)) * 6.283,
+        pointX = x + Math.cos(angle) * ring * MRES,
+        pointY = y + Math.sin(angle) * ring * MRES;
+      if (
+        pointX > 4 &&
+        pointY > 4 &&
+        pointX < W - 4 &&
+        pointY < H - 4 &&
+        !water(pointX, pointY) &&
+        !inRoad(pointX, pointY)
+      )
+        return [pointX, pointY];
     }
   return [x, y];
 }
 // anyone who has tried to move but gone nowhere for a while gets lifted out to dry ground near their goal
-export function unstick(a, tx, ty, every) {
-  if ((S.tick + (a.id || 0)) % every) return false;
-  const moved = a.ux == null ? 99 : Math.hypot(a.x - a.ux, a.y - a.uy);
-  a.ux = a.x;
-  a.uy = a.y;
-  if (moved >= 8 || Math.hypot(tx - a.x, ty - a.y) < 6) return false;
-  const [nx, ny] = nearestDry(a.x + (tx - a.x) * 0.5, a.y + (ty - a.y) * 0.5);
-  a.x = nx;
-  a.y = ny;
-  a.av = 0;
-  a.avN = 0;
+//
+// Checked once every `every` ticks per walker (offset by id so walkers
+// are not all checked on the same tick). If the walker moved less than
+// 8 px since the last check and is not yet within 6 px of its goal
+// (goalX, goalY), it is moved to the nearest dry spot to the point
+// halfway to the goal, and its water-avoidance state is cleared.
+export function unstick(walker, goalX, goalY, every) {
+  if ((S.tick + (walker.id || 0)) % every) return false;
+  const moved = walker.ux == null ? 99 : Math.hypot(walker.x - walker.ux, walker.y - walker.uy);
+  walker.ux = walker.x; // position at this check
+  walker.uy = walker.y;
+  if (moved >= 8 || Math.hypot(goalX - walker.x, goalY - walker.y) < 6) return false;
+  const [dryX, dryY] = nearestDry(
+    walker.x + (goalX - walker.x) * 0.5,
+    walker.y + (goalY - walker.y) * 0.5,
+  );
+  walker.x = dryX;
+  walker.y = dryY;
+  walker.av = 0;
+  walker.avN = 0;
   S.rescues = (S.rescues || 0) + 1;
   return true;
 }
 // steer around water by following its edge on one consistent side (picking a side fresh each step made walkers dither at the shore)
-export function moveAround(x, y, nx, ny, a) {
-  if (water(x, y)) return [nx, ny]; // already wet (shouldn't happen): always allowed to wade out
-  if (!water(nx, ny)) {
-    if (a) {
-      if (a.avT > 0) a.avT--;
+//
+// The walker wants to step from (x, y) to (nextX, nextY). If that point is
+// dry it goes there. If it is in water, the step is rotated in 0.4-radian
+// (about 23 degree) turns, up to 8 turns, toward the walker's chosen
+// side, and the first dry direction is taken. The walker's fields:
+// av: side (1 or -1, 0 = none chosen); avN: wet steps on this side;
+// avL: how many before turning back; avT: dry steps to keep the side after
+// reaching dry ground. walker may be null (no memory: always side 1).
+export function moveAround(x, y, nextX, nextY, walker) {
+  if (water(x, y)) return [nextX, nextY]; // already wet (shouldn't happen): always allowed to wade out
+  if (!water(nextX, nextY)) {
+    // dry step: keep the chosen side for 60 more dry steps, then forget it
+    if (walker) {
+      if (walker.avT > 0) walker.avT--;
       else {
-        a.av = 0;
-        a.avN = 0;
-        a.avL = 250;
+        walker.av = 0;
+        walker.avN = 0;
+        walker.avL = 250;
       }
     }
-    return [nx, ny];
+    return [nextX, nextY];
   }
-  const dx = nx - x,
-    dy = ny - y;
-  if (a && !a.av) a.av = SR() < 0.5 ? 1 : -1;
+  const stepX = nextX - x,
+    stepY = nextY - y;
+  if (walker && !walker.av) walker.av = SR() < 0.5 ? 1 : -1;
   // no way round on this side yet (a long stream, or the map edge): turn back and search the other way, twice as far each time
   // (avN counts from 0 when missing: only cats are created with it, and ++ on a missing field gives NaN, which never turned back; NOTES.md, 2026-12-20)
-  if (a && (a.avN = (a.avN || 0) + 1) > (a.avL || 250)) {
-    a.av = -a.av;
-    a.avN = 0;
-    a.avL = (a.avL || 250) * 2;
+  if (walker && (walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
+    walker.av = -walker.av;
+    walker.avN = 0;
+    walker.avL = (walker.avL || 250) * 2;
   }
-  const sg = a ? a.av : 1;
-  for (let k = 1; k <= 8; k++) {
-    const t = sg * k * 0.4,
-      ca = Math.cos(t),
-      sa = Math.sin(t),
-      tx = x + dx * ca - dy * sa,
-      ty = y + dx * sa + dy * ca;
-    if (!water(tx, ty)) {
-      if (a) a.avT = 60;
-      return [tx, ty];
+  const side = walker ? walker.av : 1;
+  for (let turn = 1; turn <= 8; turn++) {
+    // rotate the step by turn * 0.4 radians toward the chosen side
+    const angle = side * turn * 0.4,
+      cos = Math.cos(angle),
+      sin = Math.sin(angle),
+      turnedX = x + stepX * cos - stepY * sin,
+      turnedY = y + stepX * sin + stepY * cos;
+    if (!water(turnedX, turnedY)) {
+      if (walker) walker.avT = 60;
+      return [turnedX, turnedY];
     }
   }
-  if (a) a.av = -sg;
+  // no dry direction on this side: try the other side next tick, stay put
+  if (walker) walker.av = -side;
   return [x, y];
 }

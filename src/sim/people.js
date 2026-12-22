@@ -13,6 +13,7 @@ import { HUMAN_NAMES } from './disease-and-life-cycle.js';
 import { caretakerLog } from './caretaker-lives.js';
 import { nearestDry } from './movement.js';
 
+// (sources for the people rates, and which ones are tuning guesses: docs/SOURCES.md, area 5)
 // one caretaker lives in each patch's house, with a personality, tastes and a memory of individual cats
 // The people living near each colony. Annoyance builds from four sources and fades over a few days; past the neighbor's
 // tolerance they complain. Each complaint leaves a grudge that lowers that tolerance for good.
