@@ -635,6 +635,1925 @@ function updatePrey(isNight, tileCount) {
         }
   }
 }
+// Cars: new ones start at either end of each road at random gaps (shorter
+// at rush hours, longer in rain), drive along it and leave at the far end;
+// S.busy keeps a slow running average of each road's traffic.
+function updateTraffic() {
+  // traffic along every road, heavier at rush hours
+  if (P.road)
+    ROADS.forEach((road, roadIndex) => {
+      if (--S.nextCar[roadIndex] <= 0) {
+        const direction = SR() < 0.5 ? 1 : -1;
+        S.cars.push({
+          ri: roadIndex,
+          s: direction > 0 ? 0 : road.len,
+          dir: direction,
+          col: ['#c8d3da', '#3b6fd8', '#b33b3b', '#eaeaea', '#2c2c2c'][Math.floor(rnd(0, 5))],
+        });
+        // the next car comes 25 to 80 ticks later (x(1100 / length + 0.3) on
+        // roads longer than about 1,570 px), divided by the Traffic setting,
+        // the hour's traffic level, up to 20% less in rain, and the road's
+        // own traffic factor
+        S.nextCar[roadIndex] = Math.ceil(
+          (rnd(25, 80) * Math.min(1, 1100 / road.len + 0.3)) /
+            (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (road.tm || 1)),
+        );
+      }
+    });
+  // cars move 22 px a tick (up to 15% slower in rain, 45% slower in
+  // alleys), 9 px to the right of the road's center line
+  for (const car of S.cars) {
+    car.s += car.dir * 22 * (1 - 0.15 * wetNow()) * (ROADS[car.ri].k === 'alley' ? 0.55 : 1);
+    const road = ROADS[car.ri],
+      [x, y, angle] = roadAt(road, clamp(car.s, 0, road.len)),
+      heading = car.dir > 0 ? angle : angle + Math.PI;
+    car.hx = Math.cos(heading);
+    car.hy = Math.sin(heading);
+    car.x = x - car.hy * 9;
+    car.y = y + car.hx * 9;
+  }
+  S.cars = S.cars.filter(car => car.s >= -30 && car.s <= ROADS[car.ri].len + 30 && P.road);
+  // S.busy: each road's traffic, a running average (0.5% weight a tick, a
+  // half-life of about 140 ticks) of cars on it, scaled down on roads
+  // shorter than 1,100 px
+  {
+    const carsOnRoad = ROADS.map(() => 0);
+    for (const car of S.cars) carsOnRoad[car.ri]++;
+    for (let roadIndex = 0; roadIndex < ROADS.length; roadIndex++)
+      S.busy[roadIndex] =
+        0.995 * S.busy[roadIndex] +
+        0.005 * carsOnRoad[roadIndex] * Math.min(1, 1100 / ROADS[roadIndex].len);
+  }
+}
+// Coyotes: their weekly population change, leaving their dens at dusk,
+// and each one's night of scavenging, hunting cats and prey, and going
+// home when fed or at dawn.
+function updateCoyotes(isNight, dayShare, tileCount) {
+  // coyotes: a population that grows when fed and shrinks when not
+  // Once a week. S.coyN is how many coyotes go out each night. If over 60%
+  // of last week's coyote-nights ended fed, it grows by a quarter (at least
+  // 1, at most 4 per patch) half the time; under 30%, with none out, it
+  // shrinks by a quarter. A map with none gets one back 35% of the time.
+  if (S.tick % (7 * DAY) === 0) {
+    const week = S.coyWeek,
+      fedShare = week.nights ? week.fed / week.nights : 0,
+      change = Math.max(1, Math.round(S.coyN * 0.25));
+    if (fedShare > 0.6 && SR() < 0.5) S.coyN = Math.min(4 * tileCount, S.coyN + change);
+    else if (fedShare < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - change);
+    if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
+    S.coyWeek = { nights: 0, fed: 0 };
+  }
+  // At dusk (in the first 2% of a day after nightfall) the coyotes leave
+  // the dens of wild patches (up to 60% fewer in rain). Each needs about 6
+  // units of food, times the season's predator factor, before it goes home.
+  if (P.coyote && isNight && !S.coyOut && dayShare < nightStart() + 0.02) {
+    S.coyOut = true;
+    for (
+      let i = 0,
+        outCount = S.wildT.length
+          ? Math.max(0, Math.round(S.coyN * (1 - 0.6 * wetNow())) - S.coys.length)
+          : 0;
+      i < outCount;
+      i++
+    ) {
+      const tileIndex = S.wildT[Math.floor(rnd(0, S.wildT.length))],
+        [originX, originY] = tileOrigin(tileIndex),
+        layout = LY[tileIndex],
+        rangeBottom = 620;
+      S.coys.push({
+        x: originX + layout.den[0] + rnd(-30, 30),
+        y: originY + layout.den[1] + rnd(-20, 20),
+        hx: originX + layout.den[0],
+        hy: originY + layout.den[1],
+        ox: originX,
+        oy: originY,
+        fb: rangeBottom,
+        need: Math.round(6 * seasonValue(climateProfile().pred, 1)),
+        wx: originX + rnd(150, 950),
+        wy: originY + rnd(60, rangeBottom),
+      });
+      coyoteWaypoint(S.coys[S.coys.length - 1]);
+    }
+    S.coyWeek.nights += S.coyN;
+  }
+  if (!isNight) S.coyOut = false;
+  // Each coyote, each tick. It walks 1.6 px a tick on wild ground and 2.4
+  // off it (it looks again every 5 ticks), and heads home at 2.4 when fed,
+  // at dawn, or when coyotes are turned off.
+  for (const coyote of S.coys) {
+    let goalX = coyote.wx,
+      goalY = coyote.wy,
+      speed = 1.6;
+    const onWildGround =
+      (S.tick + coyote.id) % 5
+        ? coyote._wg !== false
+        : (coyote._wg = wildGround(coyote.x, coyote.y));
+    if (!onWildGround) speed = 2.4;
+    if (coyote.id == null) coyote.id = S.nid++;
+    unstick(
+      coyote,
+      coyote.need <= 0 ? coyote.hx : coyote.wx,
+      coyote.need <= 0 ? coyote.hy : coyote.wy,
+      300,
+    );
+    if (coyote.need <= 0 || !isNight || !P.coyote) {
+      goalX = coyote.hx;
+      goalY = coyote.hy;
+      speed = 2.4;
+      if (Math.hypot(coyote.x - coyote.hx, coyote.y - coyote.hy) < 15) {
+        coyote.gone = 1;
+        if (coyote.need <= 0) S.coyWeek.fed++;
+      }
+    } else if (bodyNear(coyote.x, coyote.y, 260)) {
+      // a body within 260 px comes first: it eats 0.3 a tick (3 = 1 unit of
+      // need)
+      const [body, dist] = bodyNear(coyote.x, coyote.y, 260);
+      goalX = body.x;
+      goalY = body.y;
+      speed = 2.2;
+      if (dist < 10) {
+        const bite = Math.min(0.3, body.food);
+        body.food -= bite;
+        coyote.need -= bite / 3;
+        speed = 0;
+        S.scavC = (S.scavC || 0) + bite;
+      }
+    } else {
+      // Otherwise it hunts the nearest cat or prey within 170 px, by distance
+      // weighted x1.5 for cats and x0.6 for prey, so prey is preferred. It
+      // passes over a cat within 45 px of a building, on a road, in a safe spot,
+      // across a road, water or wall, in a hedge (unless within 30 px), beyond
+      // 50 px when the coyote is off wild ground, or in the woods beyond 170 x
+      // (1 - 0.45 x the woods' leaf cover). It skips birds and rabbits that
+      // just got away.
+      let target = null,
+        bestDist = 170,
+        isCat = false;
+      near(catGrid, coyote.x, coyote.y, 170, (cat, d2) => {
+        const dist = Math.sqrt(d2) * 1.5;
+        if (
+          dist < bestDist &&
+          (onWildGround || dist < 50) &&
+          !(cat._wd && dist > 170 * (1 - 0.45 * woodsCover())) &&
+          !nearBuilt(cat.x, cat.y, 45) &&
+          !inRoad(cat.x, cat.y) &&
+          !safeSpot(cat) &&
+          (!cat.inH || dist < 30) &&
+          !crossesRoad(coyote.x, coyote.y, cat.x, cat.y) &&
+          !crossesWater(coyote.x, coyote.y, cat.x, cat.y) &&
+          !wallBetween(coyote.x, coyote.y, cat.x, cat.y)
+        ) {
+          bestDist = dist;
+          target = cat;
+          isCat = true;
+        }
+      });
+      near(preyGrid, coyote.x, coyote.y, 170, (prey, d2) => {
+        if (prey.bird || (prey.rabbit && prey.safeUntil > S.tick)) return;
+        const dist = Math.sqrt(d2) * 0.6;
+        if (dist < bestDist) {
+          bestDist = dist;
+          target = prey;
+          isCat = false;
+        }
+      });
+      // The chase is 2.9 px a tick. Within 7 px: a cat dies (a hero cat with
+      // Plot armor on gets away 85% of the time); a rabbit is caught 40% of the time if
+      // young, 3% if grown (sources: docs/SOURCES.md, area 4; rabbit odds are
+      // tuning guesses); a mouse 40% of the time, which scares mice within 50
+      // px, otherwise it jumps up to 25 px away.
+      if (target) {
+        goalX = target.x;
+        goalY = target.y;
+        speed = 2.9;
+        const realDist = isCat ? bestDist / 1.5 : bestDist / 0.6;
+        if (realDist < 7) {
+          // a coyote that reaches a cat kills it (contact rules and sources: docs/SOURCES.md, area 4)
+          if (isCat) {
+            if (hasPlotArmor(target) && SR() < 0.85) {
+              logEvent(target, 'coyx', 'Cornered by a coyote, but slipped away');
+              coyote.need = 0;
+            } else {
+              target.dead = 'Coyote';
+              coyote.need -= 6;
+            }
+          } else if (target.rabbit) {
+            // a rabbit counts for more than a mouse and less than a cat; it is harder to catch once grown (tuning guesses)
+            if (catchRabbit(target, target.grown ? 0.03 : 0.4, 'coyote'))
+              coyote.need -= target.grown ? 4 : 2;
+          } else if (SR() < 0.4) {
+            target.gone = 1;
+            coyote.need -= 1;
+            S.coyMice++;
+            near(preyGrid, target.x, target.y, 50, other => {
+              if (!other.bird) other.fear = Math.min(1, (other.fear || 0) + 0.12);
+            });
+          } else {
+            const jumpX = target.x + rnd(-25, 25),
+              jumpY = target.y + rnd(-25, 25);
+            if (!inRoad(jumpX, jumpY) && !water(jumpX, jumpY)) {
+              target.x = jumpX;
+              target.y = jumpY;
+            }
+          }
+        }
+      } else if (Math.hypot(coyote.x - coyote.wx, coyote.y - coyote.wy) < 12)
+        coyoteWaypoint(coyote);
+    }
+    if (!coyote.gone) {
+      const dist = Math.hypot(goalX - coyote.x, goalY - coyote.y) || 1;
+      const [nextX, nextY] = moveAround(
+        coyote.x,
+        coyote.y,
+        coyote.x + ((goalX - coyote.x) / dist) * Math.min(speed, dist),
+        coyote.y + ((goalY - coyote.y) / dist) * Math.min(speed, dist),
+        coyote,
+      );
+      coyote.x = nextX;
+      coyote.y = nextY;
+      coyote.h = Math.atan2(goalY - coyote.y, goalX - coyote.x);
+    }
+  }
+  S.coys = S.coys.filter(coyote => !coyote.gone);
+}
+// The other wild animals: weekly population change for raccoons,
+// opossums and skunks; caretakers who take bowls in at night; animals
+// leaving their dens at dusk; and the odd loose dog by day.
+function releaseWildAnimals(isNight, dayShare, tileCount) {
+  // bowl raiders and foxes come out at dusk from the woods (raccoons also from the scraps) and go home before dawn;
+  // their numbers rise when they eat well and fall when they don't, like the coyotes'
+  if (S.tick % (7 * DAY) === 0 && S.tick)
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      const week = S.wweek[tileIndex],
+        fedShare = week.nights ? week.fed / week.nights : 0;
+      // Kinds 0 to 2 are raccoon, opossum and skunk (WILD_KINDS). In each
+      // patch, if over 60% of last week's animal-nights ended fed, each kind
+      // the patch has gains one half the time (at most 4 raccoons, 3 of the
+      // others); under 30%, it loses one; at zero it comes back a quarter of
+      // the time.
+      for (const kindIndex of [0, 1, 2]) {
+        if (!(WILD_START_COUNTS[LY[tileIndex].kind] || WILD_START_COUNTS.farm)[kindIndex]) continue;
+        if (fedShare > 0.6 && SR() < 0.5)
+          S.wpop[tileIndex][kindIndex] = Math.min(
+            kindIndex === 0 ? 4 : 3,
+            S.wpop[tileIndex][kindIndex] + 1,
+          );
+        else if (fedShare < 0.3 && S.wpop[tileIndex][kindIndex] > 0) S.wpop[tileIndex][kindIndex]--;
+        else if (!S.wpop[tileIndex][kindIndex] && SR() < 0.25) S.wpop[tileIndex][kindIndex] = 1;
+      }
+      // a caretaker whose bowls get raided a lot starts taking them in at dusk
+      const caretaker = S.carers && S.carers[tileIndex];
+      if (caretaker && !caretaker.pickup && week.raids >= 8 && P.care) {
+        caretaker.pickup = true;
+        caretakerLog(caretaker, 'Started taking the bowls in at dusk because of night raiders');
+      }
+      S.wweek[tileIndex] = { nights: 0, fed: 0, raids: 0 };
+    }
+  if (isNight && !S.wildOut && dayShare < nightStart() + 0.02) {
+    S.wildOut = true;
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      // At dusk: a caretaker who takes the bowls in holds back 80% of each
+      // bowl's food until morning.
+      if (S.carers && S.carers[tileIndex] && S.carers[tileIndex].pickup)
+        for (const bowl of S.act)
+          if (bowl.ti === tileIndex) {
+            bowl.stash = (bowl.stash || 0) + bowl.stock * 0.8;
+            bowl.stock *= 0.2;
+          }
+      // Each animal of each kind (3 is fox) comes out with chance (1 - 0.5 x
+      // wetness) x (1 - torpor): raccoons and skunks stay in with the season's
+      // torpor share (skunks x1.1), opossums with half of it. In fall (season
+      // 2) a raccoon starts 40% of its need short, so it eats more. In seasons
+      // whose predator factor is over 1, an extra fox comes out with chance
+      // (factor - 1).
+      for (const kindIndex of [0, 1, 2, 3]) {
+        if ((kindIndex < 3 && !P.raid) || (kindIndex === 3 && !P.pred)) continue;
+        const torpor =
+            kindIndex === 0 || kindIndex === 2
+              ? Math.min(1, seasonValue(climateProfile().torpor, 0) * (kindIndex === 2 ? 1.1 : 1))
+              : kindIndex === 1
+                ? seasonValue(climateProfile().torpor, 0) * 0.5
+                : 0,
+          foxFactor = kindIndex === 3 ? seasonValue(climateProfile().pred, 1) : 1;
+        let outCount = 0;
+        for (let i = 0; i < S.wpop[tileIndex][kindIndex]; i++)
+          if (SR() < (1 - 0.5 * wetNow()) * (1 - torpor)) {
+            const [x, y] = denSpot(tileIndex, WILD_KINDS[kindIndex]);
+            spawnWild(WILD_KINDS[kindIndex], tileIndex, x, y);
+            outCount++;
+            if (kindIndex === 0 && seas() === 2)
+              S.wild[S.wild.length - 1].full = -WILD.raccoon.need * 0.4;
+          }
+        if (kindIndex === 3 && foxFactor > 1 && SR() < foxFactor - 1) {
+          const [x, y] = denSpot(tileIndex, 'fox');
+          spawnWild('fox', tileIndex, x, y);
+        }
+        if (kindIndex < 3) S.wweek[tileIndex].nights += outCount;
+      }
+    }
+  }
+  // bowls taken in for the night go back out in the morning
+  if (!isNight && S.wildOut)
+    for (const bowl of S.act)
+      if (bowl.stash) {
+        bowl.stock = Math.min(STOCK_CAP, bowl.stock + bowl.stash);
+        bowl.stash = 0;
+      }
+  if (!isNight) S.wildOut = false;
+  // a loose dog now and then in the suburbs and industrial lots, by day
+  // by day, a loose dog appears in a suburb or industrial patch with chance
+  // 0.3 per day, at a patch edge, for 300 to 700 ticks
+  if (P.pred && !isNight)
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      const landscape = LY[tileIndex].kind;
+      if ((landscape === 'suburb' || landscape === 'ind') && SR() < 0.3 / DAY) {
+        const [originX, originY] = tileOrigin(tileIndex),
+          edge = Math.floor(rnd(0, 4)),
+          x = edge === 0 ? originX + 5 : edge === 1 ? originX + TW - 5 : originX + rnd(50, 950),
+          y = edge === 2 ? originY + 5 : edge === 3 ? originY + TH - 5 : originY + rnd(50, 600);
+        if (!water(x, y) && !inRoad(x, y)) spawnWild('dog', tileIndex, x, y, rnd(300, 700));
+      }
+    }
+}
+// One tick for each wild animal (raiders, foxes, dogs): where it heads,
+// what it eats or attacks, and its step there.
+function moveWildAnimals(isNight) {
+  for (const animal of S.wild) {
+    const species = WILD[animal.kind];
+    animal.age++;
+    let goalX = animal.wx,
+      goalY = animal.wy,
+      speed = species.sp;
+    const raider =
+      animal.kind === 'raccoon' || animal.kind === 'opossum' || animal.kind === 'skunk';
+    if ((raider && !P.raid) || (!raider && !P.pred)) {
+      animal.gone = 1;
+      continue;
+    }
+    // At dawn (dogs: when their time is up) it goes home at 1.3x speed; a
+    // raider first picks the nearest cover within 200 px as its day bed.
+    const home = (animal.kind !== 'dog' && !isNight) || animal.age > animal.life;
+    if (home && raider && !animal.gtg) {
+      animal.gtg = 1;
+      const cover = coverNear(animal.x, animal.y, 200, animal.ti);
+      if (cover) {
+        animal.hx = cover[0];
+        animal.hy = cover[1];
+      }
+    }
+    if (home) {
+      goalX = animal.hx;
+      goalY = animal.hy;
+      speed = species.sp * 1.3;
+      if (Math.hypot(animal.x - animal.hx, animal.y - animal.hy) < 14) {
+        animal.gone = 1;
+        if (raider && animal.full >= species.need * 0.6) S.wweek[animal.ti].fed++;
+        continue;
+      }
+    } else if (raider) {
+      // head for the nearest bowl or scrap point with food left, and eat until full
+      // A raider (raccoon, opossum, skunk) eats from a body within 220 px
+      // first, then heads for the nearest bowl or scrap pile in its patch
+      // within 700 px with 3 or more food left, eating its kind's bite per tick
+      // until it has its need. A caretaker counts the raid toward taking bowls
+      // in. With nothing left it wanders, 1.5x faster on long trips.
+      const nearBody = animal.full < species.need && bodyNear(animal.x, animal.y, 220, animal.ti);
+      if (nearBody) {
+        goalX = nearBody[0].x;
+        goalY = nearBody[0].y;
+        if (nearBody[1] < 10) {
+          const bite = Math.min(species.eat, nearBody[0].food);
+          nearBody[0].food -= bite;
+          animal.full += bite;
+          animal.scav = S.tick;
+          speed = 0;
+          S.scavR = (S.scavR || 0) + bite;
+        }
+      } else if (animal.full < species.need) {
+        let best = null,
+          bestDist = 700;
+        for (const spot of S.act.concat(S.dumps)) {
+          if (spot.ti !== animal.ti || spot.stock < 3) continue;
+          const dist = Math.hypot(spot.x - animal.x, spot.y - animal.y);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = spot;
+          }
+        }
+        if (best) {
+          goalX = best.x + 8;
+          goalY = best.y;
+          if (bestDist < 12) {
+            const bite = Math.min(species.eat, best.stock);
+            best.stock -= bite;
+            animal.full += bite;
+            S.raided += bite;
+            best.raid = S.tick;
+            best.raidK = animal.kind;
+            animal.ate = S.tick;
+            speed = 0;
+            if (!animal.raided) {
+              animal.raided = 1;
+              S.wweek[animal.ti].raids++;
+            }
+          }
+        } else if (Math.hypot(animal.x - animal.wx, animal.y - animal.wy) < 12) {
+          animal.wx = animal.ox + rnd(80, 920);
+          animal.wy = animal.oy + rnd(60, 590);
+        }
+      } else if (Math.hypot(animal.x - animal.wx, animal.y - animal.wy) < 12) {
+        animal.wx = animal.ox + rnd(80, 920);
+        animal.wy = animal.oy + rnd(60, 590);
+      }
+      if (speed > 0 && Math.hypot(goalX - animal.x, goalY - animal.y) > 150) speed *= 1.5;
+      // a cat that won't give way: a raccoon fights (kittens can die), a skunk sprays
+      // every 6 ticks, a cat within 11 px: a raccoon kills a kitten (under 1.5x
+      // weaning age) 25% of the time or fights the cat (it takes 1.5 bouts of
+      // damage); a skunk sprays it (5 energy, and others avoid it for 1,500
+      // ticks)
+      if ((S.tick + animal.id) % 6 === 0)
+        near(catGrid, animal.x, animal.y, 11, cat => {
+          if (cat.dead || cat.nest) return;
+          if (animal.kind === 'raccoon') {
+            if (cat.age < WEAN_A * 1.5 && SR() < 0.25 && !hasPlotArmor(cat)) {
+              cat.dead = 'Killed by a raccoon';
+              return false;
+            }
+            hurt(cat, BOUT * 1.5, BOUT);
+            logEvent(cat, 'raccoon', 'Fought a raccoon at the bowl and came off worse');
+            return false;
+          }
+          if (animal.kind === 'skunk' && !(cat.sprayed > S.tick)) {
+            cat.sprayed = S.tick + 1500;
+            S.sprayed++;
+            cat.E -= 5;
+            logEvent(
+              cat,
+              'skunk',
+              'Got sprayed by a skunk; nobody wants to sleep next to ' +
+                (cat.fem ? 'her' : 'him') +
+                ' for a while',
+            );
+            return false;
+          }
+        });
+      // foxes: home once they have eaten 10 from bodies; otherwise a body within
+      // 220 px (0.25 a tick)
+    } else if (animal.kind === 'fox' && (animal.fedB || 0) >= 10) {
+      goalX = animal.hx;
+      goalY = animal.hy;
+      animal.doing = 'Full; heading home';
+      if (Math.hypot(animal.x - animal.hx, animal.y - animal.hy) < 14) {
+        animal.gone = 1;
+        continue;
+      }
+    } else if (animal.kind === 'fox' && bodyNear(animal.x, animal.y, 220, animal.ti)) {
+      const [body, dist] = bodyNear(animal.x, animal.y, 220, animal.ti);
+      goalX = body.x;
+      goalY = body.y;
+      animal.doing = body.prey ? 'Eating a kill a cat left' : 'Scavenging a dead cat';
+      if (dist < 9) {
+        const bite = Math.min(0.25, body.food);
+        body.food -= bite;
+        animal.fedB = (animal.fedB || 0) + bite;
+        speed = 0;
+        S.scavF = (S.scavF || 0) + bite;
+      }
+    } else if (animal.kind === 'fox') {
+      // foxes hunt mice and kittens (an unguarded nest included), and back off from a bold adult cat
+      // A fox hunts the nearest kitten within 150 px that is not in a safe spot
+      // or a hidden nest and has no awake adult within 30 px (40 px of a nest),
+      // else the nearest mouse, rat or young rabbit within 90 px. It backs off
+      // 60 px from an awake bold adult (escape trait over 0.5) within 30 px.
+      // Within 7 px of its target (1.1x speed): a kitten dies half the time,
+      // else is bitten; a young rabbit is caught 50% (grown 3%); a mouse dies.
+      let target = null,
+        targetDist = 150;
+      near(catGrid, animal.x, animal.y, 150, (cat, d2) => {
+        if (cat.dead || cat.age >= WEAN_A * 1.5 || safeSpot(cat) || animal.scared > S.tick) return;
+        if (cat.nest && cat.nestHid) return;
+        {
+          let guarded = false;
+          near(catGrid, cat.x, cat.y, cat.nest ? 40 : 30, other => {
+            if (other.age >= ADULT && !other.dead && !other.sleep) {
+              guarded = true;
+              return false;
+            }
+          });
+          if (guarded) return;
+        }
+        const dist = Math.sqrt(d2);
+        if (dist < targetDist) {
+          targetDist = dist;
+          target = cat;
+        }
+      });
+      if (!target)
+        near(preyGrid, animal.x, animal.y, 90, (prey, d2) => {
+          if (prey.bird || prey.gone || prey.hid || (prey.rabbit && prey.safeUntil > S.tick))
+            return;
+          const dist = Math.sqrt(d2);
+          if (dist < targetDist) {
+            targetDist = dist;
+            target = prey;
+          }
+        });
+      let bold = null;
+      near(catGrid, animal.x, animal.y, 30, cat => {
+        if (cat.age >= ADULT && !cat.sleep && cat.tr.esc > 0.5 && !cat.dead) {
+          bold = cat;
+          return false;
+        }
+      });
+      animal.doing = bold
+        ? 'Backing off from a bold cat'
+        : target
+          ? target.t != null
+            ? 'Stalking a kitten'
+            : target.rat
+              ? 'Hunting a rat'
+              : target.rabbit
+                ? 'Hunting a rabbit'
+                : 'Hunting a mouse'
+          : 'Prowling for prey';
+      if (bold) {
+        const dist = Math.hypot(animal.x - bold.x, animal.y - bold.y) || 1;
+        goalX = animal.x + ((animal.x - bold.x) / dist) * 60;
+        goalY = animal.y + ((animal.y - bold.y) / dist) * 60;
+        logEvent(bold, 'foxoff', 'Saw off a fox');
+      } else if (target) {
+        goalX = target.x;
+        goalY = target.y;
+        speed = species.sp * 1.1;
+        if (targetDist < 7) {
+          if (target.t != null) {
+            if (!hasPlotArmor(target) && SR() < 0.5) {
+              target.dead = 'Taken by a fox';
+              if (target.mom) logEvent(target.mom, 'foxkit', 'Lost a kitten to a fox');
+            } else {
+              target.wound = Math.min(1, (target.wound || 0) + 0.4);
+              logEvent(target, 'foxesc', 'Escaped a fox, bitten');
+            }
+          } else if (target.rabbit) catchRabbit(target, target.grown ? 0.03 : 0.5, 'fox');
+          else {
+            target.gone = 1;
+            S.foxMice = (S.foxMice || 0) + 1;
+          }
+          animal.wx = animal.ox + rnd(80, 920);
+          animal.wy = animal.oy + rnd(60, 590);
+        }
+      } else if (Math.hypot(animal.x - animal.wx, animal.y - animal.wy) < 12) {
+        animal.wx = animal.ox + rnd(80, 920);
+        animal.wy = animal.oy + rnd(60, 590);
+      }
+    } else {
+      // dogs: now and then one gives chase to a cat it sees out in the open; the cat runs for a tree, building or cat house
+      // A street dog that is leaving heads for its map edge. A dog chasing a
+      // cat gives up when the cat dies or reaches safety, after 160 ticks, past
+      // 200 px, or behind a wall; within 8 px it catches it: a kitten dies 60%
+      // of the time, an adult 4%, else it is bitten (2 bouts of damage). Then
+      // it rests 120 ticks.
+      if (animal.leave && !animal.chase) {
+        goalX = animal.leave[0];
+        goalY = animal.leave[1];
+        if (Math.hypot(animal.x - goalX, animal.y - goalY) < 12) {
+          animal.gone = 1;
+          continue;
+        }
+      } else if (animal.chase) {
+        const cat = animal.chase;
+        if (
+          cat.dead ||
+          safeSpot(cat) ||
+          ++animal.ct > 160 ||
+          Math.hypot(cat.x - animal.x, cat.y - animal.y) > 200 ||
+          ((S.tick + animal.id) % 5 === 0 &&
+            wallBetween(animal.x, animal.y, cat.x, cat.y) &&
+            (S.wallSaves = (S.wallSaves || 0) + 1))
+        ) {
+          animal.chase = null;
+        } else {
+          goalX = cat.x;
+          goalY = cat.y;
+          speed = species.sp;
+          if (Math.hypot(cat.x - animal.x, cat.y - animal.y) < 8) {
+            animal.chase = null;
+            animal.rest = 120;
+            if (!hasPlotArmor(cat) && SR() < (cat.age < WEAN_A * 1.5 ? 0.6 : 0.04))
+              cat.dead = 'Killed by a dog';
+            else {
+              hurt(cat, BOUT * 2, BOUT);
+              logEvent(cat, 'dog', 'Caught by a dog and bitten, but got away');
+            }
+          }
+        }
+      } else if (animal.rest > 0) {
+        animal.rest--;
+        goalX = animal.x;
+        goalY = animal.y;
+      } else {
+        if (!animal.known) animal.known = new Map();
+        if (animal.drive == null) animal.drive = 0.3;
+        // dogs get used to the cats they see around: a familiar cat is mostly left alone
+        // every 30 ticks, cats within 120 px grow 2% more familiar (up to 100%);
+        // it remembers at most 120 cats
+        if ((S.tick + animal.id) % 30 === 0) {
+          near(catGrid, animal.x, animal.y, 120, cat => {
+            if (!cat.dead)
+              animal.known.set(cat.id, Math.min(1, (animal.known.get(cat.id) || 0) + 0.02));
+          });
+          if (animal.known.size > 120)
+            for (const catId of animal.known.keys()) {
+              animal.known.delete(catId);
+              if (animal.known.size <= 80) break;
+            }
+        }
+        // Every 10 ticks it may give chase to a cat within 110 px (not nesting,
+        // safe, or across water or a wall). Chance x0.6 of: drive (0.3 to start)
+        // x trigger (1 if the cat runs, 0.5 if it walks within 50 px, else 0.12;
+        // 0.05 sitting, 0.03 asleep) x (1 - 0.85 x familiarity), x1.4 with
+        // another dog within 80 px; at least 0.25 + 0.6 x drive within 40 px when
+        // guarding food. A chased cat fears that dog for 10 days.
+        if ((S.tick + animal.id) % 10 === 0) {
+          const pack = S.wild.some(
+              other =>
+                other !== animal &&
+                other.kind === 'dog' &&
+                Math.abs(other.x - animal.x) < 80 &&
+                Math.abs(other.y - animal.y) < 80,
+            ),
+            guard = animal.food && animal.rest > 0;
+          near(catGrid, animal.x, animal.y, 110, (cat, d2) => {
+            if (
+              cat.dead ||
+              cat.nest ||
+              safeSpot(cat) ||
+              crossesWater(animal.x, animal.y, cat.x, cat.y) ||
+              wallBetween(animal.x, animal.y, cat.x, cat.y) ||
+              (animal.scared > S.tick && cat.age < WEAN_A * 1.5)
+            )
+              return;
+            const dist = Math.sqrt(d2),
+              running = cat.fl || cat.v > cat.tr.spd * 1.2,
+              trigger = running
+                ? 1
+                : cat.sleep
+                  ? 0.03
+                  : cat.moving
+                    ? dist < 50
+                      ? 0.5
+                      : 0.12
+                    : 0.05;
+            let chaseChance =
+              animal.drive *
+              trigger *
+              (1 - 0.85 * (animal.known.get(cat.id) || 0)) *
+              (pack ? 1.4 : 1);
+            if (guard && dist < 40) chaseChance = Math.max(chaseChance, 0.25 + 0.6 * animal.drive);
+            if (SR() < chaseChance * 0.6) {
+              animal.chase = cat;
+              animal.ct = 0;
+              animal.rest = 0;
+              (cat.dogFear || (cat.dogFear = new Map())).set(animal.id, S.tick + 10 * DAY);
+              logEvent(cat, 'dogchase', 'Chased by a dog');
+              return false;
+            }
+          });
+        }
+        // at its waypoint: eat at a scrap pile it went to (rest 60 to 200 ticks),
+        // or 25% of the time head for one with food, else wander up to 300 px
+        // (resting 60 to 240 ticks 30% of the time)
+        if (Math.hypot(animal.x - animal.wx, animal.y - animal.wy) < 12) {
+          if (animal.goFood) {
+            animal.food = animal.goFood;
+            animal.goFood = null;
+            animal.rest = Math.round(rnd(60, 200));
+          } else {
+            animal.food = null;
+            const dumpWithFood =
+              P.scraps && S.dumps.find(dump => dump.ti === animal.ti && dump.stock > 3);
+            if (dumpWithFood && SR() < 0.25) {
+              animal.goFood = dumpWithFood;
+              animal.wx = dumpWithFood.x + rnd(-10, 10);
+              animal.wy = dumpWithFood.y + rnd(-10, 10);
+            } else {
+              animal.wx = clamp(animal.x + rnd(-300, 300), animal.ox + 30, animal.ox + TW - 30);
+              animal.wy = clamp(animal.y + rnd(-250, 250), animal.oy + 30, animal.oy + TH - 30);
+              if (SR() < 0.3) animal.rest = Math.round(rnd(60, 240));
+            }
+          }
+        }
+      }
+    }
+    // the step: around obstacles, kept 4 px inside the map
+    unstick(animal, goalX, goalY, 300);
+    const dist = Math.hypot(goalX - animal.x, goalY - animal.y) || 1;
+    if (dist > 1 && speed > 0) {
+      const [nextX, nextY] = moveAround(
+        animal.x,
+        animal.y,
+        animal.x + ((goalX - animal.x) / dist) * Math.min(speed, dist),
+        animal.y + ((goalY - animal.y) / dist) * Math.min(speed, dist),
+        animal,
+      );
+      animal.x = clamp(nextX, 4, W - 4);
+      animal.y = clamp(nextY, 4, H - 4);
+      animal.h = Math.atan2(goalY - animal.y, goalX - animal.x);
+    }
+  }
+  S.wild = S.wild.filter(animal => !animal.gone);
+}
+// Old-city street dogs, once a day: some leave, some are collected, and
+// new ones wander in toward each patch's usual number.
+function updateStreetDogs(tileCount) {
+  // old-city street dogs range over many blocks: each day some move on, now and then the city collects one, and others wander in;
+  // the usual number for a patch drifts week to week around one or two
+  if (S.dogT && S.tick % DAY === 450) {
+    const newWeek = S.tick % (7 * DAY) === 450;
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      if (LY[tileIndex].kind !== 'city') continue;
+      // S.dogT is the usual number of street dogs for a city patch: each week
+      // it moves 30% of the way toward 1.3, plus a random step of up to 0.6
+      // (kept within 0 to 3). Each day each resident dog is collected by the
+      // city with chance 0.8%, or leaves by the nearest map edge with chance
+      // 10% (25% when the patch has more than half a dog too many); one new dog
+      // walks in half the time when there are too few.
+      if (newWeek)
+        S.dogT[tileIndex] = clamp(0.7 * S.dogT[tileIndex] + 0.3 * 1.3 + rnd(-0.6, 0.6), 0, 3);
+      const [originX, originY] = tileOrigin(tileIndex),
+        residents = S.wild.filter(
+          dog => dog.kind === 'dog' && dog.res && dog.ti === tileIndex && !dog.leave,
+        );
+      for (const dog of residents) {
+        if (SR() < 0.008) {
+          dog.gone = 1;
+          S.dogRound = (S.dogRound || 0) + 1;
+          continue;
+        }
+        if (SR() < 0.1 + (residents.length > S.dogT[tileIndex] + 0.5 ? 0.15 : 0)) {
+          const exit = [
+            [4, dog.y, dog.x],
+            [W - 4, dog.y, W - dog.x],
+            [dog.x, 4, dog.y],
+            [dog.x, H - 4, H - dog.y],
+          ].sort((edgeA, edgeB) => edgeA[2] - edgeB[2])[0];
+          dog.leave = [exit[0], exit[1]];
+          dog.rest = 0;
+          S.dogsLeft = (S.dogsLeft || 0) + 1;
+        }
+      }
+      if (residents.length < S.dogT[tileIndex] && SR() < 0.5) {
+        const side = Math.floor(rnd(0, 4)),
+          x = side === 0 ? originX + 6 : side === 1 ? originX + TW - 6 : originX + rnd(60, TW - 60),
+          y = side === 2 ? originY + 6 : side === 3 ? originY + TH - 6 : originY + rnd(60, TH - 60);
+        if (!water(x, y)) {
+          spawnWild('dog', tileIndex, x, y);
+          S.wild[S.wild.length - 1].res = 1;
+          S.dogsIn = (S.dogsIn || 0) + 1;
+        }
+      }
+    }
+  }
+}
+// Hawks and owls: swoops on kittens in the open, and on mice, young
+// rats, young rabbits and birds.
+function updateBirdsOfPrey(isNight, tileCount) {
+  // hawks by day, owls by night: they take kittens caught out in the open, away from trees, hedges, buildings and woods
+  if (P.pred)
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
+      // A swoop on a kitten in a patch: once per 5 days by day (hawks) or 7 at
+      // night (owls), times the season's predator factor, x0.4 in the city. The
+      // bird picks a random kitten (under 1.5x weaning age) that is awake and
+      // in the open: not in a hedge, safe spot, shed or tree, and in the
+      // woods only past the leaf cover. The kitten dies 55% of the time.
+      if (
+        SR() <
+        (isNight ? 1 / (7 * DAY) : 1 / (5 * DAY)) *
+          seasonValue(climateProfile().pred, 1) *
+          (LY[tileIndex].kind === 'city' ? 0.4 : 1)
+      ) {
+        const exposed = S.cats.filter(
+          cat =>
+            !cat.dead &&
+            cat.age < WEAN_A * 1.5 &&
+            !cat.sleep &&
+            tileOf(cat.x, cat.y) === tileIndex &&
+            !cat.inH &&
+            !safeSpot(cat) &&
+            !cat._sh &&
+            !cat._tr &&
+            !(inWoods(cat.x, cat.y) && SR() < woodsCover()),
+        );
+        if (exposed.length) {
+          const kitten = exposed[Math.floor(rnd(0, exposed.length))];
+          S.swoops.push({ x: kitten.x, y: kitten.y, t: S.tick, owl: isNight });
+          if (SR() < 0.55 && !hasPlotArmor(kitten)) {
+            kitten.dead = 'Taken by a hawk or owl';
+            if (kitten.mom)
+              logEvent(kitten.mom, 'raptor', 'Lost a kitten to ' + (isNight ? 'an owl' : 'a hawk'));
+          } else logEvent(kitten, 'raptor', 'Dodged a swooping ' + (isNight ? 'owl' : 'hawk'));
+        }
+      }
+  // owls by night and hawks by day mostly hunt mice and young rats in the open (a barn owl takes several a night); hawks also take the odd bird
+  if (P.pred)
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
+      // A swoop on small prey in a patch: once per 60 ticks at night and 180 by
+      // day, times the season's predator factor, x0.3 in the city. It takes a
+      // random mouse, young rat, young rabbit or (by day, 30% of the time) bird
+      // in the open: not hidden, nesting, in a hedge or pile, in the woods
+      // past the leaf cover, or under snow (chance = snow depth over 0.2).
+      if (
+        SR() <
+        (isNight ? 1 / 60 : 1 / 180) *
+          seasonValue(climateProfile().pred, 1) *
+          (LY[tileIndex].kind === 'city' ? 0.3 : 1)
+      ) {
+        const pool = [];
+        for (const prey of S.prey) {
+          if (
+            prey.gone ||
+            prey.hid ||
+            prey.nest ||
+            (prey.rat && prey.big) ||
+            (prey.rabbit && prey.grown) ||
+            (prey.bird && isNight) ||
+            tileOf(prey.x, prey.y) !== tileIndex
+          )
+            continue;
+          if (
+            !prey.bird &&
+            (prey.hedge ||
+              (inWoods(prey.x, prey.y) && SR() < woodsCover()) ||
+              inPile(prey.x, prey.y) ||
+              ((S.snow || 0) > 0.2 && SR() < S.snow))
+          )
+            continue;
+          if (prey.bird && SR() < 0.7) continue;
+          pool.push(prey);
+        }
+        if (pool.length) {
+          const prey = pool[Math.floor(rnd(0, pool.length))];
+          prey.gone = 1;
+          S.swoops.push({ x: prey.x, y: prey.y, t: S.tick, owl: isNight });
+          if (prey.rabbit) loseRabbit(prey, 'raptor');
+          else if (prey.bird) S.raptorBirds = (S.raptorBirds || 0) + 1;
+          else S.raptorMice = (S.raptorMice || 0) + 1;
+        }
+      }
+  // swoop marks are drawn for 45 ticks
+  if (S.swoops.length) S.swoops = S.swoops.filter(swoop => S.tick - swoop.t < 45);
+}
+// Early each day (at 10% of the day): note the share of adults neutered,
+// then set the day's traps: the TNR program's, extra TNR traps asked for
+// by caretakers, and animal control's after complaints.
+function setTraps(tileCount) {
+  // TNR and newcomers (sources for the rates: docs/SOURCES.md, area 5)
+  // ---------- trapping: the TNR program and animal control set real traps by the bowls; hungry cats walk in ----------
+  const timeOfDay = S.tick % DAY;
+  if (timeOfDay === Math.floor(DAY * 0.1)) {
+    const adults = S.cats.filter(cat => cat.age >= ADULT);
+    S.cov = adults.length ? adults.filter(cat => cat.neut).length / adults.length : 0;
+    // A trap goes 25 to 45 px from a random bowl in the patch (or from the
+    // spot a complaint named), not in water or a road or across water, and
+    // stays set for 0.7 of a day.
+    const setTrap = (tileIndex, kind, anchor) => {
+      const bowls = S.act.filter(bowl => bowl.ti === tileIndex);
+      if (!bowls.length && !anchor) return;
+      const base = anchor || bowls[Math.floor(rnd(0, bowls.length))];
+      for (let i = 0; i < 10; i++) {
+        const angle = rnd(0, 6.28),
+          radius = rnd(25, 45),
+          x = base.x + Math.cos(angle) * radius,
+          y = base.y + Math.sin(angle) * radius;
+        if (!water(x, y) && !inRoad(x, y) && !crossesWater(base.x, base.y, x, y)) {
+          S.traps.push({
+            x,
+            y,
+            ti: tileIndex,
+            kind,
+            pol: ANIMAL_CONTROL_POLICY[LY[tileIndex].kind] || 'std',
+            until: S.tick + Math.floor(DAY * 0.7),
+            id: S.nid++,
+          });
+          if (kind === 'tnr') S.trapsSet++;
+          return;
+        }
+      }
+    };
+    // TNR traps per patch a day: in a Campaign, 3 until the neutered share
+    // reaches the target, then 0.3 x the TNR rate / 7; otherwise the TNR rate
+    // (traps per patch a week) / 7. The fraction is a chance of one more.
+    if (P.tnrMode !== 'Off') {
+      const trapsPerPatch =
+        P.tnrMode === 'Campaign' && S.cov < P.tgt
+          ? 3
+          : P.tnrMode === 'Campaign'
+            ? (P.tnr * 0.3) / 7
+            : P.tnr / 7;
+      for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+        let count = Math.floor(trapsPerPatch) + (SR() < trapsPerPatch % 1 ? 1 : 0);
+        while (count--) setTrap(tileIndex, 'tnr');
+      }
+    }
+    // traps caretakers asked for (at most 2 a day per patch), then animal
+    // control's: 5 traps per visit, 3 of them at the spot complained about
+    if (S.tnrPush)
+      for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
+        if (S.tnrPush[tileIndex] > 0) {
+          const count = Math.min(2, S.tnrPush[tileIndex]);
+          S.tnrPush[tileIndex] -= count;
+          for (let i = 0; i < count; i++) setTrap(tileIndex, 'tnr');
+        }
+    for (const due of S.acDue) {
+      const tileIndex = due.ti ?? due;
+      for (let i = 0; i < 5; i++) setTrap(tileIndex, 'ac', i < 3 && due.x != null ? due : null);
+      S.acVisits++;
+      const caretaker = S.carers && S.carers[tileIndex];
+      if (caretaker) caretakerLog(caretaker, 'Animal control came and set traps');
+    }
+    S.acDue = [];
+  }
+}
+// Every 300 ticks: each neighbor's annoyance at cats, kittens, mating
+// noise, raiders and crowding near their house; a complaint when it
+// passes their tolerance. Caretakers who clean up bury bodies.
+function updateNeighbors() {
+  // neighbors: annoyance builds from what they see, hear and smell near their house, fades over a few days, and past their tolerance they complain
+  if (P.ac && S.nbrs && S.tick % 300 === 0) {
+    // Annoyance fades with a 4-day time constant. Every 300 ticks it builds
+    // from the cats within the neighbor's range (75 px city to 180 px
+    // farm): 0.4 for an adult tom, 0.12 for other adults, 0.6 for a cat in
+    // a nest, 2.5 for a female in heat at night; and 0.8 for each raider. Once a day: crowding, +4 for
+    // each 100% that adults living within 1.6x range exceed 6 x tolerance (at
+    // most +8). A neighbor complains by day when the total passes 100 x
+    // tolerance x (1 - grudge), at most once in 5 days.
+    const isNight = night(),
+      fade = Math.exp(-300 / (4 * DAY)),
+      dayCheck = S.tick % DAY === 300;
+    for (const neighbor of S.nbrs) {
+      const range = NEIGHBOR_RANGE[LY[neighbor.ti].kind];
+      for (const kind in neighbor.c) neighbor.c[kind] *= fade;
+      near(catGrid, neighbor.x, neighbor.y, range, cat => {
+        if (cat.dead || cat.held) return;
+        if (cat.age >= ADULT) neighbor.c.mess += isTom(cat) ? 0.4 : 0.12;
+        if (cat.nest) neighbor.c.mess += 0.6;
+        if (isNight && cat.estrus > 0) neighbor.c.noise += 2.5;
+      });
+      for (const animal of S.wild)
+        if (
+          animal.ti === neighbor.ti &&
+          (animal.kind === 'raccoon' || animal.kind === 'opossum' || animal.kind === 'skunk') &&
+          Math.hypot(animal.x - neighbor.x, animal.y - neighbor.y) < range
+        )
+          neighbor.c.mess += 0.8;
+      if (dayCheck) {
+        let nearbyAdults = 0;
+        for (const cat of S.cats)
+          if (
+            cat.age >= ADULT &&
+            cat.hx != null &&
+            Math.hypot(cat.hx - neighbor.x, cat.hy - neighbor.y) < range * 1.6
+          )
+            nearbyAdults++;
+        neighbor.c.crowd += clamp(nearbyAdults / (6 * neighbor.tol) - 1, 0, 2) * 4;
+      }
+      if (
+        !isNight &&
+        annoyanceTotal(neighbor) > complaintThreshold(neighbor) &&
+        dayNumber() - neighbor.lastC >= 5
+      )
+        neighborComplains(neighbor);
+    }
+    // a caretaker who cleans up buries each body in their patch with chance
+    // 30% every 300 ticks by day
+    if (S.bodies && S.carers && !isNight)
+      for (const caretaker of S.carers)
+        if (caretaker.clean >= dayNumber() && !caretaker.vacant)
+          for (const body of S.bodies)
+            if (!body.gone && body.ti === caretaker.ti && SR() < 0.3) {
+              body.gone = 1;
+              S.bodyBuried = (S.bodyBuried || 0) + 1;
+            }
+  }
+}
+// Traps whose time is up are checked: what happens to the cat inside
+// (TNR, adoption, removal), and held cats return after surgery.
+function checkTraps() {
+  // the traps are checked in the evening
+  for (const trap of S.traps) {
+    if (S.tick < trap.until) continue;
+    // A caught cat becomes trap-shy, and its caretaker's trust in it halves.
+    trap.done = 1;
+    const cat = trap.caught;
+    if (!cat || cat.dead) continue;
+    cat.inTrap = null;
+    cat.trapShy = true;
+    {
+      const carer = carerOf(cat),
+        memory = carer && carer.mem && carer.mem.get(cat.id);
+      if (memory && memory.tr) memory.tr *= 0.5;
+    }
+    // Animal control, by the patch's policy: 'remove' takes the cat away;
+    // otherwise an ear-tipped cat goes free; 'rtf' (return to field) sends
+    // kittens to adoption and neuters and returns healthy adults (not FeLV,
+    // cat flu, a bad wound or thin); every other cat is removed. Each removal
+    // leaves a gap that draws new cats in (S.vac +0.5).
+    if (trap.kind === 'ac') {
+      if (trap.pol === 'remove') {
+        cat.dead = 'Removed';
+        S.acRemoved++;
+        S.vac += 0.5;
+        continue;
+      }
+      if (cat.neut) {
+        S.acReleased++;
+        logEvent(cat, 'acrel', 'Caught by animal control but released: ear-tipped');
+        continue;
+      }
+      if (trap.pol === 'rtf') {
+        if (cat.age < ADULT) {
+          cat.dead = 'Adopted';
+          S.kitAdopted++;
+          S.acKits = (S.acKits || 0) + 1;
+          continue;
+        }
+        if (!(cat.felv || cat.uri > 0 || cat.wound > 0.5 || thinOf(cat) > 0.4)) {
+          S.acRTF = (S.acRTF || 0) + 1;
+          cat.neut = true;
+          cat.vacc = true;
+          cat.dom *= 0.5;
+          cat.estrus = 0;
+          cat.preg = 0;
+          cat.suitors = null;
+          S.neutered[cat.t]++;
+          S.held.push({ c: cat, until: S.tick + Math.floor(DAY * 0.6), x: trap.x, y: trap.y });
+          cat.held = true;
+          continue;
+        }
+      }
+      cat.dead = 'Removed';
+      S.acRemoved++;
+      S.vac += 0.5;
+      continue;
+    }
+    // TNR: an ear-tipped cat goes free; a mother of unweaned kittens goes
+    // free unspayed; a kitten that is tame enough (or under 1.5x weaning age)
+    // goes to adoption if that option is on (never a hero)
+    S.trapCaught++;
+    if (cat.neut) {
+      logEvent(cat, 'retrap', 'Walked into a trap again; let go');
+      continue;
+    }
+    if (litterOf(cat).some(kitten => kitten.age < WEAN_A)) {
+      logEvent(cat, 'trapnurse', 'Trapped, but let go unspayed to get back to her kittens');
+      continue;
+    }
+    if (
+      cat.age < ADULT &&
+      P.kitadopt &&
+      (cat.tr.tame > 0.45 || cat.age < WEAN_A * 1.5) &&
+      !cat.hero
+    ) {
+      cat.dead = 'Adopted';
+      S.kitAdopted++;
+      continue;
+    }
+    // held overnight for surgery, then returned where caught
+    cat.neut = true;
+    cat.vacc = true;
+    cat.dom *= 0.5;
+    cat.estrus = 0;
+    cat.preg = 0;
+    cat.suitors = null;
+    S.neutered[cat.t]++;
+    S.held.push({ c: cat, until: S.tick + Math.floor(DAY * 0.6), x: trap.x, y: trap.y });
+    cat.held = true;
+  }
+  if (S.traps.length) S.traps = S.traps.filter(trap => !trap.done);
+  // held cats are off the map; after 0.6 of a day they go back where they
+  // were caught with at least 50 energy
+  if (S.held.length) {
+    S.cats = S.cats.filter(cat => !cat.held);
+    for (const stay of S.held)
+      if (S.tick >= stay.until) {
+        const cat = stay.c;
+        cat.held = false;
+        cat.x = stay.x;
+        cat.y = stay.y;
+        cat.tgt = null;
+        cat.dec = 0;
+        cat.E = Math.max(cat.E, 50);
+        cat.sleep = false;
+        S.cats.push(cat);
+        stay.done = 1;
+        if (stay.why === 'vet') logEvent(cat, 'vetback', 'Back from the vet, mended');
+        else
+          logEvent(
+            cat,
+            'tnr',
+            (stay.why === 'hand' ? 'Neutered' : 'Trapped, neutered') +
+              ', vaccinated, ear-tipped and returned',
+          );
+      }
+    S.held = S.held.filter(stay => !stay.done);
+  }
+  // the pull of empty territory fades with a half-life of about 4,600
+  // ticks (7.7 days)
+  S.vac *= 0.99985;
+}
+// New cats from outside: abandoned pets (sometimes a box of kittens),
+// young toms to replace those that left the map, and immigrants.
+function addNewcomers(tileCount) {
+  // abandoned pets: dropped off by the roadside, tame, road-naive and poor hunters; sometimes a whole box of kittens
+  // P.dump pets per patch per season (P.slen days). A pet is left by a
+  // road in a random patch, 12 px off its edge; a quarter of the time it is
+  // a box of 2 to 4 kittens (0.8 to 1.4x weaning age), else one adult
+  // (1.2x adult age to 6 years, half of them neutered). Pets are tame
+  // (0.75 to 0.95), poor hunters (skill 0.05 to 0.3) and do not know roads;
+  // their home is halfway to a spot fitting their type; littermates are
+  // friends (0.7).
+  if (P.dump > 0 && SR() < (P.dump * tileCount) / (P.slen * DAY)) {
+    const tileIndex = Math.floor(rnd(0, tileCount)),
+      [originX, originY] = tileOrigin(tileIndex);
+    let x, y;
+    const roadsHere = ROADS.filter(road =>
+      road.pts.some(
+        point =>
+          point[0] > originX &&
+          point[0] < originX + TW &&
+          point[1] > originY &&
+          point[1] < originY + TH,
+      ),
+    );
+    if (roadsHere.length) {
+      const road = roadsHere[Math.floor(rnd(0, roadsHere.length))];
+      for (let i = 0; i < 20; i++) {
+        const [roadX, roadY, angle] = roadAt(road, rnd(0, road.len));
+        if (
+          roadX > originX + 20 &&
+          roadX < originX + TW - 20 &&
+          roadY > originY + 20 &&
+          roadY < originY + TH - 20
+        ) {
+          const side = SR() < 0.5 ? 1 : -1;
+          x = roadX - Math.sin(angle) * side * (road.w / 2 + 12);
+          y = roadY + Math.cos(angle) * side * (road.w / 2 + 12);
+          break;
+        }
+      }
+    }
+    if (x == null || water(x, y) || inRoad(x, y)) [x, y] = fieldSpot(tileIndex);
+    const isBox = SR() < 0.25,
+      count = isBox ? 2 + Math.floor(rnd(0, 3)) : 1,
+      typeWeights = [0.15, 1.2, 1.5, 2, 0.6, 0.3],
+      weightTotal = typeWeights.reduce((sum, weight) => sum + weight, 0);
+    const siblings = [];
+    for (let i = 0; i < count; i++) {
+      let pick = SR() * weightTotal,
+        type = 0;
+      while (pick > typeWeights[type]) {
+        pick -= typeWeights[type];
+        type++;
+      }
+      const newcomer = newCat(type, x + rnd(-6, 6), y + rnd(-6, 6), 70);
+      newcomer.age = isBox
+        ? Math.round(rnd(WEAN_A * 0.8, WEAN_A * 1.4))
+        : Math.round(rnd(ADULT * 1.2, 6 * YEAR));
+      newcomer.tr.tame = Math.max(newcomer.tr.tame, rnd(0.75, 0.95));
+      newcomer.sk = isBox ? rnd(0.05, 0.15) : rnd(0.1, 0.3);
+      newcomer.rf = 0;
+      if (!isBox && SR() < 0.5) {
+        newcomer.neut = true;
+        newcomer.vacc = SR() < 0.6;
+      }
+      newcomer.pet = true;
+      const [homeX, homeY] = homeSpot(type, tileIndex);
+      newcomer.hx = (homeX + x) / 2;
+      newcomer.hy = (homeY + y) / 2;
+      if (water(newcomer.hx, newcomer.hy)) {
+        newcomer.hx = x;
+        newcomer.hy = y;
+      }
+      for (const sibling of siblings) {
+        newcomer.fr.set(sibling.id, 0.7);
+        sibling.fr.set(newcomer.id, 0.7);
+        newcomer.line = siblings[0].line;
+      }
+      siblings.push(newcomer);
+      S.cats.push(newcomer);
+      S.petsIn++;
+    }
+  }
+  // For each young tom that left the map, one comes in from the map edge
+  // (once a day on average), 1 to 2 years old, standing for toms leaving
+  // home elsewhere.
+  if (S.tomDebt >= 1 && SR() < 1 / DAY) {
+    S.tomDebt--;
+    const typeOdds = PRIOR[P.prior],
+      oddsTotal = typeOdds.reduce((sum, weight) => sum + weight, 0);
+    let pick = SR() * oddsTotal,
+      type = 0;
+    while (pick > typeOdds[type]) {
+      pick -= typeOdds[type];
+      type++;
+    }
+    const edge = Math.floor(rnd(0, 4)),
+      x = edge === 0 ? 8 : edge === 1 ? W - 8 : rnd(20, W - 20),
+      y = edge === 2 ? 8 : edge === 3 ? H - 8 : rnd(20, H - 20);
+    if (!water(x, y) && !inRoad(x, y)) {
+      const newcomer = newCat(type, x, y, 55, null, null, null, false);
+      // these stand for toms leaving home elsewhere, so they are as old as the ones that leave here
+      newcomer.age = Math.round(rnd(1, 2) * YEAR);
+      const [homeX, homeY] = homeSpot(type, tileOf(x, y));
+      newcomer.hx = homeX;
+      newcomer.hy = homeY;
+      S.cats.push(newcomer);
+      S.arrived[type]++;
+      S.tomsIn = (S.tomsIn || 0) + 1;
+    } else S.tomDebt++;
+  }
+  // Immigrants: P.imm per patch per week, plus the pull of empty territory
+  // (S.vac). They come from a wild patch's den 35% of the time, else from
+  // the map edge; adults up to 3 years old, 30% of them female.
+  if ((P.imm > 0 || S.vac > 0.05) && SR() < (P.imm * tileCount + S.vac) / (7 * DAY)) {
+    const typeOdds = PRIOR[P.prior],
+      oddsTotal = typeOdds.reduce((sum, weight) => sum + weight, 0);
+    let pick = SR() * oddsTotal,
+      type = 0;
+    while (pick > typeOdds[type]) {
+      pick -= typeOdds[type];
+      type++;
+    }
+    const tileIndex = Math.floor(rnd(0, tileCount)),
+      [originX, originY] = tileOrigin(tileIndex),
+      layout = LY[tileIndex];
+    let x, y;
+    if (SR() < 0.35) {
+      x = originX + layout.den[0];
+      y = originY + layout.den[1];
+    } else {
+      const edge = Math.floor(rnd(0, 4));
+      x = edge === 0 ? 8 : edge === 1 ? W - 8 : rnd(20, W - 20);
+      y = edge === 2 ? 8 : edge === 3 ? H - 8 : rnd(20, H - 20);
+      if (water(x, y) || inRoad(x, y)) {
+        x = originX + layout.den[0];
+        y = originY + layout.den[1];
+      }
+    }
+    const newcomer = newCat(type, x, y, 45, null, null, null, SR() < 0.3);
+    newcomer.age = Math.round(rnd(ADULT, 3 * YEAR));
+    const [homeX, homeY] = homeSpot(type, tileOf(x, y));
+    newcomer.hx = homeX;
+    newcomer.hy = homeY;
+    S.cats.push(newcomer);
+    S.arrived[type]++;
+  }
+}
+// Every 120 ticks, S.crowd for each patch: a slow average of how hungry
+// its adults are (0 at an average energy of 70 or more, 1 at 40 or less).
+function updateHungerByPatch(tileCount) {
+  if (S.tick % 120 === 0) {
+    S.crowd = S.crowd || new Array(tileCount).fill(0);
+    const energySum = new Array(tileCount).fill(0),
+      adultCount = new Array(tileCount).fill(0);
+    for (const cat of S.cats)
+      if (cat.age >= ADULT && !cat.nest) {
+        const tileIndex = tileOf(cat.x, cat.y);
+        energySum[tileIndex] += cat.E;
+        adultCount[tileIndex]++;
+      }
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
+      if (adultCount[tileIndex])
+        S.crowd[tileIndex] =
+          S.crowd[tileIndex] * 0.96 +
+          0.04 * clamp((70 - energySum[tileIndex] / adultCount[tileIndex]) / 30, 0, 1);
+  }
+}
+// Leftover kills and bodies spoil, get eaten, or are collected.
+function clearLeftoversAndBodies() {
+  if (S.left && S.left.length && S.tick % 150 === 0) {
+    const heatFactor = seasonValue([0.9, 1.6, 1, 0.6], 1);
+    S.left = S.left.filter(leftover => {
+      if (leftover.food <= 0) {
+        S.leftEaten = (S.leftEaten || 0) + 1;
+        return false;
+      }
+      return S.tick - leftover.t < DAY / heatFactor;
+    });
+  }
+  if (S.bodies && S.bodies.length) {
+    const heatFactor = seasonValue([0.9, 1.6, 1, 0.6], 1);
+    for (const body of S.bodies) {
+      if (body.gone) continue;
+      body.fresh = S.tick - body.t < DAY;
+      if (S.tick - body.t > (3 * DAY) / heatFactor || body.food <= 0) {
+        body.gone = 1;
+        if (body.food <= 0) S.bodyEaten = (S.bodyEaten || 0) + 1;
+        else S.bodyRot = (S.bodyRot || 0) + 1;
+      }
+    }
+    if (S.tick % (DAY / 4) === 0) {
+      const collectOdds = {
+        road: { city: 0.9, suburb: 0.7, ind: 0.5, farm: 0.3 },
+        yard: { city: 0.5, suburb: 0.4, ind: 0.2, farm: 0.1 },
+        cover: { city: 0.03, suburb: 0.03, ind: 0.03, farm: 0.03 },
+      };
+      for (const body of S.bodies)
+        if (
+          !body.gone &&
+          SR() < 1 - Math.pow(1 - (collectOdds[body.spot][LY[body.ti].kind] || 0.1), 0.25)
+        ) {
+          body.gone = 1;
+          S.bodyColl = (S.bodyColl || 0) + 1;
+        }
+    }
+    S.bodies = S.bodies.filter(body => !body.gone);
+  }
+}
+// Once a day: heat waves, which water spots have water, and rat births.
+function startNewDay(tileCount) {
+  if (S.tick % DAY === 1) {
+    // heatwaves come in summer and last a few days; birdbaths dry out in them and refill with rain; town drips run most days
+    if (S.hw > 0) S.hw--;
+    else if (P.heat && P.seasons && seas() === 1 && SR() < 0.12) {
+      S.hw = Math.round(rnd(2, 5));
+      S.heatwaves = (S.heatwaves || 0) + 1;
+    }
+    for (const drip of S.drips || [])
+      drip.water =
+        drip.kind === 'trough'
+          ? 1
+          : drip.kind === 'birdbath' || drip.kind === 'saucer'
+            ? S.wet > 0.2 || S.soak > 0.4
+              ? 1
+              : S.hw > 0
+                ? Math.max(0, drip.water - 0.5)
+                : drip.water
+            : drip.kind === 'acdrip'
+              ? SR() < (S.hw > 0 || seas() === 1 ? 0.95 : seas() === 2 || seas() === 0 ? 0.5 : 0.1)
+                ? 1
+                : 0
+              : drip.kind === 'petbowl'
+                ? SR() < 0.85
+                  ? 1
+                  : drip.water
+                : drip.kind === 'sprinkler'
+                  ? S.wet > 0.2 ||
+                    S.soak > 0.4 ||
+                    SR() < (S.hw > 0 || seas() === 1 ? 0.8 : seas() === 3 ? 0 : 0.3)
+                    ? 1
+                    : 0
+                  : SR() < 0.7
+                    ? 1
+                    : 0;
+    // rats breed toward what each patch can hold (fewer in winter); an empty patch gets new rats moving in now and then
+    if (P.rats && S.ratHome) {
+      const ratCount = new Array(tileCount).fill(0);
+      for (const prey of S.prey) if (prey.rat && !prey.gone) ratCount[tileOf(prey.x, prey.y)]++;
+      for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+        const capacity = RAT_CAPACITY[LY[tileIndex].kind] || 0;
+        if (!capacity) continue;
+        const homes = S.ratHome[tileIndex];
+        for (
+          let births =
+            0.4 *
+              ratCount[tileIndex] *
+              (1 - ratCount[tileIndex] / capacity) *
+              seasonValue(climateProfile().rats, 1) +
+            (ratCount[tileIndex] < 0.3 * capacity && SR() < 0.3 ? 2 : 0);
+          births > 0;
+          births--
+        )
+          if (SR() < Math.min(1, births)) {
+            const home = homes[Math.floor(rnd(0, homes.length))];
+            if (
+              spawnRat(
+                home[0] + rnd(-8, 8),
+                home[1] + rnd(-8, 8),
+                ratCount[tileIndex] < 0.3 * capacity && SR() < 0.5,
+              )
+            )
+              S.ratsBorn = (S.ratsBorn || 0) + 1;
+          }
+      }
+    }
+  }
+}
+// With the Heat option on, bowls' water dries up: a full bowl lasts 2.5
+// days, divided by (1 + 2 x the heat level).
+function evaporateBowlWater() {
+  if (P.heat && S.tick % 10 === 0) {
+    const evaporation = (10 * (1 + 2 * heatNow())) / (2.5 * DAY);
+    for (const bowl of S.act) bowl.water = Math.max(0, (bowl.water ?? 1) - evaporation);
+  }
+}
+// Caretakers' day: a fresh start each morning (life events, vacancies),
+// a stand-in's midday feed, an extra evening feed in fall and winter,
+// and setting out on the feeding rounds.
+function runCaretakerDay(dayShare) {
+  // people: one caretaker per patch, adopters at random
+  if (P.care)
+    for (const caretaker of S.carers) {
+      const day = dayNumber();
+      if (caretaker.today !== day && dayShare < 0.03) {
+        caretaker.today = day;
+        caretaker.went = false;
+        caretaker.went2 = false;
+        // Early each morning (first 3% of the day): today's start time is their
+        // usual start, give or take up to 6% of a day for an unpunctual
+        // caretaker (kept between 2% and 30% of the day); fondness for cats not
+        // seen for over a day fades 3%.
+        caretaker.todayStart = clamp(
+          caretaker.start + (SR() - 0.5) * (1 - caretaker.punct) * 0.12,
+          0.02,
+          0.3,
+        );
+        for (const memory of caretaker.mem.values()) {
+          if (memory.lastDay < day - 1) memory.aff *= 0.97;
+        }
+        // experiment setting: every caretaker quits in a given year and nobody takes over
+        if (P.crQuit && !caretaker.vacant && S.tick >= P.crQuit * YEAR) {
+          vacateHouse(caretaker, 'Stopped feeding, and nobody took over');
+          caretaker.noRepl = true;
+          S.crStopped = (S.crStopped || 0) + 1;
+        }
+        if (P.life || caretaker.vacant) caretakerLifeDay(caretaker);
+      }
+      // a stand-in friend during an absence, or a neighbor during a vacancy, fills the bowls once around midday
+      if (
+        dayShare >= 0.4 &&
+        dayShare < 0.43 &&
+        caretaker.fill2 !== day &&
+        ((caretaker.away >= day && caretaker.sub && !caretaker.vacant) ||
+          (caretaker.vacant && caretaker.nbFeed))
+      ) {
+        caretaker.fill2 = day;
+        // a stand-in puts out 85% of a normal fill, a neighbor 60%. A normal
+        // fill is a day of 7 x Food x Share a tick, split over the patch's
+        // P.st bowls.
+        const fillShare = caretaker.vacant ? 0.6 : 0.85;
+        for (const bowl of S.act)
+          if (bowl.ti === caretaker.ti && bowl.q < P.st) {
+            bowl.stock = Math.min(
+              STOCK_CAP,
+              bowl.stock + ((fillShare * 7 * P.food * P.share) / P.st) * DAY,
+            );
+            bowl.water = 1;
+          }
+        S.helpFeeds = (S.helpFeeds || 0) + 1;
+      }
+      if (
+        P.care &&
+        caretaker.inside &&
+        caretaker.went &&
+        !caretaker.went2 &&
+        dayShare >= 0.55 &&
+        dayShare < 0.7 &&
+        seas() >= 2 &&
+        !caretaker.vacant &&
+        !(caretaker.away >= day)
+      ) {
+        // In fall and winter (seasons 2 and 3), late in the day (55% to 70%), a
+        // caretaker who did the rounds checks again: if a bowl is under 250, with
+        // chance equal to their reliability they add 45% of a normal fill to
+        // each low bowl (x their generosity, x1.15 in fall, x1.4 in winter).
+        caretaker.went2 = true;
+        const lowBowls = S.act.filter(
+          bowl => bowl.ti === caretaker.ti && bowl.q < P.st && bowl.stock < 250,
+        );
+        if (lowBowls.length && SR() < caretaker.rel) {
+          for (const bowl of lowBowls)
+            bowl.stock = Math.min(
+              STOCK_CAP * 1.4,
+              bowl.stock +
+                ((0.45 * 7 * P.food * P.share) / P.st) *
+                  DAY *
+                  caretaker.gen *
+                  seasonValue([1, 1, 1.15, 1.4], 1),
+            );
+          S.extraFeeds = (S.extraFeeds || 0) + 1;
+          caretakerLog(caretaker, 'The bowls were nearly empty, so put out an extra evening feed');
+        }
+      }
+      if (
+        caretaker.inside &&
+        !caretaker.went &&
+        dayShare >= caretaker.todayStart &&
+        dayShare < 0.5
+      ) {
+        // Time for the rounds: an absent caretaker's bowls go unfilled today. A
+        // present one goes with chance (reliability x the Reliability setting)
+        // minus up to 0.6 in rain for one who isn't hardy, with 25 treats x
+        // generosity; the route visits each of their bowls and ends at home.
+        // Otherwise they skip today.
+        caretaker.went = true;
+        if (caretaker.vacant || caretaker.away >= day) {
+          for (const bowl of S.act) if (bowl.ti === caretaker.ti) bowl.skip = day;
+        } else if (SR() < caretaker.rel * (P.crRel ?? 1) - wetNow() * 0.6 * (1 - caretaker.hardy)) {
+          caretaker.inside = false;
+          caretaker.done = false;
+          caretaker.clk = 0;
+          caretaker.rounds++;
+          caretaker.x = caretaker.home[0];
+          caretaker.y = caretaker.home[1];
+          caretaker.age = 0;
+          caretaker.treats = Math.round(25 * caretaker.gen);
+          caretaker.wait = 0;
+          caretaker.best = null;
+          caretaker.route = [
+            ...S.act
+              .filter(bowl => bowl.ti === caretaker.ti)
+              .map(bowl => {
+                let spot = [bowl.x + 22, bowl.y - 6];
+                if (water(...spot) || inRoad(...spot)) spot = nearestDry(...spot);
+                return [spot[0], spot[1], bowl];
+              }),
+            [caretaker.home[0], caretaker.home[1], null],
+          ];
+          caretaker.seenToday = new Set();
+          caretaker.seen2 = new Set();
+          S.hum.push(caretaker);
+        } else {
+          caretaker.missed++;
+          caretakerLog(caretaker, 'Skipped the rounds today');
+          for (const bowl of S.act) if (bowl.ti === caretaker.ti) bowl.skip = day;
+        }
+      }
+    }
+}
+// By day, now and then an adopter comes looking for a cat in a random
+// patch (P.rate a week per patch).
+function sendAdopters(dayShare, tileCount) {
+  if (
+    P.adopt &&
+    dayShare < 0.5 &&
+    S.hum.filter(person => person.kind === 'adopt').length < tileCount &&
+    SR() < (P.rate * tileCount) / (7 * DAY * 0.5)
+  ) {
+    // an adopter starts at a spot in the patch, looks around for 420 ticks
+    // walking between spots, then takes a cat (or not) and goes back
+    const tileIndex = Math.floor(rnd(0, tileCount)),
+      [originX, originY] = tileOrigin(tileIndex),
+      [startX, startY] = fieldSpot(tileIndex),
+      [walkX, walkY] = fieldSpot(tileIndex);
+    S.hum.push({
+      kind: 'adopt',
+      ox: originX,
+      oy: originY,
+      sx: startX,
+      sy: startY,
+      x: startX,
+      y: startY,
+      look: 420,
+      wx: walkX,
+      wy: walkY,
+      age: 0,
+    });
+  }
+}
+// Caretakers on their rounds (filling bowls, hand-feeding, naming cats)
+// and adopters (looking around, taking a cat home), one step each.
+function moveCaretakersAndAdopters() {
+  // how much caretakers and adopters favor each type of cat
+  const typePreference = PREF[P.pref];
+  for (const person of S.hum) {
+    let goalX,
+      goalY,
+      speed = person.kind === 'care' ? 2.4 : 1.5;
+    // Caretakers walk 2.4 px a tick, adopters 1.5. An adopter gives up after
+    // 2,400 ticks, a caretaker's round after the adult age in ticks.
+    if (person.kind === 'adopt' && ++person.age > 2400) {
+      person.done = true;
+      S.hTimeout = (S.hTimeout || 0) + 1;
+      continue;
+    }
+    if (person.kind === 'care' && ++person.age > ADULT) {
+      person.inside = true;
+      person.done = true;
+      S.cTimeout = (S.cTimeout || 0) + 1;
+      continue;
+    }
+    if (person.kind === 'care') {
+      if (person.wait > 0) {
+        person.wait--;
+        goalX = person.x;
+        goalY = person.y;
+        // While waiting at a bowl: every 8 ticks, cats within 250 px that come
+        // into view gain a little trust (2.5%); every 40 ticks the caretaker may
+        // handle a cat (carerHands).
+        if (person.clk % 8 === 4) {
+          if (!person.seen2) person.seen2 = new Set();
+          near(catGrid, person.x, person.y, 250, cat => {
+            if (person.seen2.has(cat.id) || cat.nest) return;
+            person.seen2.add(cat.id);
+            let memory = person.mem.get(cat.id);
+            if (!memory) {
+              memory = { aff: 0, seen: 0, lastDay: 0, t: cat.t, tr: 0 };
+              person.mem.set(cat.id, memory);
+            }
+            trustAdd(cat, memory, 0.025);
+          });
+        }
+        if (person.clk % 40 === 20) carerHands(person);
+        // Every 8 ticks, treats: each cat within 80 px is seen (first time today:
+        // +1 seen, +7% trust, fondness + 4% x tameness). A cat is picked for a
+        // treat with weight type preference x the caretaker's taste for its type
+        // x tameness x (0.3 if its energy is 85 or more) x (1 + 3 x fondness) to
+        // the power of how much they play favorites. A treat is 8 energy, +3%
+        // fondness, +4% trust. Past 60% fondness the cat gets a name.
+        if (++person.clk % 8 === 0) {
+          let weightTotal = 0;
+          const candidates = [];
+          near(catGrid, person.x, person.y, 80, cat => {
+            let memory = person.mem.get(cat.id);
+            if (!memory) {
+              memory = { aff: 0, seen: 0, lastDay: 0, t: cat.t, tr: 0 };
+              person.mem.set(cat.id, memory);
+            }
+            const tameness = tameTo(cat, person);
+            if (!person.seenToday.has(cat.id)) {
+              person.seenToday.add(cat.id);
+              memory.seen++;
+              memory.lastDay = dayNumber();
+              trustAdd(cat, memory, 0.07);
+              memory.aff = Math.min(1, memory.aff + 0.04 * tameness);
+            }
+            const weight =
+              typePreference[cat.t] *
+              person.taste[cat.t] *
+              tameness *
+              (cat.E < 85 ? 1 : 0.3) *
+              Math.pow(1 + 3 * memory.aff, person.fav);
+            if (weight > 0 && person.treats > 0) {
+              candidates.push([cat, weight, memory]);
+              weightTotal += weight;
+            }
+          });
+          if (weightTotal > 0) {
+            let pick = SR() * weightTotal;
+            for (const [cat, weight, memory] of candidates) {
+              pick -= weight;
+              if (pick <= 0) {
+                gain(cat, 8, PALATABILITY.treat);
+                person.treats--;
+                person.fed++;
+                S.treats++;
+                logEvent(cat, 'treat', 'Hand-fed by ' + person.name, 'treats');
+                memory.aff = Math.min(1, memory.aff + 0.03);
+                trustAdd(cat, memory, 0.04);
+                if (memory.aff > 0.6 && !memory.name) {
+                  const usedNames = new Set([...person.mem.values()].map(entry => entry.name));
+                  let nameIndex = (cat.id * 7 + person.ti) % CAT_NAMES.length;
+                  for (
+                    let tries = 0;
+                    tries < CAT_NAMES.length && usedNames.has(CAT_NAMES[nameIndex]);
+                    tries++
+                  )
+                    nameIndex = (nameIndex + 1) % CAT_NAMES.length;
+                  memory.name = CAT_NAMES[nameIndex];
+                  cat.nick = memory.name;
+                  person.named++;
+                  caretakerLog(
+                    person,
+                    'Started calling ' +
+                      TY[cat.t].k.toLowerCase() +
+                      ' #' +
+                      cat.id +
+                      ' "' +
+                      memory.name +
+                      '"',
+                  );
+                  logEvent(
+                    cat,
+                    'named',
+                    person.name +
+                      ' started calling ' +
+                      (cat.fem ? 'her' : 'him') +
+                      ' "' +
+                      memory.name +
+                      '"',
+                  );
+                }
+                break;
+              }
+            }
+          }
+        }
+      } else {
+        // On the way: bury bodies within 90 px (not in cover). Then walk to the
+        // next stop; on reaching it (within 3 px, or within 40 px after 80
+        // ticks without getting closer) fill the bowl: a normal fill x
+        // generosity, x1.15 in fall and x1.4 in winter, capped at the bowl
+        // limit (raised the same way). Then wait there the caretaker's usual
+        // time (person.pat). The last stop is home.
+        if (S.bodies)
+          for (const body of S.bodies)
+            if (
+              !body.gone &&
+              body.spot !== 'cover' &&
+              Math.abs(body.x - person.x) < 90 &&
+              Math.abs(body.y - person.y) < 90
+            ) {
+              body.gone = 1;
+              S.bodyBuried = (S.bodyBuried || 0) + 1;
+              caretakerLog(
+                person,
+                'Found a dead ' + (body.kit ? 'kitten' : 'cat') + ' and buried it',
+              );
+            }
+        const [stopX, stopY] = person.route[0];
+        goalX = stopX;
+        goalY = stopY;
+        const stopDist = Math.hypot(person.x - stopX, person.y - stopY);
+        if (person.best == null || stopDist < person.best - 1) {
+          person.best = stopDist;
+          person.bt = 0;
+        } else person.bt++;
+        if (stopDist < 3 || (stopDist < 40 && person.bt > 80)) {
+          person.best = null;
+          const bowl = person.route[0][2];
+          if (bowl && P.care && bowl.q < P.st) {
+            bowl.stock = Math.min(
+              STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1),
+              bowl.stock +
+                ((7 * P.food * P.share) / P.st) *
+                  DAY *
+                  person.gen *
+                  seasonValue([1, 1, 1.15, 1.4], 1),
+            );
+            bowl.water = 1;
+          }
+          person.route.shift();
+          if (!person.route.length) {
+            person.done = true;
+            person.inside = true;
+            continue;
+          }
+          person.wait = person.pat;
+        }
+      }
+    } else {
+      // An adopter walks back out at 1.8 px a tick once done; looks around
+      // for 420 ticks walking between spots up to 140 px apart at 1.1; then
+      // picks one cat within 120 px (not nesting) with weight type preference
+      // x tameness squared (x0.05 for a nursing mother, who goes with her
+      // unweaned kittens).
+      if (person.leaving) {
+        goalX = person.sx;
+        goalY = person.sy;
+        speed = 1.8;
+        if (Math.hypot(person.x - person.sx, person.y - person.sy) < 4) {
+          person.done = true;
+          continue;
+        }
+      } else if (person.look > 0) {
+        person.look--;
+        goalX = person.wx;
+        goalY = person.wy;
+        speed = 1.1;
+        if (Math.hypot(person.x - person.wx, person.y - person.wy) < 5) {
+          person.wx = clamp(person.x + rnd(-140, 140), person.ox + 40, person.ox + 960);
+          person.wy = clamp(person.y + rnd(-100, 100), person.oy + 40, person.oy + 610);
+          if (
+            inRoad(person.wx, person.wy) ||
+            water(person.wx, person.wy) ||
+            crossesWater(person.x, person.y, person.wx, person.wy)
+          ) {
+            person.wx = person.x;
+            person.wy = person.y;
+          }
+        }
+      } else {
+        let weightTotal = 0;
+        const candidates = [];
+        near(catGrid, person.x, person.y, 120, cat => {
+          if (cat.nest) return;
+          // a mother with unweaned kittens keeps her distance and is hard to handle; on the rare day she is taken, her kittens go with her
+          const nursing =
+              !!cat.litter && litterOf(cat).some(kitten => kitten.age < WEAN_A && !kitten.dead),
+            weight = typePreference[cat.t] * tameTo(cat, null) ** 2 * (nursing ? 0.05 : 1);
+          candidates.push([cat, weight, nursing]);
+          weightTotal += weight;
+        });
+        if (weightTotal > 0) {
+          let pick = SR() * weightTotal;
+          for (const [cat, weight, nursing] of candidates) {
+            pick -= weight;
+            if (pick <= 0) {
+              cat.dead = 'Adopted';
+              person.took = TY[cat.t].col;
+              if (nursing) {
+                for (const kitten of litterOf(cat))
+                  if (kitten.age < WEAN_A && !kitten.dead) kitten.dead = 'Adopted';
+                S.momsAdopted = (S.momsAdopted || 0) + 1;
+                logEvent(cat, 'adopt', 'Taken in by an adopter together with her kittens');
+              }
+              break;
+            }
+          }
+        }
+        person.leaving = true;
+        goalX = person.x;
+        goalY = person.y;
+      }
+    }
+    if (person.id == null) person.id = S.nid++;
+    if (!(person.kind === 'care' && person.wait > 0)) unstick(person, goalX, goalY, 200);
+    const dist = Math.hypot(goalX - person.x, goalY - person.y) || 1;
+    const [nextX, nextY] = moveAround(
+      person.x,
+      person.y,
+      person.x + ((goalX - person.x) / dist) * Math.min(speed, dist),
+      person.y + ((goalY - person.y) / dist) * Math.min(speed, dist),
+      person,
+    );
+    person.x = nextX;
+    person.y = nextY;
+    if (dist > 1) person.h = Math.atan2(goalY - person.y, goalX - person.x);
+  }
+  S.hum = S.hum.filter(person => !person.done);
+}
+// Passers-by in the old city walk the alleys; most carry a snack for a
+// cat that comes up to them.
+function updatePassersBy(isNight) {
+  // passers-by in the old city: people walking the streets, most of whom stop to give a cat a bite if one comes up to them
+  if (P.care && S.cityT.length) {
+    // A new walker per city patch: chance 1/18 a tick by day, 1/200 at
+    // night, up to 70% fewer in rain, 30% fewer in winter. They start at a
+    // random point of an alley in the patch and walk 250 to 800 px at 1.5 px
+    // a tick, 5 px off the alley's edge; 90% carry 1 to 3 snacks.
+    for (const tileIndex of S.cityT)
+      if (SR() < (isNight ? 1 / 200 : 1 / 18) * (1 - 0.7 * wetNow()) * (seas() === 3 ? 0.7 : 1)) {
+        const [originX, originY] = tileOrigin(tileIndex);
+        const alleys = ROADS.map((road, roadIndex) => roadIndex).filter(
+          roadIndex => ROADS[roadIndex].k === 'alley',
+        );
+        if (!alleys.length) break;
+        const alleyIndex = alleys[Math.floor(rnd(0, alleys.length))],
+          road = ROADS[alleyIndex];
+        for (let tries = 0; tries < 12; tries++) {
+          const start = rnd(0, road.len),
+            [x, y] = roadAt(road, start);
+          if (x > originX && x < originX + TW && y > originY && y < originY + TH) {
+            S.walk.push({
+              ri: alleyIndex,
+              s: start,
+              dir: SR() < 0.5 ? 1 : -1,
+              side: SR() < 0.5 ? 1 : -1,
+              left: rnd(250, 800),
+              food: SR() < 0.9 ? 1 + Math.floor(rnd(0, 3)) : 0,
+              wait: 0,
+              x,
+              y,
+              h: 0,
+              ti: tileIndex,
+            });
+            break;
+          }
+        }
+      }
+    for (const walker of S.walk) {
+      const road = ROADS[walker.ri];
+      if (walker.wait > 0) walker.wait--;
+      else {
+        walker.s += walker.dir * 1.5;
+        walker.left -= 1.5;
+        if (walker.left <= 0 || walker.s < 0 || walker.s > road.len) {
+          walker.gone = 1;
+          continue;
+        }
+      }
+      const [x, y, angle] = roadAt(road, walker.s),
+        offset = road.w / 2 + 5;
+      walker.x = x - Math.sin(angle) * walker.side * offset;
+      walker.y = y + Math.cos(angle) * walker.side * offset;
+      if (!walker.wait) walker.h = walker.dir > 0 ? angle : angle + Math.PI;
+      // Every 6 ticks, the nearest awake cat within 40 px gets a snack (10
+      // energy) with chance 0.6 x (0.3 + 0.7 x tameness), x0.2 if its energy
+      // is 90 or more; the walker stops for 45 ticks.
+      if (walker.food > 0 && !walker.wait && (S.tick + walker.ri) % 6 === 0) {
+        let best = null,
+          bestDist = 40;
+        near(catGrid, walker.x, walker.y, 40, (cat, d2) => {
+          const dist = Math.sqrt(d2);
+          if (dist < bestDist && !cat.sleep) {
+            bestDist = dist;
+            best = cat;
+          }
+        });
+        if (best && SR() < 0.6 * (0.3 + 0.7 * best.tr.tame) * (best.E < 90 ? 1 : 0.2)) {
+          gain(best, 10, PALATABILITY.treat);
+          walker.food--;
+          walker.wait = 45;
+          walker.h = Math.atan2(best.y - walker.y, best.x - walker.x);
+          S.passFed++;
+          logEvent(best, 'pass', 'Given a snack by a passer-by', 'treats');
+        }
+      }
+    }
+    S.walk = S.walk.filter(walker => !walker.gone);
+  }
+}
 // Advances the whole world by one tick, in this order: weather, snow and
 // floods; the harvest; bowls; mice, birds and rabbits; traffic; coyotes;
 // raiders and foxes; dogs; birds of prey; trapping (TNR and animal
@@ -674,1526 +2593,24 @@ export function step() {
   fillAgents();
   refillUntendedFood(supply);
   updatePrey(isNight, tileCount);
-  // traffic along every road, heavier at rush hours
-  if (P.road)
-    ROADS.forEach((rd, i) => {
-      if (--S.nextCar[i] <= 0) {
-        const dir = SR() < 0.5 ? 1 : -1;
-        S.cars.push({
-          ri: i,
-          s: dir > 0 ? 0 : rd.len,
-          dir,
-          col: ['#c8d3da', '#3b6fd8', '#b33b3b', '#eaeaea', '#2c2c2c'][Math.floor(rnd(0, 5))],
-        });
-        S.nextCar[i] = Math.ceil(
-          (rnd(25, 80) * Math.min(1, 1100 / rd.len + 0.3)) /
-            (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (rd.tm || 1)),
-        );
-      }
-    });
-  for (const car of S.cars) {
-    car.s += car.dir * 22 * (1 - 0.15 * wetNow()) * (ROADS[car.ri].k === 'alley' ? 0.55 : 1);
-    const rd = ROADS[car.ri],
-      [x, y, a] = roadAt(rd, clamp(car.s, 0, rd.len)),
-      hd = car.dir > 0 ? a : a + Math.PI;
-    car.hx = Math.cos(hd);
-    car.hy = Math.sin(hd);
-    car.x = x - car.hy * 9;
-    car.y = y + car.hx * 9;
-  }
-  S.cars = S.cars.filter(c => c.s >= -30 && c.s <= ROADS[c.ri].len + 30 && P.road);
-  {
-    const cnt = ROADS.map(() => 0);
-    for (const car of S.cars) cnt[car.ri]++;
-    for (let i = 0; i < ROADS.length; i++)
-      S.busy[i] = 0.995 * S.busy[i] + 0.005 * cnt[i] * Math.min(1, 1100 / ROADS[i].len);
-  }
-  // coyotes: a population that grows when fed and shrinks when not
-  if (S.tick % (7 * DAY) === 0) {
-    const w = S.coyWeek,
-      fr = w.nights ? w.fed / w.nights : 0,
-      st = Math.max(1, Math.round(S.coyN * 0.25));
-    if (fr > 0.6 && SR() < 0.5) S.coyN = Math.min(4 * tileCount, S.coyN + st);
-    else if (fr < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - st);
-    if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
-    S.coyWeek = { nights: 0, fed: 0 };
-  }
-  if (P.coyote && isNight && !S.coyOut && dayShare < nightStart() + 0.02) {
-    S.coyOut = true;
-    for (
-      let i = 0,
-        nOut = S.wildT.length
-          ? Math.max(0, Math.round(S.coyN * (1 - 0.6 * wetNow())) - S.coys.length)
-          : 0;
-      i < nOut;
-      i++
-    ) {
-      const ti = S.wildT[Math.floor(rnd(0, S.wildT.length))],
-        [ox, oy] = tileOrigin(ti),
-        L = LY[ti],
-        fb = 620;
-      S.coys.push({
-        x: ox + L.den[0] + rnd(-30, 30),
-        y: oy + L.den[1] + rnd(-20, 20),
-        hx: ox + L.den[0],
-        hy: oy + L.den[1],
-        ox,
-        oy,
-        fb,
-        need: Math.round(6 * seasonValue(climateProfile().pred, 1)),
-        wx: ox + rnd(150, 950),
-        wy: oy + rnd(60, fb),
-      });
-      coyoteWaypoint(S.coys[S.coys.length - 1]);
-    }
-    S.coyWeek.nights += S.coyN;
-  }
-  if (!isNight) S.coyOut = false;
-  for (const k of S.coys) {
-    let tx = k.wx,
-      ty_ = k.wy,
-      sp = 1.6;
-    const wildK = (S.tick + k.id) % 5 ? k._wg !== false : (k._wg = wildGround(k.x, k.y));
-    if (!wildK) sp = 2.4;
-    if (k.id == null) k.id = S.nid++;
-    unstick(k, k.need <= 0 ? k.hx : k.wx, k.need <= 0 ? k.hy : k.wy, 300);
-    if (k.need <= 0 || !isNight || !P.coyote) {
-      tx = k.hx;
-      ty_ = k.hy;
-      sp = 2.4;
-      if (Math.hypot(k.x - k.hx, k.y - k.hy) < 15) {
-        k.gone = 1;
-        if (k.need <= 0) S.coyWeek.fed++;
-      }
-    } else if (bodyNear(k.x, k.y, 260)) {
-      const [b, d] = bodyNear(k.x, k.y, 260);
-      tx = b.x;
-      ty_ = b.y;
-      sp = 2.2;
-      if (d < 10) {
-        const e = Math.min(0.3, b.food);
-        b.food -= e;
-        k.need -= e / 3;
-        sp = 0;
-        S.scavC = (S.scavC || 0) + e;
-      }
-    } else {
-      let tgt = null,
-        nd = 170,
-        isCat = false;
-      near(catGrid, k.x, k.y, 170, (c, d2) => {
-        const d = Math.sqrt(d2) * 1.5;
-        if (
-          d < nd &&
-          (wildK || d < 50) &&
-          !(c._wd && d > 170 * (1 - 0.45 * woodsCover())) &&
-          !nearBuilt(c.x, c.y, 45) &&
-          !inRoad(c.x, c.y) &&
-          !safeSpot(c) &&
-          (!c.inH || d < 30) &&
-          !crossesRoad(k.x, k.y, c.x, c.y) &&
-          !crossesWater(k.x, k.y, c.x, c.y) &&
-          !wallBetween(k.x, k.y, c.x, c.y)
-        ) {
-          nd = d;
-          tgt = c;
-          isCat = true;
-        }
-      });
-      near(preyGrid, k.x, k.y, 170, (m, d2) => {
-        if (m.bird || (m.rabbit && m.safeUntil > S.tick)) return;
-        const d = Math.sqrt(d2) * 0.6;
-        if (d < nd) {
-          nd = d;
-          tgt = m;
-          isCat = false;
-        }
-      });
-      if (tgt) {
-        tx = tgt.x;
-        ty_ = tgt.y;
-        sp = 2.9;
-        const real = isCat ? nd / 1.5 : nd / 0.6;
-        if (real < 7) {
-          // a coyote that reaches a cat kills it (contact rules and sources: docs/SOURCES.md, area 4)
-          if (isCat) {
-            if (hasPlotArmor(tgt) && SR() < 0.85) {
-              logEvent(tgt, 'coyx', 'Cornered by a coyote, but slipped away');
-              k.need = 0;
-            } else {
-              tgt.dead = 'Coyote';
-              k.need -= 6;
-            }
-          } else if (tgt.rabbit) {
-            // a rabbit counts for more than a mouse and less than a cat; it is harder to catch once grown (tuning guesses)
-            if (catchRabbit(tgt, tgt.grown ? 0.03 : 0.4, 'coyote')) k.need -= tgt.grown ? 4 : 2;
-          } else if (SR() < 0.4) {
-            tgt.gone = 1;
-            k.need -= 1;
-            S.coyMice++;
-            near(preyGrid, tgt.x, tgt.y, 50, o => {
-              if (!o.bird) o.fear = Math.min(1, (o.fear || 0) + 0.12);
-            });
-          } else {
-            const jx = tgt.x + rnd(-25, 25),
-              jy = tgt.y + rnd(-25, 25);
-            if (!inRoad(jx, jy) && !water(jx, jy)) {
-              tgt.x = jx;
-              tgt.y = jy;
-            }
-          }
-        }
-      } else if (Math.hypot(k.x - k.wx, k.y - k.wy) < 12) coyoteWaypoint(k);
-    }
-    if (!k.gone) {
-      const d = Math.hypot(tx - k.x, ty_ - k.y) || 1;
-      const [nx, ny] = moveAround(
-        k.x,
-        k.y,
-        k.x + ((tx - k.x) / d) * Math.min(sp, d),
-        k.y + ((ty_ - k.y) / d) * Math.min(sp, d),
-        k,
-      );
-      k.x = nx;
-      k.y = ny;
-      k.h = Math.atan2(ty_ - k.y, tx - k.x);
-    }
-  }
-  S.coys = S.coys.filter(k => !k.gone);
-  // bowl raiders and foxes come out at dusk from the woods (raccoons also from the scraps) and go home before dawn;
-  // their numbers rise when they eat well and fall when they don't, like the coyotes'
-  if (S.tick % (7 * DAY) === 0 && S.tick)
-    for (let ti = 0; ti < tileCount; ti++) {
-      const w = S.wweek[ti],
-        fr = w.nights ? w.fed / w.nights : 0;
-      for (const k of [0, 1, 2]) {
-        if (!(WILD_START_COUNTS[LY[ti].kind] || WILD_START_COUNTS.farm)[k]) continue;
-        if (fr > 0.6 && SR() < 0.5) S.wpop[ti][k] = Math.min(k === 0 ? 4 : 3, S.wpop[ti][k] + 1);
-        else if (fr < 0.3 && S.wpop[ti][k] > 0) S.wpop[ti][k]--;
-        else if (!S.wpop[ti][k] && SR() < 0.25) S.wpop[ti][k] = 1;
-      }
-      // a caretaker whose bowls get raided a lot starts taking them in at dusk
-      const cr = S.carers && S.carers[ti];
-      if (cr && !cr.pickup && w.raids >= 8 && P.care) {
-        cr.pickup = true;
-        caretakerLog(cr, 'Started taking the bowls in at dusk because of night raiders');
-      }
-      S.wweek[ti] = { nights: 0, fed: 0, raids: 0 };
-    }
-  if (isNight && !S.wildOut && dayShare < nightStart() + 0.02) {
-    S.wildOut = true;
-    for (let ti = 0; ti < tileCount; ti++) {
-      if (S.carers && S.carers[ti] && S.carers[ti].pickup)
-        for (const s of S.act)
-          if (s.ti === ti) {
-            s.stash = (s.stash || 0) + s.stock * 0.8;
-            s.stock *= 0.2;
-          }
-      for (const k of [0, 1, 2, 3]) {
-        if ((k < 3 && !P.raid) || (k === 3 && !P.pred)) continue;
-        const torp =
-            k === 0 || k === 2
-              ? Math.min(1, seasonValue(climateProfile().torpor, 0) * (k === 2 ? 1.1 : 1))
-              : k === 1
-                ? seasonValue(climateProfile().torpor, 0) * 0.5
-                : 0,
-          pr = k === 3 ? seasonValue(climateProfile().pred, 1) : 1;
-        let out = 0;
-        for (let i = 0; i < S.wpop[ti][k]; i++)
-          if (SR() < (1 - 0.5 * wetNow()) * (1 - torp)) {
-            const [x, y] = denSpot(ti, WILD_KINDS[k]);
-            spawnWild(WILD_KINDS[k], ti, x, y);
-            out++;
-            if (k === 0 && seas() === 2) S.wild[S.wild.length - 1].full = -WILD.raccoon.need * 0.4;
-          }
-        if (k === 3 && pr > 1 && SR() < pr - 1) {
-          const [x, y] = denSpot(ti, 'fox');
-          spawnWild('fox', ti, x, y);
-        }
-        if (k < 3) S.wweek[ti].nights += out;
-      }
-    }
-  }
-  // bowls taken in for the night go back out in the morning
-  if (!isNight && S.wildOut)
-    for (const s of S.act)
-      if (s.stash) {
-        s.stock = Math.min(STOCK_CAP, s.stock + s.stash);
-        s.stash = 0;
-      }
-  if (!isNight) S.wildOut = false;
-  // a loose dog now and then in the suburbs and industrial lots, by day
-  if (P.pred && !isNight)
-    for (let ti = 0; ti < tileCount; ti++) {
-      const kd = LY[ti].kind;
-      if ((kd === 'suburb' || kd === 'ind') && SR() < 0.3 / DAY) {
-        const [ox, oy] = tileOrigin(ti),
-          e = Math.floor(rnd(0, 4)),
-          x = e === 0 ? ox + 5 : e === 1 ? ox + TW - 5 : ox + rnd(50, 950),
-          y = e === 2 ? oy + 5 : e === 3 ? oy + TH - 5 : oy + rnd(50, 600);
-        if (!water(x, y) && !inRoad(x, y)) spawnWild('dog', ti, x, y, rnd(300, 700));
-      }
-    }
-  for (const a of S.wild) {
-    const A = WILD[a.kind];
-    a.age++;
-    let tx = a.wx,
-      ty_ = a.wy,
-      sp = A.sp;
-    const raider = a.kind === 'raccoon' || a.kind === 'opossum' || a.kind === 'skunk';
-    if ((raider && !P.raid) || (!raider && !P.pred)) {
-      a.gone = 1;
-      continue;
-    }
-    const home = (a.kind !== 'dog' && !isNight) || a.age > a.life;
-    if (home && raider && !a.gtg) {
-      a.gtg = 1;
-      const cv = coverNear(a.x, a.y, 200, a.ti);
-      if (cv) {
-        a.hx = cv[0];
-        a.hy = cv[1];
-      }
-    }
-    if (home) {
-      tx = a.hx;
-      ty_ = a.hy;
-      sp = A.sp * 1.3;
-      if (Math.hypot(a.x - a.hx, a.y - a.hy) < 14) {
-        a.gone = 1;
-        if (raider && a.full >= A.need * 0.6) S.wweek[a.ti].fed++;
-        continue;
-      }
-    } else if (raider) {
-      // head for the nearest bowl or scrap point with food left, and eat until full
-      const bn = a.full < A.need && bodyNear(a.x, a.y, 220, a.ti);
-      if (bn) {
-        tx = bn[0].x;
-        ty_ = bn[0].y;
-        if (bn[1] < 10) {
-          const e = Math.min(A.eat, bn[0].food);
-          bn[0].food -= e;
-          a.full += e;
-          a.scav = S.tick;
-          sp = 0;
-          S.scavR = (S.scavR || 0) + e;
-        }
-      } else if (a.full < A.need) {
-        let best = null,
-          bd = 700;
-        for (const s of S.act.concat(S.dumps)) {
-          if (s.ti !== a.ti || s.stock < 3) continue;
-          const d = Math.hypot(s.x - a.x, s.y - a.y);
-          if (d < bd) {
-            bd = d;
-            best = s;
-          }
-        }
-        if (best) {
-          tx = best.x + 8;
-          ty_ = best.y;
-          if (bd < 12) {
-            const e = Math.min(A.eat, best.stock);
-            best.stock -= e;
-            a.full += e;
-            S.raided += e;
-            best.raid = S.tick;
-            best.raidK = a.kind;
-            a.ate = S.tick;
-            sp = 0;
-            if (!a.raided) {
-              a.raided = 1;
-              S.wweek[a.ti].raids++;
-            }
-          }
-        } else if (Math.hypot(a.x - a.wx, a.y - a.wy) < 12) {
-          a.wx = a.ox + rnd(80, 920);
-          a.wy = a.oy + rnd(60, 590);
-        }
-      } else if (Math.hypot(a.x - a.wx, a.y - a.wy) < 12) {
-        a.wx = a.ox + rnd(80, 920);
-        a.wy = a.oy + rnd(60, 590);
-      }
-      if (sp > 0 && Math.hypot(tx - a.x, ty_ - a.y) > 150) sp *= 1.5;
-      // a cat that won't give way: a raccoon fights (kittens can die), a skunk sprays
-      if ((S.tick + a.id) % 6 === 0)
-        near(catGrid, a.x, a.y, 11, c => {
-          if (c.dead || c.nest) return;
-          if (a.kind === 'raccoon') {
-            if (c.age < WEAN_A * 1.5 && SR() < 0.25 && !hasPlotArmor(c)) {
-              c.dead = 'Killed by a raccoon';
-              return false;
-            }
-            hurt(c, BOUT * 1.5, BOUT);
-            logEvent(c, 'raccoon', 'Fought a raccoon at the bowl and came off worse');
-            return false;
-          }
-          if (a.kind === 'skunk' && !(c.sprayed > S.tick)) {
-            c.sprayed = S.tick + 1500;
-            S.sprayed++;
-            c.E -= 5;
-            logEvent(
-              c,
-              'skunk',
-              'Got sprayed by a skunk; nobody wants to sleep next to ' +
-                (c.fem ? 'her' : 'him') +
-                ' for a while',
-            );
-            return false;
-          }
-        });
-    } else if (a.kind === 'fox' && (a.fedB || 0) >= 10) {
-      tx = a.hx;
-      ty_ = a.hy;
-      a.doing = 'Full; heading home';
-      if (Math.hypot(a.x - a.hx, a.y - a.hy) < 14) {
-        a.gone = 1;
-        continue;
-      }
-    } else if (a.kind === 'fox' && bodyNear(a.x, a.y, 220, a.ti)) {
-      const [b, d] = bodyNear(a.x, a.y, 220, a.ti);
-      tx = b.x;
-      ty_ = b.y;
-      a.doing = b.prey ? 'Eating a kill a cat left' : 'Scavenging a dead cat';
-      if (d < 9) {
-        const e = Math.min(0.25, b.food);
-        b.food -= e;
-        a.fedB = (a.fedB || 0) + e;
-        sp = 0;
-        S.scavF = (S.scavF || 0) + e;
-      }
-    } else if (a.kind === 'fox') {
-      // foxes hunt mice and kittens (an unguarded nest included), and back off from a bold adult cat
-      let tgt = null,
-        td = 150;
-      near(catGrid, a.x, a.y, 150, (c, d2) => {
-        if (c.dead || c.age >= WEAN_A * 1.5 || safeSpot(c) || a.scared > S.tick) return;
-        if (c.nest && c.nestHid) return;
-        {
-          let g_ = false;
-          near(catGrid, c.x, c.y, c.nest ? 40 : 30, o => {
-            if (o.age >= ADULT && !o.dead && !o.sleep) {
-              g_ = true;
-              return false;
-            }
-          });
-          if (g_) return;
-        }
-        const d = Math.sqrt(d2);
-        if (d < td) {
-          td = d;
-          tgt = c;
-        }
-      });
-      if (!tgt)
-        near(preyGrid, a.x, a.y, 90, (m, d2) => {
-          if (m.bird || m.gone || m.hid || (m.rabbit && m.safeUntil > S.tick)) return;
-          const d = Math.sqrt(d2);
-          if (d < td) {
-            td = d;
-            tgt = m;
-          }
-        });
-      let bold = null;
-      near(catGrid, a.x, a.y, 30, c => {
-        if (c.age >= ADULT && !c.sleep && c.tr.esc > 0.5 && !c.dead) {
-          bold = c;
-          return false;
-        }
-      });
-      a.doing = bold
-        ? 'Backing off from a bold cat'
-        : tgt
-          ? tgt.t != null
-            ? 'Stalking a kitten'
-            : tgt.rat
-              ? 'Hunting a rat'
-              : tgt.rabbit
-                ? 'Hunting a rabbit'
-                : 'Hunting a mouse'
-          : 'Prowling for prey';
-      if (bold) {
-        const d = Math.hypot(a.x - bold.x, a.y - bold.y) || 1;
-        tx = a.x + ((a.x - bold.x) / d) * 60;
-        ty_ = a.y + ((a.y - bold.y) / d) * 60;
-        logEvent(bold, 'foxoff', 'Saw off a fox');
-      } else if (tgt) {
-        tx = tgt.x;
-        ty_ = tgt.y;
-        sp = A.sp * 1.1;
-        if (td < 7) {
-          if (tgt.t != null) {
-            if (!hasPlotArmor(tgt) && SR() < 0.5) {
-              tgt.dead = 'Taken by a fox';
-              if (tgt.mom) logEvent(tgt.mom, 'foxkit', 'Lost a kitten to a fox');
-            } else {
-              tgt.wound = Math.min(1, (tgt.wound || 0) + 0.4);
-              logEvent(tgt, 'foxesc', 'Escaped a fox, bitten');
-            }
-          } else if (tgt.rabbit) catchRabbit(tgt, tgt.grown ? 0.03 : 0.5, 'fox');
-          else {
-            tgt.gone = 1;
-            S.foxMice = (S.foxMice || 0) + 1;
-          }
-          a.wx = a.ox + rnd(80, 920);
-          a.wy = a.oy + rnd(60, 590);
-        }
-      } else if (Math.hypot(a.x - a.wx, a.y - a.wy) < 12) {
-        a.wx = a.ox + rnd(80, 920);
-        a.wy = a.oy + rnd(60, 590);
-      }
-    } else {
-      // dogs: now and then one gives chase to a cat it sees out in the open; the cat runs for a tree, building or cat house
-      if (a.leave && !a.chase) {
-        tx = a.leave[0];
-        ty_ = a.leave[1];
-        if (Math.hypot(a.x - tx, a.y - ty_) < 12) {
-          a.gone = 1;
-          continue;
-        }
-      } else if (a.chase) {
-        const c = a.chase;
-        if (
-          c.dead ||
-          safeSpot(c) ||
-          ++a.ct > 160 ||
-          Math.hypot(c.x - a.x, c.y - a.y) > 200 ||
-          ((S.tick + a.id) % 5 === 0 &&
-            wallBetween(a.x, a.y, c.x, c.y) &&
-            (S.wallSaves = (S.wallSaves || 0) + 1))
-        ) {
-          a.chase = null;
-        } else {
-          tx = c.x;
-          ty_ = c.y;
-          sp = A.sp;
-          if (Math.hypot(c.x - a.x, c.y - a.y) < 8) {
-            a.chase = null;
-            a.rest = 120;
-            if (!hasPlotArmor(c) && SR() < (c.age < WEAN_A * 1.5 ? 0.6 : 0.04))
-              c.dead = 'Killed by a dog';
-            else {
-              hurt(c, BOUT * 2, BOUT);
-              logEvent(c, 'dog', 'Caught by a dog and bitten, but got away');
-            }
-          }
-        }
-      } else if (a.rest > 0) {
-        a.rest--;
-        tx = a.x;
-        ty_ = a.y;
-      } else {
-        if (!a.known) a.known = new Map();
-        if (a.drive == null) a.drive = 0.3;
-        // dogs get used to the cats they see around: a familiar cat is mostly left alone
-        if ((S.tick + a.id) % 30 === 0) {
-          near(catGrid, a.x, a.y, 120, c => {
-            if (!c.dead) a.known.set(c.id, Math.min(1, (a.known.get(c.id) || 0) + 0.02));
-          });
-          if (a.known.size > 120)
-            for (const k of a.known.keys()) {
-              a.known.delete(k);
-              if (a.known.size <= 80) break;
-            }
-        }
-        if ((S.tick + a.id) % 10 === 0) {
-          const pack = S.wild.some(
-              o =>
-                o !== a && o.kind === 'dog' && Math.abs(o.x - a.x) < 80 && Math.abs(o.y - a.y) < 80,
-            ),
-            guard = a.food && a.rest > 0;
-          near(catGrid, a.x, a.y, 110, (c, d2) => {
-            if (
-              c.dead ||
-              c.nest ||
-              safeSpot(c) ||
-              crossesWater(a.x, a.y, c.x, c.y) ||
-              wallBetween(a.x, a.y, c.x, c.y) ||
-              (a.scared > S.tick && c.age < WEAN_A * 1.5)
-            )
-              return;
-            const d = Math.sqrt(d2),
-              run = c.fl || c.v > c.tr.spd * 1.2,
-              trig = run ? 1 : c.sleep ? 0.03 : c.moving ? (d < 50 ? 0.5 : 0.12) : 0.05;
-            let p = a.drive * trig * (1 - 0.85 * (a.known.get(c.id) || 0)) * (pack ? 1.4 : 1);
-            if (guard && d < 40) p = Math.max(p, 0.25 + 0.6 * a.drive);
-            if (SR() < p * 0.6) {
-              a.chase = c;
-              a.ct = 0;
-              a.rest = 0;
-              (c.dogFear || (c.dogFear = new Map())).set(a.id, S.tick + 10 * DAY);
-              logEvent(c, 'dogchase', 'Chased by a dog');
-              return false;
-            }
-          });
-        }
-        if (Math.hypot(a.x - a.wx, a.y - a.wy) < 12) {
-          if (a.goFood) {
-            a.food = a.goFood;
-            a.goFood = null;
-            a.rest = Math.round(rnd(60, 200));
-          } else {
-            a.food = null;
-            const f = P.scraps && S.dumps.find(q => q.ti === a.ti && q.stock > 3);
-            if (f && SR() < 0.25) {
-              a.goFood = f;
-              a.wx = f.x + rnd(-10, 10);
-              a.wy = f.y + rnd(-10, 10);
-            } else {
-              a.wx = clamp(a.x + rnd(-300, 300), a.ox + 30, a.ox + TW - 30);
-              a.wy = clamp(a.y + rnd(-250, 250), a.oy + 30, a.oy + TH - 30);
-              if (SR() < 0.3) a.rest = Math.round(rnd(60, 240));
-            }
-          }
-        }
-      }
-    }
-    unstick(a, tx, ty_, 300);
-    const d = Math.hypot(tx - a.x, ty_ - a.y) || 1;
-    if (d > 1 && sp > 0) {
-      const [nx, ny] = moveAround(
-        a.x,
-        a.y,
-        a.x + ((tx - a.x) / d) * Math.min(sp, d),
-        a.y + ((ty_ - a.y) / d) * Math.min(sp, d),
-        a,
-      );
-      a.x = clamp(nx, 4, W - 4);
-      a.y = clamp(ny, 4, H - 4);
-      a.h = Math.atan2(ty_ - a.y, tx - a.x);
-    }
-  }
-  S.wild = S.wild.filter(a => !a.gone);
-  // old-city street dogs range over many blocks: each day some move on, now and then the city collects one, and others wander in;
-  // the usual number for a patch drifts week to week around one or two
-  if (S.dogT && S.tick % DAY === 450) {
-    const wk = S.tick % (7 * DAY) === 450;
-    for (let ti = 0; ti < tileCount; ti++) {
-      if (LY[ti].kind !== 'city') continue;
-      if (wk) S.dogT[ti] = clamp(0.7 * S.dogT[ti] + 0.3 * 1.3 + rnd(-0.6, 0.6), 0, 3);
-      const [ox, oy] = tileOrigin(ti),
-        here = S.wild.filter(a => a.kind === 'dog' && a.res && a.ti === ti && !a.leave);
-      for (const a of here) {
-        if (SR() < 0.008) {
-          a.gone = 1;
-          S.dogRound = (S.dogRound || 0) + 1;
-          continue;
-        }
-        if (SR() < 0.1 + (here.length > S.dogT[ti] + 0.5 ? 0.15 : 0)) {
-          const e = [
-            [4, a.y, a.x],
-            [W - 4, a.y, W - a.x],
-            [a.x, 4, a.y],
-            [a.x, H - 4, H - a.y],
-          ].sort((p, q) => p[2] - q[2])[0];
-          a.leave = [e[0], e[1]];
-          a.rest = 0;
-          S.dogsLeft = (S.dogsLeft || 0) + 1;
-        }
-      }
-      if (here.length < S.dogT[ti] && SR() < 0.5) {
-        const side = Math.floor(rnd(0, 4)),
-          x = side === 0 ? ox + 6 : side === 1 ? ox + TW - 6 : ox + rnd(60, TW - 60),
-          y = side === 2 ? oy + 6 : side === 3 ? oy + TH - 6 : oy + rnd(60, TH - 60);
-        if (!water(x, y)) {
-          spawnWild('dog', ti, x, y);
-          S.wild[S.wild.length - 1].res = 1;
-          S.dogsIn = (S.dogsIn || 0) + 1;
-        }
-      }
-    }
-  }
-  // hawks by day, owls by night: they take kittens caught out in the open, away from trees, hedges, buildings and woods
-  if (P.pred)
-    for (let ti = 0; ti < tileCount; ti++)
-      if (
-        SR() <
-        (isNight ? 1 / (7 * DAY) : 1 / (5 * DAY)) *
-          seasonValue(climateProfile().pred, 1) *
-          (LY[ti].kind === 'city' ? 0.4 : 1)
-      ) {
-        const [ox, oy] = tileOrigin(ti);
-        const open = S.cats.filter(
-          c =>
-            !c.dead &&
-            c.age < WEAN_A * 1.5 &&
-            !c.sleep &&
-            tileOf(c.x, c.y) === ti &&
-            !c.inH &&
-            !safeSpot(c) &&
-            !c._sh &&
-            !c._tr &&
-            !(inWoods(c.x, c.y) && SR() < woodsCover()),
-        );
-        if (open.length) {
-          const v = open[Math.floor(rnd(0, open.length))];
-          S.swoops.push({ x: v.x, y: v.y, t: S.tick, owl: isNight });
-          if (SR() < 0.55 && !hasPlotArmor(v)) {
-            v.dead = 'Taken by a hawk or owl';
-            if (v.mom)
-              logEvent(v.mom, 'raptor', 'Lost a kitten to ' + (isNight ? 'an owl' : 'a hawk'));
-          } else logEvent(v, 'raptor', 'Dodged a swooping ' + (isNight ? 'owl' : 'hawk'));
-        }
-      }
-  // owls by night and hawks by day mostly hunt mice and young rats in the open (a barn owl takes several a night); hawks also take the odd bird
-  if (P.pred)
-    for (let ti = 0; ti < tileCount; ti++)
-      if (
-        SR() <
-        (isNight ? 1 / 60 : 1 / 180) *
-          seasonValue(climateProfile().pred, 1) *
-          (LY[ti].kind === 'city' ? 0.3 : 1)
-      ) {
-        const pool = [];
-        for (const m of S.prey) {
-          if (
-            m.gone ||
-            m.hid ||
-            m.nest ||
-            (m.rat && m.big) ||
-            (m.rabbit && m.grown) ||
-            (m.bird && isNight) ||
-            tileOf(m.x, m.y) !== ti
-          )
-            continue;
-          if (
-            !m.bird &&
-            (m.hedge ||
-              (inWoods(m.x, m.y) && SR() < woodsCover()) ||
-              inPile(m.x, m.y) ||
-              ((S.snow || 0) > 0.2 && SR() < S.snow))
-          )
-            continue;
-          if (m.bird && SR() < 0.7) continue;
-          pool.push(m);
-        }
-        if (pool.length) {
-          const m = pool[Math.floor(rnd(0, pool.length))];
-          m.gone = 1;
-          S.swoops.push({ x: m.x, y: m.y, t: S.tick, owl: isNight });
-          if (m.rabbit) loseRabbit(m, 'raptor');
-          else if (m.bird) S.raptorBirds = (S.raptorBirds || 0) + 1;
-          else S.raptorMice = (S.raptorMice || 0) + 1;
-        }
-      }
-  if (S.swoops.length) S.swoops = S.swoops.filter(w => S.tick - w.t < 45);
-  // TNR and newcomers (sources for the rates: docs/SOURCES.md, area 5)
-  // ---------- trapping: the TNR program and animal control set real traps by the bowls; hungry cats walk in ----------
-  const tph = S.tick % DAY;
-  if (tph === Math.floor(DAY * 0.1)) {
-    const ad = S.cats.filter(c => c.age >= ADULT);
-    S.cov = ad.length ? ad.filter(c => c.neut).length / ad.length : 0;
-    const setTrap = (ti, kind, anc) => {
-      const st = S.act.filter(x => x.ti === ti);
-      if (!st.length && !anc) return;
-      const s0 = anc || st[Math.floor(rnd(0, st.length))];
-      for (let i = 0; i < 10; i++) {
-        const a = rnd(0, 6.28),
-          r = rnd(25, 45),
-          x = s0.x + Math.cos(a) * r,
-          y = s0.y + Math.sin(a) * r;
-        if (!water(x, y) && !inRoad(x, y) && !crossesWater(s0.x, s0.y, x, y)) {
-          S.traps.push({
-            x,
-            y,
-            ti,
-            kind,
-            pol: ANIMAL_CONTROL_POLICY[LY[ti].kind] || 'std',
-            until: S.tick + Math.floor(DAY * 0.7),
-            id: S.nid++,
-          });
-          if (kind === 'tnr') S.trapsSet++;
-          return;
-        }
-      }
-    };
-    if (P.tnrMode !== 'Off') {
-      const per =
-        P.tnrMode === 'Campaign' && S.cov < P.tgt
-          ? 3
-          : P.tnrMode === 'Campaign'
-            ? (P.tnr * 0.3) / 7
-            : P.tnr / 7;
-      for (let ti = 0; ti < tileCount; ti++) {
-        let n = Math.floor(per) + (SR() < per % 1 ? 1 : 0);
-        while (n--) setTrap(ti, 'tnr');
-      }
-    }
-    if (S.tnrPush)
-      for (let ti = 0; ti < tileCount; ti++)
-        if (S.tnrPush[ti] > 0) {
-          const n = Math.min(2, S.tnrPush[ti]);
-          S.tnrPush[ti] -= n;
-          for (let i = 0; i < n; i++) setTrap(ti, 'tnr');
-        }
-    for (const d of S.acDue) {
-      const ti = d.ti ?? d;
-      for (let i = 0; i < 5; i++) setTrap(ti, 'ac', i < 3 && d.x != null ? d : null);
-      S.acVisits++;
-      const cr = S.carers && S.carers[ti];
-      if (cr) caretakerLog(cr, 'Animal control came and set traps');
-    }
-    S.acDue = [];
-  }
-  // neighbors: annoyance builds from what they see, hear and smell near their house, fades over a few days, and past their tolerance they complain
-  if (P.ac && S.nbrs && S.tick % 300 === 0) {
-    const isNight = night(),
-      f = Math.exp(-300 / (4 * DAY)),
-      dayCheck = S.tick % DAY === 300;
-    for (const n of S.nbrs) {
-      const R = NEIGHBOR_RANGE[LY[n.ti].kind];
-      for (const k in n.c) n.c[k] *= f;
-      near(catGrid, n.x, n.y, R, c => {
-        if (c.dead || c.held) return;
-        if (c.age >= ADULT) n.c.mess += isTom(c) ? 0.4 : 0.12;
-        if (c.nest) n.c.mess += 0.6;
-        if (isNight && c.estrus > 0) n.c.noise += 2.5;
-      });
-      for (const a of S.wild)
-        if (
-          a.ti === n.ti &&
-          (a.kind === 'raccoon' || a.kind === 'opossum' || a.kind === 'skunk') &&
-          Math.hypot(a.x - n.x, a.y - n.y) < R
-        )
-          n.c.mess += 0.8;
-      if (dayCheck) {
-        let k = 0;
-        for (const c of S.cats)
-          if (c.age >= ADULT && c.hx != null && Math.hypot(c.hx - n.x, c.hy - n.y) < R * 1.6) k++;
-        n.c.crowd += clamp(k / (6 * n.tol) - 1, 0, 2) * 4;
-      }
-      if (!isNight && annoyanceTotal(n) > complaintThreshold(n) && dayNumber() - n.lastC >= 5)
-        neighborComplains(n);
-    }
-    if (S.bodies && S.carers && !isNight)
-      for (const cr of S.carers)
-        if (cr.clean >= dayNumber() && !cr.vacant)
-          for (const b of S.bodies)
-            if (!b.gone && b.ti === cr.ti && SR() < 0.3) {
-              b.gone = 1;
-              S.bodyBuried = (S.bodyBuried || 0) + 1;
-            }
-  }
-  // the traps are checked in the evening
-  for (const t of S.traps) {
-    if (S.tick < t.until) continue;
-    t.done = 1;
-    const c = t.caught;
-    if (!c || c.dead) continue;
-    c.inTrap = null;
-    c.trapShy = true;
-    {
-      const h = carerOf(c),
-        m = h && h.mem && h.mem.get(c.id);
-      if (m && m.tr) m.tr *= 0.5;
-    }
-    if (t.kind === 'ac') {
-      if (t.pol === 'remove') {
-        c.dead = 'Removed';
-        S.acRemoved++;
-        S.vac += 0.5;
-        continue;
-      }
-      if (c.neut) {
-        S.acReleased++;
-        logEvent(c, 'acrel', 'Caught by animal control but released: ear-tipped');
-        continue;
-      }
-      if (t.pol === 'rtf') {
-        if (c.age < ADULT) {
-          c.dead = 'Adopted';
-          S.kitAdopted++;
-          S.acKits = (S.acKits || 0) + 1;
-          continue;
-        }
-        if (!(c.felv || c.uri > 0 || c.wound > 0.5 || thinOf(c) > 0.4)) {
-          S.acRTF = (S.acRTF || 0) + 1;
-          c.neut = true;
-          c.vacc = true;
-          c.dom *= 0.5;
-          c.estrus = 0;
-          c.preg = 0;
-          c.suitors = null;
-          S.neutered[c.t]++;
-          S.held.push({ c, until: S.tick + Math.floor(DAY * 0.6), x: t.x, y: t.y });
-          c.held = true;
-          continue;
-        }
-      }
-      c.dead = 'Removed';
-      S.acRemoved++;
-      S.vac += 0.5;
-      continue;
-    }
-    S.trapCaught++;
-    if (c.neut) {
-      logEvent(c, 'retrap', 'Walked into a trap again; let go');
-      continue;
-    }
-    if (litterOf(c).some(k => k.age < WEAN_A)) {
-      logEvent(c, 'trapnurse', 'Trapped, but let go unspayed to get back to her kittens');
-      continue;
-    }
-    if (c.age < ADULT && P.kitadopt && (c.tr.tame > 0.45 || c.age < WEAN_A * 1.5) && !c.hero) {
-      c.dead = 'Adopted';
-      S.kitAdopted++;
-      continue;
-    }
-    // held overnight for surgery, then returned where caught
-    c.neut = true;
-    c.vacc = true;
-    c.dom *= 0.5;
-    c.estrus = 0;
-    c.preg = 0;
-    c.suitors = null;
-    S.neutered[c.t]++;
-    S.held.push({ c, until: S.tick + Math.floor(DAY * 0.6), x: t.x, y: t.y });
-    c.held = true;
-  }
-  if (S.traps.length) S.traps = S.traps.filter(t => !t.done);
-  if (S.held.length) {
-    S.cats = S.cats.filter(c => !c.held);
-    for (const h of S.held)
-      if (S.tick >= h.until) {
-        const c = h.c;
-        c.held = false;
-        c.x = h.x;
-        c.y = h.y;
-        c.tgt = null;
-        c.dec = 0;
-        c.E = Math.max(c.E, 50);
-        c.sleep = false;
-        S.cats.push(c);
-        h.done = 1;
-        if (h.why === 'vet') logEvent(c, 'vetback', 'Back from the vet, mended');
-        else
-          logEvent(
-            c,
-            'tnr',
-            (h.why === 'hand' ? 'Neutered' : 'Trapped, neutered') +
-              ', vaccinated, ear-tipped and returned',
-          );
-      }
-    S.held = S.held.filter(h => !h.done);
-  }
-  S.vac *= 0.99985;
-  // abandoned pets: dropped off by the roadside, tame, road-naive and poor hunters; sometimes a whole box of kittens
-  if (P.dump > 0 && SR() < (P.dump * tileCount) / (P.slen * DAY)) {
-    const ti = Math.floor(rnd(0, tileCount)),
-      [ox, oy] = tileOrigin(ti);
-    let x, y;
-    const rs = ROADS.filter(r =>
-      r.pts.some(p => p[0] > ox && p[0] < ox + TW && p[1] > oy && p[1] < oy + TH),
-    );
-    if (rs.length) {
-      const r = rs[Math.floor(rnd(0, rs.length))];
-      for (let i = 0; i < 20; i++) {
-        const [rx, ry, a] = roadAt(r, rnd(0, r.len));
-        if (rx > ox + 20 && rx < ox + TW - 20 && ry > oy + 20 && ry < oy + TH - 20) {
-          const sd = SR() < 0.5 ? 1 : -1;
-          x = rx - Math.sin(a) * sd * (r.w / 2 + 12);
-          y = ry + Math.cos(a) * sd * (r.w / 2 + 12);
-          break;
-        }
-      }
-    }
-    if (x == null || water(x, y) || inRoad(x, y)) [x, y] = fieldSpot(ti);
-    const box = SR() < 0.25,
-      n = box ? 2 + Math.floor(rnd(0, 3)) : 1,
-      PT = [0.15, 1.2, 1.5, 2, 0.6, 0.3],
-      tt = PT.reduce((a, b) => a + b, 0),
-      first = null;
-    const sibs = [];
-    for (let i = 0; i < n; i++) {
-      let r = SR() * tt,
-        t = 0;
-      while (r > PT[t]) {
-        r -= PT[t];
-        t++;
-      }
-      const k = newCat(t, x + rnd(-6, 6), y + rnd(-6, 6), 70);
-      k.age = box
-        ? Math.round(rnd(WEAN_A * 0.8, WEAN_A * 1.4))
-        : Math.round(rnd(ADULT * 1.2, 6 * YEAR));
-      k.tr.tame = Math.max(k.tr.tame, rnd(0.75, 0.95));
-      k.sk = box ? rnd(0.05, 0.15) : rnd(0.1, 0.3);
-      k.rf = 0;
-      if (!box && SR() < 0.5) {
-        k.neut = true;
-        k.vacc = SR() < 0.6;
-      }
-      k.pet = true;
-      const [hx, hy] = homeSpot(t, ti);
-      k.hx = (hx + x) / 2;
-      k.hy = (hy + y) / 2;
-      if (water(k.hx, k.hy)) {
-        k.hx = x;
-        k.hy = y;
-      }
-      for (const o of sibs) {
-        k.fr.set(o.id, 0.7);
-        o.fr.set(k.id, 0.7);
-        k.line = sibs[0].line;
-      }
-      sibs.push(k);
-      S.cats.push(k);
-      S.petsIn++;
-    }
-  }
-  if (S.tomDebt >= 1 && SR() < 1 / DAY) {
-    S.tomDebt--;
-    const pr = PRIOR[P.prior],
-      tot = pr.reduce((a, b) => a + b, 0);
-    let r = SR() * tot,
-      t = 0;
-    while (r > pr[t]) {
-      r -= pr[t];
-      t++;
-    }
-    const e = Math.floor(rnd(0, 4)),
-      x = e === 0 ? 8 : e === 1 ? W - 8 : rnd(20, W - 20),
-      y = e === 2 ? 8 : e === 3 ? H - 8 : rnd(20, H - 20);
-    if (!water(x, y) && !inRoad(x, y)) {
-      const k = newCat(t, x, y, 55, null, null, null, false);
-      // these stand for toms leaving home elsewhere, so they are as old as the ones that leave here
-      k.age = Math.round(rnd(1, 2) * YEAR);
-      const [hx, hy] = homeSpot(t, tileOf(x, y));
-      k.hx = hx;
-      k.hy = hy;
-      S.cats.push(k);
-      S.arrived[t]++;
-      S.tomsIn = (S.tomsIn || 0) + 1;
-    } else S.tomDebt++;
-  }
-  if ((P.imm > 0 || S.vac > 0.05) && SR() < (P.imm * tileCount + S.vac) / (7 * DAY)) {
-    const pr = PRIOR[P.prior],
-      tot = pr.reduce((a, b) => a + b, 0);
-    let r = SR() * tot,
-      t = 0;
-    while (r > pr[t]) {
-      r -= pr[t];
-      t++;
-    }
-    const ti = Math.floor(rnd(0, tileCount)),
-      [ox, oy] = tileOrigin(ti),
-      L = LY[ti];
-    let x, y;
-    if (SR() < 0.35) {
-      x = ox + L.den[0];
-      y = oy + L.den[1];
-    } else {
-      const e = Math.floor(rnd(0, 4));
-      x = e === 0 ? 8 : e === 1 ? W - 8 : rnd(20, W - 20);
-      y = e === 2 ? 8 : e === 3 ? H - 8 : rnd(20, H - 20);
-      if (water(x, y) || inRoad(x, y)) {
-        x = ox + L.den[0];
-        y = oy + L.den[1];
-      }
-    }
-    const k = newCat(t, x, y, 45, null, null, null, SR() < 0.3);
-    k.age = Math.round(rnd(ADULT, 3 * YEAR));
-    const [hx, hy] = homeSpot(t, tileOf(x, y));
-    k.hx = hx;
-    k.hy = hy;
-    S.cats.push(k);
-    S.arrived[t]++;
-  }
-  if (S.tick % 120 === 0) {
-    S.crowd = S.crowd || new Array(tileCount).fill(0);
-    const sum = new Array(tileCount).fill(0),
-      n = new Array(tileCount).fill(0);
-    for (const c of S.cats)
-      if (c.age >= ADULT && !c.nest) {
-        const t = tileOf(c.x, c.y);
-        sum[t] += c.E;
-        n[t]++;
-      }
-    for (let t = 0; t < tileCount; t++)
-      if (n[t]) S.crowd[t] = S.crowd[t] * 0.96 + 0.04 * clamp((70 - sum[t] / n[t]) / 30, 0, 1);
-  }
-  if (S.left && S.left.length && S.tick % 150 === 0) {
-    const hot = seasonValue([0.9, 1.6, 1, 0.6], 1);
-    S.left = S.left.filter(b => {
-      if (b.food <= 0) {
-        S.leftEaten = (S.leftEaten || 0) + 1;
-        return false;
-      }
-      return S.tick - b.t < DAY / hot;
-    });
-  }
-  if (S.bodies && S.bodies.length) {
-    const hot = seasonValue([0.9, 1.6, 1, 0.6], 1);
-    for (const b of S.bodies) {
-      if (b.gone) continue;
-      b.fresh = S.tick - b.t < DAY;
-      if (S.tick - b.t > (3 * DAY) / hot || b.food <= 0) {
-        b.gone = 1;
-        if (b.food <= 0) S.bodyEaten = (S.bodyEaten || 0) + 1;
-        else S.bodyRot = (S.bodyRot || 0) + 1;
-      }
-    }
-    if (S.tick % (DAY / 4) === 0) {
-      const P_ = {
-        road: { city: 0.9, suburb: 0.7, ind: 0.5, farm: 0.3 },
-        yard: { city: 0.5, suburb: 0.4, ind: 0.2, farm: 0.1 },
-        cover: { city: 0.03, suburb: 0.03, ind: 0.03, farm: 0.03 },
-      };
-      for (const b of S.bodies)
-        if (!b.gone && SR() < 1 - Math.pow(1 - (P_[b.spot][LY[b.ti].kind] || 0.1), 0.25)) {
-          b.gone = 1;
-          S.bodyColl = (S.bodyColl || 0) + 1;
-        }
-    }
-    S.bodies = S.bodies.filter(b => !b.gone);
-  }
-  if (S.tick % DAY === 1) {
-    // heatwaves come in summer and last a few days; birdbaths dry out in them and refill with rain; town drips run most days
-    if (S.hw > 0) S.hw--;
-    else if (P.heat && P.seasons && seas() === 1 && SR() < 0.12) {
-      S.hw = Math.round(rnd(2, 5));
-      S.heatwaves = (S.heatwaves || 0) + 1;
-    }
-    for (const d of S.drips || [])
-      d.water =
-        d.kind === 'trough'
-          ? 1
-          : d.kind === 'birdbath' || d.kind === 'saucer'
-            ? S.wet > 0.2 || S.soak > 0.4
-              ? 1
-              : S.hw > 0
-                ? Math.max(0, d.water - 0.5)
-                : d.water
-            : d.kind === 'acdrip'
-              ? SR() < (S.hw > 0 || seas() === 1 ? 0.95 : seas() === 2 || seas() === 0 ? 0.5 : 0.1)
-                ? 1
-                : 0
-              : d.kind === 'petbowl'
-                ? SR() < 0.85
-                  ? 1
-                  : d.water
-                : d.kind === 'sprinkler'
-                  ? S.wet > 0.2 ||
-                    S.soak > 0.4 ||
-                    SR() < (S.hw > 0 || seas() === 1 ? 0.8 : seas() === 3 ? 0 : 0.3)
-                    ? 1
-                    : 0
-                  : SR() < 0.7
-                    ? 1
-                    : 0;
-    // rats breed toward what each patch can hold (fewer in winter); an empty patch gets new rats moving in now and then
-    if (P.rats && S.ratHome) {
-      const n = new Array(tileCount).fill(0);
-      for (const m of S.prey) if (m.rat && !m.gone) n[tileOf(m.x, m.y)]++;
-      for (let ti = 0; ti < tileCount; ti++) {
-        const k = RAT_CAPACITY[LY[ti].kind] || 0;
-        if (!k) continue;
-        const hs = S.ratHome[ti];
-        for (
-          let b =
-            0.4 * n[ti] * (1 - n[ti] / k) * seasonValue(climateProfile().rats, 1) +
-            (n[ti] < 0.3 * k && SR() < 0.3 ? 2 : 0);
-          b > 0;
-          b--
-        )
-          if (SR() < Math.min(1, b)) {
-            const h = hs[Math.floor(rnd(0, hs.length))];
-            if (spawnRat(h[0] + rnd(-8, 8), h[1] + rnd(-8, 8), n[ti] < 0.3 * k && SR() < 0.5))
-              S.ratsBorn = (S.ratsBorn || 0) + 1;
-          }
-      }
-    }
-  }
-  if (P.heat && S.tick % 10 === 0) {
-    const ev_ = (10 * (1 + 2 * heatNow())) / (2.5 * DAY);
-    for (const s of S.act) s.water = Math.max(0, (s.water ?? 1) - ev_);
-  }
-  // people: one caretaker per patch, adopters at random
-  const pr = PREF[P.pref];
-  if (P.care)
-    for (const cr of S.carers) {
-      const day = dayNumber();
-      if (cr.today !== day && dayShare < 0.03) {
-        cr.today = day;
-        cr.went = false;
-        cr.went2 = false;
-        cr.todayStart = clamp(cr.start + (SR() - 0.5) * (1 - cr.punct) * 0.12, 0.02, 0.3);
-        for (const [id, m] of cr.mem) {
-          if (m.lastDay < day - 1) m.aff *= 0.97;
-        }
-        // experiment setting: every caretaker quits in a given year and nobody takes over
-        if (P.crQuit && !cr.vacant && S.tick >= P.crQuit * YEAR) {
-          vacateHouse(cr, 'Stopped feeding, and nobody took over');
-          cr.noRepl = true;
-          S.crStopped = (S.crStopped || 0) + 1;
-        }
-        if (P.life || cr.vacant) caretakerLifeDay(cr);
-      }
-      // a stand-in friend during an absence, or a neighbor during a vacancy, fills the bowls once around midday
-      if (
-        dayShare >= 0.4 &&
-        dayShare < 0.43 &&
-        cr.fill2 !== day &&
-        ((cr.away >= day && cr.sub && !cr.vacant) || (cr.vacant && cr.nbFeed))
-      ) {
-        cr.fill2 = day;
-        const f = cr.vacant ? 0.6 : 0.85;
-        for (const s of S.act)
-          if (s.ti === cr.ti && s.q < P.st) {
-            s.stock = Math.min(STOCK_CAP, s.stock + ((f * 7 * P.food * P.share) / P.st) * DAY);
-            s.water = 1;
-          }
-        S.helpFeeds = (S.helpFeeds || 0) + 1;
-      }
-      if (
-        P.care &&
-        cr.inside &&
-        cr.went &&
-        !cr.went2 &&
-        dayShare >= 0.55 &&
-        dayShare < 0.7 &&
-        seas() >= 2 &&
-        !cr.vacant &&
-        !(cr.away >= day)
-      ) {
-        cr.went2 = true;
-        const low = S.act.filter(s => s.ti === cr.ti && s.q < P.st && s.stock < 250);
-        if (low.length && SR() < cr.rel) {
-          for (const s of low)
-            s.stock = Math.min(
-              STOCK_CAP * 1.4,
-              s.stock +
-                ((0.45 * 7 * P.food * P.share) / P.st) *
-                  DAY *
-                  cr.gen *
-                  seasonValue([1, 1, 1.15, 1.4], 1),
-            );
-          S.extraFeeds = (S.extraFeeds || 0) + 1;
-          caretakerLog(cr, 'The bowls were nearly empty, so put out an extra evening feed');
-        }
-      }
-      if (cr.inside && !cr.went && dayShare >= cr.todayStart && dayShare < 0.5) {
-        cr.went = true;
-        if (cr.vacant || cr.away >= day) {
-          for (const s of S.act) if (s.ti === cr.ti) s.skip = day;
-        } else if (SR() < cr.rel * (P.crRel ?? 1) - wetNow() * 0.6 * (1 - cr.hardy)) {
-          cr.inside = false;
-          cr.done = false;
-          cr.clk = 0;
-          cr.rounds++;
-          cr.x = cr.home[0];
-          cr.y = cr.home[1];
-          cr.age = 0;
-          cr.treats = Math.round(25 * cr.gen);
-          cr.wait = 0;
-          cr.best = null;
-          cr.route = [
-            ...S.act
-              .filter(s => s.ti === cr.ti)
-              .map(s => {
-                let q = [s.x + 22, s.y - 6];
-                if (water(...q) || inRoad(...q)) q = nearestDry(...q);
-                return [q[0], q[1], s];
-              }),
-            [cr.home[0], cr.home[1], null],
-          ];
-          cr.seenToday = new Set();
-          cr.seen2 = new Set();
-          S.hum.push(cr);
-        } else {
-          cr.missed++;
-          caretakerLog(cr, 'Skipped the rounds today');
-          for (const s of S.act) if (s.ti === cr.ti) s.skip = day;
-        }
-      }
-    }
-  if (
-    P.adopt &&
-    dayShare < 0.5 &&
-    S.hum.filter(h => h.kind === 'adopt').length < tileCount &&
-    SR() < (P.rate * tileCount) / (7 * DAY * 0.5)
-  ) {
-    const ti = Math.floor(rnd(0, tileCount)),
-      [ox, oy] = tileOrigin(ti),
-      [sx, sy] = fieldSpot(ti),
-      [wx, wy] = fieldSpot(ti);
-    S.hum.push({ kind: 'adopt', ox, oy, sx, sy, x: sx, y: sy, look: 420, wx, wy, age: 0 });
-  }
-  for (const h of S.hum) {
-    let tx,
-      ty_,
-      sp = h.kind === 'care' ? 2.4 : 1.5;
-    if (h.kind === 'adopt' && ++h.age > 2400) {
-      h.done = true;
-      S.hTimeout = (S.hTimeout || 0) + 1;
-      continue;
-    }
-    if (h.kind === 'care' && ++h.age > ADULT) {
-      h.inside = true;
-      h.done = true;
-      S.cTimeout = (S.cTimeout || 0) + 1;
-      continue;
-    }
-    if (h.kind === 'care') {
-      if (h.wait > 0) {
-        h.wait--;
-        tx = h.x;
-        ty_ = h.y;
-        if (h.clk % 8 === 4) {
-          if (!h.seen2) h.seen2 = new Set();
-          near(catGrid, h.x, h.y, 250, c => {
-            if (h.seen2.has(c.id) || c.nest) return;
-            h.seen2.add(c.id);
-            let m = h.mem.get(c.id);
-            if (!m) {
-              m = { aff: 0, seen: 0, lastDay: 0, t: c.t, tr: 0 };
-              h.mem.set(c.id, m);
-            }
-            trustAdd(c, m, 0.025);
-          });
-        }
-        if (h.clk % 40 === 20) carerHands(h);
-        if (++h.clk % 8 === 0) {
-          let tot = 0;
-          const cand = [];
-          near(catGrid, h.x, h.y, 80, c => {
-            let m = h.mem.get(c.id);
-            if (!m) {
-              m = { aff: 0, seen: 0, lastDay: 0, t: c.t, tr: 0 };
-              h.mem.set(c.id, m);
-            }
-            const tm = tameTo(c, h);
-            if (!h.seenToday.has(c.id)) {
-              h.seenToday.add(c.id);
-              m.seen++;
-              m.lastDay = dayNumber();
-              trustAdd(c, m, 0.07);
-              m.aff = Math.min(1, m.aff + 0.04 * tm);
-            }
-            const w =
-              pr[c.t] * h.taste[c.t] * tm * (c.E < 85 ? 1 : 0.3) * Math.pow(1 + 3 * m.aff, h.fav);
-            if (w > 0 && h.treats > 0) {
-              cand.push([c, w, m]);
-              tot += w;
-            }
-          });
-          if (tot > 0) {
-            let r = SR() * tot;
-            for (const [c, w, m] of cand) {
-              r -= w;
-              if (r <= 0) {
-                gain(c, 8, PALATABILITY.treat);
-                h.treats--;
-                h.fed++;
-                S.treats++;
-                logEvent(c, 'treat', 'Hand-fed by ' + h.name, 'treats');
-                m.aff = Math.min(1, m.aff + 0.03);
-                trustAdd(c, m, 0.04);
-                if (m.aff > 0.6 && !m.name) {
-                  const used = new Set([...h.mem.values()].map(v => v.name));
-                  let ni = (c.id * 7 + h.ti) % CAT_NAMES.length;
-                  for (let k = 0; k < CAT_NAMES.length && used.has(CAT_NAMES[ni]); k++)
-                    ni = (ni + 1) % CAT_NAMES.length;
-                  m.name = CAT_NAMES[ni];
-                  c.nick = m.name;
-                  h.named++;
-                  caretakerLog(
-                    h,
-                    'Started calling ' +
-                      TY[c.t].k.toLowerCase() +
-                      ' #' +
-                      c.id +
-                      ' "' +
-                      m.name +
-                      '"',
-                  );
-                  logEvent(
-                    c,
-                    'named',
-                    h.name + ' started calling ' + (c.fem ? 'her' : 'him') + ' "' + m.name + '"',
-                  );
-                }
-                break;
-              }
-            }
-          }
-        }
-      } else {
-        if (S.bodies)
-          for (const b of S.bodies)
-            if (
-              !b.gone &&
-              b.spot !== 'cover' &&
-              Math.abs(b.x - h.x) < 90 &&
-              Math.abs(b.y - h.y) < 90
-            ) {
-              b.gone = 1;
-              S.bodyBuried = (S.bodyBuried || 0) + 1;
-              caretakerLog(h, 'Found a dead ' + (b.kit ? 'kitten' : 'cat') + ' and buried it');
-            }
-        const [wx, wy] = h.route[0];
-        tx = wx;
-        ty_ = wy;
-        const dd = Math.hypot(h.x - wx, h.y - wy);
-        if (h.best == null || dd < h.best - 1) {
-          h.best = dd;
-          h.bt = 0;
-        } else h.bt++;
-        if (dd < 3 || (dd < 40 && h.bt > 80)) {
-          h.best = null;
-          const st = h.route[0][2];
-          if (st && P.care && st.q < P.st) {
-            st.stock = Math.min(
-              STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1),
-              st.stock +
-                ((7 * P.food * P.share) / P.st) * DAY * h.gen * seasonValue([1, 1, 1.15, 1.4], 1),
-            );
-            st.water = 1;
-          }
-          h.route.shift();
-          if (!h.route.length) {
-            h.done = true;
-            h.inside = true;
-            continue;
-          }
-          h.wait = h.pat;
-        }
-      }
-    } else {
-      if (h.leaving) {
-        tx = h.sx;
-        ty_ = h.sy;
-        sp = 1.8;
-        if (Math.hypot(h.x - h.sx, h.y - h.sy) < 4) {
-          h.done = true;
-          continue;
-        }
-      } else if (h.look > 0) {
-        h.look--;
-        tx = h.wx;
-        ty_ = h.wy;
-        sp = 1.1;
-        if (Math.hypot(h.x - h.wx, h.y - h.wy) < 5) {
-          h.wx = clamp(h.x + rnd(-140, 140), h.ox + 40, h.ox + 960);
-          h.wy = clamp(h.y + rnd(-100, 100), h.oy + 40, h.oy + 610);
-          if (inRoad(h.wx, h.wy) || water(h.wx, h.wy) || crossesWater(h.x, h.y, h.wx, h.wy)) {
-            h.wx = h.x;
-            h.wy = h.y;
-          }
-        }
-      } else {
-        let tot = 0;
-        const cand = [];
-        near(catGrid, h.x, h.y, 120, c => {
-          if (c.nest) return;
-          // a mother with unweaned kittens keeps her distance and is hard to handle; on the rare day she is taken, her kittens go with her
-          const nursing = !!c.litter && litterOf(c).some(k => k.age < WEAN_A && !k.dead),
-            w = pr[c.t] * tameTo(c, null) ** 2 * (nursing ? 0.05 : 1);
-          cand.push([c, w, nursing]);
-          tot += w;
-        });
-        if (tot > 0) {
-          let r = SR() * tot;
-          for (const [c, w, nursing] of cand) {
-            r -= w;
-            if (r <= 0) {
-              c.dead = 'Adopted';
-              h.took = TY[c.t].col;
-              if (nursing) {
-                for (const k of litterOf(c)) if (k.age < WEAN_A && !k.dead) k.dead = 'Adopted';
-                S.momsAdopted = (S.momsAdopted || 0) + 1;
-                logEvent(c, 'adopt', 'Taken in by an adopter together with her kittens');
-              }
-              break;
-            }
-          }
-        }
-        h.leaving = true;
-        tx = h.x;
-        ty_ = h.y;
-      }
-    }
-    if (h.id == null) h.id = S.nid++;
-    if (!(h.kind === 'care' && h.wait > 0)) unstick(h, tx, ty_, 200);
-    const d = Math.hypot(tx - h.x, ty_ - h.y) || 1;
-    const [nx, ny] = moveAround(
-      h.x,
-      h.y,
-      h.x + ((tx - h.x) / d) * Math.min(sp, d),
-      h.y + ((ty_ - h.y) / d) * Math.min(sp, d),
-      h,
-    );
-    h.x = nx;
-    h.y = ny;
-    if (d > 1) h.h = Math.atan2(ty_ - h.y, tx - h.x);
-  }
-  S.hum = S.hum.filter(h => !h.done);
-  // passers-by in the old city: people walking the streets, most of whom stop to give a cat a bite if one comes up to them
-  if (P.care && S.cityT.length) {
-    for (const ti of S.cityT)
-      if (SR() < (isNight ? 1 / 200 : 1 / 18) * (1 - 0.7 * wetNow()) * (seas() === 3 ? 0.7 : 1)) {
-        const [ox, oy] = tileOrigin(ti);
-        const rs = ROADS.map((r, i) => i).filter(i => ROADS[i].k === 'alley');
-        if (!rs.length) break;
-        const ri = rs[Math.floor(rnd(0, rs.length))],
-          rd = ROADS[ri];
-        for (let k = 0; k < 12; k++) {
-          const s0 = rnd(0, rd.len),
-            [x, y] = roadAt(rd, s0);
-          if (x > ox && x < ox + TW && y > oy && y < oy + TH) {
-            S.walk.push({
-              ri,
-              s: s0,
-              dir: SR() < 0.5 ? 1 : -1,
-              side: SR() < 0.5 ? 1 : -1,
-              left: rnd(250, 800),
-              food: SR() < 0.9 ? 1 + Math.floor(rnd(0, 3)) : 0,
-              wait: 0,
-              x,
-              y,
-              h: 0,
-              ti,
-            });
-            break;
-          }
-        }
-      }
-    for (const w of S.walk) {
-      const rd = ROADS[w.ri];
-      if (w.wait > 0) w.wait--;
-      else {
-        w.s += w.dir * 1.5;
-        w.left -= 1.5;
-        if (w.left <= 0 || w.s < 0 || w.s > rd.len) {
-          w.gone = 1;
-          continue;
-        }
-      }
-      const [x, y, a] = roadAt(rd, w.s),
-        o = rd.w / 2 + 5;
-      w.x = x - Math.sin(a) * w.side * o;
-      w.y = y + Math.cos(a) * w.side * o;
-      if (!w.wait) w.h = w.dir > 0 ? a : a + Math.PI;
-      if (w.food > 0 && !w.wait && (S.tick + w.ri) % 6 === 0) {
-        let best = null,
-          bd = 40;
-        near(catGrid, w.x, w.y, 40, (c, d2) => {
-          const d = Math.sqrt(d2);
-          if (d < bd && !c.sleep) {
-            bd = d;
-            best = c;
-          }
-        });
-        if (best && SR() < 0.6 * (0.3 + 0.7 * best.tr.tame) * (best.E < 90 ? 1 : 0.2)) {
-          gain(best, 10, PALATABILITY.treat);
-          w.food--;
-          w.wait = 45;
-          w.h = Math.atan2(best.y - w.y, best.x - w.x);
-          S.passFed++;
-          logEvent(best, 'pass', 'Given a snack by a passer-by', 'treats');
-        }
-      }
-    }
-    S.walk = S.walk.filter(w => !w.gone);
-  }
+  updateTraffic();
+  updateCoyotes(isNight, dayShare, tileCount);
+  releaseWildAnimals(isNight, dayShare, tileCount);
+  moveWildAnimals(isNight);
+  updateStreetDogs(tileCount);
+  updateBirdsOfPrey(isNight, tileCount);
+  setTraps(tileCount);
+  updateNeighbors();
+  checkTraps();
+  addNewcomers(tileCount);
+  updateHungerByPatch(tileCount);
+  clearLeftoversAndBodies();
+  startNewDay(tileCount);
+  evaporateBowlWater();
+  runCaretakerDay(dayShare);
+  sendAdopters(dayShare, tileCount);
+  moveCaretakersAndAdopters();
+  updatePassersBy(isNight);
   // cats
   fillAgents();
   for (const c of S.cats) {
