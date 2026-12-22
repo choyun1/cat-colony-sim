@@ -1841,6 +1841,7 @@ function addNewcomers(tileCount) {
       }
       siblings.push(newcomer);
       S.cats.push(newcomer);
+      archiveAdd(newcomer);
       S.petsIn++;
     }
   }
@@ -1868,6 +1869,7 @@ function addNewcomers(tileCount) {
       newcomer.hx = homeX;
       newcomer.hy = homeY;
       S.cats.push(newcomer);
+      archiveAdd(newcomer);
       S.arrived[type]++;
       S.tomsIn = (S.tomsIn || 0) + 1;
     } else S.tomDebt++;
@@ -1908,6 +1910,7 @@ function addNewcomers(tileCount) {
     newcomer.hx = homeX;
     newcomer.hy = homeY;
     S.cats.push(newcomer);
+    archiveAdd(newcomer);
     S.arrived[type]++;
   }
 }

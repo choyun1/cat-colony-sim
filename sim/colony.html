@@ -3280,7 +3280,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       name: cat.mc ? cat.mc.name : null,
       nick: cat.nick || null,
       tr: { ...cat.tr },
-      neut: false,
+      neut: !!cat.neut,
       age: cat.age
     };
     S.arch.set(cat.id, entry);
@@ -8046,6 +8046,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         siblings.push(newcomer);
         S.cats.push(newcomer);
+        archiveAdd(newcomer);
         S.petsIn++;
       }
     }
@@ -8065,6 +8066,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         newcomer.hx = homeX;
         newcomer.hy = homeY;
         S.cats.push(newcomer);
+        archiveAdd(newcomer);
         S.arrived[type]++;
         S.tomsIn = (S.tomsIn || 0) + 1;
       } else S.tomDebt++;
@@ -8096,6 +8098,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       newcomer.hx = homeX;
       newcomer.hy = homeY;
       S.cats.push(newcomer);
+      archiveAdd(newcomer);
       S.arrived[type]++;
     }
   }
@@ -13588,7 +13591,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }, longest = Math.max(1, ...Object.values(joined), ...Object.values(left)), group = (counts, color, names = {}) => bars(
       Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name: names[name] || name, parts: [{ value, color }] })),
       longest
-    ), joinedAll = sum(Object.values(joined)), leftAll = sum(Object.values(left)), away = S.held.length;
+    ), joinedAll = sum(Object.values(joined)), leftAll = sum(Object.values(left)), away = S.held.filter((stay) => !stay.c.dead && !S.cats.includes(stay.c)).length;
     host.innerHTML = `<div class="pair"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ""} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
   }
   var ACTIVITY_GROUPS = {

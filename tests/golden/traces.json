@@ -1,6 +1,6 @@
 {
- "recordedFrom": "sim/colony.html at commit ddf97b8",
- "recordedAt": "2026-12-22T12:12:03.496Z",
+ "recordedFrom": "sim/colony.html at commit 758f9a5 with uncommitted edits",
+ "recordedAt": "2026-12-22T13:46:02.867Z",
  "checkpointEvery": 5,
  "cases": [
   {
@@ -20,49 +20,49 @@
     },
     {
      "day": 5,
-     "hash": "530714ae1247d1a6b62281121a9bc20c5304d613a5259ac2aaa3ce6bb412394a",
+     "hash": "95ac8890d7bd470d1d6a6726ce044d37814c35d99e1c90637fdf566ab2e129a4",
      "draws": 1445502,
      "cats": 36
     },
     {
      "day": 10,
-     "hash": "1cc567588273aeec2a4b8281df09d1aeb1d6157ef296a661595dfddadf5942bb",
+     "hash": "e0ab0b2db969be03919e92c854fe8050e4cb108a139a0c621ca35e81b4e20c20",
      "draws": 2909850,
      "cats": 36
     },
     {
      "day": 15,
-     "hash": "70c9b3a00940ba29c6c12ab34dba0d4fb5aeeeba111942a02a55463bab55aefe",
+     "hash": "f64972259639f23f0828d034146f2c631857ea785552d73ae1558bbbcd5a54b1",
      "draws": 4401571,
      "cats": 50
     },
     {
      "day": 20,
-     "hash": "12f506f9265dae15334fa233eaf344c0c78d90786c65a6b9dc8328119685f54b",
+     "hash": "96f00dd10358596302c2e4b7d49655cd9442b3dc0d5aca3f4e67ded4f3af3cbc",
      "draws": 6082606,
      "cats": 75
     },
     {
      "day": 25,
-     "hash": "1c8f528b08001d4623ba32f6ed2ebd5f79bd4a353cbba5c9f65f8ae31e7c59c7",
+     "hash": "d2719875106ccd72e76bfaf89ce4f8a80a1de8fce920adbfd69f22f3b9ce3930",
      "draws": 7637139,
      "cats": 73
     },
     {
      "day": 30,
-     "hash": "6070052f078f8645b5cbcf295d8eba090683d97d7abe5f277230f590fae6e9ee",
+     "hash": "497a62e5976a01f42c6a3a94e137100d84adfef6f6b8ecdf8a1cdeba200783db",
      "draws": 9195911,
      "cats": 56
     },
     {
      "day": 35,
-     "hash": "df6aa125a182ecf5f0f26e02aa7245c496f08d2606efcc368ad2ebcb7f00631b",
+     "hash": "9fa4bb5838dbf0e826a4b0ef1b0038aff8b58c508c485aedfd14988d9a6453f0",
      "draws": 10172980,
      "cats": 58
     },
     {
      "day": 40,
-     "hash": "a4c903ff32503e784c0ff13287d3f46a4d4ecc746724011524d9f58238e9473b",
+     "hash": "b1622845cce8679ec71d08921724da44b2cd80485de9e74b68e0b1eb49f02efc",
      "draws": 10791825,
      "cats": 52
     }
@@ -91,43 +91,43 @@
     },
     {
      "day": 10,
-     "hash": "07be490141e04ae175c460840046b7be5cb41bb2b41b2217545d7e6dd8040af0",
+     "hash": "01eed160bb35a7de477d391beb4c8744892a10183baf6648833d3d1c6a3c5f80",
      "draws": 3443127,
      "cats": 28
     },
     {
      "day": 15,
-     "hash": "4de7b76332f35c59d515674bcfc189bfbebeac3bfd23b9818b1e9ec0e896af7e",
+     "hash": "dd27425464fb293ca13659c457a9a71630877d3e365b0d57ca7ac38123f4b55b",
      "draws": 5253475,
      "cats": 36
     },
     {
      "day": 20,
-     "hash": "43963533c305ea74776d4de36077c563f1d65c6eb9dc637fbcaca30208b536d1",
+     "hash": "bf49aadcf7747d8f985a8734471db840938b7843ba0e1006b1dba9065920e3e5",
      "draws": 7054796,
      "cats": 35
     },
     {
      "day": 25,
-     "hash": "560cb0cb37b038ff2ab9ab974466f09c18a3523b8f36c3a0a67676138cd4e6f6",
+     "hash": "8fcbc72204887a9f19f23edf10b04d73332407504b33b1872179b890269740f7",
      "draws": 8805252,
      "cats": 30
     },
     {
      "day": 30,
-     "hash": "8609343cca5f5afa5b8a715320050a526911112f5c6e9232196ab1519e837350",
+     "hash": "1ebf9ed4b10c6c74ef996ce74428164aacee4898ea5ad980d92be01469cedb05",
      "draws": 10523821,
      "cats": 24
     },
     {
      "day": 35,
-     "hash": "e3045ee3824e9f4debd04494f18cea4583fb4cc0c47ef5f534997ee04fccd3c4",
+     "hash": "3a8591af6fef45b0a6f9f0f1533f9f1b35a7d15baf7a7d732b94d7c1e7fac66e",
      "draws": 11565829,
      "cats": 27
     },
     {
      "day": 40,
-     "hash": "18160b8b9f6a0107e2f1cdb5ce2f984fddd04b5cc54b3291ea904cc72064acf6",
+     "hash": "c8e9c9a305ca9714149372c3a8f6831cb9e790855c46b89d8dab89affd88781a",
      "draws": 11885634,
      "cats": 9
     }
@@ -150,49 +150,49 @@
     },
     {
      "day": 5,
-     "hash": "5725c8f8989dfb9e438c7429f67ac592865dc1dc3f4fb5058b00682c24243f20",
+     "hash": "4e5902f5a7c1e7bd2164d64816453e9cde3adec0aa03e5ce6681a4fbef6fd165",
      "draws": 1418143,
      "cats": 36
     },
     {
      "day": 10,
-     "hash": "f12cf8998b5ee920a58221a6a766805e7a89aeb5bc62409adceeffc049003783",
+     "hash": "44e085c3c16dade5328d331d39539c055fc756808c3b4853f0a7970c02a934bd",
      "draws": 2987553,
      "cats": 34
     },
     {
      "day": 15,
-     "hash": "a7282aaef6d832f9b5658a754608e991bfd4b9c4ccb83c091e9bc98788780951",
+     "hash": "bd413da80342b2dc6b6ac5cb975d8ea454ebe949cb53ef8ed1dda019cf5ef12a",
      "draws": 4492971,
      "cats": 44
     },
     {
      "day": 20,
-     "hash": "7383d9d45ca3d45530ebe1b39680678f82098f10d53bee2f36a83dd0ca20b3fb",
+     "hash": "82200d677f0736df49ef0317252cf1b37f079eaab1063890593cde7d647add33",
      "draws": 6127014,
      "cats": 69
     },
     {
      "day": 25,
-     "hash": "6216bcfad8c0e4ab1a5ab99c1f8a2b3a9e0d956882159a5d53ae3948110c63fc",
+     "hash": "2a6122dc428f089f5a5ffc67a6fc1faa39cfa7c7aab171a52650e876631311c5",
      "draws": 7632430,
      "cats": 48
     },
     {
      "day": 30,
-     "hash": "73b6a81108318548b5eeec53d292b2b1e77f62e9265bd2d79f93d3b12deda979",
+     "hash": "361a47492e7acb55b40a37646081d69a32917642de93dd744a18a1fd3916f459",
      "draws": 9095054,
      "cats": 46
     },
     {
      "day": 35,
-     "hash": "2e6bb97d967581b05c42c7ff8c0b2c73ad96fcb13b6776fcb37fa7f34b2a916d",
+     "hash": "e4e9a6f87e716850eef2c6ebd17c0f1423deb79c64a64d523c08b115f3b29575",
      "draws": 10376745,
      "cats": 48
     },
     {
      "day": 40,
-     "hash": "017ab2941a9235ecc5e1ddfb3520ec0463d6bd381bfb6f7d40024a304fd11756",
+     "hash": "8f63db768410b7f22632d8895e0cc3177aa85097004e5f4945f5c2dc00be184e",
      "draws": 11507476,
      "cats": 61
     }
@@ -215,49 +215,49 @@
     },
     {
      "day": 5,
-     "hash": "6d370a0ba824cf6b80c64949f6f94969287ae7e8e25e8d7ca0a0a05e6ca20bd2",
+     "hash": "3b7cb3c8e45d768d57f0b4f341a903fbfb5195900c8033994822572ad3f9e762",
      "draws": 316356,
      "cats": 34
     },
     {
      "day": 10,
-     "hash": "b6705f4797eca2ab515827ebddf3e664d1f4759c543869054a87300277bcbc8d",
+     "hash": "8cd0e36f2347caf8dc0ac0fb9a64cbd18ae2f8a45f6b9c9c09549ce998ca111c",
      "draws": 628415,
      "cats": 38
     },
     {
      "day": 15,
-     "hash": "7371e6519460aee4e9b6267d9d57d5097c8c99bf4213c4a24a86e7da3e1739cc",
+     "hash": "304ce87991ec187c9dff1eac906ea8774445fcde2ed834f76494705f693cb0f7",
      "draws": 945703,
      "cats": 47
     },
     {
      "day": 20,
-     "hash": "b8e8328ba85af8efa4adc122ef635475277af4ad335ef5e8955371eeb7e86357",
+     "hash": "dc099b60b821608c6ddff75bea23a9642923c6b4ee599d53b829469b68b9a33f",
      "draws": 1409105,
      "cats": 74
     },
     {
      "day": 25,
-     "hash": "f49bfd57346686a45b50347647090017a988f1ddb53768433109324d22453b9a",
+     "hash": "5108f83334ac19a833a6c6ce3bf2819fdd37ad3f1967f8cd1df8fff8c3630e57",
      "draws": 1877451,
      "cats": 68
     },
     {
      "day": 30,
-     "hash": "1575c850ffa36126fc56fc7b5894dfb8c1d8dc95bb014da9b5667ab19727cad2",
+     "hash": "e22f55a67ac5d5ecfecea3c5f3fd288c8a2a71b5b44ea50eafcf9310ac27621a",
      "draws": 2290003,
      "cats": 66
     },
     {
      "day": 35,
-     "hash": "a39a837e9567200feeb4603d4a47af963f3d1af0429abf332ccd9073c91a3f5e",
+     "hash": "44798119b2ef8ee43c76f7a9e68d815a1df40d1c230dc4b086ee77f315fc0917",
      "draws": 2725154,
      "cats": 65
     },
     {
      "day": 40,
-     "hash": "a4d52e028b54106047ba7dceae8d664ed219ed2c785d7ed6214525387bc705c5",
+     "hash": "6c034ecfea26666f54b57bfabc5170076e84bca128a311482232947733535be9",
      "draws": 3217668,
      "cats": 90
     }
@@ -280,49 +280,49 @@
     },
     {
      "day": 5,
-     "hash": "e487c34af70b935a304c0f2196bcc5303d15904c4e41a69b8314a181fc14856a",
+     "hash": "6da1c0fbb079c15943d6a4aad2c148863cd56817b279a69a71ba16eb66ad6166",
      "draws": 1445502,
      "cats": 36
     },
     {
      "day": 10,
-     "hash": "5a2fa1824479e368c1ef5cdd18c238ac46877cf6627a882109f2a66d7700f983",
+     "hash": "7dc0b1d06efc3b189df7351c4acf530105fd1848cb311d74433117374d6eb2ad",
      "draws": 2909850,
      "cats": 36
     },
     {
      "day": 15,
-     "hash": "4781b1cb518fe52241b80772f31cc858c13961fc7e9292f828307b661143c0f5",
+     "hash": "3f5b93ad4e1ece2b7c5dbfff152c1df56ec2ac282779c84bad35d844ee558f22",
      "draws": 4401571,
      "cats": 50
     },
     {
      "day": 20,
-     "hash": "71f4b86568666fbafd7a796fb5eb9ff18cca8ed9a5ccf90e39c9bdbfd76d66a0",
+     "hash": "e0a585ce3aa6818ebb8bf6c55d0b8cafbd7005f987a773f3f55277f1f59991f9",
      "draws": 6082606,
      "cats": 75
     },
     {
      "day": 25,
-     "hash": "bb175e6150da5911a4b5860933e6680fb452810a3bdc3edf0a5a61fadb7c023f",
+     "hash": "4d808ebde63b87b16ee4fbe547d9fcecb58e6d4df6ac5b368da93ad5cec18baf",
      "draws": 7637139,
      "cats": 73
     },
     {
      "day": 30,
-     "hash": "3657a612486d80a719e75e77f212e23a9402f1827718da8e34b31caf594bd4f6",
+     "hash": "e84f115d5592106f3ffd7a0f946bba6b30498683d2a2ccbda79473dcd75dae66",
      "draws": 9195911,
      "cats": 56
     },
     {
      "day": 35,
-     "hash": "afd3583283df440ba9f6cc7a269dba69efddd1a6dce594a34f402f67621aed4f",
+     "hash": "27d96bb6a6db0b7250063a302578a22145de19a55e1afbe5264dbbc72dac48a6",
      "draws": 10172980,
      "cats": 58
     },
     {
      "day": 40,
-     "hash": "5c539141bcfb006a220fd419783e0a5ac035480962ed99befe0706d9157b0540",
+     "hash": "3aba47d58074078ec0c72ee9f6a499acd23af05739dc4f5ffae0b94fc4329f3b",
      "draws": 10791825,
      "cats": 52
     }
@@ -346,49 +346,49 @@
     },
     {
      "day": 5,
-     "hash": "ef0dfe8567a3e3dcbc29a38bdafcaf37c8db5529d7b66a182d7adc3d366cc6ad",
+     "hash": "fcb63300d7661490047f920370a029903bd9d9702845adbb83cb7f4bbe5914bc",
      "draws": 2102401,
      "cats": 35
     },
     {
      "day": 10,
-     "hash": "727f550f06a69910956c0730a38864997cc0f3f0f90d7071663daff311d3f620",
+     "hash": "e731191766e5a50d7434b5321a03680d8e4b65be5b5990c9c56e4081d49bf951",
      "draws": 4232901,
      "cats": 33
     },
     {
      "day": 15,
-     "hash": "5abbd937319e689bbc380bcf22e6035edeb12cde7bd7d1cd4f73da534cc3150c",
+     "hash": "73586fdb5d98685f0dd452b1b8c85a783512f9dcfdf6035f4705c298d144868f",
      "draws": 6451827,
      "cats": 56
     },
     {
      "day": 20,
-     "hash": "e2ed230e131e794952f8be3a45918559230c8d626699c65d6652628eb093219d",
+     "hash": "03e886dd6370527198e5be0408bc02d1153b71cfa8a7f93c6599bbe92a03bebc",
      "draws": 8723473,
      "cats": 47
     },
     {
      "day": 25,
-     "hash": "00479b420302ac162b27646056c2e96e7bfdeb93d0c8e193f286931955b2089e",
+     "hash": "bd5050ea500f67f6fb67d6b114682dd813b4f4a8c7d7eb439bcc3627dfa7ce37",
      "draws": 11004435,
      "cats": 33
     },
     {
      "day": 30,
-     "hash": "e2392e3cac908e71c9b666631b9a6a8132ba0295725522dab2c100f859e0d10f",
+     "hash": "2a6dc95301d2ca8941650488cad5bdbe6c9cc8c72f88c302602f214746a8693e",
      "draws": 13121886,
      "cats": 36
     },
     {
      "day": 35,
-     "hash": "32476439231f52de685ca3e43aa82daa665497323d3fb96605222d0b924d7037",
+     "hash": "0d4ae82485ebad431cebaccf9b0c84dbbd391e552d5d4d61605d4ccec2cabccb",
      "draws": 14559197,
      "cats": 26
     },
     {
      "day": 40,
-     "hash": "436875c9aa328830a6901e57b1dc65f3eca3220ea9a00cc9192f38c828b15dbb",
+     "hash": "db1dadc1450ce458c621223819b40381dbac6c2689fe9f95fab5f43a16a59230",
      "draws": 15546276,
      "cats": 26
     }
@@ -418,43 +418,43 @@
     },
     {
      "day": 10,
-     "hash": "4b9e8c1f52530d1715211e90cf03de9f02581b18f2c9bf6be5d6df3bc281bf79",
+     "hash": "f823bf299f1949fe34141d1f8be7c22f73e25dd282944be6a383896270cefc0a",
      "draws": 4186630,
      "cats": 32
     },
     {
      "day": 15,
-     "hash": "bbdcb8ac76f94915f8900e3374df3fd35cba5a96f7d6f075779a6eda01e57ed4",
+     "hash": "34532cb9dc20fb9c779ddbaee2f595eac1cad555038afda0a47420e7284d7d04",
      "draws": 6444726,
      "cats": 48
     },
     {
      "day": 20,
-     "hash": "d18adc7462a37342df984436cdc9200e2416eaad27bd4ee282b493d856869227",
+     "hash": "921effde3859a771b4c26dfe1af0926b44092b300e63df51035490ca3a0e8bd2",
      "draws": 8734474,
      "cats": 49
     },
     {
      "day": 25,
-     "hash": "7cb4c108a8ed2066311b5f9e82be7b63ce05106b7c51751741a44b128f77ac49",
+     "hash": "3032362692ca7cd7f80b5c16e7d9d6b7890ce879a5045e90d4ee34f5e67dc3d8",
      "draws": 10912156,
      "cats": 42
     },
     {
      "day": 30,
-     "hash": "bc08f79c432f77471743faa8a9e0bb5ebd4b9fcda3bf4ed071c8290aed8969bd",
+     "hash": "b317a0c2889c498fbbe338e68c6a5f81138fe126c899d78cfe3b85bb3b532ec8",
      "draws": 13259920,
      "cats": 41
     },
     {
      "day": 35,
-     "hash": "29828cbb207bcc9b3eeab999a9e03fbbd56c07a04dafea56ae605b2f494a7d12",
+     "hash": "f19b02e77009703165ec3d12958f90ac5a7029df3599e6b9df6dea3477aa8316",
      "draws": 14832622,
      "cats": 40
     },
     {
      "day": 40,
-     "hash": "3d899397a988a6f70ac2b735987249ca9e1b8e72332a2e986df906b017db3154",
+     "hash": "43849945c09e4b1172c05123ac58e2d0d8cb8dbd51949254260aeb222e4660fa",
      "draws": 15792057,
      "cats": 42
     }
@@ -477,49 +477,49 @@
     },
     {
      "day": 5,
-     "hash": "e0dd959952d2d652e7e598c7105c86a21ba4189b3735421fbddb8fff3322a365",
+     "hash": "bf955918816908978d69e2e454fbb7d988a95f3c6cd9bee4505899082b616898",
      "draws": 1414619,
      "cats": 38
     },
     {
      "day": 10,
-     "hash": "410d4ec1b70d691eff7c1558cadc176e76e898244263719f1d6b4732608ac6c9",
+     "hash": "bb25828ae87c997420729c2e8b47553773691469c4b9e0812c86e2aa63ac8638",
      "draws": 2892159,
      "cats": 36
     },
     {
      "day": 15,
-     "hash": "d0e0d0810665e0e9b21be43e9a8baa37105efe3a9b156c42d8849ed42721af2f",
+     "hash": "2ed61e3b50ac78ceb2324957ad994505424b2cf169988442da3cb5cd4c6cbfe5",
      "draws": 4363046,
      "cats": 55
     },
     {
      "day": 20,
-     "hash": "be80a7e45e69f008bb29de521fd2674d3c33811645760f22481ec04a6813457e",
+     "hash": "4fb676dcb5a6ba951721a31e890aa89178ee95b1048c92ae1e32d9b1c2930845",
      "draws": 5970620,
      "cats": 78
     },
     {
      "day": 25,
-     "hash": "04b80ee00393e6634304b2a06a0a64b71da394e32b2c2145e84ba6a42befbfc8",
+     "hash": "310771a98cea79833209f309bfa875cbc3a2dda6b1c17b40530a90f3a1f33bb3",
      "draws": 7560308,
      "cats": 52
     },
     {
      "day": 30,
-     "hash": "a74768dee149b6f933077ce6029abe26460cf65f4f8b9fbd11af975590cc8e24",
+     "hash": "4a8df942ba2ffde80a679bd06f349a838eaf46332d60ef93efde97c573aa0efe",
      "draws": 9010615,
      "cats": 49
     },
     {
      "day": 35,
-     "hash": "7019415512c6a0f0d5b9d0bfde58e4a89e97ad19bbea0a8ee17b8a64d0d156e6",
+     "hash": "e4aee59eec2677862f834a55d890980cc1f564e251727872e88c761c3e20f1e9",
      "draws": 9796096,
      "cats": 47
     },
     {
      "day": 40,
-     "hash": "33bf7414d729bcb18885742199e1cc5e212dca2ffae232621a4e80ee64d426eb",
+     "hash": "2dcb27f170b07546df305d0493939c1ee709fe11b76fa0b43c5a41831d34ea5d",
      "draws": 10152602,
      "cats": 44
     }
@@ -549,43 +549,43 @@
     },
     {
      "day": 10,
-     "hash": "f7f88ff2954d32675fdd69093d940f09a4cb551e175130874b31d48b996cf73c",
+     "hash": "17abff549c57fcb5263610d0da99fba2c8edce43c1f1cd4d4038a287677efbdb",
      "draws": 459176,
      "cats": 38
     },
     {
      "day": 15,
-     "hash": "3fc0d2c6143db6cd75b88be7c67b313c01d5d090458ef9785106a81f595636d7",
+     "hash": "cc479c715cc5a3ffa230b501e70dda4266b501d08e7a6f850a8a70ee62c08cad",
      "draws": 710511,
      "cats": 51
     },
     {
      "day": 20,
-     "hash": "fff4f0eb02471795bd91dce6efd55f0297496129d43e1bd02c8314edfac593ab",
+     "hash": "74f0e9189f7a03e22646718ac077be2c85abd74682db06e0e212ff8ae790e7f8",
      "draws": 1091754,
      "cats": 83
     },
     {
      "day": 25,
-     "hash": "a2d79804cb33bd7a2e36ffd27f3e6586f7131f18584c2f6057a5c5f4a0401e61",
+     "hash": "dc0022637613bf81ce69a2944fa0d36f1085f59fb10c9008646e1789e0bf59d8",
      "draws": 1467095,
      "cats": 72
     },
     {
      "day": 30,
-     "hash": "b338e3d1ef024bf6874d7b0b1874fc1598e51fe56db9b875134365a10acb9349",
+     "hash": "26fa9eb1a52fc3ca5f8e6b260e6da7d5d0497649f281c6fbc90cf1ce79711652",
      "draws": 1848288,
      "cats": 64
     },
     {
      "day": 35,
-     "hash": "a814a2824c25993a9edd2dc4c257b685a63529f718ccdbed40cae27751a4540a",
+     "hash": "686cb5aaaf39ad45fdb272f6578e9d2253449dcfbd684653f74c9685d11e6061",
      "draws": 2176263,
      "cats": 69
     },
     {
      "day": 40,
-     "hash": "a3d59927d6dc8e11a958c2aff2dc322a5c27c1a9f6a522f71cd1a4bfd18d32e5",
+     "hash": "7c911c0cb4efbf233e1015099efb71185fb5b3e223729c9595d0ef210b309d75",
      "draws": 2521598,
      "cats": 79
     }
@@ -609,49 +609,49 @@
     },
     {
      "day": 5,
-     "hash": "e041cfef7636aba4118411e476e9852a0d0d7cb82b3a73d0e5552f7e07210a8a",
+     "hash": "15210410a12b26cb561b4b9f10cd20e5413be9d973aabd278028f71b759a38e5",
      "draws": 2419057,
      "cats": 38
     },
     {
      "day": 10,
-     "hash": "5a3087544a4249d3412c579f1731e6a7f713a5b5d591eb818dd844de93694408",
+     "hash": "7ae5d9485861c80f43a3afa60cddc17029408c817aa98e91982c097a5917b225",
      "draws": 4855254,
      "cats": 37
     },
     {
      "day": 15,
-     "hash": "67b74af63e5e7dbc22099b64d5adb62ad4cb20936d1f8dc5285873989ed06376",
+     "hash": "590688fa8774e7a4593b770c151f9f6c5cc2c350ef1f50b601639c8379cf7093",
      "draws": 7349167,
      "cats": 40
     },
     {
      "day": 20,
-     "hash": "66809531d0b50e7d55369ed6d198911c8075eeac48c52108bc344351de56f44a",
+     "hash": "6d84a8053bbd40f5ba9cd093f32e0fdfe1f9c58cf93bd5145741680ca318bd94",
      "draws": 9913208,
      "cats": 70
     },
     {
      "day": 25,
-     "hash": "8c86e0058fe7d8d63ece248c9fa9a8776c321e08b2fa44884fff31bcf516f81d",
+     "hash": "8d61ae2e9cf4fe41d6da276def607255ce456b7625920c2490fe55f5549b6392",
      "draws": 12391022,
      "cats": 66
     },
     {
      "day": 30,
-     "hash": "e17c66a11de9ea8845fd890e514e05bd3fca7187266a60105e176fef86f23b42",
+     "hash": "9a30022ba0c84cc76f669fe9e179dc435a74eab631060ee56517f5ec19af2969",
      "draws": 14961664,
      "cats": 46
     },
     {
      "day": 35,
-     "hash": "b27cc7d271c51bf6b0768d30a984536ec23f61f874c616aad245bbba8e3b65b3",
+     "hash": "ee62361b015f8090830d0d9ed2242db41b95471a7705ea8f765868dd0e2d7abf",
      "draws": 16259233,
      "cats": 47
     },
     {
      "day": 40,
-     "hash": "aa8622514a2a68279b7966e03c42eecb6fdcf42d69e56875192028217cddfa04",
+     "hash": "3e244c61bb8c23b1edfbb5aa378daa23ae0f6784c4062d5cdc9296d56065f862",
      "draws": 16955066,
      "cats": 54
     }
@@ -675,49 +675,49 @@
     },
     {
      "day": 5,
-     "hash": "755936a38dc31c6950e2192ce19b74eb46803c90f7cc30f0581026156bcf6359",
+     "hash": "a85664a19ccca8797c4cddd9c73202f7bd470a3aa457548e1f97c610471bd336",
      "draws": 1417939,
      "cats": 36
     },
     {
      "day": 10,
-     "hash": "c0b2b2c961b28d2ed5c89678b5131dc1ebb9bc56a6ce386e7c7145c363f7de9b",
+     "hash": "bd1b99011aa8c2dea2c119a865f7240c0b18e88e339d30cb5fa4f518e6af5098",
      "draws": 2807024,
      "cats": 36
     },
     {
      "day": 15,
-     "hash": "76030bb992e077987f65ca1e1d693fbf2f2638365949700d1a896ce5cb438a60",
+     "hash": "5730c658ff79ed28c46e7253d97286967d129cdd007b382b3900906de1bccfd8",
      "draws": 4400961,
      "cats": 48
     },
     {
      "day": 20,
-     "hash": "c75b086a22fa76ca3ef3e40eaae32a7d02e3bf0e7f9a4d3ee192089ae7970568",
+     "hash": "31ef8d2a6c0c0e28ef19dd34fb54f3369226cee360248bc1eba8712c901d0f73",
      "draws": 5877358,
      "cats": 65
     },
     {
      "day": 25,
-     "hash": "6431830c031a71cf6052e814c759210d3d4174367e1d0ff3fae335793d4f9c96",
+     "hash": "23644809d33c0c6f98a908f4b3bd8001f039dd68838aefd895c058505d3cc039",
      "draws": 7383527,
      "cats": 59
     },
     {
      "day": 30,
-     "hash": "46ae8ba45bb03eb0b22e69946445c1e6a26289caf031804e509723bdf19963ee",
+     "hash": "bfc7e066b745a49bc73605a35c4b816e59577f0a159185fa706fd712d1ff6b9e",
      "draws": 8907878,
      "cats": 60
     },
     {
      "day": 35,
-     "hash": "62bf95cdd56a1b23da0a215bb3e14f64ce21873e954532328451e3c8e38df90b",
+     "hash": "fa89fab06672189c2424da4c5ccf1333023cffd0117cbe3163ba5a42d0f7ad3f",
      "draws": 10131417,
      "cats": 56
     },
     {
      "day": 40,
-     "hash": "820caaa454bab1dad9d5aac656de67f5333c994035d6a31f46a0b914fbc9d4c3",
+     "hash": "6c699efe370451f35ae1fd62749fb7579543043873fa57baf680eae9be040674",
      "draws": 11139244,
      "cats": 54
     }
@@ -741,49 +741,49 @@
     },
     {
      "day": 5,
-     "hash": "a1b27f31bf5042c3417a6eb3d6acd1c2939cdbe4a7bb058f645e60c375bf2a82",
+     "hash": "e4c358c10912b66bb4bda1db2347233aa7bc1d430ea576370fae24a0aa713fc6",
      "draws": 253739,
      "cats": 32
     },
     {
      "day": 10,
-     "hash": "5599d355df2a7e9312babc29fae867a19ea02b2ee6fdb530e091759871d2227f",
+     "hash": "a2bbbf88aa3e59b89d31c2c8f92b39d64057d2dc8577de44413d253329cae80b",
      "draws": 469311,
      "cats": 29
     },
     {
      "day": 15,
-     "hash": "4ef6a28468eb5eab6f168d341dc5a15c78d779a7359fe62837669ef507df462b",
+     "hash": "3437ea0fe27cb30f9bbc9e728f39ccd28207462c854b77c35a2a65d342e9037e",
      "draws": 685312,
      "cats": 40
     },
     {
      "day": 20,
-     "hash": "92445cecedcaf88dc82e30e0eda8576237f6a2a0ce3e6e3f7e3a2beb2af5031c",
+     "hash": "3725971e916eb7ce639200520f389fd82e04bd6e8e71ee44bbff23d4b7c20635",
      "draws": 968062,
      "cats": 63
     },
     {
      "day": 25,
-     "hash": "dbfc13db9e75f21d05b92f311dc046b9ec15f9ec3393859a2961143324d93f40",
+     "hash": "3618efddabbe4fbd40cddee7cb8138a0161ad9ac7ee1fd545c6b9dc0c9142817",
      "draws": 1330567,
      "cats": 58
     },
     {
      "day": 30,
-     "hash": "2702f6f6eaac0ac992798d5ed21ba670d80fdb35c1c1bd6c6884a579cb5f357f",
+     "hash": "0613a18ac68ab4dbef415ad7a0e57e580f9b8ffaf46acd2825c405a0a2d03933",
      "draws": 1604516,
      "cats": 62
     },
     {
      "day": 35,
-     "hash": "84094abffb1b63be4add9454ebfb658a6e83cd1ccd2226bc62538d8e7731af53",
+     "hash": "b4dd98272fc4a490496c9431af7dd4035234ba55a097562285cd24cb27dad2c8",
      "draws": 1877623,
      "cats": 62
     },
     {
      "day": 40,
-     "hash": "e1c38a3ee9f134e188d8ad39db8a2828873d4f883aedf6bcc46edab31d3c6f01",
+     "hash": "902a53b8a4c6e2c080df87db8feeb46f95ea5787ddd39ea214ee7ea1dc5ff27e",
      "draws": 2190800,
      "cats": 68
     }
@@ -807,49 +807,49 @@
     },
     {
      "day": 5,
-     "hash": "91f6dbb0f858cc24d1e0e2ddb9524caa811737b15520acff00bcd028ffcbf3f5",
+     "hash": "65df1d15d071066dd9fbfdf8e62e0ec5a523dd952637ba8923dd2a3c9563ce4a",
      "draws": 254450,
      "cats": 40
     },
     {
      "day": 10,
-     "hash": "3909cae12bf35a01f8ed4fbf4c4c9cbe7f9690f729567a72f8ad1d95053f1ce4",
+     "hash": "d5d37f2103d47ff153aee9d353f5faf1fa96935da6340763cbf54d8c2dbe8f83",
      "draws": 525656,
      "cats": 40
     },
     {
      "day": 15,
-     "hash": "d999f49c2d86cc843cde4718efa7a27e94c04cb570d981aa286a57177d129b1e",
+     "hash": "207262e95daba6438f108d85bb0b79137045a863f323dfa2b0489dbd46262c99",
      "draws": 777656,
      "cats": 47
     },
     {
      "day": 20,
-     "hash": "e5d7682a61db7816ee8ae5aa35560af0f0331d50a748b9530e9068437f920b1c",
+     "hash": "20c4c14d56ab5a86645c11e3a91e37ea54c3810c820504af22729bf771c44337",
      "draws": 1179572,
      "cats": 86
     },
     {
      "day": 25,
-     "hash": "26e3d34c1080fed853755c93049b51160c456b4bda5e0a1bdf15f69d97dda096",
+     "hash": "48301c5cf1930ace09eb4c17c2e814022a173a99120c76e74bd07c2aa4ee0627",
      "draws": 1636451,
      "cats": 66
     },
     {
      "day": 30,
-     "hash": "2e07ef7fdd3873a8db1ca0cdb8ca36e968b882ccded5a1e2b2acef2a567e4d6d",
+     "hash": "6a1c33aac47a2c69ba0982ddeadbcd9487de7356ab4a6262c3557d8929ffe30a",
      "draws": 1924504,
      "cats": 56
     },
     {
      "day": 35,
-     "hash": "d30dea48275bc8833d74c3654448b6b26c92e33c7ad347e25c509a58cbb44372",
+     "hash": "454ce272e9d1a2a668d2aed285f8732b6339a6a5f46d6e03796745627bd2231e",
      "draws": 2303517,
      "cats": 58
     },
     {
      "day": 40,
-     "hash": "7d84fcd70a8c2016a2d7a5c78c9dc49e1bfb441710c456f47131ab3362eb214b",
+     "hash": "d32730f52af041ac4a2eced2a6548575eada4e451c8d23fc7a4938f5ad5e43d5",
      "draws": 2693364,
      "cats": 65
     }
@@ -873,49 +873,49 @@
     },
     {
      "day": 5,
-     "hash": "4efaddfdcec1900debe40c771b9301baff323c50c970b0cda35301881a203e1d",
+     "hash": "70df9dd2797ed9e99557fe9b94df71c426e1bbcc0ca3993bdb27d6da49f42946",
      "draws": 1336438,
      "cats": 34
     },
     {
      "day": 10,
-     "hash": "6cfdd6859d1295c868ee547eccfe5715d2802000c5e8619c32dac2a4594a4bf4",
+     "hash": "efcf5101e341e9f20442ac646ada308f3de72a28898e243dc44393afbf783c8d",
      "draws": 2698199,
      "cats": 31
     },
     {
      "day": 15,
-     "hash": "69b7bfadd413010d56a5f950f2f06c41c635d79649fd2e4222ebbc368d1b4e95",
+     "hash": "ccbd93b7761f1bfe1c8cc37fd2f46859899a90483f128ee939dde2261ec4eab7",
      "draws": 4048099,
      "cats": 49
     },
     {
      "day": 20,
-     "hash": "62822bdabf597645c6b2f60767a8f495675345a81d01fafc6c32d6b8e16a3f7b",
+     "hash": "d4ebaa5a532a69246ad41c55c7bb487c8529ca96166df34895ae3cdaced23aba",
      "draws": 5507536,
      "cats": 53
     },
     {
      "day": 25,
-     "hash": "3d44411fb03cba684978ad9b27d2f37a4ccbf1606996bfc84bfe13bbeef0a0b1",
+     "hash": "a5be00c364449fb5e3b45779b466485c09cd9d9c035b90112bdd4adf499e2b04",
      "draws": 6978242,
      "cats": 42
     },
     {
      "day": 30,
-     "hash": "16f4fde2c9be1fdc1df4a812a0028431d6057bbd5659e6278ecf9548806363b0",
+     "hash": "16029844c5117be8ec29b05334f5cebb9ffbcbfaf9def59f344455813ce4b1f3",
      "draws": 8340653,
      "cats": 39
     },
     {
      "day": 35,
-     "hash": "6fff8919696cd9b59418693dce0f6b7a88e4971098b59f972cc676a824b8830c",
+     "hash": "c1e7ec9c40f46c02566220bc11886b555fa867303a8a502e78b90c96ffd68be9",
      "draws": 10192420,
      "cats": 39
     },
     {
      "day": 40,
-     "hash": "5f97c61271d818d16639356ce1be356b35a352cd2b76fcd5a11fae8099acf0cb",
+     "hash": "4ced600b8a848d5195cd43fd4a57fab559a3ef8fd6dd2ec3b636f39663090b77",
      "draws": 12056939,
      "cats": 50
     }
@@ -945,43 +945,43 @@
     },
     {
      "day": 10,
-     "hash": "9ff792c8f818031d874a05569964bbc6362c03654fd4c352c0e1d80977dcbac1",
+     "hash": "5115cb544d0639fc35ae48d19b70093f239e1ea83f0495e2acd620ea1aa29f31",
      "draws": 3177419,
      "cats": 32
     },
     {
      "day": 15,
-     "hash": "2b6cbfee02f701d65aa6dfd352d540391f8d55d68738347afb81eb924c23d0d8",
+     "hash": "390007935971becd7a6519ea8dffcb4d5c5f5854d8af54cba5ee1e1294109f10",
      "draws": 4742379,
      "cats": 48
     },
     {
      "day": 20,
-     "hash": "38f666f1d05ff5d1eba6c91e311c7d77463b32ca9c98fb726167112224fa09cc",
+     "hash": "6bc9da24cebb8fb0f44607763bd4f7d80564a39ad9caeac20373f2eb29147c5d",
      "draws": 6308204,
      "cats": 57
     },
     {
      "day": 25,
-     "hash": "84aa9d928f370e6194aaf7fae97344d3808b9c76d2840dfda367f4253b656b38",
+     "hash": "316e541fa45c2aca0bf7bffe1ef2d043d5cd18c7aab3cfb359e8f90117cf33e4",
      "draws": 7947669,
      "cats": 43
     },
     {
      "day": 30,
-     "hash": "542c29a644e3c09b48149ec8f5279b768318310df0354370bff46ac8b9ba988c",
+     "hash": "14af017cd9a3528bd68e07407c6638f5777999e95fd965e5c64b07628e19c1d0",
      "draws": 9421834,
      "cats": 43
     },
     {
      "day": 35,
-     "hash": "a4dcd9ea5aeb2200f046171d4a5e4c3f963c060e863b8914715161a516ab1e1f",
+     "hash": "a78503dafdfbc52afaef14e08a8de651e1ba75bba6a3e82bc40e8b9e4a9092fe",
      "draws": 11529252,
      "cats": 46
     },
     {
      "day": 40,
-     "hash": "34b88e9033f76692dab160ba8d0742b3eda96cd9012d7b28a36f8f8b894c8940",
+     "hash": "29797ceefd4cea1442f7f80300e5548fe5ca8f19e710255a58676bf86cf7cbf9",
      "draws": 13565731,
      "cats": 46
     }
@@ -1011,43 +1011,43 @@
     },
     {
      "day": 10,
-     "hash": "e9b045ccdd073db80ebddd607255a9c37b594134ac9b6299a3c842636f642331",
+     "hash": "be9b903190d8d5406ea8831501f214ce12f23ad3049f29fa2c659f02f0269708",
      "draws": 4026944,
      "cats": 33
     },
     {
      "day": 15,
-     "hash": "24e71238aecf206be4df493040ebc96bf55ac9e2ac711743b17110ff2da94ab4",
+     "hash": "0162b1d7ca5a02f64f9bb9a17e3da63db7d36675be1ad41ea4ce7106b3b97508",
      "draws": 6268379,
      "cats": 58
     },
     {
      "day": 20,
-     "hash": "c94668f49ce642aa612a959ad7d30153bed8b793a19aca6eb486d25f1ea5aacc",
+     "hash": "e9895e4ec11d9fbe5473e3f6fe6f244c695fd2627788012000ea025f9ca13fdd",
      "draws": 8495521,
      "cats": 61
     },
     {
      "day": 25,
-     "hash": "c91cfc3f628b3fba67f79e7f01a6036503824e745d8326d08c6fad95d05d57c9",
+     "hash": "85a55e84dc8057f5b5fd08fbc1082c0a24c78400d7a39460bc91d95f8f4ea451",
      "draws": 10396093,
      "cats": 51
     },
     {
      "day": 30,
-     "hash": "b3ad8f49ebc8289ca183417e053607718e910f450a0ec038fb7c33ac168ac148",
+     "hash": "4700518c98c490e7758f4d353244f598b2f959650457fab46431cb2722e1f51f",
      "draws": 12082541,
      "cats": 55
     },
     {
      "day": 35,
-     "hash": "2882da92a16a32131025a5ff184f125c82af9588d260f2b420df19faa3e9dc89",
+     "hash": "8341cc1794bc520aa0fb0c61eeadc0eb06aeb3afcbd4660365b1f6686da45c76",
      "draws": 13144534,
      "cats": 53
     },
     {
      "day": 40,
-     "hash": "f20f510298bcd51a22234c049dfa0f6da3c3ee898fd59da99b07412f1d5a3b6c",
+     "hash": "38e4125539932a16d6d634a0c11ccb6dc4daa01eb66352531401fa98caec8846",
      "draws": 13737936,
      "cats": 30
     }
@@ -1072,49 +1072,49 @@
     },
     {
      "day": 5,
-     "hash": "f8c5402957d7e4a2e5e412eb9b5d6dbbc17b2c20cecae7a71ad6d481c506d413",
+     "hash": "fdcd0d4d743f64b376cdd47f38ad67167a885bd37ffd1d257a9cfe57c53d1ab0",
      "draws": 1422923,
      "cats": 39
     },
     {
      "day": 10,
-     "hash": "5d9471ae892ea303e7200b9c873fb889cd6786ef1e8a2daec91249bb0fec424c",
+     "hash": "16f2f4a4f777e9a9b6dec3736ac27b09ea7437e7dc72df936a8b0274840cf4c8",
      "draws": 2889871,
      "cats": 39
     },
     {
      "day": 15,
-     "hash": "08bf7d3c43af3b5f26370d2334911388a80bc3ae41458de8445151f6d4082128",
+     "hash": "00c9f5c19d3f3f1c68f956165c4c3f97545f598e142a8d5fd70086051e914f13",
      "draws": 4485821,
      "cats": 54
     },
     {
      "day": 20,
-     "hash": "1da9e00a38b87b5949bad7691cf6090d5af7e7aafd7473a53660369691f19880",
+     "hash": "5a40a6376b1ad2d1d8656b3fd645567747709603625e96abfae90d09fbcfcceb",
      "draws": 6058564,
      "cats": 67
     },
     {
      "day": 25,
-     "hash": "1c4b177754c512c38d1742aedba86120a14b30052cd6a591af6b6f29bd70ff41",
+     "hash": "74e330aedeed9d54ddeb6569525311ecfa0ff22b628f66a288c9e9bda3cfec9c",
      "draws": 7619503,
      "cats": 54
     },
     {
      "day": 30,
-     "hash": "8294a2c6e00c8eba27bdb8c42e28926250bb8b741faa7e7e7d965d3248e8a5ed",
+     "hash": "edcd5ccb56b3c6702409f8644ace33d6f0dec8400d54be6d8fc4f01aff1e0ed7",
      "draws": 9257753,
      "cats": 46
     },
     {
      "day": 35,
-     "hash": "7f8fcda5635f369bcc8e24c147c621aea7e862d64ddac8ebc35955c149532795",
+     "hash": "bb5677a4d9a72664927c8b9f8b85c8900a5dcca34482769f9ebd20f4e38b35e1",
      "draws": 10268258,
      "cats": 48
     },
     {
      "day": 40,
-     "hash": "e61943bd25063739540cf43ec52c21e085c666539b67ed713e785e51f9ab708d",
+     "hash": "69a00a3ec190b09ba4f2077750109d0ad3398f3006607c318de94d71466b9df3",
      "draws": 10987172,
      "cats": 47
     }
@@ -1145,43 +1145,43 @@
     },
     {
      "day": 10,
-     "hash": "08405bc959de57127c9d2a289b7c5b09cbf992df7a93dd165fe0c3cf4968c953",
+     "hash": "2374a01e7d5bbf1ea2cfa4e8212160440ce14b8a252bf2cec05f70677695b3b9",
      "draws": 2639839,
      "cats": 35
     },
     {
      "day": 15,
-     "hash": "03e2ee5f0064128d81d51692a0d3a58ce2f1d4669477bb0cdd4e0eff1d2cda3e",
+     "hash": "2f2840af44945c2b21ebe41bfe40f25d95590b83e9de2986e6cdf2c202e8fc29",
      "draws": 3973914,
      "cats": 49
     },
     {
      "day": 20,
-     "hash": "516946421f37ba7b921abea02ebabaf8114b5f1c5440ed3c1fd6f575cee627ca",
+     "hash": "fb1f82f6eaa05d9dc35f31f97633f4ac464e2241f5148c3c2abf31d05f8a07b4",
      "draws": 5416667,
      "cats": 50
     },
     {
      "day": 25,
-     "hash": "02020997206804eddf63fde32b25db56298ba5d33c1f8fe3999ca20b373fbc5e",
+     "hash": "01c6fa9cbc0a6e244c34c8637b0c0959773d57aee8d1d3f7697c4c9268f236d4",
      "draws": 6774706,
      "cats": 49
     },
     {
      "day": 30,
-     "hash": "53f36f1ea7ee855ea553c93d1dd1048d16a2dd9e350fee09d3c121dbf185dfc1",
+     "hash": "adb89068545158cfa335c62c3fe17dc949bbf1f6efea9d8b8186700e2b2d24a4",
      "draws": 8068496,
      "cats": 51
     },
     {
      "day": 35,
-     "hash": "ef23db0a474614570fc929a8f8134aaaf64ceee97512df82535f2393fd3796a2",
+     "hash": "0983a1351de7b283b162262d85bb64dcd97089c6fd1ee2c9e68968c83ccc688c",
      "draws": 9121597,
      "cats": 48
     },
     {
      "day": 40,
-     "hash": "df0a169f9688d3abd5b094e4277a25743516c2faf54fcdf4cd2c48e76c9fb157",
+     "hash": "10c7ec01ca1f1bf3b82522e204491853c735189c3a5ff118159d23e632d9517e",
      "draws": 10146475,
      "cats": 51
     }
@@ -1205,49 +1205,49 @@
     },
     {
      "day": 5,
-     "hash": "7271c7ca64ca1fc8c9f537a37946be7b02b44483d812bac90a6a7fd4fe8d9087",
+     "hash": "fe5153f87daebeabb1079b911cc468e8cd8d95f41ba37ee873bf257fab4e23d8",
      "draws": 1050645,
      "cats": 34
     },
     {
      "day": 10,
-     "hash": "a7464970e5c958a14f7e4a12c39ec5d3bb5ed70d8320394493908f957c99c630",
+     "hash": "bf0bb787b9cace98a3a78ee4ba6b179c587282f6b0ca21ede65e5bc640e544df",
      "draws": 1930890,
      "cats": 33
     },
     {
      "day": 15,
-     "hash": "2b99ce1428f67face8f0debb24370a74a3defd7c217b972ebb55ae88670e34a5",
+     "hash": "8bcfbfb5c1c9d3dab934488d1e424cbbde68d1343c97eea38b221ac79ad3095e",
      "draws": 3376549,
      "cats": 33
     },
     {
      "day": 20,
-     "hash": "13d47d93c128cb07b9261e19d9613fb4e80e654274db07c7271af6a2c4d6c151",
+     "hash": "5ca4d709e662a7c9cd94ab9a4aa397dd70f221a1eb85b78bc140091ee708249c",
      "draws": 4791208,
      "cats": 41
     },
     {
      "day": 25,
-     "hash": "a4d242a952601caf46016688bb6f2018b695ff727b11f5ff300a640234b91a86",
+     "hash": "a4f5eabc8dea84fc14963fbb403209a8279f6ae4abcc76f5b78e81211cfdc9b0",
      "draws": 6246034,
      "cats": 62
     },
     {
      "day": 30,
-     "hash": "f2ea490184ff42bd4e430d0aaaa632634ec4ebe9c1900740e196958b9f474be3",
+     "hash": "adf963455b298b6a0007e7ccfded42acb3e88014c1820f4907ef091f1e5b3fcb",
      "draws": 7838569,
      "cats": 69
     },
     {
      "day": 35,
-     "hash": "56363c5b073cf7d6339187901d8b3ab4849084676aa99b3a13b8e2f143df5ced",
+     "hash": "b73f1052423d240a54ca9cb510440d15d28d41133d4946446441fbe365361a23",
      "draws": 9376861,
      "cats": 64
     },
     {
      "day": 40,
-     "hash": "4a003a99c0035b18a7ca3b31efb4f3496b96560eba3492d8475473004dbe31a1",
+     "hash": "ee247761942fd5c598408cb48afb12e2e7834afd0d3ce5f2b9f26788dc45c248",
      "draws": 10821744,
      "cats": 64
     }
@@ -1271,49 +1271,49 @@
     },
     {
      "day": 5,
-     "hash": "5f8f74f7b4fb3071da02738e15778ff23fe164d98415545529469ceee0fedba3",
+     "hash": "b164c73e900b0458e2c50e598db78b1756e7fc324c73e374f9f687fbc4c353ac",
      "draws": 236316,
      "cats": 36
     },
     {
      "day": 10,
-     "hash": "8d0e84c59f8298a2a910a8936a1cac9d7d07789d8f1cd5bf5663cdf1a68f9482",
+     "hash": "90f9cf0c961fe5665336bc2d2bdbb52e1dd8622850983d41a550a46d0a047aeb",
      "draws": 435822,
      "cats": 37
     },
     {
      "day": 15,
-     "hash": "95097d67ed20d5335d876f02e9b527105033141714be6b23980f04d90206b427",
+     "hash": "cd40f0aff8239f5e1be8b2bc9c3c5fe10529c7aac5330fa02cee3eca82595c29",
      "draws": 677699,
      "cats": 57
     },
     {
      "day": 20,
-     "hash": "994e84cdea3f57b215a132a378b6c037d96de0366ff827364452b563a74c365b",
+     "hash": "0bf1cc977c8a0a715c120a367370274e81b9df2b257abecdce1ab27c80998c5f",
      "draws": 1074092,
      "cats": 80
     },
     {
      "day": 25,
-     "hash": "5195af41eac19621cba829df25a02cceea9b3d9b357e905d053d2004e7eee7ae",
+     "hash": "65e909f69420443960e86de06ab3fc5bf18d1e09b18bfe89f6ad3e90fe8b658d",
      "draws": 1441050,
      "cats": 77
     },
     {
      "day": 30,
-     "hash": "e6d672617a1d1561a3ee46710fc1228b0b1fc83739eaea0a93ddc33820692a48",
+     "hash": "734f0dce3b8da929d15cc4db9ce2fe0c91a257af818c3d29c0430523c5e9f233",
      "draws": 1792346,
      "cats": 73
     },
     {
      "day": 35,
-     "hash": "fe69e1c03c3fe0eaa3183b8fbc577536622385501a233a9f8f8a6ec8f4e666a7",
+     "hash": "208ee7a8ff87c671e1c4cca307d80ea7cabb5f2dee6db773fc3114f0c8927b42",
      "draws": 2197793,
      "cats": 75
     },
     {
      "day": 40,
-     "hash": "770c6e2f7c609983b3307d4ee71e0250bf66cb7f7069af9659b76bc606968664",
+     "hash": "59c66a9d63a00af3ab3cd7d91f111cbdcca89f09090f6ec30896dc1141c19e33",
      "draws": 2661566,
      "cats": 99
     }
@@ -1337,49 +1337,49 @@
     },
     {
      "day": 5,
-     "hash": "edab76bf885f0a04605a5b7b3b1eab381a57aed4664fcc946111957a4ebc2aca",
+     "hash": "0a46c485ce831e63ef37a7deb71dc067905924326c61f620b6e44e8dc899b746",
      "draws": 1451405,
      "cats": 37
     },
     {
      "day": 10,
-     "hash": "f98938c5c5cf0b2e9f5abdac1ffc0df70dd7caacf509c75e74f048e9ad9ceeba",
+     "hash": "de3588c7c7f8d0a8bc57536bd5fb2395ddbc55300659fda737c1297cb49749ae",
      "draws": 3054974,
      "cats": 34
     },
     {
      "day": 15,
-     "hash": "eb6600bd4e32f4b1f27c315abb551f45f04c6a6cd0998036e2eaeead990b4f58",
+     "hash": "e10af0d3f0ff558b4d8c2e71d929d6392e01043fad69f431dae16b703d48750e",
      "draws": 4679224,
      "cats": 45
     },
     {
      "day": 20,
-     "hash": "3d4bf964baa5b89dc479e1a0fe219b759b631842da18441469547480739516ea",
+     "hash": "171894336a561bb8d1295901125dc410e57449964437c6dbb7e9abf3256913d6",
      "draws": 6362943,
      "cats": 43
     },
     {
      "day": 25,
-     "hash": "0ee064eb4973f16ac4ef34ed0b9db3fed8d207c8c847fc0eb86117dd6d744557",
+     "hash": "337ab3e80c607df4bb14aa2dbb9721341cc1ecb5593b7f573ec38b5543c3eaca",
      "draws": 7968103,
      "cats": 40
     },
     {
      "day": 30,
-     "hash": "cc00508272492b899b029410218c9e07ed3fba959b4cf2fda90f9594577d457e",
+     "hash": "1538b8060c830bcbe82bada1256a6c5814dd949eee48f4686ac89cfcdeaecc07",
      "draws": 9582260,
      "cats": 39
     },
     {
      "day": 35,
-     "hash": "e7798e7559ae3e0c326f657741a2b1dd131d94950faa411ab876827cef79130f",
+     "hash": "293727f7aaaf2ddf00fae18414d9303fc8757a71a5bd416c23f5d6ffdefdf0e0",
      "draws": 10701693,
      "cats": 33
     },
     {
      "day": 40,
-     "hash": "97d290b5a305a8bbb86e0293290f094a8cb8309886904067cc39c176643b941c",
+     "hash": "757595faf7645c7fa7197f7d1b56101bd27c3c370b2b62e4b0af52635655c795",
      "draws": 11363907,
      "cats": 38
     }
@@ -1421,31 +1421,31 @@
     },
     {
      "day": 20,
-     "hash": "77bace286715a34927c398d848e294fd4a15b3926b953ab9b9b33891152f85f6",
+     "hash": "efdbe65277b521b76232745f45f5bb6b2da65d5bd761261912543765d3c344fb",
      "draws": 6584824,
      "cats": 28
     },
     {
      "day": 25,
-     "hash": "b7838e737ecf2d234b1904a54941c5819dd079bfb50f3c4d0f8c7ff79e78527d",
+     "hash": "b733d9b5f41dbcf62c10594403a3c01b646ea57b6afc597f2f0eb99aae4d48ca",
      "draws": 7996058,
      "cats": 11
     },
     {
      "day": 30,
-     "hash": "6f1f01b6957185b964ebe4bc072023808cb12822be5d70d0bd48d73748cd4092",
+     "hash": "848156dcd53e70defecdfe48d88b63b5d9ab48fdee4136a4c6a0a1b2863e302c",
      "draws": 9407924,
      "cats": 10
     },
     {
      "day": 35,
-     "hash": "4d80666f349c9478dc099430bf6cd52ff9c80828ced3d01515e0324d156dbc76",
+     "hash": "ee5198939b858edb421286b60341ac4c86c1cf294eb1434e2c066175b5ac11c4",
      "draws": 10765356,
      "cats": 5
     },
     {
      "day": 40,
-     "hash": "47418cc6d06c52ae53264b0e28c4842201be69c7ae39511ab154e77852fcacb1",
+     "hash": "d166946bf8de29e2b82675138e1851b27249c9e98770e7611651cc7c43dc0f73",
      "draws": 11705087,
      "cats": 5
     }
@@ -1469,49 +1469,49 @@
     },
     {
      "day": 5,
-     "hash": "e765ff731c15fd150f417733014586888cca70ef8a05ab37fd68b093629f3181",
+     "hash": "53e04d609216df7d6fc1d8accc5a88dae6acb9b09d2f5c4088d60d861030a6ff",
      "draws": 1318468,
      "cats": 35
     },
     {
      "day": 10,
-     "hash": "0d09839c089983445e02873ffa8cb2379fc4126b0b2366b47572441cc92dd9ee",
+     "hash": "ab90c3be51b2cd2947fa87550e976fdc2648052b3db881f3e99c4f9582540714",
      "draws": 2526104,
      "cats": 22
     },
     {
      "day": 15,
-     "hash": "9cc214f5440d0e01cd51b53eace8edcbb62503d39eb926958e32e54e2c0da5df",
+     "hash": "91944ae2aabb5e04d86e6f129ee08dfe5242a63d808ea881dd10304134975af3",
      "draws": 3858584,
      "cats": 38
     },
     {
      "day": 20,
-     "hash": "82fe04aef13ec37f55af84a529660018e4ca77039eed760a9acd79ddc7257824",
+     "hash": "527cfad3e27bdf57bf9970eaca9b640e6b4d84365535ab4dc7329b05b09440e4",
      "draws": 5270979,
      "cats": 30
     },
     {
      "day": 25,
-     "hash": "d685f9b299794a39313283af012f9d3e3794f896a1b7a05836a7b39bbbd71774",
+     "hash": "b0c2e82458ef2ad0caa896222e527d584ed69efb1b1a96409e77a719c0335b4a",
      "draws": 6624902,
      "cats": 28
     },
     {
      "day": 30,
-     "hash": "654a4e0238730f70e5e7ad166516735074601b028654995b0bfe5e8abf419804",
+     "hash": "8c1663f3f78e920eb7edab697a828d9746b872bcc2e5e0d3bf0c1c4766cd2b89",
      "draws": 7959456,
      "cats": 30
     },
     {
      "day": 35,
-     "hash": "d88cedaf1fba0569bad980b3ec433243848d5957420da992842637558869ec23",
+     "hash": "338837580c38ee0b9c2399cb1567852330620bcb7f451cbbedcdc009d9789891",
      "draws": 9296401,
      "cats": 34
     },
     {
      "day": 40,
-     "hash": "936fed435af0514038573bde8072096705370e3ad567b2181980540a3cb50e0e",
+     "hash": "d4e6a5e139dc8299858173b769100fc8f3e835f2470c9c485b5b1b66e9b99028",
      "draws": 10625510,
      "cats": 45
     }
@@ -1537,49 +1537,49 @@
     },
     {
      "day": 5,
-     "hash": "e77d47f6d09e0af5a7848081794cee140aa791f39b63075319de8471cf202617",
+     "hash": "2c41c240a2d2664705926244c6c3bd008f7874d399df65c1231f0fc47a8419b5",
      "draws": 1292154,
      "cats": 33
     },
     {
      "day": 10,
-     "hash": "de4c30c0f36b4fa7ed51c2c909c4142f7a8f59713379d3fef9d6ca652bcf8371",
+     "hash": "23bc60e25359b623f9d42b55ddd39b3884b81834c2d1c47d2d5230f68708b41b",
      "draws": 2611659,
      "cats": 28
     },
     {
      "day": 15,
-     "hash": "a3ad4e35900f7d4f3d2c29bacbfebca4c347eae0f0e30aa173f378c43f46e5f1",
+     "hash": "6b8377c4ef7e8eaadb707aa7450524bbb213966792433af62dc82c9bcf2140c4",
      "draws": 3936035,
      "cats": 61
     },
     {
      "day": 20,
-     "hash": "5905df241170c473a137f62dd6d92f5ea7c7a64929e88a90ae3bc389f19b912d",
+     "hash": "c5235df078cc84c1b1df8859ebb60bff7272ba696edcae1809bfecbfdc2f1728",
      "draws": 5333724,
      "cats": 59
     },
     {
      "day": 25,
-     "hash": "1331258b1cfb266f9b42733a8f11de6d72235a9d710e1a20b2e966fe6ba73820",
+     "hash": "f180a2b68691ea48b891e88165798e3653913080155ffe039a49e0bfc5349e71",
      "draws": 6652709,
      "cats": 29
     },
     {
      "day": 30,
-     "hash": "649f14fc59492050ec4aa6f50f8e8ab0ecd7854a111360b3be594ce3f698b933",
+     "hash": "7a3636730115cdd7ea56b0cb308632e84eb0e068f08b2c61846e393b8e1f8df8",
      "draws": 7811035,
      "cats": 28
     },
     {
      "day": 35,
-     "hash": "43ad8ebbc65f82ebc7c2c9db5370c21c0a00824faeb2887cdd2336af26c6751d",
+     "hash": "719e65d25493020785fcb7ead43a179889231b05386ecfa03505ca3d043c41dd",
      "draws": 8620515,
      "cats": 28
     },
     {
      "day": 40,
-     "hash": "df55eb3a97adda776218ca487d34498a5589a294e98b0b8f4f616d92ac16f2f1",
+     "hash": "b5f3ff811b061cd16d34793c67c6d812879266592f2b8035db053c197d711f05",
      "draws": 9322682,
      "cats": 26
     }
@@ -1609,43 +1609,43 @@
     },
     {
      "day": 10,
-     "hash": "de60dbdebc6bf73720d8eb28ab25221bd57f278eafb8c0f5ba9f165c125c6f5d",
+     "hash": "762816109a8d0dd7ed5c5dfe6fbf26e4ab1452b42831c57fc29ec77789edabb2",
      "draws": 4552826,
      "cats": 35
     },
     {
      "day": 15,
-     "hash": "7f3a95d32678498568fe7becb1b0267f02bc3ffbce96fa850ab6acf845ff5220",
+     "hash": "61419c468b0265363d8f1787696cc272d06282126282e3c34ab7507741635294",
      "draws": 6938033,
      "cats": 53
     },
     {
      "day": 20,
-     "hash": "a2b26b9594dd91467da6f9d68398272c7caa7f70cc67cb0e19c2a41e269c8087",
+     "hash": "da2e31949850ff99fb27713131586d176946d0da52201e732824cfb3cbac898f",
      "draws": 9425201,
      "cats": 70
     },
     {
      "day": 25,
-     "hash": "e9d1b93b4c347a5cd404370652e05d1e72242458818a14b41010f22c81726650",
+     "hash": "4914eb8534d1f05289d90f5c9d1764db95815b9e325959e05ae23c852289f1f9",
      "draws": 11622197,
      "cats": 61
     },
     {
      "day": 30,
-     "hash": "15ac7f7c8054eb1d66350842ef8199dbfd862a870fe1673e3d0fa10e611f03ac",
+     "hash": "93118fbff71feedb89954d1114f9674f3383e46ad84319886ad3064c772c4f11",
      "draws": 13663488,
      "cats": 55
     },
     {
      "day": 35,
-     "hash": "9a258c3993d084c9ff6316198f317f70a20e0fc7b05198bc07815cbe65d17ceb",
+     "hash": "b47dfb8f87663ff7d0819aaafc15e4b67df948c83a2ec12fad068732c953e2a1",
      "draws": 14858669,
      "cats": 48
     },
     {
      "day": 40,
-     "hash": "f30a175e3f37fc7835ecd868e6675cabc3914007929f44083d2b0c6d9db1b699",
+     "hash": "980085e8955cb911067c1d4be650043f08283d8354912183c7fa819fb9b75f95",
      "draws": 15697874,
      "cats": 51
     }
@@ -1670,49 +1670,49 @@
     },
     {
      "day": 5,
-     "hash": "8dfd76a1e2b652303275cca550e03aa5c4b401fde8e181f024fcd05d8d51a78c",
+     "hash": "3782d54cfc3fdd332665b713f3ed88bc70510a30cf07bc5a6a63a408f9577ffc",
      "draws": 1456433,
      "cats": 36
     },
     {
      "day": 10,
-     "hash": "3d95034ba12b085794ad96e68a206e057744cc13c58f7785998d1e54c15a4dfc",
+     "hash": "e64276e964814580eb0131c0711cd32f2a9b19d2c42eb02ebaf92ede41f52b32",
      "draws": 2933427,
      "cats": 33
     },
     {
      "day": 15,
-     "hash": "44a720761b2c4d61a9fea3674c0386b8dddd69eaf0832049033a95bb930a71dd",
+     "hash": "bb8788a337e493fd9fe050857a1bbac706af5c1459595ba2fb4f3d89fae513ea",
      "draws": 4413111,
      "cats": 48
     },
     {
      "day": 20,
-     "hash": "3a2d5aa02752bf21da427bff3e91375c9224ae29e5b568e690b167785d0387a6",
+     "hash": "7a851a467c7630b7f5c639b3e2c966a3fcd7f0b80a4d3bb35f384190a1c43d44",
      "draws": 5996734,
      "cats": 68
     },
     {
      "day": 25,
-     "hash": "14fbabe1be2f374d8a8533f0e2fac668d768665d3ed29271f65f2973269a77f5",
+     "hash": "0fae7c036a6e440617689edd0484eacead4dcb3266f715c9cdedc779b11243b8",
      "draws": 7551588,
      "cats": 52
     },
     {
      "day": 30,
-     "hash": "8218de297f4ab4f32cdba6e1b5ac0f23aa260f6ce6f89a96aa2c9f52004b1294",
+     "hash": "f8c171f741cf9e6a30433223c46835776ba4fe38f16582da2d0b6c08b9168dc0",
      "draws": 8924428,
      "cats": 51
     },
     {
      "day": 35,
-     "hash": "1cf1165113242453b9cd0f23a9adb1855c49763931f8f9a8aa1848fe5172c9eb",
+     "hash": "dbcf3c44d5a32fd2594acfdcda473380b627c4ce7fc10c1cfe75c1f2448f5149",
      "draws": 9578628,
      "cats": 53
     },
     {
      "day": 40,
-     "hash": "49e49a6751319e6ca0a17611fb0fe6680266f937ee235b6a66cffb46eb848d0c",
+     "hash": "365de8eca57e3306ca9708c1da2db2064109a1ce69ae7fbfeacb1dc9454d3dee",
      "draws": 9926573,
      "cats": 55
     }
@@ -1736,49 +1736,49 @@
     },
     {
      "day": 5,
-     "hash": "5f266cc7cfa1cb3fa540b79df20ca370f510320e747c532633cfd97931794196",
+     "hash": "33a47d4c11728875e0e3c9b2bf7579ce6e9230a793b30cb2a13029abd4a507a5",
      "draws": 2064512,
      "cats": 7
     },
     {
      "day": 10,
-     "hash": "a5c4e88c1fc32d4ab4d59b1141b3dea5d4ea8d6f5e509ccb59c4e7064456579a",
+     "hash": "a5841d9fa17188a07759ad675a12d748b5a57e2132c182a7ffb8dc793ded34fa",
      "draws": 4178968,
      "cats": 6
     },
     {
      "day": 15,
-     "hash": "3df2a888203fe08b034a6bc7d5320e8c72adda650725da74c344d7f389f6dc5d",
+     "hash": "b05eb78bc8f7e8297439a5771464ab54e652d97315d1fde73942f671d0b8e91c",
      "draws": 6342741,
      "cats": 10
     },
     {
      "day": 20,
-     "hash": "fedc05447f62088667ff10a01b0e2edcf36c8d237cf24678a34802c7d6726c7c",
+     "hash": "f91aed8fff831467fb1c7f0d884d80544e35e2166d03cd871feaaa5a9ffdb67f",
      "draws": 8502255,
      "cats": 10
     },
     {
      "day": 25,
-     "hash": "ac99a5073db63695028f8c55599850ebe808214b3541d17edaf2119cbe0652e8",
+     "hash": "25a93113d422bcdd01abacb1eeaffb658c45f3e130c1cdc0e1922ebc0d98f2db",
      "draws": 10712867,
      "cats": 5
     },
     {
      "day": 30,
-     "hash": "91a9ec96e78aed45ac14fe15b3192217a513b563db8ddb19cca785e0ebf69143",
+     "hash": "cd50390e79514979b2eeeed90be13b93d88789c85604cd401d179d5e51a27d3e",
      "draws": 13028102,
      "cats": 4
     },
     {
      "day": 35,
-     "hash": "4a8cacd81d5317fa8ff8bbecd2629c93bcb9dafae376381bcdc43040ac839053",
+     "hash": "93402b25c0567baa02276d391b37574db02bb62fe8ba7eb0271cd3bb9cdac846",
      "draws": 14666741,
      "cats": 3
     },
     {
      "day": 40,
-     "hash": "284ee888442d20a5e566a4f62c8700b8b733cdf862f3d28d4da8f8bcdf02adc4",
+     "hash": "cb100cbe219ae00309ce346d475d60927605b7a0ffd340c966e0cdc06996c9a6",
      "draws": 16133553,
      "cats": 8
     }
@@ -1808,19 +1808,19 @@
     },
     {
      "day": 10,
-     "hash": "a8c936aa483235840c0ad2c3003a40570af16d9baa1bee4d2ab99f2b8cee87c3",
+     "hash": "1f94e78fbe14fd31034cb8021a0d583a369dd34997f5b720bcb59b268a13bb9b",
      "draws": 843616,
      "cats": 87
     },
     {
      "day": 15,
-     "hash": "c68c5a08edf7f70f927b7c793d302d1300ab29ac338e983f7c67c2c8f424158e",
+     "hash": "7f08fe7d81d29b1fa33166cbb61f61093b21a859a24fe7e13b321ffcf0bf0dc6",
      "draws": 1308312,
      "cats": 134
     },
     {
      "day": 20,
-     "hash": "0d101caa9dbc54f088c6475fe84d7ce13fd9b09f905911d74899c6797c75c902",
+     "hash": "2a039efc1542e5d67bbc4df7ced0313ed2982d90ff3228db04957cc6db1d8e92",
      "draws": 2162834,
      "cats": 141
     }
@@ -1844,13 +1844,13 @@
     },
     {
      "day": 5,
-     "hash": "0133f4d808d438bf54ff738068056cca787575c874ef3ee3e2ccd3d2c3a06e7c",
+     "hash": "3c8699ab2d0a4ccb2ba11d2e5c85e2c4b93e6f84b05657a36e5d02e4fc6ba985",
      "draws": 4097946,
      "cats": 144
     },
     {
      "day": 10,
-     "hash": "e7727db93b4524b9ed6fa84d6fa69e2cd89786cad3444942e9b8840a8cd98920",
+     "hash": "8bd9b6db2c43a39a20e6150deb80d965b54cf42b2c66c4dcce5f84a26ce497e7",
      "draws": 8098586,
      "cats": 141
     }
@@ -1883,49 +1883,49 @@
     },
     {
      "day": 5,
-     "hash": "c1fe4a0e05188cd41f2f159ae23cf64c7f41ea99fd0765b070925c811a39b29b",
+     "hash": "7ba137da928c62a3909e89a484f0c21b7db3e64959459ed0a02774b0c826facb",
      "draws": 1533904,
      "cats": 35
     },
     {
      "day": 10,
-     "hash": "e85f9104d4e5946224cbbf6029680be00959ea27046764c228bbe79f985c4270",
+     "hash": "4765423e392a8b85e0a205df0ae9802c3b042f28971dcee63f65ba96c29756fc",
      "draws": 3037004,
      "cats": 34
     },
     {
      "day": 15,
-     "hash": "8055ebcbe9d19786cda179ec17e7c0f48d9393dd50e50ae11dd5aa6f3eaf5675",
+     "hash": "a7a5d302624d74c4c88d91723e458ccd0fc4a992152eaaaed6fabe8f0446628d",
      "draws": 4591846,
      "cats": 36
     },
     {
      "day": 20,
-     "hash": "efefb910c492423ee7c22c2edaf0a314235494129915ec89692167151f2762d0",
+     "hash": "1382d49cabc46f481cdd66caab6319b08c22e8fc8e384e4959a051a1a60efb92",
      "draws": 6153241,
      "cats": 65
     },
     {
      "day": 25,
-     "hash": "baa9234dcf3ddb53b94e0458b8d8e44698ef6a5c891009849ea2a25a04434c53",
+     "hash": "838d0396d56ae2b3b54d3c276ca07ae07421105bdf660302147c0da0b09e08b0",
      "draws": 7729113,
      "cats": 64
     },
     {
      "day": 30,
-     "hash": "ce12ef18369c226faa9e38e74767c9c120dd84a316efe1ac5f4e2beabc579e61",
+     "hash": "5eb354ffadcfddde9e1291b6dee6f0872e9b3bb8b74fcf6b38556145545894bf",
      "draws": 9283758,
      "cats": 54
     },
     {
      "day": 35,
-     "hash": "245acd763bede8491ec3c36e5b005959b9797da679c47ad59ef2bb8205aceab2",
+     "hash": "830a19e30873597bd186258a16f710c9d16247dec659368709265c16dba85c77",
      "draws": 10807824,
      "cats": 51
     },
     {
      "day": 40,
-     "hash": "712769e3a3bc9ef532e0db2a2c8543e9f52ca8a6b2c9703fb44ebbfd3db2138f",
+     "hash": "41861c507d6a8c91a1cada2b0e76ad890c636241016ecd0c2d28f02e34c8926e",
      "draws": 12328764,
      "cats": 60
     }
@@ -1953,49 +1953,49 @@
     },
     {
      "day": 5,
-     "hash": "87f935ff098ba7b98d69834b2bf6ce552b92c19363faaa6d7fc5ce5faaceb649",
+     "hash": "ecf7520aa56f2b6d8c80ecb6cb6a87f218a16c07353bb987f0a66fe7b14ef2b1",
      "draws": 2314727,
      "cats": 38
     },
     {
      "day": 10,
-     "hash": "30882e5183e45cb271b439e46991304dded556e8c01104455efa11e24414b90b",
+     "hash": "644cd2a66ff7f56c26e33bf6953efeca5e141862ee4c403dcc0f93a58e10d731",
      "draws": 4886652,
      "cats": 37
     },
     {
      "day": 15,
-     "hash": "75b883b12f50d5679fce43f5ebb22158fda13afb08a82179ac5650ca517ea2b5",
+     "hash": "41c1f78c89c95ae00fd434639bed49052f14c85927db1f6bdb7c4db1a51bddd4",
      "draws": 7364248,
      "cats": 38
     },
     {
      "day": 20,
-     "hash": "1dc792b6cb14ddc29750e2d01c35f06d8d9e82644d16e2fa15c9e6343ef67a0d",
+     "hash": "6afe25409136250fd4c29fc79ea4c26889d3d1dd325d5c8719c7a18008ac2635",
      "draws": 9865179,
      "cats": 37
     },
     {
      "day": 25,
-     "hash": "4e33f18b0f7518b1dfc468e2069b55e0b41e7e356078035b7b0e32d192923297",
+     "hash": "9c88f8b6e84def510df49ef7fb35029d6a95477b4e1901dfb29a3ee6a654091a",
      "draws": 12000585,
      "cats": 37
     },
     {
      "day": 30,
-     "hash": "de89c316af776d2bc4852c4556671754d1746f4f7fc314d70d29ad07bb5285b8",
+     "hash": "9d4e68b7d6cb1c0645334962b1212103241d0ccb1eff35e3c87297996b1acdb7",
      "draws": 14117415,
      "cats": 43
     },
     {
      "day": 35,
-     "hash": "30cbb4755eb99e20553c84ed11fe949940e9f12e7a5984e3d653b75c663c6dd1",
+     "hash": "64857f1be7dec9c007da5bf679e31bc3d6ee912bb575f8d0c7535a0d01bc6904",
      "draws": 15452356,
      "cats": 43
     },
     {
      "day": 40,
-     "hash": "0cfe17bd8c76479a1becbeee0fa5ca40e9ba5381dc8b52251226c50586879096",
+     "hash": "e66cd6101027c73677700b81cb2031343eb0d19a9dc71bed99e8330b25f207b8",
      "draws": 16674230,
      "cats": 43
     }
@@ -2023,49 +2023,49 @@
     },
     {
      "day": 5,
-     "hash": "3ca1ff4c08f5f84fe7490381e815da2988e9bbf5f273741dae00c7816c4f5706",
+     "hash": "e40c784217b1b7d0595c16c5badef4fea0d030abf363fe9b76cbd4c9becfaee1",
      "draws": 1581573,
      "cats": 34
     },
     {
      "day": 10,
-     "hash": "9a49d79d7923a4b1db21693604c53aefb140eb25c6c4ff52379eb157fdb0e448",
+     "hash": "02f29c9a953aae87569519f4dcd2e9059a160eedcbf05f68a5fab7a4ea1f9dcc",
      "draws": 3188638,
      "cats": 31
     },
     {
      "day": 15,
-     "hash": "71313f101caa58b86ffcaae1dff663a381d0e11abb0df85562dd10f5ebff9d78",
+     "hash": "2765177ab8852ed658d9cd03ab9786eb2314da5450c9208fa1ed2e654a2f1b42",
      "draws": 4827852,
      "cats": 40
     },
     {
      "day": 20,
-     "hash": "bf0f51afbf0a1280363b578b79cd2e73e276e2a7cd1dfe137ca6abca445a89fc",
+     "hash": "d3f0d30cfc505b4ebbf91a5091ede84a0111eca122192b43b7ce50c3e50385a6",
      "draws": 6545492,
      "cats": 53
     },
     {
      "day": 25,
-     "hash": "1e9d9dc238888279d6f6c67599b69aed090366852e3f65e118bb198b00ac70f1",
+     "hash": "c4df3e2732681816157ce6b9e34ad0a7e70a621614c0b0e1c7cd53365af9b441",
      "draws": 8200196,
      "cats": 47
     },
     {
      "day": 30,
-     "hash": "4dcb89d541880e16c17638f5ae0dfcc00640277d454bd001c4ea55db8d887dbd",
+     "hash": "36337a93ef890230932ca0d54d71d4cbd9673be678620beafb7352cd570735eb",
      "draws": 9798443,
      "cats": 47
     },
     {
      "day": 35,
-     "hash": "e284ef097cc0c73c9f5683e52fc12a45afe6811507844c43ae221ef67939b4d3",
+     "hash": "761c17f673f3071c396ffeb3a6c2eb4b36e1cdc2bfbe25a17e6ff9208cfe9ef8",
      "draws": 10793377,
      "cats": 48
     },
     {
      "day": 40,
-     "hash": "cd7790625d1526b96d897062fe2e1a91a84762cc1d6fefee25a745c5af3d419d",
+     "hash": "4be73b4209f8e6385f6d5b80499ffc9c663fca20c1cbc7128592756926947e5e",
      "draws": 11439885,
      "cats": 43
     }
@@ -2090,49 +2090,49 @@
     },
     {
      "day": 5,
-     "hash": "14ec5c0d971e268d8af8109e96fd68041972b28b4763e7997ca686cd72105a01",
+     "hash": "a87211e4d3e708f149361f5f282c690ebc75429a9adc977b29e741187d24c3a7",
      "draws": 1396643,
      "cats": 29
     },
     {
      "day": 10,
-     "hash": "fec90d1f2f3317d7efd8accdc4ee798541b08e7eb8da088d791e299ef1da8200",
+     "hash": "2843038805303ce0d6b6a9d0d4b447182e7d293799d4f7e84cf597ca210c1541",
      "draws": 2630014,
      "cats": 10
     },
     {
      "day": 15,
-     "hash": "86bd104abf95ddbed24419bc291f1499c5845d715bae70ed9eee1eb43fdf47bf",
+     "hash": "cb6b314a34db99761a89d8b682d0221aed072e0875c0837f78fb892d00a1415c",
      "draws": 3954012,
      "cats": 10
     },
     {
      "day": 20,
-     "hash": "5729e6faf41c19ea8d8246ee4303cdf519d19f2304e33c9b434ed88956eee100",
+     "hash": "d0a62591a2c5be6aad6cea29d1512e716893053d2c7154e3e361e75c6ce1288c",
      "draws": 5288824,
      "cats": 9
     },
     {
      "day": 25,
-     "hash": "acc23d317ff13e92d71c5968e7c629d3a3099c29e1baeb9ef18e25f97f52e38f",
+     "hash": "2f3b295165f88134ee8989ac5db947b1a4631ff90fa25b7e2801ae88ab80fa01",
      "draws": 6592768,
      "cats": 9
     },
     {
      "day": 30,
-     "hash": "8a4fed72a7c6e40ef8ce037fbc358a096e40646bf54ccfc6c6c38add3d7c1b6b",
+     "hash": "fe5c9543fe8b9bed0095d03cdf86f436490fc485d37589dd8a11ea831880254d",
      "draws": 7896976,
      "cats": 9
     },
     {
      "day": 35,
-     "hash": "9d64397396adf88bd922590e3aabcbb72ff3367c28cc9693599eb1bef4529145",
+     "hash": "8334e93ee167629ec879a6e8b31982c7f186a25454279da9fc0832ba3cacc1fb",
      "draws": 8897946,
      "cats": 9
     },
     {
      "day": 40,
-     "hash": "3e92ad912529ef12c576d18e8f7b21abaa47f0157e717fcc4c5e7d73899537fc",
+     "hash": "5b0926d746a26240da782d29c414a4588cedc792591af928fe1bf882a9079958",
      "draws": 9862835,
      "cats": 7
     }
