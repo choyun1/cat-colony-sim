@@ -147,6 +147,11 @@ own checks.
 - **PR body:** sections **What**, **Checks** (exact commands run and their
   results, or "not run" with the reason) and **Also** (follow-ups, caveats).
   State that AI was used. Cho reviews and merges every PR.
+- **The live site** (https://choyun1.github.io/cat-colony-sim/) publishes
+  every merge to `main` by itself, after the smoke test passes. When there
+  is a reason not to show a change yet, hold the site in the same PR: put
+  the commit to keep showing in `.github/pages-version`, with the reason,
+  and say so in the PR.
 - **Publishing** the simulator to its claude.ai artifact happens only after
   checks pass and Cho says go. Record the artifact version number in
   `notes/NOTES.md` and in the commit or tag that matches it.

@@ -5,7 +5,7 @@ their own personalities hunt, eat, fight, make friends and raise kittens on a
 generated map, while people feed them, neuter them and adopt them.
 
 **[Run the simulator](https://choyun1.github.io/cat-colony-sim/)** (nothing to
-install; the live page is version 74, an older version than the code here)
+install; the live page updates itself when the code here changes)
 
 | Farmstead | Suburban edge |
 |---|---|

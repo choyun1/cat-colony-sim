@@ -1,9 +1,12 @@
 # Publish the simulator on GitHub Pages: https://choyun1.github.io/cat-colony-sim/
 #
-# Which version is shown is set by .github/pages-version: a git ref (a
-# commit id or a tag) whose sim/colony.html is published. It starts at
-# v74, the version on claude.ai, and moves only when Cho says a newer
-# version has passed its checks.
+# Every merge to main publishes the page as it is on main, unless
+# .github/pages-version holds the site at an older version; that file says
+# how. Before a new version goes out, this workflow checks that the page
+# matches src/ and runs the smoke test on it. If either fails, nothing is
+# published and the site keeps showing the version it had.
+#
+# Run by hand on another branch, it checks and builds but never publishes.
 name: Publish to GitHub Pages
 
 on:
@@ -29,16 +32,37 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Check out the full history (the published version can be an older commit)
+      - name: Check out the full history (the site can be held at an older commit)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Build the site from the version named in .github/pages-version
+      - name: Read which version to publish from .github/pages-version
+        id: version
         run: |
-          ref="$(tr -d '[:space:]' < .github/pages-version)"
-          git show "${ref}:sim/colony.html" > /tmp/colony.html
-          node tools/build-pages.mjs /tmp/colony.html site
+          version="$(grep -v '^[[:space:]]*#' .github/pages-version | tr -d '[:space:]')"
+          echo "publishing: ${version}"
+          if [ "$version" = latest ]; then
+            cp sim/colony.html /tmp/colony.html
+          else
+            git show "${version}:sim/colony.html" > /tmp/colony.html
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      # A held version was checked when it was new, and today's smoke test may
+      # not fit an older page, so only the latest version is checked here.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check that the page matches src/ and passes the smoke test
+        if: steps.version.outputs.version == 'latest'
+        run: |
+          npm ci --ignore-scripts
+          node tools/build.mjs --check
+          npx playwright install --with-deps chromium
+          node tools/smoke.mjs /tmp/colony.html
+      - name: Build the site
+        run: node tools/build-pages.mjs /tmp/colony.html site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -46,6 +70,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
