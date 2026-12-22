@@ -776,6 +776,8 @@
  *   this map
  * @property {string | null} dadName
  * @property {string | null} momName
+ * @property {undefined} [outside] never set; there so that code can tell a cat
+ *   from an OutsideTom
  * @property {Set<number> | null} mates ids of the toms its mother mated with;
  *   they leave it alone
  * @property {Point | null} nest its nest; null once old enough to leave it
@@ -914,7 +916,7 @@
  * @typedef {object} OutsideTom
  * @property {Traits} G
  * @property {CoatGenes} cg
- * @property {true} outside tells it from a cat on the map
+ * @property {true} outside tells it from a cat on the map (Cat.outside)
  */
 
 /**
@@ -925,6 +927,31 @@
  * @property {number} y
  * @property {unknown} [dead]
  * @property {unknown} [gone]
+ */
+
+/**
+ * A cat's movement this tick, handed from one part of step.js to the next:
+ * where it is heading, px, and how far it can go, px.
+ * @typedef {{ x: number, y: number, speed: number }} Move
+ */
+
+/**
+ * A cat after chooseWhenDue, which makes sure it has somewhere to go.
+ * @typedef {Cat & { tgt: Goal }} CatWithGoal
+ */
+
+/**
+ * A car (S.cars): on road ri, s px along it, driving in direction dir (1 or
+ * -1); hx and hy are its heading, and it is placed on its first tick.
+ * @typedef {object} Car
+ * @property {number} ri
+ * @property {number} s
+ * @property {number} dir
+ * @property {string} col
+ * @property {number} x
+ * @property {number} y
+ * @property {number} hx
+ * @property {number} hy
  */
 
 /**
@@ -1027,6 +1054,10 @@
  * @property {ScrapPile[]} dumps
  * @property {WaterSpot[]} drips
  * @property {Trap[]} traps
+ * @property {Car[]} cars
+ * @property {{ x: number, y: number, t: number, owl: boolean }[]} swoops
+ *   where a hawk or owl struck, and when
+ * @property {Remains[]} bodies dead cats
  * @property {Caretaker[]} carers one per patch
  * @property {Neighbor[]} nbrs
  * @property {number[]} neutered cats neutered, by personality type

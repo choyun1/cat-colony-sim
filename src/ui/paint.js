@@ -22,6 +22,7 @@ import {
   setDpr,
   cssColor,
   seasonLook,
+  treeLook,
   drawTree,
 } from './looks.js';
 
@@ -128,7 +129,11 @@ function paintGround(g, ti, small) {
     }
     g.stroke();
   }
-  for (const m of L.meadows) {
+  for (const [mi, m] of L.meadows.entries()) {
+    // Each meadow's flowers have a random sequence of their own: their number
+    // changes through the year, and sharing r would move every hedge leaf and
+    // tree drawn after them.
+    const flowerRandom = mulberry(ti * 31 + P.seed * 7 + 1009 * (mi + 1));
     g.fillStyle = SL ? cssColor(SL.meadow) : '#5a8a3e';
     g.beginPath();
     if (m.rect) g.rect(m.x, m.y, m.w, m.h);
@@ -146,9 +151,9 @@ function paintGround(g, ti, small) {
       i < n;
       i++
     ) {
-      g.fillStyle = ['#f3e9a0', '#ffffff', '#d9a7e6', '#7fae58'][Math.floor(r() * 4)];
+      g.fillStyle = ['#f3e9a0', '#ffffff', '#d9a7e6', '#7fae58'][Math.floor(flowerRandom() * 4)];
       g.beginPath();
-      g.arc(x0 + r() * w, y0 + r() * h, 1 + r() * 1.6, 0, 7);
+      g.arc(x0 + flowerRandom() * w, y0 + flowerRandom() * h, 1 + flowerRandom() * 1.6, 0, 7);
       g.fill();
     }
     g.restore();
@@ -381,7 +386,7 @@ function paintGround(g, ti, small) {
       s = 14 + r() * 18,
       u = r(),
       v = r();
-    drawTree(g, x, y, s, u, v, SL, SL && v < SL.L.ever);
+    drawTree(g, x, y, s, u, v, treeLook(SL, u, v), SL && v < SL.L.ever);
   }
   g.restore();
 }
@@ -661,7 +666,7 @@ function paintStructures(g, ti, small) {
       }
       const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1,
         h2 = Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1;
-      drawTree(g, x, y, 17, h, h2, SL, h2 < SL.L.ever);
+      drawTree(g, x, y, 17, h, h2, treeLook(SL, h, h2), h2 < SL.L.ever);
     }
   }
   const [hx, hy] = L.house;
@@ -795,39 +800,98 @@ function paintStructures(g, ti, small) {
   }
   g.restore();
 }
-// the background is repainted as the season moves on (about every couple of days at most) and as snow builds or melts
-let lastRepaintT = 0;
+// The land changes gradually: it is repainted 64 times a year and whenever
+// snow builds or melts, and each new picture fades in over the last one.
+// `bg` is the newest picture and `lastBg` the one it is fading in over.
+const SHORTEST_FADE_MS = 1500, // also the shortest time between two repaints
+  LONGEST_FADE_MS = 13000; // about the time between two repaints at the slowest speed, 0.5x
+let lastBg = null,
+  fadeStart = 0,
+  fadeLength = 0, // ms; 0 when no fade is running
+  lastRepaintT = 0,
+  lastYearPhase = -1;
+// how far the newest picture has faded in, 0 to 1
+const fadeShare = now => (fadeLength ? clamp((now - fadeStart) / fadeLength, 0, 1) : 1);
+// what the background looks like now: a new repaint is due when this changes
+const landKey = yp =>
+  Math.floor(yp * 64) +
+  '|' +
+  Math.round((S.snow || 0) * 8) +
+  '|' +
+  climName() +
+  '|' +
+  !!S.harvested;
+function noteRepaint(now) {
+  lastYearPhase = yearPhase();
+  S._lk = landKey(lastYearPhase);
+  lastRepaintT = now;
+}
 export function seasonRepaint() {
   if (!S || busy) return;
   const yp = yearPhase();
   if (yp < 0) return;
-  const key =
-      Math.floor(yp * 64) +
-      '|' +
-      Math.round((S.snow || 0) * 8) +
-      '|' +
-      climName() +
-      '|' +
-      !!S.harvested,
-    now = performance.now();
-  if (key !== S._lk && now - lastRepaintT > 1500) {
-    S._lk = key;
-    lastRepaintT = now;
-    paintBg();
-  }
+  if (landKey(yp) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS) fadeToNewBg();
 }
-export function paintBg() {
+// Repaints the background and fades to it from what is on the map now. The
+// fade lasts as long as the last wait between repaints, so that at a steady
+// speed one fade ends about when the next begins and the land never stands
+// still or jumps. After a skip or at top speed it is short, to catch up.
+function fadeToNewBg() {
   if (!S) return;
-  setBg(document.createElement('canvas'));
-  bg.width = map.width;
-  bg.height = map.height;
-  const g = bg.getContext('2d');
+  if (!bg || bg.width !== map.width || bg.height !== map.height) return paintBg();
+  const now = performance.now(),
+    share = fadeShare(now),
+    shown = bg;
+  let spare = lastBg;
+  if (share < 1) {
+    // still fading: keep the mixture on the map now as the picture to fade from
+    const g = lastBg.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = share;
+    g.drawImage(shown, 0, 0);
+    g.globalAlpha = 1;
+    spare = shown;
+  } else lastBg = shown;
+  const phaseMoved = (((yearPhase() - lastYearPhase) % 1) + 1) % 1;
+  fadeLength =
+    phaseMoved > 2 / 64
+      ? SHORTEST_FADE_MS
+      : clamp(now - lastRepaintT, SHORTEST_FADE_MS, LONGEST_FADE_MS);
+  setBg(paintLand(spare));
+  fadeStart = performance.now();
+  noteRepaint(now);
+}
+// the whole background, painted on the canvas given or on a new one
+function paintLand(canvas) {
+  canvas = canvas || document.createElement('canvas');
+  canvas.width = map.width; // also clears it
+  canvas.height = map.height;
+  const g = canvas.getContext('2d');
   g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   const small = scale < 0.45;
   for (let ti = 0; ti < K * K; ti++) paintGround(g, ti, small);
   paintStreams(g);
   if (P.road) paintRoads(g);
   for (let ti = 0; ti < K * K; ti++) paintStructures(g, ti, small);
+  return canvas;
+}
+// repaints at once, without a fade: for a new map or a new size
+export function paintBg() {
+  if (!S) return;
+  setBg(paintLand(null));
+  lastBg = null;
+  fadeLength = 0;
+  noteRepaint(performance.now());
+}
+// draws the background on the map, partway through a fade if one is running
+export function drawBg(g) {
+  const share = fadeShare(performance.now());
+  if (share < 1) {
+    g.drawImage(lastBg, 0, 0);
+    g.globalAlpha = share;
+  }
+  g.drawImage(bg, 0, 0);
+  g.globalAlpha = 1;
 }
 export function resize() {
   setDpr(eco ? 1 : Math.min(2, window.devicePixelRatio || 1));
@@ -840,4 +904,4 @@ export function resize() {
 // the simulation asks for a resize after reset() and a repaint after the
 // harvest through these hooks (src/sim/view-hooks.js)
 view.resize = resize;
-view.paintBg = paintBg;
+view.paintBg = fadeToNewBg;

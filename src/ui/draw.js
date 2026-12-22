@@ -25,6 +25,7 @@ import {
   setOverlayStamp,
 } from '../sim/overlays-and-records.js';
 import { map, mapContext, bg, scale, dpr } from './looks.js';
+import { drawBg } from './paint.js';
 
 // coat markings, clipped to the body outline: tortie patches, tabby stripes (thin mackerel bars or a classic blotch), white chest or mostly white
 function drawCoatMarkings(g, c, s, path) {
@@ -707,7 +708,7 @@ export function draw() {
     small = sc < 0.3,
     px = v => Math.max(v, (v * 0.45) / sc);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (bg) g.drawImage(bg, 0, 0);
+  if (bg) drawBg(g);
   else {
     g.fillStyle = '#20341f';
     g.fillRect(0, 0, map.width, map.height);

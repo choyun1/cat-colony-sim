@@ -1219,3 +1219,136 @@ each file's header for exactly what it does. No changes to
   `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
   16 flags, as before. The 32-map test was not run, because the simulation
   itself is unchanged.
+
+## 2026-12-22 — adopters come by day and leave before dark
+
+- **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of
+  `moveCaretakersAndAdopters`):** Cho noticed adopters hanging around until
+  night. Each was told to look around for 420 ticks of a 600-tick day
+  (about 17 hours), and appeared and vanished in the middle of a patch.
+  Now an adopter starts beside the road nearest the spot they will visit,
+  walks in at 2.4 px a tick (a caretaker's pace), looks around for 100
+  ticks (4 hours), picks a cat as before (within 120 px, same weights) and
+  walks back to the road.
+- **Before dark:** nobody sets out in the last 150 ticks (6 hours) before
+  nightfall, spots too far to reach and return from in time are skipped,
+  and an adopter running late cuts the look short. In winter this means
+  they come in the first hours of the morning.
+- **Source:** none. The 4 hours, the 6 hours and the pace are guesses. A
+  real visit is probably shorter, but at this scale an hour is 25 ticks.
+- **Visits** (`visits.mjs` in the results folder below): on 12 one-year, one-patch maps (5 landscapes with seed 1001,
+  Suburban edge with seed 1002 in 7 climates), adopters spent 0 ticks on
+  the map after dark; before, 1,221 to 3,551 per map. A visit lasted 161
+  to 196 ticks on average (map means); before, 561 to 779. Visits per map
+  went from 8.2 to 10.6 a year; the Adopters setting of 2 a week asks for
+  11.4. The old long visits kept others away, because a patch has room for
+  one adopter at a time.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; files and full table in
+  `results/adopter-visits-2026-12-22/`), paired by map, after minus before,
+  mean ± SE. No summary measure moved by 2 SE or more:
+  - Cats adopted per map over the 6 years: 48.8 to 51.5, +2.7 ± 1.9.
+  - Kittens that grew up tamer from being near people (`socialized`): 86.6
+    to 94.2 per map, +7.6 ± 7.0; per 100 births, 29.5 to 27.8, -1.7 ± 1.2.
+  - Average tameness: 0.568 to 0.571, +0.002 ± 0.015.
+  - Cats, average over the run: 52.1 to 54.1, +2.0 ± 2.2.
+  - A small rise in adoptions, or a small drop in how many kittens are
+    tamed, can't be ruled out with 32 maps.
+- **Checks:** traces re-recorded (33 cases); the case with adopters off is
+  unchanged, and the other 32 moved. Smoke test `errors []`. The fuzz test
+  has a new check, `adopter-after-dark`, which flags the version before and
+  not this one. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags.
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — the land changes gradually through the year
+
+- **What changed (`src/ui/paint.js`, `src/ui/looks.js`, drawing only):** Cho
+  found the foliage changes jarring and asked for a gradual change.
+  1. The background is still repainted 64 times a year, and when snow builds
+     or melts or the field is harvested, but each new picture now fades in
+     over the last one. The fade lasts as long as the last wait between
+     repaints, 1.5 to 13 s, and 1.5 s after a skip.
+  2. Bug fixed: a meadow's flowers and the trees in the woods drew from one
+     random sequence, so whenever the number of flowers changed, the trees
+     and hedge leaves got new places, sizes and kinds. Each meadow now has
+     its own sequence, and every tree stays put all year.
+  3. Each deciduous tree buds, turns and drops its leaves a little before or
+     after its neighbors, by the same amount every year.
+- **Source for the spread:** Denéchère et al. 2021, Int J Biometeorol
+  65:369-379 (doi 10.1007/s00484-019-01762-6): the standard deviation of
+  single trees' dates within a population averaged 4.0 days for budburst
+  (range 1.7 to 9.7) and 8.5 days for autumn (4.2 to 15.7), over 14
+  populations of 9 European species. Used as shares of a 365-day year.
+  Guesses: a normal distribution cut at 2.5 standard deviations, spring and
+  autumn timing independent of each other, and the same spread in all
+  climates. How well the woods hide animals still follows the average tree.
+- **Result:** share of the land that changes by more than 25 of 255 color
+  levels within 0.2 s, worst moment in autumn on one Farmstead map in New
+  England: before 8.1% at 1x and 8.4% at 8x, after 0% and 0.07%.
+- **Cost:** on a 5x5 map, headless, a frame took 20.6 ms during a fade and
+  17.6 ms without one (one run each). A repaint is not clearly slower.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). Fuzz:
+  only the known `stalled` kind, 16 flags. Smoke test: the first run reported
+  the dashboard's count of cats one short of the number alive, on the phone
+  screen; a second run gave `errors []`. This is older than this change: on
+  the version before, a newcomer or litter can be alive for a while before it
+  is added to the archive that the dashboard counts from (1.6 to 2.7% of
+  ticks on three Old city maps). Not fixed here.
+
+## 2026-12-22 — neutering check against Miller 2014
+
+- **Why:** Cho asked for a cross-check of neutering against the population
+  model of Miller et al. 2014 (PLOS ONE 9(11):e113553), which neuters a fixed
+  share of the intact cats every 6 months. No sim code changed.
+- **How:** a new script, `tools/steady-neutering.mjs`, neuters each intact
+  adult with a chance of 0 to 50% every half year (20 `DAY`), from outside
+  the sim. Off in every run: the TNR program, neutering by caretakers,
+  adoption, homes found by caretakers and animal control. 96 maps: Old city,
+  seeds 1001 to 1008, 6 rates, isolated (`imm` 0, `dump` 0) or with the
+  default newcomers, 4 untreated years and then 20 years of neutering. Runs
+  and full numbers: `results/miller-neutering-2026-12-22/`.
+- **Result:** cats in the last 5 years as a percentage of the same maps
+  untreated, mean ± SE over 8 maps. Adults are 0.45 `YEAR` or older. Miller:
+  Table S5, large urban, year 50, divided by its one untreated count (193).
+
+  | Neutered every half year | Isolated: Miller | adults | all cats | Newcomers: Miller | adults | all cats |
+  |---|---|---|---|---|---|---|
+  | 10% | 87% | 130 ± 5% | 110 ± 4% | 96% | 125 ± 4% | 110 ± 4% |
+  | 20% | 10% | 108 ± 15% | 84 ± 12% | 86% | 132 ± 3% | 105 ± 3% |
+  | 30% | 0% | 82 ± 17% | 60 ± 13% | 67% | 136 ± 3% | 106 ± 2% |
+  | 40% | 0% | 12 ± 3% | 8 ± 2% | 52% | 115 ± 9% | 88 ± 7% |
+  | 50% | 0% | 4 ± 3% | 3 ± 2% | 44% | 124 ± 4% | 92 ± 4% |
+
+  - **Isolated:** adults fall to half at about 35% per half year (read off
+    the table by straight lines), against about 15% in the paper. At 40%
+    all 8 colonies lost every intact female.
+  - **With newcomers:** adults never fell below the untreated number. All
+    cats, kittens included, were lower by 8.8 ± 4.2 of 110.8 at 50%.
+  - Neutering did cut births: with newcomers, from 147 a year to 25 at 50%.
+- **What offsets it:** with newcomers, from 0% to 50%, adult deaths fell
+  from 42 to 19 per 100 adult-years, starvation among them from 12 to 1,
+  and adults leaving the area from 26 to 4 per 100 adult-years. The share
+  of kittens reaching adulthood rose from 28% to 48%.
+- **Likely causes, not separated by a test:** in the code a neutered cat uses
+  20% less energy (`step`, a tuning guess whose direction is cited), is less
+  likely to leave (`step`), and fights less (`contests.js`); fewer kittens
+  also means less crowding and less disease. Miller 2014 has a fixed adult
+  death rate of about 10% a year and leaves out better survival with
+  neutering on purpose. The guess made before the runs, that these colonies
+  would shrink at lower rates than Miller's because more adults die, was
+  wrong.
+- **Against field data:** Gunther et al. 2022 (abstract; docs/SOURCES.md) saw
+  no decline in highly neutered areas with untreated neighbors, and longer
+  lives and more breeding offsetting neutering. So the direction is
+  plausible. The size is not checked: citywide they got about -7% a year
+  above 70% neutered.
+- **Limits:** one landscape. 20 years against 50: the isolated colonies at
+  30% were still falling, and 3 of 8 had no intact female left, so more
+  years would bring the isolated results closer to the paper's. "Isolated"
+  colonies still got about 1 to 2 replacement toms a year.
+- **Checks:** an untreated 2-year run with the script gave the same counters
+  each year and the same headcount each season as `tools/batch.mjs` with the
+  same settings. The first 4 years are identical at all 6 rates for every
+  seed. The share neutered per round came out at 9.7% to 51.8%, as set.
+- Results are under review (produced with AI help).

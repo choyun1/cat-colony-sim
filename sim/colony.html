@@ -456,7 +456,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   </div>
   <div class="topics" data-chapter-of="people" hidden>
     <details><summary>People</summary>
-      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit at random, walk the field, and take home one cat they can get near, weighted by preference and tameness. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
+      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, take home one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
     </details>
     <details><summary>Trust</summary>
       <p><b>Trust.</b> Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
@@ -495,7 +495,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <p><b>Climate.</b> Each map has one climate, set with the map (by default New England for a farmstead, Midwest for a suburban edge, Mid-Atlantic for an industrial lot and Mediterranean for the old city; a mixed map can take any, and there are also the Pacific Northwest, the Gulf South and the Desert Southwest). The climate sets how cold winters are and whether it snows, how hot summers get, when the rain falls, how long the cats' breeding season runs (nearly all year round in the Mediterranean, with a winter lull), the year of mice, birds and rats, and the year of the wild animals.</p>
     </details>
     <details><summary>The year on the map</summary>
-      <p><b>The year on the map.</b> The land changes with the climate and the time of year, smoothly rather than all at once. Deciduous trees bud, fill out, turn orange, red and yellow, drop their leaves and stand bare through the winter, while evergreens keep theirs: most trees in the Mediterranean, the Pacific Northwest and the desert are evergreen, few in the Midwest. Grass greens in spring and goes golden and then dull brown over autumn and winter in the cold climates; in the Mediterranean it's the other way round, green in the wet winter and straw-colored by late summer. The grain field goes from bare earth to green to gold, then stubble after the harvest. Snow settles on the ground and on the evergreens in snowy climates (now and then in late autumn and early spring too) and melts off over the following days. Day length follows each climate's latitude: in New England a midsummer day is over fifteen hours of light and a midwinter one about nine, in the Gulf South the difference is much smaller. Bare winter woods hide less: hawks and owls spot cats and mice there more easily, coyotes see cats from further off, and a cat stalking a mouse through them is seen coming. Under snow, mice are hard to catch and out of sight of hawks, and cold bites harder for a cat outside a shed.</p>
+      <p><b>The year on the map.</b> The land changes with the climate and the time of year, smoothly rather than all at once. Deciduous trees bud, fill out, turn orange, red and yellow, drop their leaves and stand bare through the winter, each tree a little before or after its neighbors, while evergreens keep theirs: most trees in the Mediterranean, the Pacific Northwest and the desert are evergreen, few in the Midwest. Grass greens in spring and goes golden and then dull brown over autumn and winter in the cold climates; in the Mediterranean it's the other way round, green in the wet winter and straw-colored by late summer. The grain field goes from bare earth to green to gold, then stubble after the harvest. Snow settles on the ground and on the evergreens in snowy climates (now and then in late autumn and early spring too) and melts off over the following days. Day length follows each climate's latitude: in New England a midsummer day is over fifteen hours of light and a midwinter one about nine, in the Gulf South the difference is much smaller. Bare winter woods hide less: hawks and owls spot cats and mice there more easily, coyotes see cats from further off, and a cat stalking a mouse through them is seen coming. Under snow, mice are hard to catch and out of sight of hawks, and cold bites harder for a cat outside a shed.</p>
     </details>
     <details><summary>Bigger worlds</summary>
       <p><b>Bigger worlds.</b> Map size lays out a grid of patches, each with its own house, caretaker, stations, woods and stretch of road, with cats free to roam between them. Cats per colony, food, coyotes, newcomers, adopters and TNR all scale with the number of colonies, so density stays the same while the total grows: a 5×5 map holds roughly a thousand cats. Each animal only checks the grid cells around it, which keeps big maps fast enough to run.</p>
@@ -7204,12 +7204,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ROADS.forEach((road, roadIndex) => {
         if (--S.nextCar[roadIndex] <= 0) {
           const direction = SR() < 0.5 ? 1 : -1;
-          S.cars.push({
-            ri: roadIndex,
-            s: direction > 0 ? 0 : road.len,
-            dir: direction,
-            col: ["#c8d3da", "#3b6fd8", "#b33b3b", "#eaeaea", "#2c2c2c"][Math.floor(rnd(0, 5))]
-          });
+          S.cars.push(
+            {
+              ri: roadIndex,
+              s: direction > 0 ? 0 : road.len,
+              dir: direction,
+              col: ["#c8d3da", "#3b6fd8", "#b33b3b", "#eaeaea", "#2c2c2c"][Math.floor(rnd(0, 5))]
+            }
+          );
           S.nextCar[roadIndex] = Math.ceil(
             rnd(25, 80) * Math.min(1, 1100 / road.len + 0.3) / (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (road.tm || 1))
           );
@@ -8275,28 +8277,57 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
   }
+  var ADOPTER_LOOK = DAY / 6;
+  var ADOPTER_WALK = 2.4;
+  var ADOPTER_SPARE = DAY / 60;
+  var ADOPTER_LATEST = DAY / 4;
+  var ticksToNightfall = (dayShare) => (nightStart() - dayShare) * DAY;
+  function nearestRoadside(x, y) {
+    let best = null, bestDist = Infinity;
+    for (const road of ROADS)
+      for (let along = 0; along <= road.len; along += 20) {
+        const [roadX, roadY] = roadAt(road, along);
+        if (roadX < 0 || roadX > W || roadY < 0 || roadY > H) continue;
+        const dist = Math.hypot(x - roadX, y - roadY), offset = road.w / 2 + 12;
+        if (dist - offset < bestDist && dist > offset) {
+          bestDist = dist - offset;
+          best = [roadX + (x - roadX) / dist * offset, roadY + (y - roadY) / dist * offset];
+        }
+      }
+    return best && !water(best[0], best[1]) ? best : null;
+  }
   function sendAdopters(dayShare, tileCount) {
-    if (P.adopt && dayShare < 0.5 && S.hum.filter((person) => person.kind === "adopt").length < tileCount && SR() < P.rate * tileCount / (7 * DAY * 0.5)) {
-      const tileIndex = Math.floor(rnd(0, tileCount)), [originX, originY] = tileOrigin(tileIndex), [startX, startY] = fieldSpot(tileIndex), [walkX, walkY] = fieldSpot(tileIndex);
-      S.hum.push({
-        kind: "adopt",
-        ox: originX,
-        oy: originY,
-        sx: startX,
-        sy: startY,
-        x: startX,
-        y: startY,
-        look: 420,
-        wx: walkX,
-        wy: walkY,
-        age: 0
-      });
+    const daylightLeft = ticksToNightfall(dayShare), arrivalTicks = nightStart() * DAY - ADOPTER_LATEST;
+    if (P.adopt && daylightLeft > ADOPTER_LATEST && S.hum.filter((person) => person.kind === "adopt").length < tileCount && SR() < P.rate * tileCount / (7 * arrivalTicks)) {
+      const tileIndex = Math.floor(rnd(0, tileCount)), [originX, originY] = tileOrigin(tileIndex), reach = (daylightLeft - ADOPTER_LOOK - ADOPTER_SPARE) / 2 * ADOPTER_WALK;
+      for (let tries = 0; tries < 40; tries++) {
+        const [lookX, lookY] = fieldSpot(tileIndex), roadside = nearestRoadside(lookX, lookY);
+        if (!roadside) continue;
+        const [startX, startY] = roadside;
+        if (Math.hypot(lookX - startX, lookY - startY) > reach || crossesWater(startX, startY, lookX, lookY))
+          continue;
+        S.hum.push({
+          kind: "adopt",
+          ox: originX,
+          oy: originY,
+          sx: startX,
+          sy: startY,
+          x: startX,
+          y: startY,
+          arriving: true,
+          look: ADOPTER_LOOK,
+          wx: lookX,
+          wy: lookY,
+          age: 0
+        });
+        break;
+      }
     }
   }
-  function moveCaretakersAndAdopters() {
+  function moveCaretakersAndAdopters(dayShare) {
     const typePreference = PREF[P.pref];
     for (const person of S.hum) {
-      let goalX, goalY, speed = person.kind === "care" ? 2.4 : 1.5;
+      let goalX, goalY, speed = person.kind === "care" ? 2.4 : ADOPTER_WALK;
       if (person.kind === "adopt" && ++person.age > 2400) {
         person.done = true;
         S.hTimeout = (S.hTimeout || 0) + 1;
@@ -8425,14 +8456,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         }
       } else {
+        const walkBack = Math.hypot(person.x - person.sx, person.y - person.sy) / ADOPTER_WALK;
+        if (!person.leaving && ticksToNightfall(dayShare) < walkBack + ADOPTER_SPARE) {
+          person.arriving = false;
+          person.look = 0;
+        }
         if (person.leaving) {
           goalX = person.sx;
           goalY = person.sy;
-          speed = 1.8;
           if (Math.hypot(person.x - person.sx, person.y - person.sy) < 4) {
             person.done = true;
             continue;
           }
+        } else if (person.arriving) {
+          goalX = person.wx;
+          goalY = person.wy;
+          if (Math.hypot(person.x - person.wx, person.y - person.wy) < 5) person.arriving = false;
         } else if (person.look > 0) {
           person.look--;
           goalX = person.wx;
@@ -8441,7 +8480,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (Math.hypot(person.x - person.wx, person.y - person.wy) < 5) {
             person.wx = clamp(person.x + rnd(-140, 140), person.ox + 40, person.ox + 960);
             person.wy = clamp(person.y + rnd(-100, 100), person.oy + 40, person.oy + 610);
-            if (inRoad(person.wx, person.wy) || water(person.wx, person.wy) || crossesWater(person.x, person.y, person.wx, person.wy)) {
+            if (inRoad(person.wx, person.wy) || water(person.wx, person.wy) || crossesWater(person.x, person.y, person.wx, person.wy) || crossesWater(person.wx, person.wy, person.sx, person.sy)) {
               person.wx = person.x;
               person.wy = person.y;
             }
@@ -8932,8 +8971,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           logEvent(c, "foster", "Orphaned, and taken in by " + catName(fosterMom));
         }
       }
-      if (water(c.nest[0] + c.nOff[0], c.nest[1] + c.nOff[1])) {
-        const drySpot = nearestDry(c.nest[0], c.nest[1]);
+      if (water(
+        c.nest[0] + c.nOff[0],
+        c.nest[1] + c.nOff[1]
+      )) {
+        const drySpot = nearestDry(
+          c.nest[0],
+          c.nest[1]
+        );
         for (const kitten of c.mom ? litterOf(c.mom) : [c]) if (kitten.nest) kitten.nest = drySpot;
         if (c.mom) c.mom.nestPos = drySpot;
         c.nest = drySpot;
@@ -8952,7 +8997,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (S.tick - c.fedT > 650) c.E -= 0.08;
       return true;
     }
-    if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0 && (S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70) || S.walk && S.walk.some((walker) => Math.hypot(walker.x - c.x, walker.y - c.y) < 50)))
+    if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0 && (S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70) || S.walk && S.walk.some(
+      (walker) => Math.hypot(walker.x - c.x, walker.y - c.y) < 50
+    )))
       c.hc = (c.hc || 0) + 1;
     if (c.age === WEAN_A && c.hc) {
       const tameBoost = 0.3 * Math.min(1, c.hc / 40);
@@ -8974,7 +9021,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function sleepOrWake(c, isNight) {
     if (c.sleep) {
       c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1);
-      if (c.sd > 0) c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
+      if (c.sd > 0)
+        c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
       else c.sp -= 1 / (0.45 * DAY);
       c.moving = false;
       c.v = 0;
@@ -9159,7 +9207,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function chooseWhenDue(c, isNight) {
     const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= 0.3 && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((kitten) => kitten.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
     if (!commit) {
-      if (c.commitT >= 600 || c.drinkT >= 500) c.dec = 0;
+      if (c.commitT >= 600 || c.drinkT >= 500)
+        c.dec = 0;
       c.commitT = 0;
       c.drinkT = 0;
     }
@@ -9237,7 +9286,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
     } else if (c.carryKit && c.moveNest && !c.moveNest.pending && c.tgt.k !== "den") {
-      c.tgt = { k: "den", x: c.moveNest.to[0], y: c.moveNest.to[1] };
+      c.tgt = {
+        k: "den",
+        x: c.moveNest.to[0],
+        y: c.moveNest.to[1]
+      };
     } else if (c.tgt.k === "perch") {
       if (Math.hypot(move.x - c.x, move.y - c.y) < 6) {
         move.speed = 0;
@@ -9288,7 +9341,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     } else if (c.tgt.k === "defend") {
       const other = c.tgt.o;
-      if (!other || other.dead || other.scared > S.tick && other.t == null || ++c.tgt.t > 80 || Math.hypot(other.x - c.tgt.kx, other.y - c.tgt.ky) > 120) {
+      if (!other || other.dead || other.scared > S.tick && other.t == null || ++c.tgt.t > 80 || Math.hypot(
+        other.x - c.tgt.kx,
+        other.y - c.tgt.ky
+      ) > 120) {
         c.tgt = null;
         c.dec = 0;
       } else {
@@ -9318,7 +9374,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       } else if (Math.hypot(kitten.x - c.x, kitten.y - c.y) < 14) {
         kitten.carriedBy = c;
         c.carryKit = kitten;
-        c.tgt = { k: "den", x: c.moveNest.to[0], y: c.moveNest.to[1] };
+        c.tgt = {
+          k: "den",
+          x: c.moveNest.to[0],
+          y: c.moveNest.to[1]
+        };
         view.say(c, "trill");
       }
     } else if (c.tgt.k === "den") {
@@ -9873,7 +9933,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         });
         for (const tom of close)
           c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
-        if (close.length >= 2 && (S.tick + c.id) % 30 === 0) tomFight(close, c);
+        if (close.length >= 2 && (S.tick + c.id) % 30 === 0)
+          tomFight(close, c);
       }
       if (c.estrus === 0) {
         c.dads = [...c.suitors].filter(([tom]) => !tom.dead);
@@ -9887,7 +9948,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (c.preg > 0 && --c.preg === 0 && P.gens && !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))) {
       const litterSize = Math.max(
         1,
-        Math.round((2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c)))
+        Math.round(
+          (2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c))
+        )
       ), nest = findNest(c);
       c.E -= 30;
       c.cool = 500;
@@ -9951,7 +10014,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function startCatFlu(tileCount) {
-    if (P.dis && S.cats.length && SR() < K * K / (2.5 * DAY) * (1 + S.wet + (seas() === 3 ? 1 : 0)) * (1 + 2 * ((S.crowd || []).reduce((sum2, crowding) => sum2 + crowding, 0) / tileCount))) {
+    if (P.dis && S.cats.length && SR() < K * K / (2.5 * DAY) * (1 + S.wet + (seas() === 3 ? 1 : 0)) * (1 + 2 * ((S.crowd || []).reduce(
+      (sum2, crowding) => sum2 + crowding,
+      0
+    ) / tileCount))) {
       const cat = S.cats[Math.floor(rnd(0, S.cats.length))];
       if (!cat.nest) infectURI(cat, null);
     }
@@ -10159,7 +10225,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     evaporateBowlWater();
     runCaretakerDay(dayShare);
     sendAdopters(dayShare, tileCount);
-    moveCaretakersAndAdopters();
+    moveCaretakersAndAdopters(dayShare);
     updatePassersBy(isNight);
     fillAgents();
     for (const c of S.cats) {
@@ -10261,6 +10327,16 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         yp
       )
     };
+  }
+  var SPRING_SPREAD = 4 / 365;
+  var AUTUMN_SPREAD = 8.5 / 365;
+  var FULL_LEAF_FROM = 0.25;
+  var FULL_LEAF_TO = 0.45;
+  var BARE = 0.94;
+  function treeLook(SL, u, v) {
+    if (!SL) return SL;
+    const random = mulberry(Math.floor(u * 1e9) ^ Math.floor(v * 2e9)), size = Math.min(2.5, Math.sqrt(-2 * Math.log(1 - random()))), angle = 2 * Math.PI * random(), spring = SPRING_SPREAD * size * Math.cos(angle), autumn = AUTUMN_SPREAD * size * Math.sin(angle), towardAutumn = SL.yp >= BARE ? 0 : clamp((SL.yp - FULL_LEAF_FROM) / (FULL_LEAF_TO - FULL_LEAF_FROM), 0, 1), yp = (SL.yp - spring - (autumn - spring) * towardAutumn + 1) % 1;
+    return { ...SL, den: kfAt(SL.L.den, yp), aut: kfAt(SL.L.aut, yp), leaf: kfAt(SL.L.leaf, yp) };
   }
   function drawTree(g, x, y, s, u, v, SL, ev) {
     if (!SL) {
@@ -10466,7 +10542,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
       g.stroke();
     }
-    for (const m of L.meadows) {
+    for (const [mi, m] of L.meadows.entries()) {
+      const flowerRandom = mulberry(ti * 31 + P.seed * 7 + 1009 * (mi + 1));
       g.fillStyle = SL ? cssColor(SL.meadow) : "#5a8a3e";
       g.beginPath();
       if (m.rect) g.rect(m.x, m.y, m.w, m.h);
@@ -10477,9 +10554,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       g.globalAlpha = 0.55;
       const x0 = m.rect ? m.x : m.cx - m.rx, y0 = m.rect ? m.y : m.cy - m.ry, w2 = m.rect ? m.w : 2 * m.rx, h = m.rect ? m.h : 2 * m.ry;
       for (let i = 0, n = Math.round((small ? 60 : Math.round(w2 * h / 300)) * (SL ? SL.flw : 1)); i < n; i++) {
-        g.fillStyle = ["#f3e9a0", "#ffffff", "#d9a7e6", "#7fae58"][Math.floor(r() * 4)];
+        g.fillStyle = ["#f3e9a0", "#ffffff", "#d9a7e6", "#7fae58"][Math.floor(flowerRandom() * 4)];
         g.beginPath();
-        g.arc(x0 + r() * w2, y0 + r() * h, 1 + r() * 1.6, 0, 7);
+        g.arc(x0 + flowerRandom() * w2, y0 + flowerRandom() * h, 1 + flowerRandom() * 1.6, 0, 7);
         g.fill();
       }
       g.restore();
@@ -10693,7 +10770,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     g.fill();
     for (let i = 0; i < 70; i++) {
       const a = r() * 6.28, q = Math.sqrt(r()) * 0.95, x = w.cx + Math.cos(a) * w.rx * q, y = w.cy + Math.sin(a) * w.ry * q, s = 14 + r() * 18, u = r(), v = r();
-      drawTree(g, x, y, s, u, v, SL, SL && v < SL.L.ever);
+      drawTree(g, x, y, s, u, v, treeLook(SL, u, v), SL && v < SL.L.ever);
     }
     g.restore();
   }
@@ -10954,7 +11031,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           continue;
         }
         const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, h2 = Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1;
-        drawTree(g, x, y, 17, h, h2, SL, h2 < SL.L.ever);
+        drawTree(g, x, y, 17, h, h2, treeLook(SL, h, h2), h2 < SL.L.ever);
       }
     }
     const [hx, hy] = L.house;
@@ -11069,30 +11146,73 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     g.restore();
   }
+  var SHORTEST_FADE_MS = 1500;
+  var LONGEST_FADE_MS = 13e3;
+  var lastBg = null;
+  var fadeStart = 0;
+  var fadeLength = 0;
   var lastRepaintT = 0;
+  var lastYearPhase = -1;
+  var fadeShare = (now) => fadeLength ? clamp((now - fadeStart) / fadeLength, 0, 1) : 1;
+  var landKey = (yp) => Math.floor(yp * 64) + "|" + Math.round((S.snow || 0) * 8) + "|" + climName() + "|" + !!S.harvested;
+  function noteRepaint(now) {
+    lastYearPhase = yearPhase();
+    S._lk = landKey(lastYearPhase);
+    lastRepaintT = now;
+  }
   function seasonRepaint() {
     if (!S || busy) return;
     const yp = yearPhase();
     if (yp < 0) return;
-    const key = Math.floor(yp * 64) + "|" + Math.round((S.snow || 0) * 8) + "|" + climName() + "|" + !!S.harvested, now = performance.now();
-    if (key !== S._lk && now - lastRepaintT > 1500) {
-      S._lk = key;
-      lastRepaintT = now;
-      paintBg();
-    }
+    if (landKey(yp) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS) fadeToNewBg();
   }
-  function paintBg() {
+  function fadeToNewBg() {
     if (!S) return;
-    setBg(document.createElement("canvas"));
-    bg.width = map.width;
-    bg.height = map.height;
-    const g = bg.getContext("2d");
+    if (!bg || bg.width !== map.width || bg.height !== map.height) return paintBg();
+    const now = performance.now(), share = fadeShare(now), shown = bg;
+    let spare = lastBg;
+    if (share < 1) {
+      const g = lastBg.getContext("2d");
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = share;
+      g.drawImage(shown, 0, 0);
+      g.globalAlpha = 1;
+      spare = shown;
+    } else lastBg = shown;
+    const phaseMoved = ((yearPhase() - lastYearPhase) % 1 + 1) % 1;
+    fadeLength = phaseMoved > 2 / 64 ? SHORTEST_FADE_MS : clamp(now - lastRepaintT, SHORTEST_FADE_MS, LONGEST_FADE_MS);
+    setBg(paintLand(spare));
+    fadeStart = performance.now();
+    noteRepaint(now);
+  }
+  function paintLand(canvas) {
+    canvas = canvas || document.createElement("canvas");
+    canvas.width = map.width;
+    canvas.height = map.height;
+    const g = canvas.getContext("2d");
     g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
     const small = scale < 0.45;
     for (let ti = 0; ti < K * K; ti++) paintGround(g, ti, small);
     paintStreams(g);
     if (P.road) paintRoads(g);
     for (let ti = 0; ti < K * K; ti++) paintStructures(g, ti, small);
+    return canvas;
+  }
+  function paintBg() {
+    if (!S) return;
+    setBg(paintLand(null));
+    lastBg = null;
+    fadeLength = 0;
+    noteRepaint(performance.now());
+  }
+  function drawBg(g) {
+    const share = fadeShare(performance.now());
+    if (share < 1) {
+      g.drawImage(lastBg, 0, 0);
+      g.globalAlpha = share;
+    }
+    g.drawImage(bg, 0, 0);
+    g.globalAlpha = 1;
   }
   function resize() {
     setDpr(eco ? 1 : Math.min(2, window.devicePixelRatio || 1));
@@ -11103,7 +11223,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     paintBg();
   }
   view.resize = resize;
-  view.paintBg = paintBg;
+  view.paintBg = fadeToNewBg;
 
   // colony:ui/draw.js
   function drawCoatMarkings(g, c, s, path) {
@@ -11730,7 +11850,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function draw() {
     const g = mapContext, sc = scale, small = sc < 0.3, px = (v) => Math.max(v, v * 0.45 / sc);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (bg) g.drawImage(bg, 0, 0);
+    if (bg) drawBg(g);
     else {
       g.fillStyle = "#20341f";
       g.fillRect(0, 0, map.width, map.height);
@@ -12815,8 +12935,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (k === "hum")
       return [
         "Adopter",
-        o.leaving ? o.took ? "Leaving with a cat" : "Leaving empty-handed" : "Looking for a cat to take home",
-        "Visits at random and takes home one cat it can get near, favoring tame cats and the chosen preference."
+        o.leaving ? o.took ? "Leaving with a cat" : "Leaving empty-handed" : o.arriving ? "Walking in from the road" : "Looking for a cat to take home",
+        "Comes by day, looks around for about 4 hours, is gone by dark, and takes home one cat it can get near, favoring tame cats and the chosen preference."
       ];
     if (k === "walk")
       return [
