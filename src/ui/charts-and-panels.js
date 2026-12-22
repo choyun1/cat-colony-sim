@@ -36,7 +36,8 @@ export const ACTIVITY_TEXT = {
     play: 'Playing',
     nurse: 'Going back to nurse the kittens',
     follow: 'Following mom',
-    carry: 'Carrying a mouse back for the kittens',
+    defend: 'Defending the kittens',
+    carry: 'Carrying prey back for the kittens',
     shelter: 'Sheltering from the rain',
     bed: 'Heading off to sleep',
     breakfast: 'Waiting for the caretaker',
@@ -61,8 +62,26 @@ export const ACTIVITY_TEXT = {
     hum: 'Keeping away from a person',
     care: 'Getting hand-fed',
     coy: 'Running from a coyote',
+    wild: 'Keeping away from a wild animal',
+    walk: 'Taking food from a passer-by',
     road: 'Waiting to cross the road',
   };
+// How many places of each kind a cat knows (c.kn), in words: bowls, scrap
+// piles, and water spots, which are drips and saucers (they have a kind) and
+// stream or pond edges (stored as [x, y]).
+export function placesKnownText(cat) {
+  let bowls = 0,
+    scraps = 0,
+    water = 0;
+  for (const place of cat.kn.keys())
+    if (Array.isArray(place) || place.kind) water++;
+    else if (place.dump) scraps++;
+    else bowls++;
+  const counted = (n, name) => n + ' ' + name + (n === 1 ? '' : 's');
+  return [counted(bowls, 'bowl'), counted(scraps, 'scrap spot'), counted(water, 'water spot')].join(
+    ' · ',
+  );
+}
 // Updates everything around the map that is text: the reality check, the
 // collar-color key with counts, the header (day, cats, day or night,
 // weather, map), the Numbers list (also kept for the stats CSV), the
@@ -447,13 +466,7 @@ export function ui() {
               ' days old';
           return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? ' “' + c.nick + '”' : ''}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ''} ${c.fem ? 'queen' : 'tom'}</div></div></header>
       <div class="st">${status}${hasPlotArmor(c) ? ' · plot armor' : ''} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${story.end ? '' : `<div class="ty">${c.sleep ? (c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep') : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Settling in'}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
-      <div class="kv"><span>Fights won / lost</span><span>${stat('won')} / ${stat('lost')}</span><span>Meals taken / given up</span><span>${stat('took')} / ${stat('backed')}</span><span>Meals shared</span><span>${stat('shared')}</span><span>Alliance stands won / lost</span><span>${stat('allyWin')} / ${stat('allyLoss')}</span><span>Health</span><span>${[c.uri > 0 ? 'cat flu' : '', c.felv ? 'FeLV+' : '', c.fiv ? 'FIV+' : '', c.vacc ? 'vaccinated' : '', c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '', c.old > 0 ? 'elderly' : '', c.estrus > 0 ? 'in heat' : '', c.preg > 0 ? 'pregnant' : ''].filter(Boolean).join(', ') || 'healthy'}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? ' (starving)' : (c.bc ?? 1) < 0.6 ? ' (underweight)' : (c.bc ?? 1) > 1.1 ? ' (well padded)' : ''}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ''}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat('caught')} / ${stat('missed')}</span><span>Play sessions</span><span>${stat('plays')}</span><span>Places known: bowls / water</span><span>${(() => {
-        let bowlsKnown = 0,
-          waterSpotsKnown = 0;
-        for (const place of c.kn.keys())
-          Array.isArray(place) || place.kind ? waterSpotsKnown++ : bowlsKnown++;
-        return bowlsKnown + ' / ' + waterSpotsKnown;
-      })()}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat('naps')}</span><span>Groomed others / was groomed</span><span>${stat('groomed')} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat('treats')}</span>${P.gens ? `<span>Kittens</span><span>${stat('kits')}</span>` : ''}</div>
+      <div class="kv"><span>Fights won / lost</span><span>${stat('won')} / ${stat('lost')}</span><span>Meals taken / given up</span><span>${stat('took')} / ${stat('backed')}</span><span>Meals shared</span><span>${stat('shared')}</span><span>Alliance stands won / lost</span><span>${stat('allyWin')} / ${stat('allyLoss')}</span><span>Health</span><span>${[c.uri > 0 ? 'cat flu' : '', c.felv ? 'FeLV+' : '', c.fiv ? 'FIV+' : '', c.vacc ? 'vaccinated' : '', c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '', c.old > 0 ? 'elderly' : '', c.estrus > 0 ? 'in heat' : '', c.preg > 0 ? 'pregnant' : ''].filter(Boolean).join(', ') || 'healthy'}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? ' (starving)' : (c.bc ?? 1) < 0.6 ? ' (underweight)' : (c.bc ?? 1) > 1.1 ? ' (well padded)' : ''}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ''}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat('caught')} / ${stat('missed')}</span><span>Play sessions</span><span>${stat('plays')}</span><span>Places known</span><span>${placesKnownText(c)}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat('naps')}</span><span>Groomed others / was groomed</span><span>${stat('groomed')} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat('treats')}</span>${P.gens ? `<span>Kittens</span><span>${stat('kits')}</span>` : ''}</div>
       <ol>${story.log.map(entry => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join('')}</ol></div>`;
         })
         .join('') + memoCard()

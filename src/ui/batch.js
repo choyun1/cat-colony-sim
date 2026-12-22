@@ -3,11 +3,12 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
-import { TY, DAY, P, TOG, $, clamp } from '../sim/constants.js';
+import { TY, DAY, P, TOG, $ } from '../sim/constants.js';
 import { S, busy, setBusyFlag } from '../sim/shared-state.js';
 import { K } from '../sim/map/tiles.js';
 import { dayNumber } from '../sim/weather.js';
 import { ADULT } from '../sim/disease-and-life-cycle.js';
+import { kittenFates } from '../sim/archive.js';
 import { reset } from '../sim/reset.js';
 import { step } from '../sim/step.js';
 import { ui } from './charts-and-panels.js';
@@ -155,6 +156,14 @@ $('bclr').onclick = () => {
   setupA = null;
   showSetupA();
 };
+// Locks the settings during a batch, which swaps its own settings in and out
+// of P: a change made then would be lost or would leak into the runs.
+function lockSettings(locked) {
+  const side = document.querySelector('.side');
+  side.inert = locked;
+  side.classList.toggle('locked', locked);
+  for (const id of ['bruns', 'bdays', 'bsame']) $(id).disabled = locked;
+}
 // what one run produced
 // causes of death grouped for the batch table (the names are S.deaths keys)
 const DGROUP = {
@@ -190,9 +199,8 @@ function runStats(samples) {
     'Cats, highest': Math.max(...samples),
     'Kittens born': S.births,
     'Kittens surviving to adulthood': (() => {
-      const stillKittens = cats.filter(c => c.age < ADULT).length,
-        kittensWithFate = S.births - stillKittens;
-      return kittensWithFate > 0 ? clamp((kittensWithFate - S.kdead) / kittensWithFate, 0, 1) : 0;
+      const { grewUp, died } = kittenFates();
+      return grewUp + died ? grewUp / (grewUp + died) : 0;
     })(),
     'Adults neutered at the end': adults.length
       ? adults.filter(c => c.neut).length / adults.length
@@ -260,6 +268,7 @@ function runBatch(setups) {
   $('bstop').hidden = false;
   $('bprog').hidden = false;
   $('bres').innerHTML = '';
+  lockSettings(true);
   setBusyFlag(true);
   start();
   chunked(
@@ -290,6 +299,7 @@ function runBatch(setups) {
       return false;
     },
     () => {
+      lockSettings(false);
       Object.assign(P, savedSettings);
       settingsBeforeBatch = null;
       $('bgo').hidden = $('bsave').hidden = $('bab').hidden = false;
@@ -365,6 +375,7 @@ $('bab').onclick = () => {
 // Stop: ends the batch where it is, puts the settings back and starts over.
 $('bstop').onclick = () => {
   setBusyFlag(null);
+  lockSettings(false);
   if (settingsBeforeBatch) {
     Object.assign(P, settingsBeforeBatch);
     settingsBeforeBatch = null;

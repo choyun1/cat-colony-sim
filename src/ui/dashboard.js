@@ -423,13 +423,11 @@ function otherAnimals(host) {
     'None right now.',
   );
 }
-// S.thist has no dates. Its samples are evenly spaced over the run, so the last
-// tenth of the list is the last tenth of the days.
+// Each sample of S.thist ends with its day: older samples are thinned out, so
+// they are not evenly spaced.
 function personality(host) {
-  const today = Math.max(1, S.tick / DAY + 1),
-    part = recentDays ? Math.min(1, recentDays / today) : 1,
-    samples = S.thist.slice(-Math.max(2, Math.ceil(S.thist.length * part))),
-    from = today - (today - 1) * part;
+  const today = S.tick / DAY + 1,
+    samples = S.thist.filter(sample => !recentDays || sample[4] > today - recentDays);
   timeChart(
     host,
     ['Tameness', 'Aggression', 'Caution', 'Playfulness'].map((name, k) => ({
@@ -437,7 +435,7 @@ function personality(host) {
       color: [BLUE, ORANGE, TEAL, GOLD][k],
       values: samples.map(sample => sample[k]),
     })),
-    samples.map((_, i) => from + (i / (samples.length - 1 || 1)) * (today - from)),
+    samples.map(sample => sample[4]),
     { height: 190, share: true },
   );
 }

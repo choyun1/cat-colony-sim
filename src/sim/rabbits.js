@@ -32,7 +32,8 @@ const GROWN_PER_PATCH = 3,
   // grams when it leaves the nest, and when it is too big for most cats
   YOUNG_WEIGHT = [75, 220],
   // the time between the two, about 4 weeks of the simulated year
-  YOUNG_SPAN = (4 / 52) * YEAR,
+  // (a function, because the season length can change on a new map)
+  youngSpan = () => (4 / 52) * YEAR,
   // grams, grown (adult females weigh 842 to 1,533 g; Virginia DWR)
   /** @type {[number, number]} */
   GROWN_WEIGHT = [850, 1500],
@@ -41,7 +42,7 @@ const GROWN_PER_PATCH = 3,
   // (average life span; Virginia DWR)
   GROWN_OTHER_DEATHS = 2.5,
   // mean time until a missing grown rabbit is replaced (a guess: a month)
-  MOVE_IN = YEAR / 12,
+  moveInTime = () => YEAR / 12,
   // how long a rabbit that got away from a fox or coyote stays out of reach: half a day
   GONE_TO_GROUND = DAY / 2,
   // energy per gram, as for a mouse: PREY_V for about 20 g
@@ -133,7 +134,7 @@ export function addRabbits() {
       for (const prey of /** @type {Rabbit[]} */ (S.prey))
         if (prey.rabbit && prey.grown && !prey.gone && tileOf(prey.homeX, prey.homeY) === tileIndex)
           grown++;
-      if (SR() < ((GROWN_PER_PATCH - grown) * 30) / MOVE_IN) spawnRabbit(tileIndex, true);
+      if (SR() < ((GROWN_PER_PATCH - grown) * 30) / moveInTime()) spawnRabbit(tileIndex, true);
     }
   }
 }
@@ -152,9 +153,9 @@ export function rabbitStep(rabbit, night) {
       return;
     }
   } else {
-    rabbit.weight = YOUNG_WEIGHT[0] + (YOUNG_WEIGHT[1] - YOUNG_WEIGHT[0]) * (age / YOUNG_SPAN);
+    rabbit.weight = YOUNG_WEIGHT[0] + (YOUNG_WEIGHT[1] - YOUNG_WEIGHT[0]) * (age / youngSpan());
     // too big for most cats now: it moves on to a home range of its own
-    if (age >= YOUNG_SPAN) {
+    if (age >= youngSpan()) {
       rabbit.gone = 1;
       S.rabbitCount.grewUp++;
       return;

@@ -42,7 +42,6 @@ const SLIDERS = [
   ['cost', v => v + '×'],
   ['dodge', v => Math.round(v * 100) + '%'],
   ['traf', v => v + '×'],
-  ['slen', v => v + ' days'],
   ['rain', v => (v < 0.2 ? 'Dry' : v < 0.45 ? 'Mixed' : v < 0.7 ? 'Wet' : 'Very wet')],
   ['bruns', v => v],
   ['bdays', v => v],
@@ -82,8 +81,9 @@ btnGroup('tnrModes', { Off: 1, Steady: 1, Campaign: 1 }, 'tnrMode');
 btnGroup('priors', PRIOR, 'prior');
 // map and starting colony: changes wait in nextSetup until Generate map
 // (land: landscape; k: colonies per side; n0: cats at the start; preset:
-// starting mix of types; mc: follow Noki & Meko; season0: starting season)
-const SETUP = ['land', 'seed', 'k', 'n0', 'preset', 'mc', 'season0', 'climate'],
+// starting mix of types; mc: follow Noki & Meko; season0: starting season;
+// slen: days in a season, which also sets how fast cats grow up and age)
+const SETUP = ['land', 'seed', 'k', 'n0', 'preset', 'mc', 'season0', 'slen', 'climate'],
   nextSetup = {};
 SETUP.forEach(k => (nextSetup[k] = P[k]));
 // Shows "changes waiting" and lights Generate map when nextSetup differs
@@ -159,6 +159,7 @@ const mapSizeText = v => (v === 1 ? '1 colony' : `${v}×${v} = ${v * v} colonies
 for (const [id, format] of [
   ['k', mapSizeText],
   ['n0', v => v],
+  ['slen', v => v + ' days'],
 ]) {
   const slider = $(id);
   slider.value = nextSetup[id];

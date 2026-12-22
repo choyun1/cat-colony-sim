@@ -15,7 +15,7 @@ import { standing } from '../sim/contests.js';
 import { archiveName } from '../sim/archive.js';
 import { map, scale } from './looks.js';
 import { openTab } from './tabs.js';
-import { ACTIVITY_TEXT, FLEE_TEXT, ui } from './charts-and-panels.js';
+import { ACTIVITY_TEXT, FLEE_TEXT, placesKnownText, ui } from './charts-and-panels.js';
 
 // ---------- inspect pane for the selected cat ----------
 // The pane that opens over the map when a cat is clicked (SEL): name, type,
@@ -60,7 +60,15 @@ export function updateInsp() {
           : c.dead === 'Removed'
             ? 'Removed by animal control'
             : 'Died: ' + String(c.dead).toLowerCase();
-  else status = c.held ? 'Trapped for neutering; back soon' : 'Not on the map';
+  else if (c.held) {
+    const stay = S.held.find(held => held.c === c && !held.done);
+    status =
+      stay && stay.why === 'vet'
+        ? 'At the vet; back in a few days'
+        : stay && stay.why === 'hand'
+          ? 'Taken to be neutered; back soon'
+          : 'Trapped for neutering; back soon';
+  } else status = 'Not on the map';
   let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(status)}</div>`;
   if (onMap) {
     html +=
@@ -108,14 +116,7 @@ export function updateInsp() {
           rival = other;
         }
       }
-    // Places it knows (c.kn): water spots are drips and saucers (they have a
-    // kind) and stream or pond edges (stored as [x, y]); everything else,
-    // bowls and garbage piles alike, counts as a bowl here.
     const kittenCount = litterOf(c).length;
-    let bowlsKnown = 0,
-      waterSpotsKnown = 0;
-    for (const place of c.kn.keys())
-      Array.isArray(place) || place.kind ? waterSpotsKnown++ : bowlsKnown++;
     const healthText =
       [
         c.neut ? 'neutered' : '',
@@ -138,7 +139,7 @@ export function updateInsp() {
     ]
       .filter(Boolean)
       .join(' · ');
-    html += `<div class="kv"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ''}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : 'none'}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${bowlsKnown} bowl${bowlsKnown === 1 ? '' : 's'} · ${waterSpotsKnown} water spot${waterSpotsKnown === 1 ? '' : 's'}</span></div>`;
+    html += `<div class="kv"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ''}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : 'none'}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${placesKnownText(c)}</span></div>`;
   }
   $('inspB').innerHTML = html;
   $('inspL').innerHTML =

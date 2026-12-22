@@ -195,7 +195,13 @@ export function record() {
     const adults = S.cats.filter(cat => cat.age >= ADULT),
       adultMean = (/** @type {keyof Traits} */ trait) =>
         adults.length ? adults.reduce((sum, cat) => sum + cat.tr[trait], 0) / adults.length : null;
-    S.thist.push([adultMean('tame'), adultMean('esc'), adultMean('cau'), adultMean('play')]);
+    S.thist.push([
+      adultMean('tame'),
+      adultMean('esc'),
+      adultMean('cau'),
+      adultMean('play'),
+      S.tick / DAY + 1, // the day, for the chart
+    ]);
     if (S.thist.length > 400) S.thist = S.thist.filter((_, i) => i % 2 === 0);
   }
   // share of adults neutered, and the number of cats

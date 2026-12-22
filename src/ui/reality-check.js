@@ -6,6 +6,7 @@
 import { DAY, P, $ } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
 import { ADULT } from '../sim/disease-and-life-cycle.js';
+import { kittenFates } from '../sim/archive.js';
 import { openTabId } from './tabs.js';
 
 // real-world figures: Nutter et al. 2004 (kitten survival, North Carolina colonies); Miller et al. 2014 model inputs from the literature (litters, litter size);
@@ -22,11 +23,10 @@ export function realityRows() {
   const year = 4 * P.slen * DAY, // four seasons of P.slen days, in ticks
     cats = S.cats,
     catCount = cats.length || 1,
-    stillKittens = cats.filter(c => c.age < ADULT).length,
-    // kittens born this run that are no longer kittens: they grew up, died or
-    // left. S.kdead counts only deaths, so a kitten that was adopted or
-    // removed counts as surviving here.
-    kittensWithFate = S.births - stillKittens,
+    // kittens born here that grew up or died; those adopted, removed or gone
+    // before growing up are left out, since nobody knows how they would fare
+    fates = kittenFates(),
+    kittensWithFate = fates.grewUp + fates.died,
     toms = cats.filter(c => !c.fem && c.age >= ADULT),
     queens = cats.filter(c => c.fem && c.age >= ADULT),
     adults = cats.filter(c => c.age >= ADULT),
@@ -35,7 +35,7 @@ export function realityRows() {
   return [
     [
       'Kittens surviving to adulthood',
-      kittensWithFate >= 20 ? (kittensWithFate - S.kdead) / kittensWithFate : null,
+      kittensWithFate >= 20 ? fates.grewUp / kittensWithFate : null,
       v => Math.round(v * 100) + '%',
       [0.1, 0.4],
       'About 25%: 75% of kittens in managed free-roaming colonies died or disappeared before six months',
