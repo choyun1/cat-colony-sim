@@ -641,7 +641,8 @@ export function draw() {
         continue;
       }
       if (p.rabbit) {
-        // seen from above: a round body, a head with two long ears laid back, and a white tail; young ones are small
+        // seen from above: a round body, a head with two long ears in a V (dark rims, pink inside) and a white tail; young
+        // ones are small. The ears stick out past the body so that a rabbit reads as one at a glance.
         const z = p.grown ? 1.5 : 0.7 + (0.3 * p.weight) / 220;
         g.save();
         g.translate(p.x, p.y);
@@ -652,13 +653,20 @@ export function draw() {
         g.ellipse(0, 0, 6, 4, 0, 0, 7);
         g.ellipse(6, 0, 3, 2.5, 0, 0, 7);
         g.fill();
-        g.fillStyle = '#7d5c3a';
-        g.beginPath();
-        g.ellipse(2.5, 1.6, 3.2, 1, -0.2, 0, 7);
-        g.fill();
-        g.beginPath();
-        g.ellipse(2.5, -1.6, 3.2, 1, 0.2, 0, 7);
-        g.fill();
+        for (const side of [-1, 1]) {
+          g.save();
+          g.translate(5.5, side * 1.4);
+          g.rotate(side * 2.65); // back and out from the head
+          g.fillStyle = '#6b4a2c';
+          g.beginPath();
+          g.ellipse(5, 0, 5.8, 1.8, 0, 0, 7);
+          g.fill();
+          g.fillStyle = '#eab5a4';
+          g.beginPath();
+          g.ellipse(5.2, 0, 4.5, 1, 0, 0, 7);
+          g.fill();
+          g.restore();
+        }
         g.fillStyle = '#f4efe6';
         g.beginPath();
         g.arc(-6, 0, 1.8, 0, 7);
