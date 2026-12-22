@@ -1130,3 +1130,14 @@ each file's header for exactly what it does. No changes to
 - **Checks:** traces match (33 cases, so the simulation is unchanged). Smoke
   test `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled`
   kind, 16 flags.
+
+## 2026-12-22 — the live site moves from v74 to commit 3cb5189
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 70 instead of v74. It brings the page redesign and every simulation
+  change since v74, listed in the entries above. The claude.ai artifact still
+  shows v74. Cho said to update the live site.
+- **Checks:** the published page is the one checked for PR 70 after merging
+  `main` (33 trace cases match, smoke test `errors []`). The site built from
+  it was opened at 1400 and 390 px: every tab opens, no page errors, and it
+  is never wider than the screen.
