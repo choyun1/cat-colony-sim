@@ -9,6 +9,9 @@ import {
   TH,
   DAY,
   PREY_V,
+  BIRD_VALUE,
+  RAT_VALUE,
+  BIG_RAT_VALUE,
   BOUT,
   MK,
   P,
@@ -3590,7 +3593,7 @@ export function step() {
         });
         p.gone = 1;
         c.chase = 0;
-        const pv = p.bird ? 14 : p.rat ? (p.big ? 25 : 15) : PREY_V;
+        const pv = PREY_V * (p.bird ? BIRD_VALUE : p.rat ? (p.big ? BIG_RAT_VALUE : RAT_VALUE) : 1);
         S.kills[p.bird ? 'bird' : p.rat ? 'rat' : 'mouse']++;
         if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : 0.15));
         DG[drinkGridIndex(p.x, p.y)] += 1;

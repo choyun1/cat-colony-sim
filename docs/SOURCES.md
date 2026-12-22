@@ -295,11 +295,11 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Energy use at rest | `step` | 0.05 per tick, x0.7 kittens, x0.8 neutered, x0.75 to 1.5 with body condition, x0.75 resting | about 30 energy a day for an intact adult at normal condition | direction cited: neutered cats need less (Bermingham 2010 lists neutering among the factors). The values are a tuning guess. |
 | Energy use moving | `step` | + 0.012 x type speed per tick | | uncited: tuning guess. |
 | Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
-| Mouse | `PREY_V` (`sim/constants.js`) | 10 energy | a third of a resting adult's daily use | see difference 1. |
-| Bird, rat | `step` | 14; 15 (25 for a big rat) | | uncited: tuning guess. |
-| Pounce success | `step` | 1 - `P.dodge` (0.5 by default) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 47% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/breed-6-2026-12-21) | cited range: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). The code is inside the range, above the overall figure. The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
+| Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
+| Bird, rat | `BIRD_VALUE`, `RAT_VALUE`, `BIG_RAT_VALUE` | 1.4, 1.5 and 2.5 mice | | uncited: tuning guess. Written as multiples of a mouse since 2026-12-21, so they scale with it. |
+| Pounce success | `step` | 1 - `P.dodge` (0.65 by default, was 0.5) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 35% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/hunting-2026-12-21; 47% before) | cited: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). Changed 2026-12-21 (difference 2). The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
 | Hunting skill | `step`, `newCat` | adults start clumsy to expert; +3% of the gap per catch, +1.5% per miss, kittens learn near a mother who hunts well and in play | up to about 20 points on pounce success | uncited: tuning guess. |
-| Mammals killed | outcome | | 203 per adult cat per year in the 32-map test (range 19 to 343 across maps) | cited: 139 to 329 for unowned cats (Loss et al. 2013, reality-check panel). Inside the range. |
+| Mammals killed | outcome | | 166 per adult cat per year in the 32-map test (203 before the 2026-12-21 changes) | cited: 139 to 329 for unowned cats (Loss et al. 2013, reality-check panel). Inside the range. |
 | Body reserve | `BODY_RESERVE` (`sim/genetics.js`) | 180 energy (kittens 50) | about 6 days of resting use for an adult, under 2 for a kitten | uncited: tuning guess (no source read on how long a free-roaming cat survives without food). |
 | Rebuilding reserves | `step` | up to 0.06 energy a tick moves into reserve above 55 energy, at 80% efficiency; fat (condition above 1) is used up over 14 DAY | | uncited: tuning guess. |
 | Fat from overeating | `gain`, `FAT_CONVERSION` | 0.6 of what is eaten past full, x appetite | | uncited: tuning guess. |
@@ -313,15 +313,18 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
    mouse is about a third of a day's food. A real adult needs about 220 to
    275 kcal a day (Bermingham 2010) and a mouse gives about 30 to 35
    kcal, about an eighth to a ninth. Kills per cat per year still fall
-   in the Loss 2013 range (203 a year), because most food comes from the
+   in the Loss 2013 range (203 a year before the change), because most food comes from the
    bowls: cats ate about 0.54 mice per adult-day in the 32-map test.
    Halving `PREY_V` would push hunting cats toward starvation unless the
    map held about twice the mice. Recommendation: leave it, and say in
    the code that a sim mouse stands for more food than a real one. The
    mouse figure itself is soft (see Sources read).
+   *Changed 2026-12-21 (Cho: "reduce both"):* `PREY_V` 10 to 4.
 2. **Pounce success, 47%, is above the 32% overall figure** but inside
    the 17% to 70% range by habitat (McGregor 2015). It depends on the
    Prey dodging slider (`P.dodge`, default 0.5). Recommendation: leave it.
+   *Changed 2026-12-21 (Cho):* default `P.dodge` 0.5 to 0.65, giving
+   35%. Both changes together: `notes/NOTES.md`, 2026-12-21.
 
 ### Not yet checked
 

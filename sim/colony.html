@@ -353,7 +353,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var TH = 650;
   var RW = 40;
   var DAY = 600;
-  var PREY_V = 10;
+  var PREY_V = 4;
+  var BIRD_VALUE = 1.4;
+  var RAT_VALUE = 1.5;
+  var BIG_RAT_VALUE = 2.5;
   var BOUT = 8;
   var CELL = 100;
   var MK = 310;
@@ -367,7 +370,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     share: 0.6,
     st: 2,
     cost: 2,
-    dodge: 0.5,
+    // base chance that prey escapes a pounce; 0.65 gives about 34% of pounces catching prey, near the 32%
+    // filmed on feral cats (McGregor 2015; docs/SOURCES.md, area 3). It was 0.5 until 2026-12-21.
+    dodge: 0.65,
     traf: 1,
     wx: true,
     rain: 0.35,
@@ -5413,7 +5418,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     near(preyGrid, c.x, c.y, far, (p, d2) => {
       if (p === c.ign || inRoad(p.x, p.y) || p.rat && p.hid) return;
       const d = Math.sqrt(d2);
-      const gross = (p.bird ? 14 : p.rat ? p.big ? 25 * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 8 : PREY_V) * hm * (1 + 0.3 * desperation(c)) * odds, dc = d / 300 * 4;
+      const gross = PREY_V * (p.bird ? BIRD_VALUE : p.rat ? p.big ? BIG_RAT_VALUE * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05) : 0.8 : 1) * hm * (1 + 0.3 * desperation(c)) * odds, dc = d / 300 * 4;
       if (gross - dc <= bv) return;
       const vis = p.bird ? nt ? hr : sr : p.run ? far : stillPreyRange(c, nt, p);
       if (d > vis) return;
@@ -8194,7 +8199,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           });
           p.gone = 1;
           c.chase = 0;
-          const pv = p.bird ? 14 : p.rat ? p.big ? 25 : 15 : PREY_V;
+          const pv = PREY_V * (p.bird ? BIRD_VALUE : p.rat ? p.big ? BIG_RAT_VALUE : RAT_VALUE : 1);
           S.kills[p.bird ? "bird" : p.rat ? "rat" : "mouse"]++;
           if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : 0.15));
           DG[drinkGridIndex(p.x, p.y)] += 1;

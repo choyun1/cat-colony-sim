@@ -1,0 +1,39 @@
+A: results/hunting-2026-12-21/before.jsonl
+B: results/hunting-2026-12-21/after.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        55.3   52.3  -3.000 ± 3.202 
+Cats, average over the run             56.6   51.5  -5.075 ± 2.395 *
+Cats, lowest                           29.0   26.7  -2.344 ± 1.699 
+Cats, highest                          86.3   83.0  -3.313 ± 2.994 
+Kittens born                            269    240    -29.0 ± 17.0 
+Kittens surviving to adulthood        0.265  0.224  -0.042 ± 0.013 *
+Adults neutered at the end            0.586  0.630  +0.044 ± 0.028 
+Adopted                                51.1   47.3  -3.875 ± 1.266 *
+Taken by animal control               2.375  0.969  -1.406 ± 0.638 *
+Food eaten by bowl raiders            13398  14066      +668 ± 716 
+Litters per breeding queen per year   1.320  1.330  +0.010 ± 0.019 
+Average age at death, adults (years)  2.903  3.046  +0.143 ± 0.067 *
+Average tameness                      0.554  0.558  +0.004 ± 0.016 
+Average aggression                    0.426  0.432  +0.006 ± 0.020 
+Deaths: illness (all kinds)           0.642  0.647  +0.005 ± 0.010 
+Deaths: predators                     0.212  0.213  +0.001 ± 0.014 
+Deaths: starvation                    0.069  0.077  +0.008 ± 0.010 
+Deaths: cars                          0.055  0.038  -0.017 ± 0.007 *
+Deaths: fights and toms               0.016  0.018  +0.002 ± 0.002 
+Deaths: old age                       0.001  0.001  -0.000 ± 0.001 
+Share that are Bullys                 0.136  0.132  -0.004 ± 0.014 
+Share that are Gremlins               0.122  0.156  +0.034 ± 0.018 
+Share that are Bolds                  0.272  0.243  -0.029 ± 0.025 
+Share that are Mellows                0.148  0.146  -0.002 ± 0.015 
+Share that are Loners                 0.175  0.175  +0.000 ± 0.020 
+Share that are Hiders                 0.147  0.147  +0.000 ± 0.016 
+
+* |B - A| is at least 2 standard errors from zero
+
+Hunting (hunting.py):
+before.jsonl 32 success 0.474 mammals/yr 203 mice/adult-day 0.54
+dodge-only.jsonl 32 success 0.337 mammals/yr 202 mice/adult-day 0.54
+dodge-mouse5.jsonl 32 success 0.344 mammals/yr 180 mice/adult-day 0.49
+after.jsonl 32 success 0.346 mammals/yr 166 mice/adult-day 0.45

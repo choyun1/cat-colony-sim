@@ -662,3 +662,42 @@ each file's header for exactly what it does. No changes to
   cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1):
   `ISSUES {}`.
 - Results are under review (produced with AI help).
+
+## 2026-12-21 — a mouse is worth less food, and more pounces miss
+
+- **What changed:** in `src/sim/constants.js`, `PREY_V`, the energy one
+  mouse gives, is 4 (was 10), and the default Mouse dodge chance
+  (`P.dodge`) is 0.65 (was 0.5). Birds and rats are now written as
+  multiples of a mouse (`BIRD_VALUE` 1.4, `RAT_VALUE` 1.5,
+  `BIG_RAT_VALUE` 2.5; same values as before at a mouse of 10, checked
+  by the golden traces matching), so they drop with it to 5.6, 6 and 10.
+- **Why and source:** citation audit, `docs/SOURCES.md`, area 3. A real
+  mouse (about 30 kcal, a soft, commonly quoted figure) is an eighth to
+  a ninth of an adult cat's 220 to 275 kcal a day (Bermingham et al.
+  2010, Br J Nutr); a sim mouse was a third of a resting adult's 30
+  energy a day, and is now about an eighth. Feral cats filmed by collar
+  cameras caught prey in 32% of hunts (McGregor et al. 2015, PLOS ONE);
+  the sim's pounces caught prey 47% of the time, now 35%. Cho chose to
+  reduce both (2026-12-21).
+- **Tuning runs (32-map Default, `tools/batch.mjs`, 6 years; before =
+  main with `BREED` 6.0; `results/hunting-2026-12-21/`, with
+  `hunting.py` for the hunting figures):** dodge 0.65 alone: pounce
+  success 34%, cats on average -3.6 ± 1.9. Dodge 0.65 with a mouse of 5:
+  cats on average -6.2 ± 2.0. Dodge 0.65 with a mouse of 4 (chosen, the
+  closest to the sources): see below. The two mouse values are within
+  noise of each other because most food comes from the bowls.
+- **Effect of the change (B - A, mean ± SE of paired differences):**
+  cats on average 56.6 to 51.5, -5.1 ± 2.4; cats at the end -3.0 ± 3.2;
+  kittens born -29 ± 17; kittens surviving to adulthood 0.265 to 0.224,
+  -0.042 ± 0.013 (Nutter 2004: about 25%); adopted -3.9 ± 1.3; share of
+  deaths from starvation +0.008 ± 0.010; mammals killed per adult cat per
+  year 203 to 166 (Loss 2013: 139 to 329); mice eaten per adult-day 0.54
+  to 0.45. This moves the colony toward fewer cats, against the usual
+  "slightly more cats" bias; Cho asked for it.
+- **Checks:** trace check fails as expected; traces re-recorded (32
+  cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
+  known `stalled` kind, 3 flags (1 or 2 before), all in run 5
+  (Industrial lot), the first a thin cat (body condition 0.63) staying
+  put from day 16 to 18. Thin cats are more common with less food from
+  mice; not looked into further.
+- Results are under review (produced with AI help).
