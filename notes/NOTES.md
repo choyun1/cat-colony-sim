@@ -1166,6 +1166,31 @@ each file's header for exactly what it does. No changes to
   1400 and 390 px: the slider works, no page errors, and it is never wider
   than the screen.
 
+## 2026-12-22 — step() split into named functions: 1.75x faster
+
+- **What changed (`src/sim/step.js`):** as part of the names-and-comments
+  pass (Cho asked on 2026-12-22 to split step() at the same time), step()
+  is now a short list of calls to named functions: the world (weather,
+  prey, traffic, wild animals), people and newcomers, 21 phases for each
+  cat, meals, friendships and death records. The functions run in the
+  same order, so the random draws are the same. Why it is faster: V8's
+  optimizing compiler refuses functions over 60 KB of bytecode, and
+  step() was over 114 KB (profile of 2026-12-21,
+  `/mnt/project-files/diagnostics/profile-2026-12-21/`); the pieces are
+  small enough to be optimized.
+- **Behavior:** unchanged. Golden traces match (33 cases, every
+  checkpoint identical), and the 32-map outputs below are identical.
+- **32-map Default test** (`results/step-split-2026-12-22/`, before =
+  step.js as of 8e77e39, after = the split; paired by map): seconds per
+  map 161.9 before, 92.5 after, -69.4 ± 2.4, 1.75x faster; all 32 maps give
+  identical outputs apart from the time. The machine was slower than on
+  2026-12-21 (86 s/map after PR 29), so the ratio is the result, not the
+  seconds.
+- **Also found, not changed:** strays arrive 30% female (now marked a
+  tuning guess in docs/SOURCES.md, area 5). In `kittenStages`, a mother
+  counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
+  so that branch never fires.
+
 ## 2026-12-22 — the land changes gradually through the year
 
 - **What changed (`src/ui/paint.js`, `src/ui/looks.js`, drawing only):** Cho
