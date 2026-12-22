@@ -81,6 +81,9 @@ export const TW = 1000,
   // mouse (about 30 kcal) is of a real cat's 220 to 275 kcal a day (Bermingham 2010; docs/SOURCES.md,
   // area 3). It was 10 until 2026-12-21 (NOTES.md).
   PREY_V = 4,
+  // Speed of the final rush at prey, times the cat's walking speed (was 1.6). Real cats walk at about 0.6 m/s and gallop at 3.2 to
+  // 4.3 m/s, 5 to 7 times as fast (Verdugo et al. 2013; Kim et al. 2014); 2.4 itself is a tuning guess (NOTES.md, 2026-12-22).
+  RUSH_SPEED = 2.4,
   // a bird, rat or big rat is worth this many mice
   BIRD_VALUE = 1.4,
   RAT_VALUE = 1.5,

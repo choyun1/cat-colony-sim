@@ -171,10 +171,15 @@ export const archiveName = entry =>
     : '';
 
 // Generation in the female line: 0 for a cat whose mother is not in the
-// archive, else the mother's generation + 1 (cached in entry.gen).
+// archive, else the mother's generation + 1. Cached in generations, not
+// in the entry: the panels ask for generations while drawing, and drawing
+// must not change the simulation's state (NOTES.md, 2026-12-22).
+const generations = new WeakMap();
 export function archiveGeneration(entry) {
   if (!entry) return 0;
-  if (entry.gen != null) return entry.gen;
+  if (generations.has(entry)) return generations.get(entry);
   const mother = entry.momId != null ? S.arch.get(entry.momId) : null;
-  return (entry.gen = mother ? archiveGeneration(mother) + 1 : 0);
+  const generation = mother ? archiveGeneration(mother) + 1 : 0;
+  generations.set(entry, generation);
+  return generation;
 }
