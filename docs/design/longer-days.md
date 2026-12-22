@@ -196,7 +196,8 @@ Recommendation: **A**.
 5. **Caretakers' rounds** (decision 6).
 
 Each long run would be announced first. The live site stays on its current
-version until Cho says otherwise.
+version until Cho says otherwise. (2026-12-22: Cho has since asked for the
+live site to follow `main` by itself, so it shows the 1,200-tick day.)
 
 **Watch out for:** `adT` counts adult time in ticks, so the handoff's
 "deaths / `adT` x 24000" becomes x 48000. Saved batch results from before the
