@@ -4,7 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
-import { $, clamp } from '../sim/constants.js';
+import { $, clamp, mulberry } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
 import { yearPhase } from '../sim/weather.js';
 import { hexC, mixC, kfAt, lookOf } from '../sim/season-looks.js';
@@ -88,6 +88,35 @@ export function seasonLook() {
           yp,
         ),
   };
+}
+// How far apart the trees of one place are in timing: the standard deviation
+// of single trees' dates, as a share of a year. 4.0 days for budburst and
+// 8.5 days for autumn, the averages over 14 populations of 9 European tree
+// species (Denéchère et al. 2021; NOTES.md, 2026-12-22).
+const SPRING_SPREAD = 4.0 / 365,
+  AUTUMN_SPREAD = 8.5 / 365,
+  // times of year (0 to 1) when a tree's timing switches from its spring
+  // offset to its autumn one, in full leaf, and back, when trees are bare
+  FULL_LEAF_FROM = 0.25,
+  FULL_LEAF_TO = 0.45,
+  BARE = 0.94;
+// The season's look for one tree, which buds, turns and drops its leaves a
+// little before or after its neighbors, by the same amount every year. u and
+// v (0 to 1) are the tree's own two random numbers.
+export function treeLook(SL, u, v) {
+  if (!SL) return SL;
+  // Two independent numbers from the normal distribution (Box-Muller), kept
+  // within 2.5 standard deviations. u and v are mixed first, because v also
+  // decides whether the tree is an evergreen and its autumn color.
+  const random = mulberry(Math.floor(u * 1e9) ^ Math.floor(v * 2e9)),
+    size = Math.min(2.5, Math.sqrt(-2 * Math.log(1 - random()))),
+    angle = 2 * Math.PI * random(),
+    spring = SPRING_SPREAD * size * Math.cos(angle),
+    autumn = AUTUMN_SPREAD * size * Math.sin(angle),
+    towardAutumn =
+      SL.yp >= BARE ? 0 : clamp((SL.yp - FULL_LEAF_FROM) / (FULL_LEAF_TO - FULL_LEAF_FROM), 0, 1),
+    yp = (SL.yp - spring - (autumn - spring) * towardAutumn + 1) % 1;
+  return { ...SL, den: kfAt(SL.L.den, yp), aut: kfAt(SL.L.aut, yp), leaf: kfAt(SL.L.leaf, yp) };
 }
 // one tree, seen from above: an evergreen keeps its color; a deciduous tree goes from buds to full green to autumn color to bare branches
 export function drawTree(g, x, y, s, u, v, SL, ev) {
