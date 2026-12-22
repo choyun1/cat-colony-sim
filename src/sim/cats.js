@@ -121,10 +121,10 @@ export function napTry(cat) {
  * @param {number} type
  * @param {number} x
  * @param {number} y
- * @param {number} [energy]
- * @param {number} [ability]
- * @param {Traits} [genes]
- * @param {CoatGenes} [coatGenes]
+ * @param {number | null} [energy]
+ * @param {number | null} [ability]
+ * @param {Traits | null} [genes]
+ * @param {CoatGenes | null} [coatGenes]
  * @param {boolean} [female]
  * @returns {Cat}
  */
