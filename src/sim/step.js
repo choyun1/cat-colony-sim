@@ -4810,9 +4810,9 @@ function pounce(c, goalDist) {
     }
   }
 }
-// Calls, heat, mating and birth.
+// Calls, and coming into heat (only awake cats).
 /** @param {Cat} c */
-function breed(c) {
+function callAndComeIntoHeat(c) {
   if (P.voc && (S.tick + c.id) % 30 === 0) {
     if (c.estrus > 0 && SR() < 0.08) view.say(c, 'yowl');
     else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, 'mew');
@@ -4841,6 +4841,12 @@ function breed(c) {
     logEvent(c, 'heat', 'Came into heat');
     view.say(c, 'yowl');
   }
+}
+// Heat, mating, pregnancy and birth. Runs every tick, awake or asleep: until
+// 2026-12-22 it ran only while the cat was awake, so a pregnancy took twice
+// as long as set (notes/2026-12-22-pregnancy-during-sleep.md).
+/** @param {Cat} c */
+function heatAndPregnancy(c) {
   if (c.estrus > 0) {
     c.estrus--;
     // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
@@ -4903,6 +4909,15 @@ function breed(c) {
         ),
       ),
       nest = /** @type {Point} */ (findNest(c));
+    // giving birth wakes her
+    if (c.sleep) {
+      c.sleep = false;
+      c.napT = 0;
+      c.woke = S.tick;
+      c.pile = 0;
+      c.tgt = null;
+      c.dec = 0;
+    }
     c.E -= 30;
     c.cool = clockTicks(500);
     S.births += litterSize;
@@ -5270,6 +5285,7 @@ export function step() {
     if (rebuildReserves(c)) continue;
     if (checkDisease(c)) continue;
     if (kittenStages(c)) continue;
+    heatAndPregnancy(c);
     if (sleepOrWake(c, isNight)) continue;
     if (checkTargetAndGroom(c, isNight)) continue;
     chooseWhenDue(c, isNight);
@@ -5281,7 +5297,7 @@ export function step() {
     followRoute(c, move);
     const goalDist = takeStep(c, move, isNight);
     pounce(c, goalDist);
-    breed(c);
+    callAndComeIntoHeat(c);
   }
   startCatFlu(tileCount);
   serveMeals();

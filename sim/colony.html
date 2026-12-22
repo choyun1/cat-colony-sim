@@ -3598,7 +3598,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var NEST_A = 3 * DAY;
   var WEAN_A = 6.4 * DAY;
   var ADULT = 18 * DAY;
-  var BREED = 6;
+  var BREED = 1.5;
   var setLifeClock = () => {
     YEAR = 4 * P.slen * DAY;
     NEST_A = Math.round(0.075 * YEAR);
@@ -9937,7 +9937,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
   }
-  function breed(c) {
+  function callAndComeIntoHeat(c) {
     if (P.voc && (S.tick + c.id) % 30 === 0) {
       if (c.estrus > 0 && SR() < 0.08) view.say(c, "yowl");
       else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, "mew");
@@ -9950,6 +9950,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       logEvent(c, "heat", "Came into heat");
       view.say(c, "yowl");
     }
+  }
+  function heatAndPregnancy(c) {
     if (c.estrus > 0) {
       c.estrus--;
       if ((S.tick + c.id) % clockTicks(15) === 0) {
@@ -9984,6 +9986,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           (2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c))
         )
       ), nest = findNest(c);
+      if (c.sleep) {
+        c.sleep = false;
+        c.napT = 0;
+        c.woke = S.tick;
+        c.pile = 0;
+        c.tgt = null;
+        c.dec = 0;
+      }
       c.E -= 30;
       c.cool = clockTicks(500);
       S.births += litterSize;
@@ -10271,6 +10281,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (rebuildReserves(c)) continue;
       if (checkDisease(c)) continue;
       if (kittenStages(c)) continue;
+      heatAndPregnancy(c);
       if (sleepOrWake(c, isNight)) continue;
       if (checkTargetAndGroom(c, isNight)) continue;
       chooseWhenDue(c, isNight);
@@ -10282,7 +10293,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       followRoute(c, move);
       const goalDist = takeStep(c, move, isNight);
       pounce(c, goalDist);
-      breed(c);
+      callAndComeIntoHeat(c);
     }
     startCatFlu(tileCount);
     serveMeals();
