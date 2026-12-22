@@ -4974,7 +4974,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     setLifeClock();
     buildMap();
     initGrids();
-    const KK = K * K;
+    const tileCount = K * K;
     setS({
       tick: 0,
       nid: 1,
@@ -4984,7 +4984,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       nextCar: ROADS.map(() => Math.floor(rnd(5, 40))),
       busy: ROADS.map(() => 0),
       coys: [],
-      coyN: KK,
+      coyN: tileCount,
       coyWeek: { nights: 0, fed: 0 },
       coyMice: 0,
       kdead: 0,
@@ -5052,13 +5052,31 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       mcs: [],
       extra: null
     });
-    for (let ti = 0; ti < KK; ti++) {
-      const [ox, oy] = tileOrigin(ti), L = LY[ti];
-      L.stn.forEach(([x, y], q) => S.stn.push({ x: ox + x, y: oy + y, q, ti, stock: 30, clk: 0 }));
-      if (L.kind === "city")
-        for (const [x, y, k] of L.scraps || [])
-          S.dumps.push({ x: ox + x, y: oy + y, ti, stock: 10, clk: 0, dump: true, city: k });
-      else S.dumps.push({ x: ox + L.dump[0], y: oy + L.dump[1], ti, stock: 10, clk: 0, dump: true });
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
+      layout.stn.forEach(
+        ([x, y], q) => S.stn.push({ x: originX + x, y: originY + y, q, ti: tileIndex, stock: 30, clk: 0 })
+      );
+      if (layout.kind === "city")
+        for (const [x, y, scrapKind] of layout.scraps || [])
+          S.dumps.push({
+            x: originX + x,
+            y: originY + y,
+            ti: tileIndex,
+            stock: 10,
+            clk: 0,
+            dump: true,
+            city: scrapKind
+          });
+      else
+        S.dumps.push({
+          x: originX + layout.dump[0],
+          y: originY + layout.dump[1],
+          ti: tileIndex,
+          stock: 10,
+          clk: 0,
+          dump: true
+        });
     }
     setOverlayGrids(newOverlayGrids());
     setOverlayStamp(-1);
@@ -5071,68 +5089,69 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.passFed = 0;
     S.cityT = [];
     S.wildT = [];
-    for (let ti = 0; ti < KK; ti++) (LY[ti].kind === "city" ? S.cityT : S.wildT).push(ti);
-    const mix = PRESETS[P.preset](), tot = mix.reduce((a, b) => a + b, 0);
-    for (let ti = 0; ti < KK; ti++) {
-      const counts = mix.map((m) => Math.floor(P.n0 * m / tot));
-      let short = P.n0 - counts.reduce((a, b) => a + b, 0);
-      for (let i = 0; short > 0; i = (i + 1) % 6)
-        if (mix[i]) {
-          counts[i]++;
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
+      (LY[tileIndex].kind === "city" ? S.cityT : S.wildT).push(tileIndex);
+    const typeShares = PRESETS[P.preset](), shareTotal = typeShares.reduce((sum, share) => sum + share, 0);
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      const counts = typeShares.map((share) => Math.floor(P.n0 * share / shareTotal));
+      let short = P.n0 - counts.reduce((sum, count) => sum + count, 0);
+      for (let type = 0; short > 0; type = (type + 1) % 6)
+        if (typeShares[type]) {
+          counts[type]++;
           short--;
         }
       if (P.preset === "Peaceful + 1 bully") {
-        const j = counts.indexOf(Math.max(...counts));
-        counts[j]--;
+        const commonest = counts.indexOf(Math.max(...counts));
+        counts[commonest]--;
         counts[0] = 1;
       }
-      counts.forEach((c, t) => {
-        for (let i = 0; i < c; i++) {
-          const [x, y] = homeSpot(t, ti);
-          S.cats.push(newCat(t, x, y));
+      counts.forEach((count, type) => {
+        for (let i = 0; i < count; i++) {
+          const [x, y] = homeSpot(type, tileIndex);
+          S.cats.push(newCat(type, x, y));
         }
       });
     }
     if (P.mc) {
-      const L = LY[0];
-      let hx = L.stn[0][0] - 40, hy = L.stn[0][1] + 40;
-      if (water(hx, hy)) [hx, hy] = fieldSpot(0);
-      const no = newCat(2, hx, hy, 95, 1.15), me = newCat(3, hx + 10, hy + 6, 95, 0.95);
-      no.age = me.age = ADULT + 100;
-      no.life = me.life = 14 * YEAR;
-      makeMC(no, "Noki", "#f1dcb4");
-      makeMC(me, "Meko", "#e8913f");
-      no.hero = me.hero = true;
-      no.fem = me.fem = false;
-      no.cg = { O: [1], A: [1, 0], D: [0, 0], S: [1, 0], T: [0, 0] };
-      me.cg = { O: [1], A: [1, 1], D: [1, 1], S: [0, 0], T: [1, 1] };
-      no.coat = coatOf(no.cg);
-      me.coat = coatOf(me.cg);
-      no.kin = me.id;
-      me.kin = no.id;
-      no.fr.set(me.id, 1);
-      me.fr.set(no.id, 1);
-      logEvent(no, "start", "Arrived with his brother Meko");
-      logEvent(me, "start", "Arrived with his brother Noki");
-      S.cats.push(no, me);
-      S.mcs.push(no, me);
+      const layout = LY[0];
+      let homeX = layout.stn[0][0] - 40, homeY = layout.stn[0][1] + 40;
+      if (water(homeX, homeY)) [homeX, homeY] = fieldSpot(0);
+      const noki = newCat(2, homeX, homeY, 95, 1.15), meko = newCat(3, homeX + 10, homeY + 6, 95, 0.95);
+      noki.age = meko.age = ADULT + 100;
+      noki.life = meko.life = 14 * YEAR;
+      makeMC(noki, "Noki", "#f1dcb4");
+      makeMC(meko, "Meko", "#e8913f");
+      noki.hero = meko.hero = true;
+      noki.fem = meko.fem = false;
+      noki.cg = { O: [1], A: [1, 0], D: [0, 0], S: [1, 0], T: [0, 0] };
+      meko.cg = { O: [1], A: [1, 1], D: [1, 1], S: [0, 0], T: [1, 1] };
+      noki.coat = coatOf(noki.cg);
+      meko.coat = coatOf(meko.cg);
+      noki.kin = meko.id;
+      meko.kin = noki.id;
+      noki.fr.set(meko.id, 1);
+      meko.fr.set(noki.id, 1);
+      logEvent(noki, "start", "Arrived with his brother Meko");
+      logEvent(meko, "start", "Arrived with his brother Noki");
+      S.cats.push(noki, meko);
+      S.mcs.push(noki, meko);
     }
-    for (let i = 0; i < 160 * KK; i++) spawnPrey();
-    S.carers = LY.map((_, ti) => makeCarer(ti));
+    for (let i = 0; i < 160 * tileCount; i++) spawnPrey();
+    S.carers = LY.map((_, tileIndex) => makeCarer(tileIndex));
     makeNeighbors();
     S.wild = [];
     S.swoops = [];
-    S.wpop = LY.map((L) => [...WILD_START_COUNTS[L.kind] || WILD_START_COUNTS.farm]);
+    S.wpop = LY.map((layout) => [...WILD_START_COUNTS[layout.kind] || WILD_START_COUNTS.farm]);
     S.wweek = LY.map(() => ({ nights: 0, fed: 0, raids: 0 }));
     S.raided = 0;
     S.sprayed = 0;
-    S.dogT = LY.map((L) => L.kind === "city" ? 1.3 : 0);
-    for (let ti = 0; ti < KK; ti++) {
-      if (LY[ti].kind !== "city") continue;
-      const n = SR() < 0.2 ? 0 : SR() < 0.55 ? 1 : 2;
-      for (let i = 0; i < n; i++) {
-        const [x, y] = fieldSpot(ti);
-        spawnWild("dog", ti, x, y);
+    S.dogT = LY.map((layout) => layout.kind === "city" ? 1.3 : 0);
+    for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
+      if (LY[tileIndex].kind !== "city") continue;
+      const strayDogs = SR() < 0.2 ? 0 : SR() < 0.55 ? 1 : 2;
+      for (let i = 0; i < strayDogs; i++) {
+        const [x, y] = fieldSpot(tileIndex);
+        spawnWild("dog", tileIndex, x, y);
         S.wild[S.wild.length - 1].res = 1;
       }
     }
@@ -5155,8 +5174,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     });
     setFloodBg(null);
     if (P.care)
-      for (const s of S.stn) s.stock = s.q < P.st ? 7 * P.food * P.share / P.st * DAY * 0.5 : 30;
-    for (const s of S.stn) s.water = 1;
+      for (const station of S.stn)
+        station.stock = station.q < P.st ? 7 * P.food * P.share / P.st * DAY * 0.5 : 30;
+    for (const station of S.stn) station.water = 1;
     S.hw = 0;
     S.kills = { mouse: 0, bird: 0, rat: 0 };
     buildWater();
