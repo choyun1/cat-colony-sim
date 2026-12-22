@@ -445,7 +445,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   </div>
   <div class="topics" data-chapter-of="people" hidden>
     <details><summary>People</summary>
-      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit at random, walk the field, and take home one cat they can get near, weighted by preference and tameness. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
+      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, take home one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
     </details>
     <details><summary>Trust</summary>
       <p><b>Trust.</b> Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
@@ -8261,28 +8261,57 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
   }
+  var ADOPTER_LOOK = DAY / 6;
+  var ADOPTER_WALK = 2.4;
+  var ADOPTER_SPARE = DAY / 60;
+  var ADOPTER_LATEST = DAY / 4;
+  var ticksToNightfall = (dayShare) => (nightStart() - dayShare) * DAY;
+  function nearestRoadside(x, y) {
+    let best = null, bestDist = Infinity;
+    for (const road of ROADS)
+      for (let along = 0; along <= road.len; along += 20) {
+        const [roadX, roadY] = roadAt(road, along);
+        if (roadX < 0 || roadX > W || roadY < 0 || roadY > H) continue;
+        const dist = Math.hypot(x - roadX, y - roadY), offset = road.w / 2 + 12;
+        if (dist - offset < bestDist && dist > offset) {
+          bestDist = dist - offset;
+          best = [roadX + (x - roadX) / dist * offset, roadY + (y - roadY) / dist * offset];
+        }
+      }
+    return best && !water(best[0], best[1]) ? best : null;
+  }
   function sendAdopters(dayShare, tileCount) {
-    if (P.adopt && dayShare < 0.5 && S.hum.filter((person) => person.kind === "adopt").length < tileCount && SR() < P.rate * tileCount / (7 * DAY * 0.5)) {
-      const tileIndex = Math.floor(rnd(0, tileCount)), [originX, originY] = tileOrigin(tileIndex), [startX, startY] = fieldSpot(tileIndex), [walkX, walkY] = fieldSpot(tileIndex);
-      S.hum.push({
-        kind: "adopt",
-        ox: originX,
-        oy: originY,
-        sx: startX,
-        sy: startY,
-        x: startX,
-        y: startY,
-        look: 420,
-        wx: walkX,
-        wy: walkY,
-        age: 0
-      });
+    const daylightLeft = ticksToNightfall(dayShare), arrivalTicks = nightStart() * DAY - ADOPTER_LATEST;
+    if (P.adopt && daylightLeft > ADOPTER_LATEST && S.hum.filter((person) => person.kind === "adopt").length < tileCount && SR() < P.rate * tileCount / (7 * arrivalTicks)) {
+      const tileIndex = Math.floor(rnd(0, tileCount)), [originX, originY] = tileOrigin(tileIndex), reach = (daylightLeft - ADOPTER_LOOK - ADOPTER_SPARE) / 2 * ADOPTER_WALK;
+      for (let tries = 0; tries < 40; tries++) {
+        const [lookX, lookY] = fieldSpot(tileIndex), roadside = nearestRoadside(lookX, lookY);
+        if (!roadside) continue;
+        const [startX, startY] = roadside;
+        if (Math.hypot(lookX - startX, lookY - startY) > reach || crossesWater(startX, startY, lookX, lookY))
+          continue;
+        S.hum.push({
+          kind: "adopt",
+          ox: originX,
+          oy: originY,
+          sx: startX,
+          sy: startY,
+          x: startX,
+          y: startY,
+          arriving: true,
+          look: ADOPTER_LOOK,
+          wx: lookX,
+          wy: lookY,
+          age: 0
+        });
+        break;
+      }
     }
   }
-  function moveCaretakersAndAdopters() {
+  function moveCaretakersAndAdopters(dayShare) {
     const typePreference = PREF[P.pref];
     for (const person of S.hum) {
-      let goalX, goalY, speed = person.kind === "care" ? 2.4 : 1.5;
+      let goalX, goalY, speed = person.kind === "care" ? 2.4 : ADOPTER_WALK;
       if (person.kind === "adopt" && ++person.age > 2400) {
         person.done = true;
         S.hTimeout = (S.hTimeout || 0) + 1;
@@ -8411,14 +8440,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           }
         }
       } else {
+        const walkBack = Math.hypot(person.x - person.sx, person.y - person.sy) / ADOPTER_WALK;
+        if (!person.leaving && ticksToNightfall(dayShare) < walkBack + ADOPTER_SPARE) {
+          person.arriving = false;
+          person.look = 0;
+        }
         if (person.leaving) {
           goalX = person.sx;
           goalY = person.sy;
-          speed = 1.8;
           if (Math.hypot(person.x - person.sx, person.y - person.sy) < 4) {
             person.done = true;
             continue;
           }
+        } else if (person.arriving) {
+          goalX = person.wx;
+          goalY = person.wy;
+          if (Math.hypot(person.x - person.wx, person.y - person.wy) < 5) person.arriving = false;
         } else if (person.look > 0) {
           person.look--;
           goalX = person.wx;
@@ -8427,7 +8464,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (Math.hypot(person.x - person.wx, person.y - person.wy) < 5) {
             person.wx = clamp(person.x + rnd(-140, 140), person.ox + 40, person.ox + 960);
             person.wy = clamp(person.y + rnd(-100, 100), person.oy + 40, person.oy + 610);
-            if (inRoad(person.wx, person.wy) || water(person.wx, person.wy) || crossesWater(person.x, person.y, person.wx, person.wy)) {
+            if (inRoad(person.wx, person.wy) || water(person.wx, person.wy) || crossesWater(person.x, person.y, person.wx, person.wy) || crossesWater(person.wx, person.wy, person.sx, person.sy)) {
               person.wx = person.x;
               person.wy = person.y;
             }
@@ -8583,7 +8620,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     evaporateBowlWater();
     runCaretakerDay(dayShare);
     sendAdopters(dayShare, tileCount);
-    moveCaretakersAndAdopters();
+    moveCaretakersAndAdopters(dayShare);
     updatePassersBy(isNight);
     fillAgents();
     for (const c of S.cats) {
@@ -12689,8 +12726,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (k === "hum")
       return [
         "Adopter",
-        o.leaving ? o.took ? "Leaving with a cat" : "Leaving empty-handed" : "Looking for a cat to take home",
-        "Visits at random and takes home one cat it can get near, favoring tame cats and the chosen preference."
+        o.leaving ? o.took ? "Leaving with a cat" : "Leaving empty-handed" : o.arriving ? "Walking in from the road" : "Looking for a cat to take home",
+        "Comes by day, looks around for about 4 hours, is gone by dark, and takes home one cat it can get near, favoring tame cats and the chosen preference."
       ];
     if (k === "walk")
       return [
