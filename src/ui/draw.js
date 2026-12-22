@@ -504,6 +504,203 @@ function drawVocs(g, small) {
   g.globalAlpha = 1;
   g.textAlign = 'left';
 }
+// Real sizes in cm (nose to rump, then tail) for the night visitors, so that they are drawn to the same scale as the cats
+// (sources: NOTES.md, 2026-12-22, animal drawings; the dog's length is an estimate for a medium stray).
+// halfWidth is a drawing choice: stout raccoons and skunks, slim foxes.
+const PX_PER_CM = 0.35, // a grown female cat, about 50 cm, is drawn about 17.6 px long
+  VISITOR_SIZE = {
+    raccoon: { body: 57, tail: 26, halfWidth: 7.8 },
+    opossum: { body: 41, tail: 29, halfWidth: 7 },
+    skunk: { body: 37, tail: 22, halfWidth: 7.5 },
+    fox: { body: 60, tail: 37, halfWidth: 5.6 },
+    dog: { body: 90 },
+    coyote: { body: 90 },
+  };
+// four legs showing past the body, as pairs of [x, y] from hip to paw
+function drawLegs(g, col, width, legs) {
+  g.strokeStyle = col;
+  g.lineWidth = width;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const [x1, y1, x2, y2] of legs)
+    for (const side of [-1, 1]) {
+      g.moveTo(side * x1, y1);
+      g.lineTo(side * x2, y2);
+    }
+  g.stroke();
+  g.lineCap = 'butt';
+}
+// A stray dog from above: broad chest, ears folded at the back of a wide head with rounded flaps falling
+// outward and forward, a blunt pale muzzle with a black nose, and a curled-up tail. Drawn 31 units long, nose at y = -17.
+function drawDog(g, a) {
+  const z = (VISITOR_SIZE.dog.body * PX_PER_CM) / 31,
+    coat = WILD.dog.col,
+    dark = '#6b4230',
+    line = '#1a1612';
+  g.save();
+  g.translate(a.x, a.y);
+  g.rotate((a.h || 0) + Math.PI / 2);
+  g.scale(z, z);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.beginPath();
+  g.ellipse(1.5, 4, 7.5, 12, 0, 0, 7);
+  g.fill();
+  const legs = [
+    [4, -1, 6.6, -4.5],
+    [3.5, 11, 5.6, 15.5],
+  ];
+  drawLegs(g, line, 4.6, legs);
+  drawLegs(g, coat, 2.8, legs);
+  for (const [col, width] of [
+    [line, 4.4],
+    [coat, 2.6],
+  ]) {
+    g.strokeStyle = col;
+    g.lineWidth = width;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, 12);
+    g.bezierCurveTo(0, 20, 8, 22, 8, 16);
+    g.stroke();
+  }
+  g.lineCap = 'butt';
+  g.strokeStyle = line;
+  g.lineWidth = 1.2;
+  const body = () => {
+    g.beginPath();
+    g.moveTo(0, -7);
+    g.bezierCurveTo(8.5, -7, 7.5, 2, 4.8, 6);
+    g.bezierCurveTo(6.5, 13, 3, 14, 0, 14);
+    g.bezierCurveTo(-3, 14, -6.5, 13, -4.8, 6);
+    g.bezierCurveTo(-7.5, 2, -8.5, -7, 0, -7);
+    g.closePath();
+  };
+  body();
+  g.fillStyle = coat;
+  g.fill();
+  g.stroke();
+  // head, then muzzle
+  g.fillStyle = coat;
+  g.beginPath();
+  g.ellipse(0, -8, 6, 5.6, 0, 0, 7);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#e8d6b8';
+  g.beginPath();
+  g.ellipse(0, -14.3, 2.5, 3.1, 0, 0, 7);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#14110e';
+  g.beginPath();
+  g.ellipse(0, -16, 1.7, 1.2, 0, 0, 7);
+  g.fill();
+  g.lineJoin = 'round';
+  for (const side of [-1, 1]) {
+    // each ear folds at the back of the head, and a rounded flap falls outward and forward from the fold;
+    // the darker wedge is the inside of the ear, seen under the fold
+    g.fillStyle = '#3d2618';
+    g.beginPath();
+    g.moveTo(side * 3.6, -3.4);
+    g.lineTo(side * 2.1, -5.8);
+    g.lineTo(side * 4.6, -7.4);
+    g.closePath();
+    g.fill();
+    g.fillStyle = dark;
+    g.beginPath();
+    g.moveTo(side * 3.6, -3.4);
+    g.lineTo(side * 8.6, -5.2);
+    g.quadraticCurveTo(side * 10.8, -6.2, side * 10.6, -8.6);
+    g.quadraticCurveTo(side * 10.2, -13.0, side * 7.8, -13.4);
+    g.quadraticCurveTo(side * 5.8, -13.4, side * 4.9, -9.0);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.lineJoin = 'miter';
+  g.fillStyle = night() ? '#ffe08a' : '#14110e';
+  g.beginPath();
+  g.arc(-1.9, -10.6, 0.8, 0, 7);
+  g.arc(1.9, -10.6, 0.8, 0, 7);
+  g.fill();
+  g.restore();
+}
+// A coyote from above: as long as a dog but much narrower, with long thin legs, big pointed ears, a thin muzzle and a
+// straight bushy tail with a black tip. Drawn 32 units long, nose at y = -19.
+function drawCoyote(g, k) {
+  const z = (VISITOR_SIZE.coyote.body * PX_PER_CM) / 32,
+    coat = '#a08a6c',
+    line = '#2a2016';
+  g.save();
+  g.translate(k.x, k.y);
+  g.rotate((k.h || 0) + Math.PI / 2);
+  g.scale(z, z);
+  g.fillStyle = 'rgba(0,0,0,.3)';
+  g.beginPath();
+  g.ellipse(1.5, 4, 4.5, 12, 0, 0, 7);
+  g.fill();
+  const legs = [
+    [2.4, -1, 4.6, -4.5],
+    [2, 10, 4.4, 15],
+  ];
+  drawLegs(g, line, 3.2, legs);
+  drawLegs(g, '#b8946a', 1.7, legs);
+  g.strokeStyle = line;
+  g.lineWidth = 1.1;
+  g.fillStyle = coat;
+  g.beginPath();
+  g.ellipse(0, 18, 2.5, 6.5, 0, 0, 7);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#1c1814';
+  g.beginPath();
+  g.ellipse(0, 22.6, 1.7, 2.2, 0, 0, 7);
+  g.fill();
+  g.fillStyle = coat;
+  g.beginPath();
+  g.ellipse(0, 2.5, 3.9, 10.5, 0, 0, 7);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#5a4a38';
+  g.lineWidth = 1.8;
+  g.beginPath();
+  g.moveTo(0, -4);
+  g.lineTo(0, 11);
+  g.stroke();
+  g.strokeStyle = line;
+  g.lineWidth = 1.1;
+  // ears behind a narrow wedge of a head
+  g.fillStyle = '#b8794a';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 1.2, -11);
+    g.lineTo(side * 5, -15);
+    g.lineTo(side * 4, -7);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.fillStyle = coat;
+  g.beginPath();
+  g.moveTo(-3.2, -7);
+  g.lineTo(-2.9, -11);
+  g.lineTo(-1.1, -18.4);
+  g.lineTo(1.1, -18.4);
+  g.lineTo(2.9, -11);
+  g.lineTo(3.2, -7);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#14110e';
+  g.beginPath();
+  g.arc(0, -18.4, 1.1, 0, 7);
+  g.fill();
+  g.fillStyle = '#ffe08a';
+  g.beginPath();
+  g.arc(-1.6, -11.2, 0.9, 0, 7);
+  g.arc(1.6, -11.2, 0.9, 0, 7);
+  g.fill();
+  g.restore();
+}
 export function draw() {
   const g = mapContext,
     sc = scale,
@@ -1074,47 +1271,29 @@ export function draw() {
       }
   }
   if (small) drawDots(g, S.coys, '#c9a57a', px(7));
-  else
-    for (const k of S.coys) {
-      g.save();
-      g.translate(k.x, k.y);
-      g.rotate((k.h || 0) + Math.PI / 2);
-      g.fillStyle = '#8c7356';
-      g.strokeStyle = '#2a2016';
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.ellipse(0, 4, 6.5, 12, 0, 0, 7);
-      g.fill();
-      g.stroke();
-      g.beginPath();
-      g.moveTo(-5, -6);
-      g.lineTo(-5, -15);
-      g.lineTo(0, -19);
-      g.lineTo(5, -15);
-      g.lineTo(5, -6);
-      g.closePath();
-      g.fill();
-      g.stroke();
-      g.fillStyle = '#ffe08a';
-      g.beginPath();
-      g.arc(-2.2, -12, 1.3, 0, 7);
-      g.arc(2.2, -12, 1.3, 0, 7);
-      g.fill();
-      g.restore();
-    }
+  else for (const k of S.coys) drawCoyote(g, k);
   if (small) {
     for (const a of S.wild) drawDots(g, [a], WILD[a.kind].col, px(6));
   } else
     for (const a of S.wild) {
+      if (a.kind === 'dog') {
+        drawDog(g, a);
+        continue;
+      }
       const A = WILD[a.kind],
         k = a.kind,
-        z = k === 'dog' ? 1.35 : k === 'fox' ? 1.05 : 1;
+        size = VISITOR_SIZE[k],
+        noseY = k === 'fox' || k === 'opossum' ? -16 : -14,
+        z = (size.body * PX_PER_CM) / (13 - noseY), // drawn from the nose to the rump at y = 13
+        halfWidth = size.halfWidth,
+        tailEnd = 13 + (size.tail * PX_PER_CM) / z,
+        outline = 1.1 / z;
       g.save();
       g.translate(a.x, a.y);
       g.rotate((a.h || 0) + Math.PI / 2);
       g.scale(z, z);
       g.strokeStyle = '#1a1612';
-      g.lineWidth = 1.2;
+      g.lineWidth = outline;
       // tail
       g.lineCap = 'round';
       g.strokeStyle =
@@ -1122,7 +1301,7 @@ export function draw() {
       g.lineWidth = k === 'skunk' || k === 'fox' ? 6 : k === 'opossum' ? 2 : 4.5;
       g.beginPath();
       g.moveTo(0, 10);
-      g.quadraticCurveTo(3, 17, 0, 22);
+      g.quadraticCurveTo(4, (13 + tailEnd) / 2, 0, tailEnd);
       g.stroke();
       if (k === 'raccoon') {
         g.strokeStyle = '#2a2826';
@@ -1130,31 +1309,44 @@ export function draw() {
         g.setLineDash([2.5, 2.5]);
         g.beginPath();
         g.moveTo(0, 12);
-        g.quadraticCurveTo(3, 17, 0, 22);
+        g.quadraticCurveTo(4, (13 + tailEnd) / 2, 0, tailEnd);
         g.stroke();
         g.setLineDash([]);
       }
       if (k === 'fox') {
         g.fillStyle = '#f4efe6';
         g.beginPath();
-        g.arc(0, 22, 3, 0, 7);
+        g.arc(0, tailEnd, 3, 0, 7);
         g.fill();
       }
       g.lineCap = 'butt';
       g.strokeStyle = '#1a1612';
-      g.lineWidth = 1.2;
+      g.lineWidth = outline;
       g.fillStyle = 'rgba(0,0,0,.3)';
       g.beginPath();
-      g.ellipse(1.5, 4, 6.5, 11, 0, 0, 7);
+      g.ellipse(1.5, 4, halfWidth + 0.5, 11, 0, 0, 7);
       g.fill();
       g.fillStyle = A.col;
       g.beginPath();
-      g.ellipse(0, 3, 6, 10, 0, 0, 7);
+      g.ellipse(0, 3, halfWidth, 10, 0, 0, 7);
       g.fill();
       g.stroke();
       if (k === 'skunk') {
         g.fillStyle = '#f4f1ea';
         g.fillRect(-1.5, -6, 3, 18);
+      }
+      if (k === 'fox') {
+        // big upright ears with black backs
+        g.fillStyle = '#1c1814';
+        for (const side of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(side * 1.4, -10.5);
+          g.lineTo(side * 7.6, -14);
+          g.lineTo(side * 5.2, -6.5);
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
       }
       g.fillStyle = A.col;
       g.beginPath();

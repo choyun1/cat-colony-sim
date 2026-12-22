@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TY, P, SR, mulberry } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
@@ -17,10 +18,15 @@ import { nearestDry } from './movement.js';
 // one caretaker lives in each patch's house, with a personality, tastes and a memory of individual cats
 // The people living near each colony. Annoyance builds from four sources and fades over a few days; past the neighbor's
 // tolerance they complain. Each complaint leaves a grudge that lowers that tolerance for good.
+/** @type {Record<string, number>} */
 export const NEIGHBOR_RANGE = { farm: 180, suburb: 110, ind: 150, city: 75 },
+  /** @type {Record<string, number>} */
   NEIGHBOR_TOLERANCE = { farm: 1.8, suburb: 1, ind: 1.3, city: 1.1 },
+  /** @type {Record<string, number>} */
   ANIMAL_CONTROL_RESPONSE = { farm: 0.35, suburb: 0.8, ind: 0.6, city: 0.5 },
+  /** @type {Record<string, Trap['pol']>} */
   ANIMAL_CONTROL_POLICY = { farm: 'remove', suburb: 'std', ind: 'std', city: 'rtf' },
+  /** @type {Record<string, string>} */
   COMPLAINT_CAUSES = {
     body: 'a dead cat by the house',
     noise: 'cats yowling and fighting at night',
@@ -41,6 +47,10 @@ export function makeNeighbors() {
       [originX, originY] = tileOrigin(tileIndex),
       homes = [];
     // a building's front door: the middle of its bottom edge
+    /**
+     * @param {{ x: number, y: number, w: number, h: number }} building
+     * @returns {Point}
+     */
     const doorOf = building => [
       originX + building.x + building.w / 2,
       originY + building.y + building.h,
@@ -54,8 +64,10 @@ export function makeNeighbors() {
       homes.push(fieldSpot(tileIndex, patchRandom));
     }
     if (layout.kind === 'city') {
+      /** @type {Point[]} */
       const blockDoors = (layout.blocks || []).map(doorOf),
         stations = S.stn.filter(station => station.ti === tileIndex);
+      /** @param {Point} door */
       const distanceToNearestBowl = door =>
         Math.min(...stations.map(station => Math.hypot(door[0] - station.x, door[1] - station.y)));
       blockDoors.sort((a, b) => distanceToNearestBowl(a) - distanceToNearestBowl(b));
@@ -91,12 +103,22 @@ export function makeNeighbors() {
 }
 // A neighbor complains once total annoyance passes 100 * tolerance *
 // (1 - grudge).
+/** @param {Neighbor} neighbor */
 export const complaintThreshold = neighbor => 100 * neighbor.tol * (1 - neighbor.grudge),
+  /** @type {(neighbor: Neighbor) => number} */
   annoyanceTotal = neighbor =>
     neighbor.c.body + neighbor.c.noise + neighbor.c.mess + neighbor.c.crowd;
 // Adds amount of annoyance of one cause to every neighbor on patch
 // tileIndex within the landscape's hearing range of (x, y), times
 // rangeScale. Only with animal control switched on.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} tileIndex
+ * @param {'body' | 'noise' | 'mess' | 'crowd'} cause
+ * @param {number} amount
+ * @param {number} [rangeScale]
+ */
 export const addAnnoyance = (x, y, tileIndex, cause, amount, rangeScale = 1) => {
   if (!P.ac || !S.nbrs) return;
   const range = NEIGHBOR_RANGE[LY[tileIndex].kind] * rangeScale;
@@ -109,11 +131,17 @@ export const addAnnoyance = (x, y, tileIndex, cause, amount, rangeScale = 1) => 
       neighbor.c[cause] += amount;
 };
 // noise at night counts in full, by day 35%
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} amount
+ */
 export const addNoise = (x, y, amount) =>
   addAnnoyance(x, y, tileOf(x, y), 'noise', amount * (night() ? 1 : 0.35));
 
 // A neighbor whose annoyance passed the threshold complains, about the
 // cause that annoyed them most.
+/** @param {Neighbor} neighbor */
 export function neighborComplains(neighbor) {
   const tileIndex = neighbor.ti,
     kind = LY[tileIndex].kind,
@@ -126,7 +154,7 @@ export function neighborComplains(neighbor) {
       cause = each;
     }
   const carer = S.carers && S.carers[tileIndex],
-    carerAvailable = carer && !carer.vacant && !(carer.away >= day);
+    carerAvailable = carer && !carer.vacant && !(/** @type {number} */ (carer.away) >= day);
   neighbor.lastC = day;
   // A caretaker at home may talk them out of it: chance 0.4 times the
   // caretaker's generosity times (1 - grudge). The grudge grows a little
@@ -234,7 +262,9 @@ export function makeCarer(tileIndex, generation = 0) {
   const personRandom = mulberry(P.seed * 131 + tileIndex * 977 + 5 + generation * 7919),
     [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex],
+    /** @type {(low: number, high: number) => number} */
     between = (low, high) => low + personRandom() * (high - low);
+  /** @type {Point} */
   let home = [originX + layout.house[0] + 33, originY + layout.house[1] + 52];
   if (water(...home) || inRoad(...home)) home = nearestDry(...home);
   return {

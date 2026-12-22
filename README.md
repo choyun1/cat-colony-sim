@@ -57,6 +57,28 @@ best. The runs are in [results/rabbits-2026-12-22](results/rabbits-2026-12-22)
 and predate the latest grooming fix. The code and results were produced with AI
 help, and the results are still under review.
 
+## Related projects
+
+We know of no other simulator that lets you watch and steer a cat colony in the
+browser, but others have modeled similar questions:
+
+- [Ireland & Miller Neilan 2016](https://doi.org/10.1016/j.ecolmodel.2016.06.014):
+  a map-based model of individual feral cats that compares TNR with another
+  sterilization surgery. The closest published relative.
+- [Miller et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4245120/):
+  removal, TNR and temporary contraception compared over 50 years.
+- [FeralCatEradication](https://github.com/KathrynVenning/FeralCatEradication)
+  (Venning et al. 2021): culling targets and costs on Kangaroo Island.
+- [Feline-Simulation-GAMA-Env](https://github.com/razyrick/Feline-Simulation-GAMA-Env)
+  and [Urban Stray Dog Populations](https://github.com/HudaF/Urban-Stray-Dog-Populations-Agent-Based-Modeling):
+  agent-based models of stray cats and stray dogs.
+- [ALIEN](https://github.com/chrxh/alien) and
+  [ClanGen](https://github.com/ClanGenOfficial/clangen): an artificial life
+  simulator and a cat clan game, for the fun side.
+
+[docs/SOURCES.md](docs/SOURCES.md) says what each cat and dog model found and
+how it relates to this one.
+
 ## Run it on your computer
 
 Download [sim/colony.html](sim/colony.html) and open it in a browser. The whole

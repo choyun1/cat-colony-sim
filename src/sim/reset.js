@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, P, PRESETS, SR, setSR, rnd, mulberry } from './constants.js';
 import { view } from './view-hooks.js';
 import { S, busy, setSEL, setS, setFloodBg } from './shared-state.js';
@@ -40,6 +41,7 @@ export function reset() {
   const tileCount = K * K; // patches on the map
   // The colony state: counters start at 0 and lists empty. Deaths are
   // counted by cause; adopted, neutered and arrived by personality type.
+  // @ts-expect-error: the lists missing here are filled in further down
   setS({
     tick: 0,
     nid: 1,
@@ -123,8 +125,18 @@ export function reset() {
   for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
     const [originX, originY] = tileOrigin(tileIndex),
       layout = LY[tileIndex];
-    layout.stn.forEach(([x, y], q) =>
-      S.stn.push({ x: originX + x, y: originY + y, q, ti: tileIndex, stock: 30, clk: 0 }),
+    // (cast to any because each bowl's water is filled in further down)
+    layout.stn.forEach((/** @type {Point} */ [x, y], /** @type {number} */ q) =>
+      S.stn.push(
+        /** @type {any} */ ({
+          x: originX + x,
+          y: originY + y,
+          q,
+          ti: tileIndex,
+          stock: 30,
+          clk: 0,
+        }),
+      ),
     );
     if (layout.kind === 'city')
       for (const [x, y, scrapKind] of layout.scraps || [])
@@ -164,7 +176,7 @@ export function reset() {
   // The starting cats: P.n0 per patch, split among the six personality
   // types by the chosen preset's shares. Rounding down leaves a few over;
   // those go one at a time to the types in the mix, in order.
-  const typeShares = PRESETS[P.preset](),
+  const typeShares = /** @type {Record<string, () => number[]>} */ (PRESETS)[P.preset](),
     shareTotal = typeShares.reduce((sum, share) => sum + share, 0);
   for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
     const counts = typeShares.map(share => Math.floor((P.n0 * share) / shareTotal));

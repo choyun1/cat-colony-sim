@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, P, SR, clamp } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
@@ -14,6 +15,11 @@ import { addNoise } from './people.js';
 // how a cat's dealings with another have gone lately: positive if it has been winning, negative if losing (older results fade out)
 // Wins minus losses against that cat, faded linearly to 0 over 8 days
 // since the last contest between them.
+/**
+ * @param {Cat} cat
+ * @param {Cat} other
+ * @returns {number}
+ */
 export const standing = (cat, other) => {
   const record = cat.rec && cat.rec.get(other.id);
   if (!record) return 0;
@@ -23,6 +29,11 @@ export const standing = (cat, other) => {
 // Records that winner beat loser, with weight amount (0.5 when the loser
 // backed down, 1 for a lost fight), in both cats' records (c.rec, by the
 // other cat's id: wins w, losses l, tick t of the last one).
+/**
+ * @param {Cat} winner
+ * @param {Cat} loser
+ * @param {number} amount
+ */
 export const noteWin = (winner, loser, amount) => {
   if (!winner.rec) winner.rec = new Map();
   if (!loser.rec) loser.rec = new Map();
@@ -47,7 +58,8 @@ export const noteWin = (winner, loser, amount) => {
     const weight = amount / (loser.hs || 1);
     loser.hwx = loser.hwx == null ? winner.x : loser.hwx * (1 - weight) + winner.x * weight;
     loser.hwy = loser.hwy == null ? winner.y : loser.hwy * (1 - weight) + winner.y * weight;
-    if (loser.hs >= HARASS_THRESHOLD && !(loser.moveOffT > S.tick)) loser.pushedOut = winner;
+    if (loser.hs >= HARASS_THRESHOLD && !(/** @type {number} */ (loser.moveOffT) > S.tick))
+      loser.pushedOut = winner;
   }
   // a lost fight makes the loser avoid the winner for 2 days
   if (amount >= 1) loser.avoid = { id: winner.id, until: S.tick + 2 * DAY };
@@ -56,6 +68,11 @@ let HARASS_THRESHOLD = 2,
   HARASS_FADE_DAYS = 10;
 // two cats are familiar once both have been around a few days; strangers get no such tolerance
 // 0 when the newer of the two just arrived, rising to 1 after 5 days.
+/**
+ * @param {Cat} a
+ * @param {Cat} b
+ * @returns {number}
+ */
 export const familiar = (a, b) =>
   clamp((S.tick - Math.max(a.joinT || 0, b.joinT || 0)) / (5 * DAY), 0, 1);
 
@@ -66,12 +83,18 @@ export const familiar = (a, b) =>
 // or more doves gang up on it. Two or more hawks: they fight, the winner
 // takes the prize and each loser pays the cost (P.cost times the prize)
 // in injury.
+/**
+ * @param {Cat[]} group
+ * @param {number} prize
+ */
 export function resolveContest(group, prize) {
   const fightCost = P.cost * prize;
   S.contests++;
   S.win.prize += prize;
   S.all.prize += prize;
+  /** @type {Cat[]} */
   const hawks = [],
+    /** @type {Cat[]} */
     doves = [];
   for (const cat of group) {
     // The chance to escalate starts at the cat's escalation trait (60% of
@@ -125,6 +148,7 @@ export function resolveContest(group, prize) {
   }
   S.hawkSum += hawks.length;
   // food lost to fighting, for the daily "lost" share (overlays-and-records.js)
+  /** @param {number} amount */
   const lose = amount => {
     S.win.lost += amount;
     S.all.lost += amount;

@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TW, TH, P, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { MRES } from './map/terrain.js';
@@ -12,27 +13,61 @@ import { LY, RM, MM, WM, FM, MW, MH, W, H, K } from './map/tiles.js';
 // ---------- geometry ----------
 // The map is K x K patches, each TW x TH px (1000 x 650), numbered
 // row by row from the top left.
+/** @param {number} y */
 const rowOfY = y => clamp(Math.floor(y / TH), 0, K - 1);
 // the patch number at (x, y), clamped onto the map
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const tileOf = (x, y) => rowOfY(y) * K + clamp(Math.floor(x / TW), 0, K - 1);
 // the top-left corner of a patch, in map px
+/**
+ * @param {number} tileIndex
+ * @returns {Point}
+ */
 export const tileOrigin = tileIndex => [(tileIndex % K) * TW, Math.floor(tileIndex / K) * TH];
 // a map position measured from its patch's top-left corner
+/** @param {number} y */
 export const localY = y => y - rowOfY(y) * TH,
+  /** @type {(x: number) => number} */
   localX = x => x - clamp(Math.floor(x / TW), 0, K - 1) * TW;
 // a map grid's value at (x, y), one value per 10 px cell (0 off the map)
+/**
+ * @param {Uint8Array} grid
+ * @param {number} x
+ * @param {number} y
+ */
 export const gridAt = (grid, x, y) => {
   const X = Math.floor(x / MRES),
     Y = Math.floor(y / MRES);
   return X >= 0 && Y >= 0 && X < MW && Y < MH ? grid[Y * MW + X] : 0;
 };
 // which road (numbered from 1) is at (x, y), or 0; always 0 with roads off
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const roadIdx = (x, y) => (P.road ? gridAt(RM, x, y) : 0);
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inRoad = (x, y) => roadIdx(x, y) > 0;
 // in meadow grass (meadow-grid cells marked 1), not on a road
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
 // does a straight walk from a to b run into water? Checked every 8 px,
 // not counting the two ends.
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ */
 export function crossesWater(x1, y1, x2, y2) {
   if (!WM) return false;
   const dist = Math.hypot(x2 - x1, y2 - y1),
@@ -46,12 +81,15 @@ export function crossesWater(x1, y1, x2, y2) {
 const ROUTE_CELL = 16;
 let routeGridW = 0,
   routeGridH = 0,
+  /** @type {RouteGrid | null} */
   routeWater = null,
+  /** @type {Map<string, Route | null>} */
   routeCache = new Map(),
-  routeCost = null,
-  routeParent = null,
-  routeSeen = null,
-  routeClosed = null,
+  // the search arrays; routeGrid() makes them
+  routeCost = /** @type {Float32Array} */ (/** @type {any} */ (null)),
+  routeParent = /** @type {Int32Array} */ (/** @type {any} */ (null)),
+  routeSeen = /** @type {Uint32Array} */ (/** @type {any} */ (null)),
+  routeClosed = /** @type {Uint32Array} */ (/** @type {any} */ (null)),
   routeSearchId = 0;
 // The route grid, built once per map (again only when the water grid
 // changes): 1 for each 16 px square whose center is in water. It also
@@ -61,7 +99,7 @@ function routeGrid() {
   routeGridW = Math.ceil(W / ROUTE_CELL);
   routeGridH = Math.ceil(H / ROUTE_CELL);
   const cellCount = routeGridW * routeGridH,
-    isWater = new Uint8Array(cellCount);
+    isWater = /** @type {RouteGrid} */ (new Uint8Array(cellCount));
   for (let y = 0; y < routeGridH; y++)
     for (let x = 0; x < routeGridW; x++)
       isWater[y * routeGridW + x] =
@@ -76,6 +114,7 @@ function routeGrid() {
   // blockedStep has 9 slots per square, one per neighbor:
   // (dy + 1) x 3 + (dx + 1). The line is checked every 3 px.
   const blockedStep = new Uint8Array(cellCount * 9),
+    /** @type {(x1: number, y1: number, x2: number, y2: number) => boolean} */
     lineHitsWater = (x1, y1, x2, y2) => {
       const dist = Math.hypot(x2 - x1, y2 - y1),
         steps = Math.ceil(dist / 3);
@@ -126,6 +165,13 @@ function routeGrid() {
   return isWater;
 }
 // astarSearch, timed (S.astarMs, for the speed readout)
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @returns {Route | null}
+ */
 function astar(x1, y1, x2, y2) {
   const startMs = performance.now(),
     result = astarSearch(x1, y1, x2, y2);
@@ -141,11 +187,23 @@ function astar(x1, y1, x2, y2) {
 // point it jumps to the farthest later point it can walk to in a
 // straight line. Returns { pts, len } (the points after the start, and
 // the length in px) or null.
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @returns {Route | null}
+ */
 function astarSearch(x1, y1, x2, y2) {
   const isWater = routeGrid(),
     gridW = routeGridW,
     gridH = routeGridH;
   S.astarN = (S.astarN || 0) + 1;
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @returns {Point}
+   */
   const cellOf = (x, y) => [
     clamp(Math.floor(x / ROUTE_CELL), 0, gridW - 1),
     clamp(Math.floor(y / ROUTE_CELL), 0, gridH - 1),
@@ -153,6 +211,11 @@ function astarSearch(x1, y1, x2, y2) {
   // snap a point to a nearby dry square it can actually reach without wading (never to the far bank of a stream).
   // It looks in rings up to 3 squares out; if no dry square in reach can
   // be walked to straight, it takes the first dry square found.
+  /**
+   * @param {Point} cell
+   * @param {number} px
+   * @param {number} py
+   */
   const nearestDryCell = ([x, y], px, py) => {
     let fallback = -1;
     for (let ring = 0; ring <= 3; ring++)
@@ -185,6 +248,7 @@ function astarSearch(x1, y1, x2, y2) {
     goalX = goalCell % gridW,
     goalY = (goalCell / gridW) | 0,
     // octile distance: max + 0.414 x min of the x and y gaps
+    /** @type {(cell: number) => number} */
     heuristic = cell => {
       const dx = Math.abs((cell % gridW) - goalX),
         dy = Math.abs(((cell / gridW) | 0) - goalY);
@@ -192,8 +256,12 @@ function astarSearch(x1, y1, x2, y2) {
     };
   // a binary min-heap of squares to visit, ordered by cost so far plus
   // the guess; heapCost[k] and heapCell[k] go together
-  const heapCost = [],
-    heapCell = [];
+  const /** @type {number[]} */ heapCost = [],
+    /** @type {number[]} */ heapCell = [];
+  /**
+   * @param {number} cost
+   * @param {number} cell
+   */
   const push = (cost, cell) => {
     let slot = heapCell.length;
     heapCost.push(cost);
@@ -210,8 +278,8 @@ function astarSearch(x1, y1, x2, y2) {
   };
   const pop = () => {
     const top = heapCell[0],
-      lastCost = heapCost.pop(),
-      lastCell = heapCell.pop(),
+      lastCost = /** @type {number} */ (heapCost.pop()),
+      lastCell = /** @type {number} */ (heapCell.pop()),
       size = heapCell.length;
     if (size) {
       let slot = 0;
@@ -266,6 +334,7 @@ function astarSearch(x1, y1, x2, y2) {
   }
   if (!found) return null;
   // the path of square centers, start to goal, then the goal point itself
+  /** @type {Point[]} */
   const path = [];
   for (let cell = goalCell; cell !== startCell && cell >= 0; cell = routeParent[cell])
     path.push([
@@ -298,6 +367,14 @@ function astarSearch(x1, y1, x2, y2) {
 // a route between two spots (null if water cuts them off); sres is how close two starting points must be to share one.
 // The cache key is the goal's 32 px square plus the start's sres px
 // square. The cache is emptied when it passes 8,000 routes.
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ * @param {number} [sres]
+ * @returns {Route | null}
+ */
 export function route(x1, y1, x2, y2, sres = 48) {
   routeGrid();
   const key =
@@ -321,19 +398,31 @@ export function route(x1, y1, x2, y2, sres = 48) {
   // If not, plan one for this 16 px start square and cache it apart.
   if (!result || !crossesWater(x1, y1, result.pts[0][0], result.pts[0][1])) return result;
   const ownKey = key + 'f' + ((x1 / 16) | 0) + ',' + ((y1 / 16) | 0);
-  if (routeCache.has(ownKey)) return routeCache.get(ownKey);
+  if (routeCache.has(ownKey)) return /** @type {Route | null} */ (routeCache.get(ownKey));
   result = astar(x1, y1, x2, y2);
   routeCache.set(ownKey, result);
   return result;
 }
 // how far the walk is around water, in px (Infinity if cut off); starts
 // within 96 px share a route
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ */
 export const routeLen = (x1, y1, x2, y2) => {
   const result = route(x1, y1, x2, y2, 96);
   return result ? result.len : Infinity;
 };
 // which road (1-based) a straight walk from a to b would cross, or 0.
 // Checked every 12 px, not counting the two ends.
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ */
 export function crossesRoad(x1, y1, x2, y2) {
   const dist = Math.hypot(x2 - x1, y2 - y1),
     steps = Math.ceil(dist / 12);
@@ -344,11 +433,28 @@ export function crossesRoad(x1, y1, x2, y2) {
   return 0;
 }
 // inside an ellipse with center (cx, cy) and half-widths rx, ry
+/**
+ * @param {Ellipse} ellipse
+ * @param {number} x
+ * @param {number} y
+ */
 export function inEllipse(ellipse, x, y) {
   return ((x - ellipse.cx) / ellipse.rx) ** 2 + ((y - ellipse.cy) / ellipse.ry) ** 2 < 1;
 }
 // the layout of the patch at (x, y)
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const patchAt = (x, y) => LY[tileOf(x, y)];
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), localY(y));
 // in water (using the flood grid while a flood is on)
+/**
+ * @param {number} x
+ * @param {number} y
+ */
 export const water = (x, y) => gridAt(S && S.flood ? FM : WM, x, y) === 1;

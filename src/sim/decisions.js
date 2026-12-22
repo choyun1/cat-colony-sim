@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, PREY_V, BIRD_VALUE, BIG_RAT_VALUE, BOUT, P, SR, rnd, clamp } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
@@ -39,6 +40,11 @@ import { findBed, underCover, shelterFor } from './movement.js';
 
 // can this cat, with its sight range, see another cat eating at the bowl? Eating means standing within 32 px of the bowl it came for
 // while meals are being taken there (step.js sets s.mealT; 15 ticks is the time between a cat's choices)
+/**
+ * @param {Cat} cat
+ * @param {FoodSpot} bowl
+ * @param {number} sight
+ */
 function catEatingAt(cat, bowl, sight) {
   if (bowl.mealT === undefined || S.tick - bowl.mealT > 15) return false;
   if (Math.hypot(bowl.x - cat.x, bowl.y - cat.y) > sight + 32) return false;
@@ -64,6 +70,10 @@ function catEatingAt(cat, bowl, sight) {
 // full, meet the caretaker at breakfast; otherwise it scores every known
 // bowl, trap and prey in reach and takes the best (or patrols, naps,
 // explores, rests or wanders). step() calls this every 15 ticks or so.
+/**
+ * @param {Cat} cat
+ * @param {boolean} night
+ */
 export function choose(cat, night) {
   // a cat that went to bed under 240 ticks ago stays there, unless it is
   // thirsty or hungry or its bedmate got up
@@ -79,7 +89,7 @@ export function choose(cat, night) {
     return;
   // a tired weaned cat may nap: the chance rises from 20% with sleep debt
   if (
-    cat.sd > 0.08 &&
+    /** @type {number} */ (cat.sd) > 0.08 &&
     cat.E > 15 &&
     cat.age >= WEAN_A &&
     !cat.nestPos &&
@@ -182,11 +192,20 @@ export function choose(cat, night) {
     )
       finishMove(cat);
     if (cat.moveNest && !cat.moveNest.pending) {
+      // a move that is not pending always has a new nest
       const left = litterOf(cat).filter(
-        k => k.nest && k.age < NEST_A && k.nest !== cat.moveNest.to && !k.carriedBy,
+        k =>
+          k.nest &&
+          k.age < NEST_A &&
+          k.nest !== /** @type {NestMove} */ (cat.moveNest).to &&
+          !k.carriedBy,
       );
       if (cat.carryKit && !cat.carryKit.dead) {
-        cat.tgt = { k: 'den', x: cat.moveNest.to[0], y: cat.moveNest.to[1] };
+        cat.tgt = {
+          k: 'den',
+          x: /** @type {Point} */ (cat.moveNest.to)[0],
+          y: /** @type {Point} */ (cat.moveNest.to)[1],
+        };
         return;
       }
       if (left.length) {
@@ -196,7 +215,7 @@ export function choose(cat, night) {
         cat.tgt = { k: 'fetch', o: k, x: k.x, y: k.y };
         return;
       }
-      cat.nestPos = cat.moveNest.to;
+      cat.nestPos = /** @type {Point} */ (cat.moveNest.to);
       cat.moveNest = null;
     }
     // a nursing mother goes back to the nest every few hours, and sleeps there
@@ -226,7 +245,10 @@ export function choose(cat, night) {
           !o.dead &&
           o.nestPos &&
           (sameLine(o, cat) || friend(cat, o) > 0.1) &&
-          Math.hypot(o.nestPos[0] - cat.nestPos[0], o.nestPos[1] - cat.nestPos[1]) < 30 &&
+          Math.hypot(
+            o.nestPos[0] - /** @type {Point} */ (cat.nestPos)[0],
+            o.nestPos[1] - /** @type {Point} */ (cat.nestPos)[1],
+          ) < 30 &&
           litterOf(o).some(k => k.nest && k.age < NEST_A),
       );
       if (mate && Math.hypot(mate.x - cat.nestPos[0], mate.y - cat.nestPos[1]) > 90) {
@@ -366,7 +388,7 @@ export function choose(cat, night) {
     cat.pcool <= 0 &&
     SR() < 0.15 * cat.tr.play * playAge(cat)
   ) {
-    let best = null,
+    let best = /** @type {Cat | null} */ (null),
       bs = -1;
     near(catGrid, cat.x, cat.y, 110, o => {
       if (
@@ -423,8 +445,19 @@ export function choose(cat, night) {
       cat.tgt = { k: 'bed', x: m.x + rnd(-6, 6), y: m.y + rnd(-6, 6), with: m, t0: S.tick };
       return;
     }
-    if (m.tgt && m.tgt.k === 'stn' && cat.E < 90 && (m.tgt.s.dump || S.act.includes(m.tgt.s))) {
-      cat.tgt = { k: 'stn', s: m.tgt.s, x: m.tgt.s.x + rnd(-12, 12), y: m.tgt.s.y + rnd(-12, 12) };
+    if (
+      m.tgt &&
+      m.tgt.k === 'stn' &&
+      cat.E < 90 &&
+      // @ts-expect-error: a goal of kind stn always has its place, s
+      (m.tgt.s.dump || S.act.includes(/** @type {Bowl} */ (m.tgt.s)))
+    ) {
+      cat.tgt = {
+        k: 'stn',
+        s: /** @type {Bowl} */ (m.tgt.s),
+        x: /** @type {Bowl} */ (m.tgt.s).x + rnd(-12, 12),
+        y: /** @type {Bowl} */ (m.tgt.s).y + rnd(-12, 12),
+      };
       return;
     }
     if (Math.hypot(m.x - cat.x, m.y - cat.y) > 18 || cat.E > 60) {
@@ -450,7 +483,7 @@ export function choose(cat, night) {
       cr.inside &&
       !cr.went &&
       !cr.vacant &&
-      !(cr.away >= dayNumber()) &&
+      !(/** @type {number} */ (cr.away) >= dayNumber()) &&
       ph > cr.start - 0.05 &&
       ph < cr.start + 0.04
     ) {
@@ -466,14 +499,23 @@ export function choose(cat, night) {
     }
   }
   // ---- scoring: every option gets a value, and the best over 0.4 wins ----
-  let best = null,
+  let /** @type {Goal | null} */ best = null,
     bestValue = 0.4;
   const nursing = cat.nestPos && litterOf(cat).some(k => k.nest && k.age < NEST_A),
     // walking cost: 4 per 300 px; a nursing mother pays 1 more per 40 px
     // beyond 150 px from her nest
+    /** @type {(x: number, y: number) => number} */
     distanceCost = (x, y) =>
       (Math.hypot(x - cat.x, y - cat.y) / 300) * 4 +
-      (nursing ? Math.max(0, Math.hypot(x - cat.nestPos[0], y - cat.nestPos[1]) - 150) / 40 : 0);
+      (nursing
+        ? Math.max(
+            0,
+            Math.hypot(
+              x - /** @type {Point} */ (cat.nestPos)[0],
+              y - /** @type {Point} */ (cat.nestPos)[1],
+            ) - 150,
+          ) / 40
+        : 0);
   // How much risks and crowds count: x1 when energy is 70 or more, down
   // to x0.3 when starving (hunger overrides fear).
   const riskWeight = 0.3 + 0.7 * Math.min(1, cat.E / 70),
@@ -484,6 +526,7 @@ export function choose(cat, night) {
   // for an alley); woods at night with coyotes, 14 x caution. All but
   // the walk around water are scaled by riskWeight and eased by
   // desperation.
+  /** @type {(x: number, y: number, rt?: number) => number} */
   const hazard = (x, y, rt) => {
     let p = 0,
       q = 0;
@@ -507,7 +550,7 @@ export function choose(cat, night) {
   // In sight, it reads the crowd, the top cat's rank and the stock, and
   // remembers them; out of sight it goes by memory (see below).
   const sight = sightRange(cat, night);
-  for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
+  for (const s of P.scraps ? /** @type {FoodSpot[]} */ (S.act).concat(S.dumps) : S.act) {
     const ds = Math.hypot(s.x - cat.x, s.y - cat.y);
     if (ds > 650) continue;
     if (!cat.kn.has(s)) {
@@ -548,7 +591,7 @@ export function choose(cat, night) {
         crowd = m.crowd;
         mxd = m.mxd;
         stock = m.stock;
-        bully = !!m.bully && cat.avoid && cat.avoid.until > S.tick;
+        bully = /** @type {boolean} */ (!!m.bully && cat.avoid && cat.avoid.until > S.tick);
       } else stock = s.dump ? 15 : 30;
     }
     if (stock < 3) continue;
@@ -575,7 +618,10 @@ export function choose(cat, night) {
     if (shyDay && strangerNear(cat, s.x, s.y)) v -= 3 * (1 - traits.tame) * (1 - desperation(cat));
     if (
       S.bodies &&
-      S.bodies.some(b => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45)
+      S.bodies.some(
+        (/** @type {Remains} */ b) =>
+          b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45,
+      )
     )
       v -= 3 + 5 * traits.cau;
     if (v > bestValue) {
@@ -648,7 +694,7 @@ export function choose(cat, night) {
             : p.rabbit
               ? // half its worth, as a young one is harder to catch than a mouse; a grown one tempts only a strong, skilled
                 // adult, and not much (tuning guesses; docs/design/rabbits.md)
-                (rabbitMeal(p) / PREY_V) *
+                (rabbitMeal(/** @type {Rabbit} */ (p)) / PREY_V) *
                 (!p.grown ? 0.5 : cat.ab > 0.95 && cat.sk > 0.6 && cat.age >= ADULT ? 0.05 : 0)
               : 1) *
         huntMood *

@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, P, PREY_V, SR, rnd, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
@@ -33,6 +34,7 @@ const GROWN_PER_PATCH = 3,
   // the time between the two, about 4 weeks of the simulated year
   YOUNG_SPAN = (4 / 52) * YEAR,
   // grams, grown (adult females weigh 842 to 1,533 g; Virginia DWR)
+  /** @type {[number, number]} */
   GROWN_WEIGHT = [850, 1500],
   // mean time until a grown rabbit dies of something not simulated, in
   // years. With predators and cars on top, one should last about 15 months
@@ -48,14 +50,20 @@ const GROWN_PER_PATCH = 3,
   MEAL_WEIGHT = YOUNG_WEIGHT[1];
 
 // what a cat can eat of this rabbit, as energy (15 to 44)
+/** @param {Rabbit} rabbit */
 export const rabbitMeal = rabbit => ENERGY_PER_GRAM * Math.min(rabbit.weight, MEAL_WEIGHT);
 // what a cat leaves of a grown rabbit for scavengers, at most the 22 that a
 // dead cat's body holds
+/** @param {Rabbit} rabbit */
 export const rabbitRemains = rabbit =>
   Math.min(22, ENERGY_PER_GRAM * Math.max(0, rabbit.weight - MEAL_WEIGHT));
 
 // A place for a rabbit to sit out the day on patch tileIndex, as [x, y]: a
 // hedge, brush pile, woods or tall meadow.
+/**
+ * @param {number} tileIndex
+ * @returns {Point}
+ */
 function restingSpot(tileIndex) {
   const [originX, originY] = tileOrigin(tileIndex);
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -68,10 +76,14 @@ function restingSpot(tileIndex) {
 }
 
 // Adds a rabbit at a resting spot on patch tileIndex.
+/**
+ * @param {number} tileIndex
+ * @param {boolean} grown
+ */
 function spawnRabbit(tileIndex, grown) {
   const [x, y] = restingSpot(tileIndex);
   if (water(x, y) || inRoad(x, y)) return;
-  const rabbit = newPrey(x, y, 0);
+  const rabbit = /** @type {Rabbit} */ (newPrey(x, y, 0));
   rabbit.rabbit = true;
   rabbit.grown = grown;
   rabbit.weight = grown ? rnd(...GROWN_WEIGHT) : YOUNG_WEIGHT[0];
@@ -98,6 +110,10 @@ export function buildRabbits() {
 }
 
 // Takes a rabbit off the map and counts why.
+/**
+ * @param {Rabbit} rabbit
+ * @param {string} cause
+ */
 export function loseRabbit(rabbit, cause) {
   rabbit.gone = 1;
   S.rabbitCount[cause + (rabbit.grown ? 'Grown' : '')]++;
@@ -114,7 +130,7 @@ export function addRabbits() {
     if (SR() < youngChance) spawnRabbit(tileIndex, false);
     if (S.tick % 30 === 0) {
       let grown = 0;
-      for (const prey of S.prey)
+      for (const prey of /** @type {Rabbit[]} */ (S.prey))
         if (prey.rabbit && prey.grown && !prey.gone && tileOf(prey.homeX, prey.homeY) === tileIndex)
           grown++;
       if (SR() < ((GROWN_PER_PATCH - grown) * 30) / MOVE_IN) spawnRabbit(tileIndex, true);
@@ -123,6 +139,10 @@ export function addRabbits() {
 }
 
 // One tick of a rabbit's life. night: whether it is night.
+/**
+ * @param {Rabbit} rabbit
+ * @param {boolean} night
+ */
 export function rabbitStep(rabbit, night) {
   const age = S.tick - rabbit.born;
   if (rabbit.grown) {
@@ -153,7 +173,7 @@ export function rabbitStep(rabbit, night) {
   // What it runs from: a cat, fox, stray dog or coyote it has noticed. It
   // notices a running cat from farther off than one that is creeping up,
   // and a grown rabbit notices sooner. (Distances are tuning guesses.)
-  let threat = null,
+  let threat = /** @type {Cat | WildAnimal | null} */ (null),
     nearest = 1e9;
   if (rabbit.run || (S.tick + rabbit.id) % 2 === 0) {
     const alertness = (rabbit.grown ? 2 : 1) * (night ? 0.75 : 1) * (rabbit.nest ? 0.5 : 1);
@@ -163,6 +183,10 @@ export function rabbitStep(rabbit, night) {
       nearest = distanceSquared;
       threat = cat;
     });
+    /**
+     * @param {WildAnimal} hunter
+     * @param {number} distanceSquared
+     */
     const flee = (hunter, distanceSquared) => {
       if (hunter.kind && hunter.kind !== 'fox' && hunter.kind !== 'dog') return;
       if (distanceSquared >= nearest) return;
@@ -232,6 +256,11 @@ export function rabbitStep(rabbit, night) {
 
 // A fox or coyote that has caught up with a rabbit kills it with the given
 // chance; otherwise the rabbit bolts to cover. Returns whether it was killed.
+/**
+ * @param {Rabbit} rabbit
+ * @param {number} chance
+ * @param {string} hunter
+ */
 export function catchRabbit(rabbit, chance, hunter) {
   if (SR() < chance) {
     loseRabbit(rabbit, hunter);

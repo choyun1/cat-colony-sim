@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { TW, TH, DAY, P, SR, rnd, clamp, mulberry } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
@@ -101,12 +102,22 @@ function buildPerches() {
 // the text "column,row" it replaced and finds the same perches: cells run at
 // most a few hundred columns or rows, from -1 up, far below the 65,536 that
 // would make two cells share a key (NOTES.md, 2026-12-21).
+/**
+ * @param {number} column
+ * @param {number} row
+ */
 const perchKey = (column, row) => column * 65536 + row;
 // The nearest perch to (x, y) closer than `radius`, or null. Within 32 px
 // it checks the 3 x 3 fine cells around the point; farther out it checks
 // the coarse cells that cover the radius, on the point's own patch only.
 // The last branch (all perches of the patch) runs only before the tables
 // are built. Ties go to the perch found first.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @returns {Perch | null}
+ */
 export const perchNear = (x, y, radius) => {
   if (radius <= 32 && S.perchG) {
     const cellX = Math.floor(x / 32),
@@ -162,6 +173,12 @@ export const perchNear = (x, y, radius) => {
 };
 // a fence or wall between two points stops a dog or coyote (cats go over).
 // Points on different patches never count as walled off.
+/**
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} x1
+ * @param {number} y1
+ */
 export const wallBetween = (x0, y0, x1, y1) => {
   const tileIndex = tileOf(x0, y0);
   if (tileOf(x1, y1) !== tileIndex) return false;
@@ -200,7 +217,7 @@ export function buildWater() {
   S.drips = [];
   for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
     const [originX, originY] = tileOrigin(tileIndex),
-      edgeSpots = [];
+      edgeSpots = /** @type {Point[]} */ ([]);
     for (let y = originY + 6; y < originY + TH; y += 16)
       for (let x = originX + 6; x < originX + TW; x += 16) {
         if (water(x, y) || inRoad(x, y)) continue;
@@ -261,13 +278,17 @@ export function buildWater() {
 // Cats living here at the start know their home ground: every bowl,
 // scrap pile, water spot and water's edge on their home patch or within
 // `radius` px of home, as seen just now.
+/**
+ * @param {Cat} cat
+ * @param {number} radius
+ */
 export function learnAll(cat, radius) {
   const now = S.tick,
     homeX = cat.hx,
     homeY = cat.hy,
     homeTile = tileOf(homeX, homeY),
     radiusSquared = radius * radius,
-    isNear = spot =>
+    isNear = (/** @type {FoodSpot | WaterSpot} */ spot) =>
       spot.ti === homeTile || (spot.x - homeX) ** 2 + (spot.y - homeY) ** 2 < radiusSquared;
   for (const spot of S.act) if (isNear(spot)) cat.kn.set(spot, now);
   for (const spot of S.dumps) if (isNear(spot)) cat.kn.set(spot, now);
@@ -283,6 +304,10 @@ export function learnAll(cat, radius) {
 // only 20 ticks in every 60 (staggered by cat id), to save time. An adult
 // seeing a bowl or scrap pile for the first time counts as a find
 // (S.finds).
+/**
+ * @param {Cat} cat
+ * @param {boolean} night
+ */
 export function look(cat, night) {
   const range = Math.min(320, sightRange(cat, night)),
     rangeSquared = range * range,
@@ -290,6 +315,7 @@ export function look(cat, night) {
     x = cat.x,
     y = cat.y,
     isAdult = cat.age >= ADULT;
+  /** @param {(FoodSpot | WaterSpot) & { kind?: string }} spot */
   const see = spot => {
     const dx = spot.x - x,
       dy = spot.y - y;
@@ -312,10 +338,16 @@ export function look(cat, night) {
 // It learns every water's edge on its patch, every water spot that holds
 // water (over 0.1), and every bowl with water in it (over 0.05) within
 // 300 px. Returns how many new places it learned.
+/** @param {Cat} cat */
 export function senseWater(cat) {
   const now = S.tick,
     reachSquared = 300 * 300;
   let found = 0;
+  /**
+   * @param {Place} spot
+   * @param {number} x
+   * @param {number} y
+   */
   const add = (spot, x, y) => {
     if ((x - cat.x) ** 2 + (y - cat.y) ** 2 < reachSquared && !cat.kn.has(spot)) {
       cat.kn.set(spot, now);
@@ -334,12 +366,16 @@ export function senseWater(cat) {
 // map, dry, not on a road); for the first 8 tries it also turns down any
 // point within 150 px (each way) of a place it already knows. Returns
 // null if all 12 fail.
+/**
+ * @param {Cat} cat
+ * @returns {Goal | null}
+ */
 export function exploreTo(cat) {
   const current = cat.tgt;
   if (
     current &&
     current.k === 'explore' &&
-    S.tick - current.t0 < 400 &&
+    S.tick - /** @type {number} */ (current.t0) < 400 &&
     Math.hypot(current.x - cat.x, current.y - cat.y) > 15
   )
     return current;
@@ -351,7 +387,7 @@ export function exploreTo(cat) {
     if (water(x, y) || inRoad(x, y)) continue;
     if (attempt < 8) {
       let seen = false;
-      for (const place of cat.kn.keys())
+      for (const place of /** @type {Iterable<any>} */ (cat.kn.keys()))
         if (place.x != null && Math.abs(place.x - x) < 150 && Math.abs(place.y - y) < 150) {
           seen = true;
           break;
@@ -399,7 +435,7 @@ export function dailyPrune() {
       Math.hypot(mom.x - cat.x, mom.y - cat.y) < 400
     )
       for (const [place, seenAt] of mom.kn)
-        if (!(cat.kn.get(place) >= seenAt)) cat.kn.set(place, seenAt);
+        if (!(/** @type {number} */ (cat.kn.get(place)) >= seenAt)) cat.kn.set(place, seenAt);
   }
   S.recPruned = (S.recPruned || 0) + recordsDropped;
 }
@@ -407,6 +443,10 @@ export function dailyPrune() {
 // The answer is cached (c._wf) for 120 ticks while the cat stays within
 // 40 px (counting x and y moves together), unless the cached bowl has
 // gone dry.
+/**
+ * @param {Cat} cat
+ * @returns {[number, number, Bowl | null] | null}
+ */
 export function findWater(cat) {
   const cached = cat._wf;
   if (
@@ -430,13 +470,23 @@ export function findWater(cat) {
 // a spot with no way around is skipped, and so is water it gave up on
 // lately (c.badW). Bowls are drunk from 20 px right and 8 px below their
 // center. Returns [x, y, bowl or null], or null.
+/**
+ * @param {Cat} cat
+ * @returns {[number, number, Bowl | null] | null}
+ */
 export function findWaterNow(cat) {
   const tileIndex = tileOf(cat.x, cat.y),
     tameness = tameTo(cat, null),
     shyDay = tameness < 0.5 && !night();
+  /** @type {[number, number, Bowl | null] | null} */
   let best = null,
     bestCost = 650,
     routesWorkedOut = 0;
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {Bowl | null} bowl
+   */
   const consider = (x, y, bowl) => {
     const straight = Math.hypot(x - cat.x, y - cat.y);
     let cost = straight;
