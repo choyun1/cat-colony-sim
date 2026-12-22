@@ -18,6 +18,7 @@ import { YEAR, ADULT, setLifeClock } from './disease-and-life-cycle.js';
 import { makeNeighbors, makeCarer } from './people.js';
 import { buildWater } from './knowledge.js';
 import { buildRats } from './rats.js';
+import { buildRabbits } from './rabbits.js';
 import {
   setOverlayGrids,
   setOverlayStamp,
@@ -264,9 +265,10 @@ export function reset() {
       station.stock = station.q < P.st ? ((7 * P.food * P.share) / P.st) * DAY * 0.5 : 30;
   for (const station of S.stn) station.water = 1;
   S.hw = 0;
-  S.kills = { mouse: 0, bird: 0, rat: 0 };
+  S.kills = { mouse: 0, bird: 0, rat: 0, rabbit: 0 };
   buildWater();
   buildRats();
+  buildRabbits();
   // resize the canvas to the new map unless a batch run is going
   if (!busy) view.resize();
   // the first measurements, at tick 0

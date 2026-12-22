@@ -218,7 +218,9 @@ export function realityRows() {
     ],
     [
       'Mammals killed per cat per year (daily rate × 365)',
-      S.adT > 40 * DAY ? ((S.kills.mouse + S.kills.rat) / (S.adT / DAY)) * 365 : null,
+      S.adT > 40 * DAY
+        ? ((S.kills.mouse + S.kills.rat + S.kills.rabbit) / (S.adT / DAY)) * 365
+        : null,
       v => Math.round(v) + '',
       [139, 329],
       '139 to 329 a year for un-owned cats (US and European studies)',
@@ -356,8 +358,18 @@ export function ui() {
         '%',
     ],
     [
-      'Prey killed by cats: mice / rats / birds',
-      S.kills.mouse + ' / ' + S.kills.rat + ' / ' + S.kills.bird,
+      'Prey killed by cats: mice / rats / rabbits / birds',
+      S.kills.mouse + ' / ' + S.kills.rat + ' / ' + S.kills.rabbit + ' / ' + S.kills.bird,
+    ],
+    [
+      'Rabbits about now / taken by foxes / coyotes / owls and hawks',
+      (S.rabbits || 0) +
+        ' / ' +
+        (S.rabbitCount.fox + S.rabbitCount.foxGrown) +
+        ' / ' +
+        (S.rabbitCount.coyote + S.rabbitCount.coyoteGrown) +
+        ' / ' +
+        S.rabbitCount.raptor,
     ],
     [
       'Rats about now / kittens killed by rats / cats bitten by rats',
@@ -440,7 +452,7 @@ export function ui() {
     ],
     ['Kills left by full cats / eaten by scavengers', (S.leftN || 0) + ' / ' + (S.leftEaten || 0)],
     [
-      'Prey taken by foxes / coyotes / owls and hawks',
+      'Prey other than rabbits taken by foxes / coyotes / owls and hawks',
       (S.foxMice || 0) +
         ' / ' +
         (S.coyMice || 0) +

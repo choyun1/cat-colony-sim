@@ -15,6 +15,7 @@ sim/names.js
 sim/people.js
 sim/knowledge.js
 sim/rats.js
+sim/rabbits.js
 sim/caretaker-lives.js
 sim/trust.js
 sim/season-looks.js

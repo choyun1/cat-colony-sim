@@ -372,6 +372,14 @@ function infoText(k, o) {
       o.hid ? 'In its burrow' : o.run ? 'Running for home' : 'Foraging',
       'Lives around trash, sheds and the cat bowls, eats cat food at night and kills newborn kittens left alone. Grown rats bite back; few cats take them on.',
     ];
+  if (o.rabbit)
+    return [
+      o.grown ? 'Rabbit (grown)' : 'Rabbit (young, about ' + Math.round(o.weight / 10) * 10 + ' g)',
+      o.run ? 'Dashing for cover' : o.nest ? 'Sitting tight in cover' : 'Grazing',
+      o.grown
+        ? 'Rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it; only a strong, skilled cat tries, and it nearly always gets away.'
+        : 'Not long out of the nest. Cats, foxes, coyotes, hawks and owls all take young rabbits; one is worth 4 to 11 mice to a cat.',
+    ];
   if (o.bird)
     return [
       'Bird',

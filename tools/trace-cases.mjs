@@ -47,7 +47,7 @@ export const traceCases = [
   { name: 'large-colony', settings: { land: 'Old city', seed: 1404, n0: 90 }, days: year / 2 },
   { name: 'grid-2x2', settings: { land: 'Mix', seed: 1405, k: 2 }, days: year / 4 },
   // groups of toggles off
-  { name: 'world-off', settings: { land: 'Mix', seed: 1501, ...allOff(['wx', 'raid', 'pred', 'seasons', 'road', 'coyote', 'heat', 'rats', 'birds']) }, days: year },
+  { name: 'world-off', settings: { land: 'Mix', seed: 1501, ...allOff(['wx', 'raid', 'pred', 'seasons', 'road', 'coyote', 'heat', 'rats', 'rabbits', 'birds']) }, days: year },
   { name: 'cats-off', settings: { land: 'Mix', seed: 1502, ...allOff(['hier', 'ally', 'gens', 'dis', 'scraps']) }, days: year },
   { name: 'people-off', settings: { land: 'Mix', seed: 1503, ...allOff(['care', 'life', 'adopt', 'ac', 'kitadopt']) }, days: year },
   // no one feeds the cats: caretakers off and the bowls stay empty, so they live on hunting and scraps
