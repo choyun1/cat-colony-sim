@@ -22,7 +22,8 @@ export const traceCases = [
   { name: 'industrial', settings: { land: 'Industrial lot', seed: 1001 }, days: year },
   { name: 'city', settings: { land: 'Old city', seed: 1001 }, days: year },
   { name: 'mix', settings: { land: 'Mix', seed: 1001 }, days: year },
-  { name: 'classic', settings: { land: 'Classic', seed: 1001 }, days: year },
+  // the page turns random maps off (rmap) when Classic is picked; without that it is not the Classic map
+  { name: 'classic', settings: { land: 'Classic', seed: 1001, rmap: false }, days: year },
   { name: 'fixed-map', settings: { land: 'Mix', seed: 1002, rmap: false }, days: year },
   { name: 'suburb-2004', settings: { land: 'Suburban edge', seed: 2004 }, days: year },
   // every named climate
