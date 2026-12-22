@@ -1033,3 +1033,53 @@ each file's header for exactly what it does. No changes to
 - **Checks:** text only. With "him" and "her" masked, the 33 trace cases
   match the page before the change. The traces hash log text, so they
   were re-recorded.
+
+## 2026-12-22 — cats waking in a pile groom a pile-mate
+
+- **What changed (`src/sim/step.js`):** a cat that wakes in a sleeping pile
+  is meant to groom a pile-mate 60% of the time, but it never did. The code
+  set the pile count (`c.pile`) to 0 one line before testing it. It now
+  decides first and clears the count after. The bug was found while
+  describing the cat's fields (`src/sim/types.js`). Cho asked for the fix on
+  2026-12-22.
+- **Source:** none for the 60%. It was already in the code and is a tuning
+  guess; this change only makes it take effect.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; before =
+  `results/prey-only-fixes-2026-12-22/default-merged.jsonl`, after =
+  `results/pile-grooming-2026-12-22/after.jsonl`, full table in
+  `compare.txt` there), paired by map, after minus before, mean ± SE. The
+  before file is an earlier run; the sim just before this change gives the
+  same first year on the 8 maps rerun (seeds 1001 and 1002).
+  - Times one cat groomed another: 979 to 5626 per map over the 6 years,
+    +4647 ± 460. This is the direct effect.
+  - Cats, average over the run: 50.4 to 52.3, +1.8 ± 1.9 (null). Cats at
+    the end: 48.2 to 51.0, +2.8 ± 2.7 (null).
+  - Grooming can pass on disease, but cases did not clearly rise: cat flu
+    533 to 557 per map, +24 ± 27 (null); FeLV 21.9 to 26.3, +4.4 ± 6.4
+    (null).
+  - Fights: 247 to 267 per map, +20 ± 23 (null).
+  - None of the 26 measures in the standard comparison is past 2 SE.
+- **Reading:** cats now groom each other nearly 6 times as often, with no
+  clear effect on the colony. A change of up to about 4 cats either way
+  around +1.8 would not show in a test of this size.
+- **Text:** the help's Grooming paragraph now mentions it.
+- **Checks:** traces re-recorded (33 cases). Smoke test `errors []`. Fuzz
+  (16 x 20 days, seed 1): only the known `stalled` kind, 44 flags against
+  34 before. 35 of the 44 are in run 15, which had 18 before and ended with
+  43 cats against 100.
+- **Run 15 looked into:** it starts with 480 cats on 4 patches, and its
+  settings make the caretakers quit on day 6 with nobody taking over, so
+  most of the cats starve in either version. Before the fix, one caretaker
+  happened to move away on day 5, so a neighbor could start feeding on day
+  9; after it, all four quit and no food came back. Repeating the run with
+  20 random streams per version (after minus before, mean ± SE): flags 15.2
+  to 19.2, +4.0 ± 3.2; cats at the end 50.1 to 45.3, -4.8 ± 4.0; starved
+  451 to 453, +1.8 ± 3.3 (all null). Of 687 flagged cats 675 starved; they
+  spent 99% of the flagged time lying down with almost no energy, and none
+  of it grooming.
+- **Merged with rabbits and the new names:** the tests above ran before
+  those changes. On the merged version only the traces (re-recorded, 33
+  cases) and the smoke test (`errors []`) were rerun, not the 32 maps or
+  the fuzz test.
+- Results are under review (produced with AI help).
