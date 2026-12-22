@@ -24,66 +24,92 @@ import { YEAR, WEAN_A, ADULT, poseFor } from './disease-and-life-cycle.js';
 import { underCover } from './movement.js';
 
 // ---------- senses ----------
-export const sightRange = (c, nt) =>
-  220 * c.tr.sen * (nt ? 0.75 : 1) * (1 - 0.25 * wetNow()) * (c._pe && !c.moving ? 1.3 : 1);
-export const hearingRange = c => 70 * c.tr.sen * (1 - 0.5 * wetNow());
-export const stillPreyRange = (c, nt, p) =>
+// How far a cat sees, in px: 220 times its senses trait, x0.75 at night,
+// down to x0.75 in rain, x1.3 sitting still on a perch.
+export const sightRange = (cat, night) =>
+  220 *
+  cat.tr.sen *
+  (night ? 0.75 : 1) *
+  (1 - 0.25 * wetNow()) *
+  (cat._pe && !cat.moving ? 1.3 : 1);
+// How far it hears: 70 px times its senses, down to half in rain.
+export const hearingRange = cat => 70 * cat.tr.sen * (1 - 0.5 * wetNow());
+// How far it notices prey that is keeping still: 110 to 180 px (cautious
+// cats watch more), times senses, x0.75 at night, less in tall meadow
+// grass (by season) or a standing crop (x0.55 until the harvest), down to
+// half in snow, x0.2 for hidden prey and x0.4 in a nest. Never less than
+// 45 px times senses (less for hidden or nesting prey).
+export const stillPreyRange = (cat, night, prey) =>
   Math.max(
-    (110 + 70 * c.tr.cau) *
-      c.tr.sen *
-      (nt ? 0.75 : 1) *
-      (inMeadow(p.x, p.y)
+    (110 + 70 * cat.tr.cau) *
+      cat.tr.sen *
+      (night ? 0.75 : 1) *
+      (inMeadow(prey.x, prey.y)
         ? seasonValue([0.7, 0.65, 0.85, 1], 0.7)
-        : inCrop(p.x, p.y)
+        : inCrop(prey.x, prey.y)
           ? S.harvested
             ? 1
             : 0.55
           : 1) *
       (1 - 0.5 * S.snow) *
-      (p.hid ? 0.2 : 1) *
-      (p.nest ? 0.4 : 1),
-    45 * c.tr.sen * (p.hid ? 0.2 : 1) * (p.nest ? 0.5 : 1),
+      (prey.hid ? 0.2 : 1) *
+      (prey.nest ? 0.4 : 1),
+    45 * cat.tr.sen * (prey.hid ? 0.2 : 1) * (prey.nest ? 0.5 : 1),
   );
 // sleep debt: how far past ready-for-bed a cat has been kept up (1 = a whole day overdue); slows it, dulls it, shortens its temper
-export const tiredness = c => clamp(((c.sd || 0) - 0.25) / 0.75, 0, 1); // penalties: none for the first 6 hours owed, full at a day
-export const sleepDebt = c => Math.min(1, c.sd || 0); // how much sleep is owed (drives catnaps)
-export const threatRange = (c, nt) =>
-  Math.max(sightRange(c, nt) * 0.6, hearingRange(c)) *
-  (0.5 + c.tr.cau) *
-  (hasPlotArmor(c) ? 1.4 : 1) *
-  (1 - 0.3 * tiredness(c));
+export const tiredness = cat => clamp(((cat.sd || 0) - 0.25) / 0.75, 0, 1); // penalties: none for the first 6 hours owed, full at a day
+export const sleepDebt = cat => Math.min(1, cat.sd || 0); // how much sleep is owed (drives catnaps)
+// How far away a cat reacts to a threat: the larger of 60% of its sight
+// and its hearing, times 0.5 + caution, x1.4 with Cat armor, down 30%
+// when tired.
+export const threatRange = (cat, night) =>
+  Math.max(sightRange(cat, night) * 0.6, hearingRange(cat)) *
+  (0.5 + cat.tr.cau) *
+  (hasPlotArmor(cat) ? 1.4 : 1) *
+  (1 - 0.3 * tiredness(cat));
 // catnaps: an hour or two dozing somewhere fairly safe, for a cat that won't or can't go to bed properly
+// a nap lasts 4% to 9% of a day
 export const napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
-export function napTry(c) {
-  if (safeSpot(c) || c.perchOn || (!night() && underCover(c))) {
-    c.sleep = true;
-    c.napT = S.tick + napLen();
-    c.pose = poseFor(c, false);
-    c.tgt = null;
-    c.moving = false;
-    c.v = 0;
+// Tries to take a nap: here and now if the spot is safe, on a perch, or
+// under cover by day; otherwise it heads for a refuge within 120 px to
+// nap there. Returns false if neither is possible.
+export function napTry(cat) {
+  if (safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) {
+    cat.sleep = true;
+    cat.napT = S.tick + napLen(); // when it wakes
+    cat.pose = poseFor(cat, false);
+    cat.tgt = null;
+    cat.moving = false;
+    cat.v = 0;
     S.catnaps = (S.catnaps || 0) + 1;
     return true;
   }
-  const r = refuge(c, 120);
-  if (r) {
-    c.tgt = { k: 'bed', x: r[0], y: r[1], with: null, t0: S.tick, nap: 1 };
+  const refugeSpot = refuge(cat, 120);
+  if (refugeSpot) {
+    cat.tgt = { k: 'bed', x: refugeSpot[0], y: refugeSpot[1], with: null, t0: S.tick, nap: 1 };
     return true;
   }
   return false;
 }
 
-export function newCat(t, x, y, E, ab, G, cg, fem) {
+// Makes a cat of personality type `type` at (x, y). The optional
+// arguments are set for a kitten or a special cat; otherwise they are
+// drawn: energy 60 to 90, fighting ability about 1 (SD 0.25), genes and
+// coat of a founder of that type, sex 50/50. A new founder is an adult of
+// random age (skewed young, up to about 5 years past adulthood) and will
+// live 9 to 15 years. Every field a cat has is listed here; what they
+// mean: docs/GLOSSARY.md.
+export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
   const c = {
     id: S.nid++,
     joinT: S.tick || 0,
     rec: new Map(),
     kn: new Map(),
-    t,
+    t: type,
     x,
     y,
-    E: E ?? rnd(60, 90),
-    ab: ab ?? clamp(1 + gauss() * 0.25, 0.45, 1.7),
+    E: energy ?? rnd(60, 90),
+    ab: ability ?? clamp(1 + gauss() * 0.25, 0.45, 1.7),
     dom: 0,
     age: Math.floor(ADULT + SR() ** 1.6 * 5 * YEAR),
     life: rnd(9, 15) * YEAR,
@@ -117,7 +143,7 @@ export function newCat(t, x, y, E, ab, G, cg, fem) {
     grO: null,
     grq: null,
     ateT: -99,
-    fem: fem ?? SR() < 0.5,
+    fem: female ?? SR() < 0.5,
     bc: 1,
     _et: null,
     _ex: 0,
@@ -245,15 +271,20 @@ export function newCat(t, x, y, E, ab, G, cg, fem) {
     badW: undefined,
     vocT: undefined,
   };
-  c.G = G || founderGenes(t);
+  // traits from genes; toms are 15% stronger fighters (at most 1.9),
+  // unless the ability was given
+  c.G = genes || founderGenes(type);
   c.tr = express(c);
   if (!c.fem) c.tr.ab = Math.min(1.9, c.tr.ab * 1.15);
-  if (ab != null) {
-    c.tr.ab = ab;
+  if (ability != null) {
+    c.tr.ab = ability;
   }
-  c.line = c.id;
+  c.line = c.id; // starts its own female line (a kitten takes its mother's)
   c.wound = 0;
-  if (!G && P.dis && S) {
+  // A founder or newcomer (no genes given) may already carry disease:
+  // FeLV 3%, infected up to a year ago, with 1 to 3 years to live; FIV 1%
+  // of females and 6% of males, infected up to 4 years ago.
+  if (!genes && P.dis && S) {
     if (SR() < 0.03) {
       c.felv = S.tick - rnd(0, 1) * YEAR || 1;
       c.felvEnd = c.felv + rnd(1, 3) * YEAR;
@@ -261,65 +292,94 @@ export function newCat(t, x, y, E, ab, G, cg, fem) {
     if (SR() < (c.fem ? 0.01 : 0.06)) c.fiv = S.tick - rnd(0, 4) * YEAR || 1;
   }
   c.ab = c.tr.ab;
-  c.cg = cg || founderCoat(c.fem);
+  c.cg = coatGenes || founderCoat(c.fem);
   c.coat = coatOf(c.cg);
   c.tame0 = c.tr.tame;
   return c;
 }
-export function homeSpot(t, ti) {
-  ti = ti ?? Math.floor(rnd(0, K * K));
-  const [ox, oy] = tileOrigin(ti),
-    L = LY[ti];
-  if (TY[t].soc > 0.3 && L.sheds.length && SR() < 0.4) {
-    const s = L.sheds[Math.floor(rnd(0, L.sheds.length))];
-    return [ox + s.x + s.w / 2 + rnd(-50, 50), oy + s.y + s.h / 2 + rnd(-40, 40)];
+// A home spot for a new cat of this type on patch tileIndex (a random
+// patch if not given). Sociable types (soc > 0.3) settle by a shed 40%
+// of the time. Otherwise a random field spot, mostly not in the woods
+// (70% of woods spots are turned down); loners (soc < 0) keep more than
+// 250 px from the house. After 30 tries, any field spot.
+export function homeSpot(type, tileIndex) {
+  tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
+  const [originX, originY] = tileOrigin(tileIndex),
+    layout = LY[tileIndex];
+  if (TY[type].soc > 0.3 && layout.sheds.length && SR() < 0.4) {
+    const shed = layout.sheds[Math.floor(rnd(0, layout.sheds.length))];
+    return [
+      originX + shed.x + shed.w / 2 + rnd(-50, 50),
+      originY + shed.y + shed.h / 2 + rnd(-40, 40),
+    ];
   }
-  for (let i = 0; i < 30; i++) {
-    const [x, y] = fieldSpot(ti);
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const [x, y] = fieldSpot(tileIndex);
     if (
       !(inWoods(x, y) && SR() < 0.7) &&
-      (TY[t].soc >= 0 || Math.hypot(x - ox - L.house[0], y - oy - L.house[1]) > 250)
+      (TY[type].soc >= 0 ||
+        Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) > 250)
     )
       return [x, y];
   }
-  return fieldSpot(ti);
+  return fieldSpot(tileIndex);
 }
-export function sheltered(c) {
-  const L = patchAt(c.hx, c.hy),
-    [ox, oy] = tileOrigin(tileOf(c.hx, c.hy));
-  return L.sheds.some(s => Math.hypot(ox + s.x + s.w / 2 - c.hx, oy + s.y + s.h / 2 - c.hy) < 120);
+// whether the cat's home is within 120 px of a shed's center
+export function sheltered(cat) {
+  const layout = patchAt(cat.hx, cat.hy),
+    [originX, originY] = tileOrigin(tileOf(cat.hx, cat.hy));
+  return layout.sheds.some(
+    shed =>
+      Math.hypot(originX + shed.x + shed.w / 2 - cat.hx, originY + shed.y + shed.h / 2 - cat.hy) <
+      120,
+  );
 }
-export function spawnPrey(ti) {
-  ti = ti ?? Math.floor(rnd(0, K * K));
-  const [ox, oy] = tileOrigin(ti),
-    L = LY[ti];
+// Adds a mouse on patch tileIndex (a random patch if not given). Where,
+// by one draw: in the crop field (25%, if the patch has one), else in
+// meadow (up to 45%; 25 tries to land in meadow), in the woods (next
+// 15%, spread evenly over the ellipse's inner 90%), along a hedgerow
+// (next 10%), or any field spot. A mouse that would start in water or on
+// a road is not added.
+export function spawnPrey(tileIndex) {
+  tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
+  const [originX, originY] = tileOrigin(tileIndex),
+    layout = LY[tileIndex];
   let x,
     y,
-    r = SR();
-  if (L.crop && r < 0.25) {
-    x = ox + L.crop.x + rnd(4, L.crop.w - 4);
-    y = oy + L.crop.y + rnd(4, L.crop.h - 4);
-    r = 2;
+    draw = SR();
+  if (layout.crop && draw < 0.25) {
+    x = originX + layout.crop.x + rnd(4, layout.crop.w - 4);
+    y = originY + layout.crop.y + rnd(4, layout.crop.h - 4);
+    draw = 2; // placed: skip the cases below
   }
-  if (r === 2) {
-  } else if (r < 0.45) {
-    for (let i = 0; i < 25; i++) {
-      x = ox + rnd(10, 990);
-      y = oy + rnd(10, 640);
+  if (draw === 2) {
+  } else if (draw < 0.45) {
+    for (let attempt = 0; attempt < 25; attempt++) {
+      x = originX + rnd(10, 990);
+      y = originY + rnd(10, 640);
       if (inMeadow(x, y)) break;
     }
-  } else if (r < 0.6) {
-    const a = rnd(0, 6.28),
-      q = Math.sqrt(SR()) * 0.9;
-    x = ox + clamp(L.woods.cx + Math.cos(a) * L.woods.rx * q, 5, 995);
-    y = oy + clamp(L.woods.cy + Math.sin(a) * L.woods.ry * q, 5, 645);
-  } else if (r < 0.7 && L.hedges.length) {
-    const h = L.hedges[Math.floor(rnd(0, L.hedges.length))],
-      i = 1 + Math.floor(rnd(0, h.length - 1)),
-      t = SR();
-    x = ox + h[i - 1][0] + (h[i][0] - h[i - 1][0]) * t + rnd(-6, 6);
-    y = oy + h[i - 1][1] + (h[i][1] - h[i - 1][1]) * t + rnd(-6, 6);
-  } else [x, y] = fieldSpot(ti);
+  } else if (draw < 0.6) {
+    const angle = rnd(0, 6.28),
+      radiusShare = Math.sqrt(SR()) * 0.9; // sqrt: even spread over the area
+    x = originX + clamp(layout.woods.cx + Math.cos(angle) * layout.woods.rx * radiusShare, 5, 995);
+    y = originY + clamp(layout.woods.cy + Math.sin(angle) * layout.woods.ry * radiusShare, 5, 645);
+  } else if (draw < 0.7 && layout.hedges.length) {
+    // a random point along a random segment of a random hedgerow
+    const hedge = layout.hedges[Math.floor(rnd(0, layout.hedges.length))],
+      segment = 1 + Math.floor(rnd(0, hedge.length - 1)),
+      along = SR();
+    x =
+      originX +
+      hedge[segment - 1][0] +
+      (hedge[segment][0] - hedge[segment - 1][0]) * along +
+      rnd(-6, 6);
+    y =
+      originY +
+      hedge[segment - 1][1] +
+      (hedge[segment][1] - hedge[segment - 1][1]) * along +
+      rnd(-6, 6);
+  } else [x, y] = fieldSpot(tileIndex);
   if (water(x, y) || inRoad(x, y)) return;
   S.prey.push(newPrey(x, y, rnd(0, 0.2)));
 }
@@ -344,35 +404,46 @@ export function newPrey(x, y, fear, bird) {
     life: 0,
   };
 }
-export const catName = o => (o.mc ? o.mc.name : TY[o.t].k + ' #' + o.id);
-export function logEvent(c, key, text, stat) {
+// a cat's name: Noki's or Meko's name, else type and number ("Bold #12")
+export const catName = cat => (cat.mc ? cat.mc.name : TY[cat.t].k + ' #' + cat.id);
+// Notes something that happened to a cat. Every cat keeps its 3 latest
+// events (c.lg, at most one of a kind per day) for the inspector. Noki &
+// Meko also count it under `stat` and keep a diary of 9 entries.
+export function logEvent(cat, key, text, stat) {
   if (text) {
-    const d = dayNumber(),
-      l = c.lg || (c.lg = []);
-    if (!(l[0] && l[0].d === d && l[0].k === key)) {
-      l.unshift({ d, k: key, text });
-      if (l.length > 3) l.pop();
+    const day = dayNumber(),
+      recent = cat.lg || (cat.lg = []);
+    if (!(recent[0] && recent[0].d === day && recent[0].k === key)) {
+      recent.unshift({ d: day, k: key, text });
+      if (recent.length > 3) recent.pop();
     }
   }
-  if (!c.mc) return;
-  if (stat) c.mc.st[stat] = (c.mc.st[stat] || 0) + 1;
+  if (!cat.mc) return;
+  if (stat) cat.mc.st[stat] = (cat.mc.st[stat] || 0) + 1;
   if (!text) return;
-  const d = dayNumber();
-  if (c.mc.last[key] === d) return;
-  c.mc.last[key] = d;
-  c.mc.log.unshift({ d, text });
-  if (c.mc.log.length > 9) c.mc.log.pop();
+  const day = dayNumber();
+  if (cat.mc.last[key] === day) return;
+  cat.mc.last[key] = day;
+  cat.mc.log.unshift({ d: day, text });
+  if (cat.mc.log.length > 9) cat.mc.log.pop();
 }
-export function makeMC(c, name, coat) {
-  c.mc = { name, coat, st: {}, last: {}, log: [], end: null };
+// makes a cat one of the story cats (Noki & Meko), with a diary
+export function makeMC(cat, name, coat) {
+  cat.mc = { name, coat, st: {}, last: {}, log: [], end: null };
 }
-export const hasPlotArmor = c => P.armor && c.hero;
-export const fightAbility = c =>
-  c.ab *
-    (0.75 + 0.25 * c.bc) *
-    (c.age < 2 * ADULT ? 0.7 + (0.3 * Math.max(0, c.age - WEAN_A)) / (2 * ADULT - WEAN_A) : 1) *
-    (1 - 0.3 * (c.wound || 0)) *
-    (1 - 0.35 * (c.old || 0)) +
-  (hasPlotArmor(c) ? 0.35 : 0);
+// Cat armor: Noki & Meko are harder to hurt when that setting is on
+export const hasPlotArmor = cat => P.armor && cat.hero;
+// How well a cat fights: its ability, x0.75 to x1 by body condition,
+// x0.7 rising to x1 between weaning and twice adult age, down 30% when
+// wounded and 35% when old; +0.35 with Cat armor.
+export const fightAbility = cat =>
+  cat.ab *
+    (0.75 + 0.25 * cat.bc) *
+    (cat.age < 2 * ADULT ? 0.7 + (0.3 * Math.max(0, cat.age - WEAN_A)) / (2 * ADULT - WEAN_A) : 1) *
+    (1 - 0.3 * (cat.wound || 0)) *
+    (1 - 0.35 * (cat.old || 0)) +
+  (hasPlotArmor(cat) ? 0.35 : 0);
+// how friendly cat a is toward cat b, 0 to 1
 export const friend = (a, b) => a.fr.get(b.id) || 0;
+// average playfulness of each personality type, in TY's order
 export const TYPE_PLAYFULNESS = [0.25, 1, 0.6, 0.45, 0.2, 0.15];

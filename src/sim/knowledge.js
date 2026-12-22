@@ -22,61 +22,79 @@ import { NEST_A, ADULT } from './disease-and-life-cycle.js';
 import { tameTo, strangerNear } from './trust.js';
 import { nearestDry } from './movement.js';
 
-// where a cat can drink: the dry ground along every pond and stream, plus one small water spot per patch
-// (a trough on a farm, a birdbath in a suburban yard, a dripping tap or drain in town)
+// Perches: spots a cat can sit up high to watch (fence and wall tops,
+// shed roofs, pallet piles, window ledges). On each patch: a perch every
+// 30 px along each fence or wall, two on each shed roof, one on each
+// pallet pile (industrial patches), and a ledge on about half the
+// buildings (city patches). Each patch keeps a random 70 of them, minus
+// any in water or on a road. The shuffle uses its own random stream
+// seeded from the map seed and patch, so perches do not move the main
+// stream.
 function buildPerches() {
   S.perch = LY.map(() => []);
-  for (let ti = 0; ti < K * K; ti++) {
-    const [ox, oy] = tileOrigin(ti),
-      L = LY[ti],
-      P_ = S.perch[ti],
-      rg = mulberry(P.seed * 97 + ti * 13 + 5);
-    for (const w of L.walls)
-      for (let i = 1; i < w.length; i++) {
-        const [x0, y0] = w[i - 1],
-          [x1, y1] = w[i],
-          n = Math.max(1, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 30));
-        for (let j = 0; j < n; j++) {
-          const f = (j + 0.5) / n;
-          P_.push({
-            x: ox + x0 + (x1 - x0) * f,
-            y: oy + y0 + (y1 - y0) * f,
-            k: w.k === 'chain' ? 'fence post' : w.k === 'fence' ? 'fence' : 'wall',
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+    const [originX, originY] = tileOrigin(tileIndex),
+      layout = LY[tileIndex],
+      perches = S.perch[tileIndex],
+      patchRandom = mulberry(P.seed * 97 + tileIndex * 13 + 5);
+    // along each fence or wall, one perch per 30 px of each segment
+    for (const wall of layout.walls)
+      for (let point = 1; point < wall.length; point++) {
+        const [x0, y0] = wall[point - 1],
+          [x1, y1] = wall[point],
+          perchCount = Math.max(1, Math.floor(Math.hypot(x1 - x0, y1 - y0) / 30));
+        for (let j = 0; j < perchCount; j++) {
+          const along = (j + 0.5) / perchCount; // middle of each 1/perchCount piece
+          perches.push({
+            x: originX + x0 + (x1 - x0) * along,
+            y: originY + y0 + (y1 - y0) * along,
+            k: wall.k === 'chain' ? 'fence post' : wall.k === 'fence' ? 'fence' : 'wall',
           });
         }
       }
-    for (const b of L.sheds) {
-      P_.push({ x: ox + b.x + b.w * 0.25, y: oy + b.y + 3, k: 'roof' });
-      P_.push({ x: ox + b.x + b.w * 0.75, y: oy + b.y + b.h - 3, k: 'roof' });
+    // two on each shed roof, a quarter and three quarters of the way along
+    for (const shed of layout.sheds) {
+      perches.push({ x: originX + shed.x + shed.w * 0.25, y: originY + shed.y + 3, k: 'roof' });
+      perches.push({
+        x: originX + shed.x + shed.w * 0.75,
+        y: originY + shed.y + shed.h - 3,
+        k: 'roof',
+      });
     }
-    if (L.kind === 'ind')
-      for (const p of L.piles) P_.push({ x: ox + p[0], y: oy + p[1] - 4, k: 'pallets' });
-    if (L.kind === 'city')
-      for (const b of L.blocks || [])
-        if (rg() < 0.5)
-          P_.push({
-            x: ox + b.x + (rg() < 0.5 ? 2 : b.w - 2),
-            y: oy + b.y + b.h * rg(),
+    if (layout.kind === 'ind')
+      for (const pile of layout.piles)
+        perches.push({ x: originX + pile[0], y: originY + pile[1] - 4, k: 'pallets' });
+    // a ledge on half the city buildings, on its left or right side
+    if (layout.kind === 'city')
+      for (const block of layout.blocks || [])
+        if (patchRandom() < 0.5)
+          perches.push({
+            x: originX + block.x + (patchRandom() < 0.5 ? 2 : block.w - 2),
+            y: originY + block.y + block.h * patchRandom(),
             k: 'ledge',
           });
-    for (let i = P_.length - 1; i > 0; i--) {
-      const j = Math.floor(rg() * (i + 1));
-      [P_[i], P_[j]] = [P_[j], P_[i]];
+    // shuffle (Fisher-Yates), keep 70, drop any in water or on a road
+    for (let i = perches.length - 1; i > 0; i--) {
+      const j = Math.floor(patchRandom() * (i + 1));
+      [perches[i], perches[j]] = [perches[j], perches[i]];
     }
-    P_.length = Math.min(P_.length, 70);
-    for (const p of P_) if (water(p.x, p.y) || inRoad(p.x, p.y)) p.bad = 1;
-    S.perch[ti] = P_.filter(p => !p.bad);
+    perches.length = Math.min(perches.length, 70);
+    for (const perch of perches)
+      if (water(perch.x, perch.y) || inRoad(perch.x, perch.y)) perch.bad = 1;
+    S.perch[tileIndex] = perches.filter(perch => !perch.bad);
   }
+  // Two lookup tables of the same perches by grid cell: 32 px cells for
+  // short looks, 128 px cells for long ones.
   S.perchG = new Map();
   S.perchG2 = new Map();
-  for (const L_ of S.perch)
-    for (const p of L_) {
-      const k = perchKey(Math.floor(p.x / 32), Math.floor(p.y / 32));
-      if (!S.perchG.has(k)) S.perchG.set(k, []);
-      S.perchG.get(k).push(p);
-      const k2 = perchKey(Math.floor(p.x / 128), Math.floor(p.y / 128));
-      if (!S.perchG2.has(k2)) S.perchG2.set(k2, []);
-      S.perchG2.get(k2).push(p);
+  for (const tilePerches of S.perch)
+    for (const perch of tilePerches) {
+      const fineKey = perchKey(Math.floor(perch.x / 32), Math.floor(perch.y / 32));
+      if (!S.perchG.has(fineKey)) S.perchG.set(fineKey, []);
+      S.perchG.get(fineKey).push(perch);
+      const coarseKey = perchKey(Math.floor(perch.x / 128), Math.floor(perch.y / 128));
+      if (!S.perchG2.has(coarseKey)) S.perchG2.set(coarseKey, []);
+      S.perchG2.get(coarseKey).push(perch);
     }
 }
 // The perch lookup tables are keyed by grid cell. A number key is faster than
@@ -84,72 +102,83 @@ function buildPerches() {
 // most a few hundred columns or rows, from -1 up, far below the 65,536 that
 // would make two cells share a key (NOTES.md, 2026-12-21).
 const perchKey = (column, row) => column * 65536 + row;
-export const perchNear = (x, y, r) => {
-  if (r <= 32 && S.perchG) {
-    const cx = Math.floor(x / 32),
-      cy = Math.floor(y / 32);
+// The nearest perch to (x, y) closer than `radius`, or null. Within 32 px
+// it checks the 3 x 3 fine cells around the point; farther out it checks
+// the coarse cells that cover the radius, on the point's own patch only.
+// The last branch (all perches of the patch) runs only before the tables
+// are built. Ties go to the perch found first.
+export const perchNear = (x, y, radius) => {
+  if (radius <= 32 && S.perchG) {
+    const cellX = Math.floor(x / 32),
+      cellY = Math.floor(y / 32);
     let best = null,
-      bd = r;
+      bestDist = radius;
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
-        const L_ = S.perchG.get(perchKey(cx + i, cy + j));
-        if (L_)
-          for (const p of L_) {
-            const d = Math.hypot(p.x - x, p.y - y);
-            if (d < bd) {
-              bd = d;
-              best = p;
+        const cellPerches = S.perchG.get(perchKey(cellX + i, cellY + j));
+        if (cellPerches)
+          for (const perch of cellPerches) {
+            const dist = Math.hypot(perch.x - x, perch.y - y);
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = perch;
             }
           }
       }
     return best;
   }
   if (S.perchG2) {
-    const cx = Math.floor(x / 128),
-      cy = Math.floor(y / 128),
-      n = Math.ceil(r / 128),
-      ti = tileOf(x, y);
+    const cellX = Math.floor(x / 128),
+      cellY = Math.floor(y / 128),
+      cellReach = Math.ceil(radius / 128),
+      tileIndex = tileOf(x, y);
     let best = null,
-      bd = r;
-    for (let i = -n; i <= n; i++)
-      for (let j = -n; j <= n; j++) {
-        const L_ = S.perchG2.get(perchKey(cx + i, cy + j));
-        if (L_)
-          for (const p of L_) {
-            const d = Math.hypot(p.x - x, p.y - y);
-            if (d < bd && tileOf(p.x, p.y) === ti) {
-              bd = d;
-              best = p;
+      bestDist = radius;
+    for (let i = -cellReach; i <= cellReach; i++)
+      for (let j = -cellReach; j <= cellReach; j++) {
+        const cellPerches = S.perchG2.get(perchKey(cellX + i, cellY + j));
+        if (cellPerches)
+          for (const perch of cellPerches) {
+            const dist = Math.hypot(perch.x - x, perch.y - y);
+            if (dist < bestDist && tileOf(perch.x, perch.y) === tileIndex) {
+              bestDist = dist;
+              best = perch;
             }
           }
       }
     return best;
   }
-  const ti = tileOf(x, y);
+  const tileIndex = tileOf(x, y);
   let best = null,
-    bd = r;
-  for (const p of (S.perch && S.perch[ti]) || []) {
-    const d = Math.hypot(p.x - x, p.y - y);
-    if (d < bd) {
-      bd = d;
-      best = p;
+    bestDist = radius;
+  for (const perch of (S.perch && S.perch[tileIndex]) || []) {
+    const dist = Math.hypot(perch.x - x, perch.y - y);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = perch;
     }
   }
   return best;
 };
-// a fence or wall between two points stops a dog or coyote (cats go over)
+// a fence or wall between two points stops a dog or coyote (cats go over).
+// Points on different patches never count as walled off.
 export const wallBetween = (x0, y0, x1, y1) => {
-  const ti = tileOf(x0, y0);
-  if (tileOf(x1, y1) !== ti) return false;
-  const [ox, oy] = tileOrigin(ti);
-  const ax = x0 - ox,
-    ay = y0 - oy,
-    bx = x1 - ox,
-    by = y1 - oy;
-  for (const w of LY[ti].walls)
-    for (let i = 1; i < w.length; i++) {
-      const [cx, cy] = w[i - 1],
-        [dx, dy] = w[i];
+  const tileIndex = tileOf(x0, y0);
+  if (tileOf(x1, y1) !== tileIndex) return false;
+  const [originX, originY] = tileOrigin(tileIndex);
+  // the path a-b, in patch coordinates
+  const ax = x0 - originX,
+    ay = y0 - originY,
+    bx = x1 - originX,
+    by = y1 - originY;
+  for (const wall of LY[tileIndex].walls)
+    for (let point = 1; point < wall.length; point++) {
+      // wall segment c-d. The two segments cross when c and d lie on
+      // opposite sides of a-b (d1, d2 differ in sign) and a and b lie on
+      // opposite sides of c-d (d3, d4 differ in sign); each d is a cross
+      // product whose sign says which side.
+      const [cx, cy] = wall[point - 1],
+        [dx, dy] = wall[point];
       const d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax),
         d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax),
         d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx),
@@ -158,139 +187,172 @@ export const wallBetween = (x0, y0, x1, y1) => {
     }
   return false;
 };
+// Builds the map's perches and drinking places, once per map:
+// - water's edge (S.wpts): on a 16 px grid, every dry, road-free point
+//   with water 12 px away in one of the four directions; a random 120
+//   per patch;
+// - water spots (S.drips): one per patch by its first shed (else by the
+//   house): a trough on a farm, a birdbath in a suburb, a drip elsewhere;
+//   plus 3 drips per city or industrial patch, and the extras below.
 export function buildWater() {
   buildPerches();
   S.wpts = LY.map(() => []);
   S.drips = [];
-  for (let ti = 0; ti < K * K; ti++) {
-    const [ox, oy] = tileOrigin(ti),
-      pts = [];
-    for (let y = oy + 6; y < oy + TH; y += 16)
-      for (let x = ox + 6; x < ox + TW; x += 16) {
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+    const [originX, originY] = tileOrigin(tileIndex),
+      edgeSpots = [];
+    for (let y = originY + 6; y < originY + TH; y += 16)
+      for (let x = originX + 6; x < originX + TW; x += 16) {
         if (water(x, y) || inRoad(x, y)) continue;
         if (water(x + 12, y) || water(x - 12, y) || water(x, y + 12) || water(x, y - 12))
-          pts.push([x, y]);
+          edgeSpots.push([x, y]);
       }
-    for (let i = pts.length - 1; i > 0; i--) {
+    // shuffle (Fisher-Yates) and keep 120
+    for (let i = edgeSpots.length - 1; i > 0; i--) {
       const j = Math.floor(SR() * (i + 1));
-      [pts[i], pts[j]] = [pts[j], pts[i]];
+      [edgeSpots[i], edgeSpots[j]] = [edgeSpots[j], edgeSpots[i]];
     }
-    S.wpts[ti] = pts.slice(0, 120);
-    const L = LY[ti],
-      sh = L.sheds[0];
-    let x = ox + (sh ? sh.x + sh.w + 10 : L.house[0] + 70),
-      y = oy + (sh ? sh.y + sh.h / 2 : L.house[1] + 30);
+    S.wpts[tileIndex] = edgeSpots.slice(0, 120);
+    // the patch's own water spot: 10 px right of the first shed, or 70 px
+    // right of and 30 px below the house; moved to dry ground if needed
+    const layout = LY[tileIndex],
+      shed = layout.sheds[0];
+    let x = originX + (shed ? shed.x + shed.w + 10 : layout.house[0] + 70),
+      y = originY + (shed ? shed.y + shed.h / 2 : layout.house[1] + 30);
     if (water(x, y) || inRoad(x, y)) [x, y] = nearestDry(x, y);
     S.drips.push({
-      ti,
+      ti: tileIndex,
       x,
       y,
-      kind: L.kind === 'farm' ? 'trough' : L.kind === 'suburb' ? 'birdbath' : 'drip',
+      kind: layout.kind === 'farm' ? 'trough' : layout.kind === 'suburb' ? 'birdbath' : 'drip',
       water: 1,
     });
-    if (L.kind === 'city' || L.kind === 'ind')
+    if (layout.kind === 'city' || layout.kind === 'ind')
       for (let i = 0; i < 3; i++) {
-        const [dx, dy] = fieldSpot(ti);
-        S.drips.push({ ti, x: dx, y: dy, kind: 'drip', water: 1 });
+        const [spotX, spotY] = fieldSpot(tileIndex);
+        S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: 'drip', water: 1 });
       }
     // the old city has more small water than taps: an air-conditioner drip that runs on hot days, and plant saucers that fill with rain
-    if (L.kind === 'city') {
+    if (layout.kind === 'city') {
       {
-        const [dx, dy] = fieldSpot(ti);
-        S.drips.push({ ti, x: dx, y: dy, kind: 'acdrip', water: 1 });
+        const [spotX, spotY] = fieldSpot(tileIndex);
+        S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: 'acdrip', water: 1 });
       }
       for (let i = 0; i < 2; i++) {
-        const [dx, dy] = fieldSpot(ti);
-        S.drips.push({ ti, x: dx, y: dy, kind: 'saucer', water: 1 });
+        const [spotX, spotY] = fieldSpot(tileIndex);
+        S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: 'saucer', water: 1 });
       }
     }
     // suburban yards have incidental water too: a dog's water bowl on a back porch, topped up most days, and a garden sprinkler that leaves puddles on hot or dry days
-    if (L.kind === 'suburb') {
+    if (layout.kind === 'suburb') {
       {
-        const [dx, dy] = fieldSpot(ti);
-        S.drips.push({ ti, x: dx, y: dy, kind: 'petbowl', water: 1 });
+        const [spotX, spotY] = fieldSpot(tileIndex);
+        S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: 'petbowl', water: 1 });
       }
       {
-        const [dx, dy] = fieldSpot(ti);
-        S.drips.push({ ti, x: dx, y: dy, kind: 'sprinkler', water: 1 });
+        const [spotX, spotY] = fieldSpot(tileIndex);
+        S.drips.push({ ti: tileIndex, x: spotX, y: spotY, kind: 'sprinkler', water: 1 });
       }
     }
   }
 }
 // what a cat knows of the map: the bowls, scraps, water spots and stretches of water's edge it has seen, and when it last saw each
-// cats living here at the start know their home ground
-export function learnAll(c, R) {
-  const t = S.tick,
-    hx = c.hx,
-    hy = c.hy,
-    ti = tileOf(hx, hy),
-    R2 = R * R,
-    nr = s => s.ti === ti || (s.x - hx) ** 2 + (s.y - hy) ** 2 < R2;
-  for (const s of S.act) if (nr(s)) c.kn.set(s, t);
-  for (const s of S.dumps) if (nr(s)) c.kn.set(s, t);
-  for (const s of S.drips) if (nr(s)) c.kn.set(s, t);
+// (c.kn: place -> tick last seen).
+// Cats living here at the start know their home ground: every bowl,
+// scrap pile, water spot and water's edge on their home patch or within
+// `radius` px of home, as seen just now.
+export function learnAll(cat, radius) {
+  const now = S.tick,
+    homeX = cat.hx,
+    homeY = cat.hy,
+    homeTile = tileOf(homeX, homeY),
+    radiusSquared = radius * radius,
+    isNear = spot =>
+      spot.ti === homeTile || (spot.x - homeX) ** 2 + (spot.y - homeY) ** 2 < radiusSquared;
+  for (const spot of S.act) if (isNear(spot)) cat.kn.set(spot, now);
+  for (const spot of S.dumps) if (isNear(spot)) cat.kn.set(spot, now);
+  for (const spot of S.drips) if (isNear(spot)) cat.kn.set(spot, now);
   for (let k = 0; k < S.wpts.length; k++)
-    for (const p of S.wpts[k])
-      if (k === ti || (p[0] - hx) ** 2 + (p[1] - hy) ** 2 < R2) c.kn.set(p, t);
+    for (const edge of S.wpts[k])
+      if (k === homeTile || (edge[0] - homeX) ** 2 + (edge[1] - homeY) ** 2 < radiusSquared)
+        cat.kn.set(edge, now);
 }
-// looking about: anything useful within sight goes into (or is refreshed in) the cat's memory
-export function look(c, nt) {
-  const r = Math.min(320, sightRange(c, nt)),
-    r2 = r * r,
-    t = S.tick,
-    x = c.x,
-    y = c.y,
-    ad = c.age >= ADULT;
-  const see = s => {
-    const dx = s.x - x,
-      dy = s.y - y;
-    if (dx * dx + dy * dy < r2) {
-      if (ad && !s.kind && !c.kn.has(s)) S.finds = (S.finds || 0) + 1;
-      c.kn.set(s, t);
+// looking about: anything useful within sight goes into (or is refreshed in) the cat's memory.
+// Sight is capped at 320 px. Bowls, scrap piles (when scraps are on) and
+// water spots are checked every call; water's edge on the cat's patch
+// only 20 ticks in every 60 (staggered by cat id), to save time. An adult
+// seeing a bowl or scrap pile for the first time counts as a find
+// (S.finds).
+export function look(cat, night) {
+  const range = Math.min(320, sightRange(cat, night)),
+    rangeSquared = range * range,
+    now = S.tick,
+    x = cat.x,
+    y = cat.y,
+    isAdult = cat.age >= ADULT;
+  const see = spot => {
+    const dx = spot.x - x,
+      dy = spot.y - y;
+    if (dx * dx + dy * dy < rangeSquared) {
+      if (isAdult && !spot.kind && !cat.kn.has(spot)) S.finds = (S.finds || 0) + 1;
+      cat.kn.set(spot, now);
     }
   };
-  for (const s of S.act) see(s);
-  if (P.scraps) for (const s of S.dumps) see(s);
-  for (const s of S.drips) see(s);
-  if ((t + c.id) % 60 < 20)
-    for (const p of S.wpts[tileOf(x, y)] || []) {
-      const dx = p[0] - x,
-        dy = p[1] - y;
-      if (dx * dx + dy * dy < r2) c.kn.set(p, t);
+  for (const spot of S.act) see(spot);
+  if (P.scraps) for (const spot of S.dumps) see(spot);
+  for (const spot of S.drips) see(spot);
+  if ((now + cat.id) % 60 < 20)
+    for (const edge of S.wpts[tileOf(x, y)] || []) {
+      const dx = edge[0] - x,
+        dy = edge[1] - y;
+      if (dx * dx + dy * dy < rangeSquared) cat.kn.set(edge, now);
     }
 }
-// a badly thirsty cat that knows no water it can reach picks up any water nearby by sound and smell
-export function senseWater(c) {
-  const t = S.tick,
-    R2 = 300 * 300;
-  let n = 0;
-  const add = (s, x, y) => {
-    if ((x - c.x) ** 2 + (y - c.y) ** 2 < R2 && !c.kn.has(s)) {
-      c.kn.set(s, t);
-      n++;
+// a badly thirsty cat that knows no water it can reach picks up any water nearby by sound and smell.
+// It learns every water's edge on its patch, every water spot that holds
+// water (over 0.1), and every bowl with water in it (over 0.05) within
+// 300 px. Returns how many new places it learned.
+export function senseWater(cat) {
+  const now = S.tick,
+    reachSquared = 300 * 300;
+  let found = 0;
+  const add = (spot, x, y) => {
+    if ((x - cat.x) ** 2 + (y - cat.y) ** 2 < reachSquared && !cat.kn.has(spot)) {
+      cat.kn.set(spot, now);
+      found++;
     }
   };
-  for (const p of S.wpts[tileOf(c.x, c.y)] || []) add(p, p[0], p[1]);
-  for (const d of S.drips) if (d.water > 0.1) add(d, d.x, d.y);
-  for (const s of S.act) if ((s.water || 0) > 0.05) add(s, s.x, s.y);
-  S.sensed = (S.sensed || 0) + n;
-  return n;
+  for (const edge of S.wpts[tileOf(cat.x, cat.y)] || []) add(edge, edge[0], edge[1]);
+  for (const drip of S.drips) if (drip.water > 0.1) add(drip, drip.x, drip.y);
+  for (const bowl of S.act) if ((bowl.water || 0) > 0.05) add(bowl, bowl.x, bowl.y);
+  S.sensed = (S.sensed || 0) + found;
+  return found;
 }
-// a cat that knows of nothing useful goes exploring past its usual ground, preferring places it hasn't seen
-export function exploreTo(c) {
-  const o = c.tgt;
-  if (o && o.k === 'explore' && S.tick - o.t0 < 400 && Math.hypot(o.x - c.x, o.y - c.y) > 15)
-    return o;
-  for (let i = 0; i < 12; i++) {
-    const a = rnd(0, 6.28),
-      r = rnd(180, 380),
-      x = clamp(c.x + Math.cos(a) * r, 15, W - 15),
-      y = clamp(c.y + Math.sin(a) * r, 15, H - 15);
+// a cat that knows of nothing useful goes exploring past its usual ground, preferring places it hasn't seen.
+// It keeps its current explore target for up to 400 ticks, until within
+// 15 px. Otherwise it tries 12 random points 180 to 380 px away (on the
+// map, dry, not on a road); for the first 8 tries it also turns down any
+// point within 150 px (each way) of a place it already knows. Returns
+// null if all 12 fail.
+export function exploreTo(cat) {
+  const current = cat.tgt;
+  if (
+    current &&
+    current.k === 'explore' &&
+    S.tick - current.t0 < 400 &&
+    Math.hypot(current.x - cat.x, current.y - cat.y) > 15
+  )
+    return current;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const angle = rnd(0, 6.28),
+      distance = rnd(180, 380),
+      x = clamp(cat.x + Math.cos(angle) * distance, 15, W - 15),
+      y = clamp(cat.y + Math.sin(angle) * distance, 15, H - 15);
     if (water(x, y) || inRoad(x, y)) continue;
-    if (i < 8) {
+    if (attempt < 8) {
       let seen = false;
-      for (const s of c.kn.keys())
-        if (s.x != null && Math.abs(s.x - x) < 150 && Math.abs(s.y - y) < 150) {
+      for (const place of cat.kn.keys())
+        if (place.x != null && Math.abs(place.x - x) < 150 && Math.abs(place.y - y) < 150) {
           seen = true;
           break;
         }
@@ -302,79 +364,106 @@ export function exploreTo(c) {
   return null;
 }
 // once a day: forget places not seen for 20 days, drop fight records that have faded or are about cats no longer here, and let
-// kittens and youngsters still with their mother pick up the places she knows
+// kittens and youngsters still with their mother pick up the places she knows.
+// In detail, for each cat:
+// - fight records (c.rec) go after 8 days, or when the other cat is gone
+//   (cats held off the map still count as here);
+// - water it gave up on (c.badW) is tried again once its time is up;
+// - places not seen for 20 days are forgotten, and so is what it
+//   remembered about them (c.mem);
+// - from nest age to adulthood, within 400 px of its living mother, it
+//   takes each place she saw more recently than it did.
 export function dailyPrune() {
-  const alive = new Set(S.cats.map(c => c.id));
-  for (const h of S.held) alive.add(h.c.id);
-  const old = S.tick - 20 * DAY;
-  let n = 0;
-  for (const c of S.cats) {
-    if (c.rec)
-      for (const [k, r] of c.rec)
-        if (!alive.has(k) || S.tick - r.t > 8 * DAY) {
-          c.rec.delete(k);
-          n++;
+  const alive = new Set(S.cats.map(cat => cat.id));
+  for (const held of S.held) alive.add(held.c.id);
+  const forgetBefore = S.tick - 20 * DAY;
+  let recordsDropped = 0;
+  for (const cat of S.cats) {
+    if (cat.rec)
+      for (const [otherId, record] of cat.rec)
+        if (!alive.has(otherId) || S.tick - record.t > 8 * DAY) {
+          cat.rec.delete(otherId);
+          recordsDropped++;
         }
-    if (c.badW) for (const [k, u] of c.badW) if (u <= S.tick) c.badW.delete(k);
-    for (const [s, t] of c.kn) if (t < old) c.kn.delete(s);
-    for (const s of c.mem.keys()) if (!c.kn.has(s)) c.mem.delete(s);
-    const m = c.mom;
+    if (cat.badW)
+      for (const [spotKey, until] of cat.badW) if (until <= S.tick) cat.badW.delete(spotKey);
+    for (const [place, seenAt] of cat.kn) if (seenAt < forgetBefore) cat.kn.delete(place);
+    for (const place of cat.mem.keys()) if (!cat.kn.has(place)) cat.mem.delete(place);
+    const mom = cat.mom;
     if (
-      m &&
-      !m.dead &&
-      m.kn &&
-      c.age >= NEST_A &&
-      c.age < ADULT &&
-      Math.hypot(m.x - c.x, m.y - c.y) < 400
+      mom &&
+      !mom.dead &&
+      mom.kn &&
+      cat.age >= NEST_A &&
+      cat.age < ADULT &&
+      Math.hypot(mom.x - cat.x, mom.y - cat.y) < 400
     )
-      for (const [s, t] of m.kn) if (!(c.kn.get(s) >= t)) c.kn.set(s, t);
+      for (const [place, seenAt] of mom.kn)
+        if (!(cat.kn.get(place) >= seenAt)) cat.kn.set(place, seenAt);
   }
-  S.recPruned = (S.recPruned || 0) + n;
+  S.recPruned = (S.recPruned || 0) + recordsDropped;
 }
-// the nearest place to drink that the cat knows of: water's edge in its patch, a working water spot, or a station water bowl that isn't dry
-export function findWater(c) {
-  const m = c._wf;
+// the nearest place to drink that the cat knows of: water's edge in its patch, a working water spot, or a station water bowl that isn't dry.
+// The answer is cached (c._wf) for 120 ticks while the cat stays within
+// 40 px (counting x and y moves together), unless the cached bowl has
+// gone dry.
+export function findWater(cat) {
+  const cached = cat._wf;
   if (
-    m &&
-    S.tick - m.t < 120 &&
-    Math.abs(c.x - m.x) + Math.abs(c.y - m.y) < 40 &&
-    (!m.r || !m.r[2] || (m.r[2].water || 0) > 0.05)
+    cached &&
+    S.tick - cached.t < 120 &&
+    Math.abs(cat.x - cached.x) + Math.abs(cat.y - cached.y) < 40 &&
+    (!cached.r || !cached.r[2] || (cached.r[2].water || 0) > 0.05)
   )
-    return m.r;
-  const r = findWaterNow(c);
-  c._wf = { t: S.tick, x: c.x, y: c.y, r };
-  return r;
+    return cached.r;
+  const result = findWaterNow(cat);
+  cat._wf = { t: S.tick, x: cat.x, y: cat.y, r: result };
+  return result;
 }
-export function findWaterNow(c) {
-  const ti = tileOf(c.x, c.y),
-    tm = tameTo(c, null),
-    shyDay = tm < 0.5 && !night();
+// Finds the known drinking place with the lowest cost, in px, up to 650.
+// Cost is the straight distance plus:
+// - crossing a road: 50 + 150 x caution;
+// - by day, for a shy cat (tameness under 0.5), a stranger near the spot:
+//   150 x (1 - tameness);
+// - water in the way: the walk around it plus 40 (the walk is worked out
+//   for the first 3 such places; after that, a flat 500);
+// a spot with no way around is skipped, and so is water it gave up on
+// lately (c.badW). Bowls are drunk from 20 px right and 8 px below their
+// center. Returns [x, y, bowl or null], or null.
+export function findWaterNow(cat) {
+  const tileIndex = tileOf(cat.x, cat.y),
+    tameness = tameTo(cat, null),
+    shyDay = tameness < 0.5 && !night();
   let best = null,
-    bd = 650,
-    nr = 0;
-  const tr = (x, y, s) => {
-    const d0 = Math.hypot(x - c.x, y - c.y);
-    let d = d0;
-    if (d >= bd) return;
-    if (c.badW && (c.badW.get(Math.round(x / 8) + ',' + Math.round(y / 8)) || 0) > S.tick) return;
-    if (crossesRoad(c.x, c.y, x, y)) d += 50 + 150 * c.tr.cau;
-    if (shyDay && d < bd && strangerNear(c, x, y)) d += 150 * (1 - tm);
-    if (d < bd && crossesWater(c.x, c.y, x, y)) {
-      if (nr >= 3) d += 500;
+    bestCost = 650,
+    routesWorkedOut = 0;
+  const consider = (x, y, bowl) => {
+    const straight = Math.hypot(x - cat.x, y - cat.y);
+    let cost = straight;
+    if (cost >= bestCost) return;
+    if (cat.badW && (cat.badW.get(Math.round(x / 8) + ',' + Math.round(y / 8)) || 0) > S.tick)
+      return;
+    if (crossesRoad(cat.x, cat.y, x, y)) cost += 50 + 150 * cat.tr.cau;
+    if (shyDay && cost < bestCost && strangerNear(cat, x, y)) cost += 150 * (1 - tameness);
+    if (cost < bestCost && crossesWater(cat.x, cat.y, x, y)) {
+      if (routesWorkedOut >= 3) cost += 500;
       else {
-        nr++;
-        const L = routeLen(c.x, c.y, x, y);
-        if (L === Infinity) return;
-        d += L - d0 + 40;
+        routesWorkedOut++;
+        const routeLength = routeLen(cat.x, cat.y, x, y);
+        if (routeLength === Infinity) return;
+        cost += routeLength - straight + 40;
       }
     }
-    if (d < bd) {
-      bd = d;
-      best = [x, y, s];
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = [x, y, bowl];
     }
   };
-  for (const p of S.wpts[ti] || []) if (c.kn.has(p)) tr(p[0], p[1], null);
-  for (const d of S.drips) if (d.water > 0.1 && c.kn.has(d)) tr(d.x, d.y, null);
-  for (const s of S.act) if ((s.water || 0) > 0.05 && c.kn.has(s)) tr(s.x + 20, s.y + 8, s);
+  for (const edge of S.wpts[tileIndex] || [])
+    if (cat.kn.has(edge)) consider(edge[0], edge[1], null);
+  for (const drip of S.drips)
+    if (drip.water > 0.1 && cat.kn.has(drip)) consider(drip.x, drip.y, null);
+  for (const bowl of S.act)
+    if ((bowl.water || 0) > 0.05 && cat.kn.has(bowl)) consider(bowl.x + 20, bowl.y + 8, bowl);
   return best;
 }
