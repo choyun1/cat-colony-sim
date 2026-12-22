@@ -273,10 +273,8 @@ export const inPile = (x, y) => {
     patchY = localY(y);
   return patchAt(x, y).piles.some(pile => Math.hypot(pile[0] - patchX, pile[1] - patchY) < pile[2]);
 };
-// index of the 50 px cell of the danger grid (DG) that holds (x, y). The
-// grid is about danger to mice, not drinking: the name is a mistake, to
-// be fixed when step.js is renamed.
-export const drinkGridIndex = (x, y) =>
+// index of the 50 px cell of the danger grid (DG) that holds (x, y)
+export const dangerGridIndex = (x, y) =>
   clamp((y / 50) | 0, 0, DGH - 1) * DGW + clamp((x / 50) | 0, 0, DGW - 1);
 // Distance from point (px, py) to the segment a-b. t is how far along a-b
 // the nearest point lies (0 at a, 1 at b), found by projecting the point
