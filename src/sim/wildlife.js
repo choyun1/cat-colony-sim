@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { P, SR, rnd, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H } from './map/tiles.js';
@@ -38,7 +39,15 @@ export const WILD = {
 // Tries 18 random points within radius of (x, y), keeps those that are dry,
 // off the road, inside patch tileIndex (if given) and in some cover, and
 // returns the closest as [x, y], or null if none qualifies.
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {number} [tileIndex]
+ * @returns {Point | null}
+ */
 export const coverNear = (x, y, radius, tileIndex) => {
+  /** @type {Point | null} */
   let best = null,
     bestDistance = 1e9;
   for (let attempt = 0; attempt < 18; attempt++) {
@@ -59,12 +68,19 @@ export const coverNear = (x, y, radius, tileIndex) => {
 };
 
 // Picks the den of a new wild animal on patch tileIndex, as [x, y].
+/**
+ * @param {number} tileIndex
+ * @param {string} kind
+ * @returns {Point}
+ */
 export function denSpot(tileIndex, kind) {
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
   // opossums, skunks and some raccoons use whatever den is handy near the food: a brush pile, a hedge, under a shed
   if (kind !== 'fox' && SR() < 0.6) {
-    const foodSpots = S.act.concat(P.scraps ? S.dumps : []).filter(spot => spot.ti === tileIndex);
+    const foodSpots = /** @type {FoodSpot[]} */ (S.act)
+      .concat(P.scraps ? S.dumps : [])
+      .filter(spot => spot.ti === tileIndex);
     if (foodSpots.length) {
       const spot = foodSpots[Math.floor(rnd(0, foodSpots.length))],
         cover = coverNear(spot.x, spot.y, 220, tileIndex);
@@ -88,6 +104,13 @@ export function denSpot(tileIndex, kind) {
 
 // Adds a wild animal of this kind at (x, y), its den, on patch tileIndex.
 // life: ticks until it leaves (forever if not given).
+/**
+ * @param {string} kind
+ * @param {number} tileIndex
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [life]
+ */
 export function spawnWild(kind, tileIndex, x, y, life) {
   const [originX, originY] = tileOrigin(tileIndex);
   S.wild.push({

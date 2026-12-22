@@ -3,6 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { CELL, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { W, H } from './map/tiles.js';
@@ -12,8 +13,13 @@ import { W, H } from './map/tiles.js';
 // array per cell, listing the animals or people standing in it, so a
 // search near a point looks only at the few cells around it instead of
 // at every animal on the map.
-let gridCols, gridRows;
-export let catGrid, preyGrid, wildGrid, peopleGrid, walkerGrid, coyoteGrid;
+let /** @type {number} */ gridCols, /** @type {number} */ gridRows;
+export let /** @type {Cat[][]} */ catGrid,
+  /** @type {Prey[][]} */ preyGrid,
+  /** @type {WildAnimal[][]} */ wildGrid,
+  /** @type {Person[][]} */ peopleGrid,
+  /** @type {Person[][]} */ walkerGrid,
+  /** @type {WildAnimal[][]} */ coyoteGrid;
 const makeGrid = () => Array.from({ length: gridCols * gridRows }, () => []);
 
 // Builds empty grids sized to the current map; reset() calls it after
@@ -31,7 +37,16 @@ export function initGrids() {
 
 // Everything within radius of (x, y) in a grid, as a list: lets a cat
 // check only the people and animals near it, not every one on the map.
+/**
+ * @template {GridItem} T
+ * @param {T[][]} grid
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @returns {T[]}
+ */
 export function nearList(grid, x, y, radius) {
+  /** @type {T[]} */
   const found = [];
   near(grid, x, y, radius, item => {
     found.push(item);
@@ -51,6 +66,11 @@ export function fillAgents() {
 // Empties a grid, then puts each living item of the list into the cell
 // under its position (positions off the map go into the nearest edge
 // cell).
+/**
+ * @template {GridItem} T
+ * @param {T[][]} grid
+ * @param {T[]} list
+ */
 export function fillGrid(grid, list) {
   // emptying only the cells that hold something is faster and leaves the grid the same (NOTES.md, 2026-12-21)
   for (const cell of grid) if (cell.length) cell.length = 0;
@@ -64,6 +84,14 @@ export function fillGrid(grid, list) {
 
 // Calls visit(item, squaredDistance) for every living item within radius
 // of (x, y). If visit returns false the search stops early.
+/**
+ * @template {GridItem} T
+ * @param {T[][]} grid
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {(item: T, squaredDistance: number) => boolean | void} visit
+ */
 export function near(grid, x, y, radius, visit) {
   // the block of cells that the circle can touch
   const firstCol = clamp(((x - radius) / CELL) | 0, 0, gridCols - 1),

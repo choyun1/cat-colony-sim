@@ -225,6 +225,11 @@ export function neighborComplains(neighbor) {
 // share of the day), punct (punctuality, 0 to 1), pat (ticks they wait at
 // a bowl), fav (how much favorite cats get extra treats), taste (liking
 // for each personality type). All ranges are tuning guesses.
+/**
+ * @param {number} tileIndex
+ * @param {number} [generation]
+ * @returns {Caretaker}
+ */
 export function makeCarer(tileIndex, generation = 0) {
   const personRandom = mulberry(P.seed * 131 + tileIndex * 977 + 5 + generation * 7919),
     [originX, originY] = tileOrigin(tileIndex),

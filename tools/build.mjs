@@ -31,6 +31,12 @@ import { checkSource, legacyChunk, readParts, resolveImport, root, srcDir } from
 const outPath = join(root, 'sim', 'colony.html');
 export const HOOK_MARKER = '/*! test hook point: tools/lib/test-page.mjs adds its hook here; the page does not use it */';
 
+// A type cast for the type checker, /** @type {Cat} */ (x), is a comment
+// before a parenthesis. esbuild leaves out other comments but would copy
+// these into the page, so they are taken out first. Only the comment goes;
+// the pattern cannot match across a line or past the end of a comment.
+const withoutCasts = (text) => text.replace(/\/\*\* @type \{[^\n*]*\} \*\/(?=\s*\()/g, '');
+
 export async function buildPage() {
   const parts = readParts();
   const chunk = legacyChunk(parts, HOOK_MARKER);
@@ -55,7 +61,7 @@ export async function buildPage() {
       build.onLoad({ filter: /.*/, namespace: 'colony' }, (args) => {
         if (args.path === 'entry') return { contents: "import 'colony:legacy';\n", loader: 'js' };
         if (args.path === 'legacy') return { contents: chunk.text, loader: 'js' };
-        return { contents: moduleText.get(args.path), loader: 'js' };
+        return { contents: withoutCasts(moduleText.get(args.path)), loader: 'js' };
       });
     },
   };

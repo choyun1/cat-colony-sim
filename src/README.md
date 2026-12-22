@@ -78,8 +78,22 @@ How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
 `sim/types.js` describes what a cat, a bowl and a caretaker are made of:
 every field, its type and what it means. It holds only comments (JSDoc,
 which TypeScript's checker can read) and is not in `parts.txt`, so it never
-reaches the page. Update it when you add, rename or remove a field. No
-automatic check compares it with the code yet.
+reaches the page. Update it when you add, rename or remove a field.
+
+`npm run types:check` (also run on every pull request) has TypeScript's
+checker read these descriptions and check the files that opt in. A file opts
+in with the line `// @ts-check` right after its `//#` notes. In those files
+it catches a misspelled cat, bowl or caretaker field, a missing or wrong
+argument, and a value that may be null used as if it never were. Two limits:
+
+- It does not catch a misspelled counter on the colony state (`S.something`):
+  only the main lists of `S` are described. Prey, wild animals and people
+  other than caretakers have only a few fields described.
+- In a file without `// @ts-check`, nothing is reported.
+
+`/** @type {Cat} */ (x)` tells the checker "trust me, x is a cat here". It
+checks nothing when the simulator runs, so use it only where the code around
+it makes that true. The build takes these comments out.
 
 `index.template.html` is the page around the script (head, help text,
 controls); `styles.css` is its style sheet.

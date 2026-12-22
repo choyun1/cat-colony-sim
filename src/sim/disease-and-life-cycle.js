@@ -300,6 +300,10 @@ export function findNest(mother, avoid) {
   return [clamp(best[0], 12, W - 12), clamp(best[1], 12, H - 12)];
 }
 // a mother's living kittens (c.litter also holds ones that died or were adopted out)
+/**
+ * @param {Cat} cat
+ * @returns {Cat[]}
+ */
 export const litterOf = cat =>
   cat.litter ? cat.litter.filter(kitten => !kitten.dead && kitten.mom === cat) : [];
 // nothing in particular to do: no target, heading home, or wandering

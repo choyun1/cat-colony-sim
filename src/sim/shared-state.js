@@ -6,29 +6,36 @@
 //# cannot assign another module's variable, so each of these moves into
 //# the module that sets it once that file becomes a module.
 
-export let SEL = null,
-  S,
-  floodBg = null,
+// @ts-check
+export let /** @type {Cat | null} */ SEL = null,
+  /** @type {State} */ S,
+  /** @type {HTMLCanvasElement | null} */ floodBg = null,
   run = true,
   spdIx = 1,
-  busy = null;
+  /** @type {boolean | null} */ busy = null;
 // setters for SEL, S, floodBg, run, spdIx, busy,
 // which other files change (a module cannot assign another module's variable)
+/** @param {Cat | null} value */
 export function setSEL(value) {
   SEL = value;
 }
+/** @param {State} value */
 export function setS(value) {
   S = value;
 }
+/** @param {HTMLCanvasElement | null} value */
 export function setFloodBg(value) {
   floodBg = value;
 }
+/** @param {boolean} value */
 export function setRun(value) {
   run = value;
 }
+/** @param {number} value */
 export function setSpdIx(value) {
   spdIx = value;
 }
+/** @param {boolean | null} value */
 export function setBusyFlag(value) {
   busy = value;
 }

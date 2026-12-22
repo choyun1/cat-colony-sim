@@ -20,6 +20,7 @@
 //#
 //# When you add, rename or remove a field, change it here too.
 
+// @ts-check
 // ---------- small shapes the main objects share ----------
 
 /**
@@ -578,4 +579,136 @@
  * @property {boolean} [pickup] takes the bowls in at dusk, because of raiders
  * @property {number} [clean] after a complaint: buries dead cats quickly
  *   through this day
+ */
+
+// ---------- small shapes used by a few functions ----------
+
+/**
+ * Traits that can also be read by a name held in a variable, for the loops
+ * over all traits in sim/genetics.js.
+ * @typedef {Traits & Record<string, number>} TraitsByName
+ */
+
+/**
+ * The unseen father from outside the map (pickDadFrom in
+ * sim/toms-and-queens.js).
+ * @typedef {object} OutsideTom
+ * @property {Traits} G
+ * @property {CoatGenes} cg
+ * @property {true} outside tells it from a cat on the map
+ */
+
+/**
+ * Anything a spatial grid can hold (sim/spatial-grid.js). Items that are
+ * dead or gone are skipped.
+ * @typedef {object} GridItem
+ * @property {number} x
+ * @property {number} y
+ * @property {unknown} [dead]
+ * @property {unknown} [gone]
+ */
+
+/**
+ * Anyone who walks around water (unstick and moveAround in
+ * sim/movement.js): cats, people and wild animals.
+ * @typedef {object} Walker
+ * @property {number} x
+ * @property {number} y
+ * @property {number} [id]
+ * @property {number | null} [ux] position at the last check for being stuck; null
+ *   before the first
+ * @property {number | null} [uy]
+ * @property {number} [av] side taken around water: 1, -1, or 0 for none
+ * @property {number} [avN] wet steps taken on this side
+ * @property {number} [avL] wet steps before turning back
+ * @property {number} [avT] dry steps left before the side is forgotten
+ */
+
+/**
+ * Someone in S.hum (an adopter, or a caretaker on a round) or a dog walker
+ * (S.walk), and what is left of a dead cat or prey (S.bodies, S.left).
+ * Not described yet: only the fields named here are checked.
+ * @typedef {{ x: number, y: number } & Record<string, any>} Person
+ * @typedef {{ x: number, y: number, ti: number, food: number } & Record<string, any>} Remains
+ */
+
+// ---------- the archive and the colony state ----------
+
+/**
+ * One cat's entry in the archive (S.arch), kept after the cat is gone, for
+ * the family tree and the CSV export. Made by archiveAdd in sim/archive.js.
+ * @typedef {object} ArchivedCat
+ * @property {number} id
+ * @property {number} t personality type (index into TY)
+ * @property {boolean} fem
+ * @property {string} coat the coat's name
+ * @property {string} col color of its personality type
+ * @property {number | null} momId
+ * @property {number | null} dadId
+ * @property {number} line female line (Cat.line)
+ * @property {number} born tick of birth; negative if before the run
+ * @property {number} seen tick when it was first archived
+ * @property {'born here' | 'founder' | 'dumped pet' | 'moved in'} origin
+ * @property {number | null} died tick when it died or left
+ * @property {CauseOfDeath | null} cause
+ * @property {number[]} kids ids of its kittens
+ * @property {string | null} name story name, for Noki and Meko
+ * @property {string | null} nick nickname from a caretaker
+ * @property {Traits} tr
+ * @property {boolean} neut neutered
+ * @property {number} age ticks
+ * @property {ArchivedState} [last] its state when it died or left
+ * @property {NamedCatRecord['log']} [log] Noki and Meko only: latest diary lines
+ * @property {NamedCatRecord['st']} [st] Noki and Meko only: diary counters
+ */
+
+/**
+ * A cat's last state, for the export. Fields are as in Cat, except health.
+ * @typedef {object} ArchivedState
+ * @property {number} bc
+ * @property {number} E
+ * @property {number} sk
+ * @property {number} rf
+ * @property {Traits} tr
+ * @property {string} health in words, such as "FIV+, wounded"
+ */
+
+/**
+ * A cat that is away from the map for a while (S.held): at the vet, or
+ * being neutered.
+ * @typedef {object} HeldCat
+ * @property {Cat} c
+ * @property {number} until tick when it comes back
+ * @property {number} x where it is put back
+ * @property {number} y
+ * @property {string} [why] 'vet', or 'hand' for neutering by a caretaker;
+ *   missing when it came from a trap
+ * @property {number} [done] 1 once it is back
+ */
+
+/**
+ * The colony state (S), made by reset(). Only the lists below are
+ * described. S also holds about 200 counters and histories, which the
+ * checker lets through without a look: a misspelled S.something that is
+ * not in this list is NOT caught.
+ * @typedef {StateLists & Record<string, any>} State
+ *
+ * @typedef {object} StateLists
+ * @property {number} tick ticks since the start
+ * @property {number} nid next free id, for cats, traps and wild animals
+ * @property {Cat[]} cats
+ * @property {Cat[]} mcs Noki and Meko, when they are on
+ * @property {HeldCat[]} held
+ * @property {Prey[]} prey
+ * @property {WildAnimal[]} wild
+ * @property {WildAnimal[]} coys coyotes
+ * @property {Person[]} hum adopters, and caretakers on a round
+ * @property {Bowl[]} stn all bowls
+ * @property {Bowl[]} act bowls in use
+ * @property {ScrapPile[]} dumps
+ * @property {WaterSpot[]} drips
+ * @property {Trap[]} traps
+ * @property {Caretaker[]} carers one per patch
+ * @property {number[]} neutered cats neutered, by personality type
+ * @property {Map<number, ArchivedCat>} arch every cat so far, by id
  */

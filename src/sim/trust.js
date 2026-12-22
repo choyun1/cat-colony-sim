@@ -4,6 +4,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// @ts-check
 import { DAY, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { tileOf } from './routing.js';
@@ -17,18 +18,30 @@ import { caretakerLog } from './caretaker-lives.js';
 // (all trust values are tuning guesses: docs/SOURCES.md, area 5)
 // trust runs from 0 up to a ceiling set by personality (a Hider never gets past wary; a Mellow cat can end up a lap cat)
 // The ceiling is 0.3 + 1.1 * tameness, at most 1.
+/** @param {Cat} cat */
 export const trustCap = cat => Math.min(1, 0.3 + 1.1 * cat.tr.tame);
 // the caretaker of the patch where the cat's home is (or where it stands, if it has no home yet)
+/** @param {Cat} cat */
 export const carerOf = cat => S.carers && S.carers[tileOf(cat.hx ?? cat.x, cat.hy ?? cat.y)];
 // how much the cat trusts this person (0 if the person keeps no memory of it)
+/**
+ * @param {Cat} cat
+ * @param {Person | Caretaker | null | undefined} person
+ * @returns {number}
+ */
 const trustIn = (cat, person) => {
   const memory = person && person.mem && person.mem.get(cat.id);
   return (memory && memory.tr) || 0;
 };
+/** @param {Cat} cat */
 export const myTrust = cat => trustIn(cat, carerOf(cat));
 // how tame a cat acts toward a person: trust lifts it toward its own caretaker, and a little of that carries over to strangers
 // Toward a caretaker it trusts: tameness moved that share of the way to 1.
 // Toward anyone else: moved 15% of its trust in its own caretaker.
+/**
+ * @param {Cat} cat
+ * @param {Person | Caretaker | null | undefined} person
+ */
 export const tameTo = (cat, person) => {
   const tameness = cat.tr.tame;
   if (person && person.kind === 'care') {
@@ -40,6 +53,11 @@ export const tameTo = (cat, person) => {
 // Raises the trust stored in a caretaker's memory of the cat by the share
 // rate of the gap to the cat's ceiling, so trust approaches the ceiling
 // and never passes it.
+/**
+ * @param {Cat} cat
+ * @param {CatMemory} memory
+ * @param {number} rate
+ */
 export const trustAdd = (cat, memory, rate) => {
   const ceiling = trustCap(cat);
   if ((memory.tr || 0) < ceiling)
@@ -47,6 +65,11 @@ export const trustAdd = (cat, memory, rate) => {
 };
 // a person other than a trusted caretaker close to a spot (shy cats keep away from such spots by day)
 // "Close" is within 100 px in both directions; a dog walker always counts.
+/**
+ * @param {Cat} cat
+ * @param {number} x
+ * @param {number} y
+ */
 export const strangerNear = (cat, x, y) => {
   for (const person of S.hum) {
     if (person.inside || Math.abs(person.x - x) > 100 || Math.abs(person.y - y) > 100) continue;
@@ -63,6 +86,7 @@ export const strangerNear = (cat, x, y) => {
 // Looks at the cats within 40 px of the caretaker that are weaned, free
 // and trust the caretaker at least 0.65. The first one that gets handled
 // ends the search (return false), so at most one cat per call.
+/** @param {Caretaker} carer */
 export function carerHands(carer) {
   const day = dayNumber();
   near(catGrid, carer.x, carer.y, 40, cat => {
@@ -75,7 +99,11 @@ export function carerHands(carer) {
     // the last 3 days, goes with chance 0.5. It is cured and vaccinated,
     // neutered too when TNR is on (not while nursing), and kept
     // away 1.5 to 3 days. The trip costs some trust (0.12).
-    if ((cat.uri > 0 || cat.abscess || cat.wound > 0.3) && !(memory.vet >= day - 3) && SR() < 0.5) {
+    if (
+      (cat.uri > 0 || cat.abscess || cat.wound > 0.3) &&
+      !(/** @type {number} */ (memory.vet) >= day - 3) &&
+      SR() < 0.5
+    ) {
       memory.vet = day;
       memory.tr -= 0.12;
       S.vetTrips = (S.vetTrips || 0) + 1;

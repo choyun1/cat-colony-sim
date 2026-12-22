@@ -373,6 +373,11 @@ export const safeSpot = animal => {
 // The nearest place to escape to on the cat's patch, closer than
 // maxDist px: a perch (weaned cats only), a tree, or the middle of a
 // shed. Returns [x, y], or null.
+/**
+ * @param {Cat} cat
+ * @param {number} maxDist
+ * @returns {Point | null}
+ */
 export function refuge(cat, maxDist) {
   const tileIndex = tileOf(cat.x, cat.y),
     [originX, originY] = tileOrigin(tileIndex),
