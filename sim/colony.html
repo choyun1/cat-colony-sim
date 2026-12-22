@@ -2117,7 +2117,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               station.stock,
               Math.min(
                 STOCK_CAP * 1.6,
-                station.stock + Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * carer.gen
+                station.stock + Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share / P.st * DAY * TICK_SCALE * carer.gen
               )
             );
       }
@@ -6449,7 +6449,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     setFloodBg(null);
     if (P.care)
       for (const station of S.stn)
-        station.stock = station.q < P.st ? 7 * P.food * P.share / P.st * DAY * 0.5 : 30;
+        station.stock = station.q < P.st ? 7 * P.food * P.share / P.st * DAY * TICK_SCALE * 0.5 : 30;
     for (const station of S.stn) station.water = 1;
     S.hw = 0;
     S.kills = { mouse: 0, bird: 0, rat: 0, rabbit: 0 };
@@ -6598,7 +6598,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         return;
       }
     }
-    if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && SR() < 0.12) {
+    if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && SR() < 0.12 * TICK_SCALE) {
       const p = perchNear(cat.x, cat.y, 150);
       if (p) {
         cat.tgt = { k: "perch", x: p.x + rnd(-2, 2), y: p.y + rnd(-2, 2) };
@@ -6606,7 +6606,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         return;
       }
     }
-    if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15) {
+    if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * TICK_SCALE) {
       let b = null, bd = 150;
       for (const st of S.act) {
         if (st.stock < 200 || !cat.kn.has(st)) continue;
@@ -6663,7 +6663,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (sleepDebt(cat) > 0.5 && cat.E > 25 && cat.age >= WEAN_A && !cat.nestPos && (cat.hyd ?? 1) >= 0.3 && napTry(cat))
       return;
-    if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat)) {
+    if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * TICK_SCALE) {
       let best2 = null, bs = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {
         if (o === cat || o.sleep || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
@@ -6808,7 +6808,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         best = { k: "stn", s, x: s.x + rnd(-14, 14), y: s.y + rnd(-14, 14) };
       }
     }
-    if (S.traps.length && cat.E < 85 && !cat.trapShy && !cat.nest && SR() < 0.3 * (1 - 0.8 * traits.cau))
+    if (S.traps.length && cat.E < 85 && !cat.trapShy && !cat.nest && SR() < 0.3 * (1 - 0.8 * traits.cau) * TICK_SCALE)
       for (const t of S.traps) {
         if (t.caught) continue;
         const d = Math.hypot(t.x - cat.x, t.y - cat.y);
@@ -6881,22 +6881,25 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
 
   // colony:sim/step.js
+  var FEAR_LEFT = 0.998 ** TICK_SCALE;
+  var EMPTY_PLACE_LEFT = 0.99985 ** TICK_SCALE;
+  var RANK_LEFT = 0.9995 ** TICK_SCALE;
   function updateWeatherAndGround() {
     if (P.wx) weatherStep();
     else S.wxs = 0;
-    S.wet += (WEATHER_WETNESS[S.wxs] - S.wet) * 0.01;
+    S.wet += (WEATHER_WETNESS[S.wxs] - S.wet) * 0.01 * TICK_SCALE;
     const winter = seas() === 3, yearShare = yearPhase(), shoulder = climateProfile().snow >= 0.5 && yearShare >= 0 && (yearShare > 0.69 || yearShare < 0.05);
     if (S.tick % DAY === 0)
       S.snowDay = SR() < climateProfile().snow * (winter ? 1 : shoulder ? 0.4 : 0);
     const snowing = (winter || shoulder) && S.wet > 0.25 && !!S.snowDay;
     S.snowing = snowing;
-    if (snowing) S.snow = Math.min(1, S.snow + 2e-3 * S.wet);
+    if (snowing) S.snow = Math.min(1, S.snow + 2e-3 * S.wet * TICK_SCALE);
     else if (S.snow > 0) {
-      const melt = Math.min(S.snow, winter ? 2e-4 : 12e-4);
+      const melt = Math.min(S.snow, (winter ? 2e-4 : 12e-4) * TICK_SCALE);
       S.snow -= melt;
       S.soak = Math.min(1, S.soak + melt * 0.9);
     }
-    S.soak = clamp(S.soak + (S.wet > 0.25 && !winter ? 15e-4 * S.wet : -6e-4), 0, 1);
+    S.soak = clamp(S.soak + (S.wet > 0.25 && !winter ? 15e-4 * S.wet : -6e-4) * TICK_SCALE, 0, 1);
     {
       const season = seas(), intoSeason = S.tick % (P.slen * DAY);
       if (season === 2 && intoSeason > 2 * DAY && !S.harvested) {
@@ -6942,7 +6945,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (S.wet > 0.3)
       for (const bowl of S.act) {
-        const lost = bowl.stock * 15e-4 * S.wet;
+        const lost = bowl.stock * 15e-4 * S.wet * TICK_SCALE;
         bowl.stock -= lost;
         S.spoiled += lost;
       }
@@ -6950,10 +6953,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function refillUntendedFood(supply) {
     if (!P.care)
       for (const bowl of S.act) {
-        bowl.stock = P.autoBowls ? Math.min(70, bowl.stock + supply * P.share / P.st) : 0;
+        bowl.stock = P.autoBowls ? Math.min(70, bowl.stock + supply * P.share / P.st * TICK_SCALE) : 0;
         bowl.water = 1;
       }
-    if (P.scraps) for (const pile of S.dumps) pile.stock = Math.min(30, pile.stock + 0.4);
+    if (P.scraps)
+      for (const pile of S.dumps) pile.stock = Math.min(30, pile.stock + 0.4 * TICK_SCALE);
   }
   function updatePrey(isNight, tileCount) {
     {
@@ -6976,7 +6980,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       for (const prey of S.prey)
         if (!prey.bird && !prey.rat && !prey.rabbit && !prey.gone)
           miceCount[tileOf(prey.x, prey.y) * 4 + habitatOf(prey)]++;
-      if (S.tick % 10 === 0) for (let i = 0; i < DG.length; i++) DG[i] *= 0.985;
+      if (S.tick % clockTicks(10) === 0) for (let i = 0; i < DG.length; i++) DG[i] *= 0.985;
       const born = [], inflow = [];
       for (const prey of S.prey) {
         if (prey.gone) continue;
@@ -7023,20 +7027,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           prey.z = habitatNow(prey);
         }
         const habitat = habitatOf(prey), tileIndex = tileOf(prey.x, prey.y);
-        if (S.soak > 0.5 && (habitat === 0 || habitat === 3) && !prey.hid && SR() < 4e-4 * S.soak) {
+        if (S.soak > 0.5 && (habitat === 0 || habitat === 3) && !prey.hid && SR() < 4e-4 * S.soak * TICK_SCALE) {
           prey.gone = 1;
           S.drowned++;
           continue;
         }
-        if (S.wet > 0.5 && !prey.run && SR() < 0.02 * S.wet) prey.nest = true;
+        if (S.wet > 0.5 && !prey.run && SR() < 0.02 * S.wet * TICK_SCALE) prey.nest = true;
         const capacity = capacityScale * S.KZ[tileIndex * 4 + habitat] * (habitat === 3 && S.harvested ? 0.4 : 1) * (seas() === 3 ? habitat === 1 || habitat === 2 ? 1.5 : 0.7 : 1) + 1e-9;
-        if (SR() < seasonValue(climateProfile().mD, 1) / (8 * DAY) + (miceCount[tileIndex * 4 + habitat] > capacity ? 0.01 * (miceCount[tileIndex * 4 + habitat] / capacity - 1) : 0)) {
+        if (SR() < seasonValue(climateProfile().mD, 1) / (8 * DAY) + (miceCount[tileIndex * 4 + habitat] > capacity ? 0.01 * (miceCount[tileIndex * 4 + habitat] / capacity - 1) * TICK_SCALE : 0)) {
           prey.gone = 1;
           S.mDied = (S.mDied || 0) + 1;
           miceCount[tileIndex * 4 + habitat]--;
           continue;
         }
-        if (SR() < 6e-3 * seasonValue(climateProfile().mB, 1) * (1 - miceCount[tileIndex * 4 + habitat] / capacity))
+        if (SR() < 6e-3 * seasonValue(climateProfile().mB, 1) * (1 - miceCount[tileIndex * 4 + habitat] / capacity) * TICK_SCALE)
           born.push([prey.x + rnd(-10, 10), prey.y + rnd(-10, 10), prey.fear * 0.5]);
         let threat = null, threatDistSq = 1e9;
         const looksAround = prey.run || (S.tick + prey.id) % 2 === 0;
@@ -7047,10 +7051,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               threat = c;
             }
           });
-        prey.fear = (prey.fear || 0) * 0.998;
+        prey.fear = (prey.fear || 0) * FEAR_LEFT;
         const dayShareNow = S.tick % DAY / DAY;
         if (isNight || dayShareNow < 0.08 || dayShareNow > nightStart() - 0.09) prey.nest = false;
-        else if (!prey.run && !prey.nest && habitatOf(prey) !== 2 && SR() < 0.01) prey.nest = true;
+        else if (!prey.run && !prey.nest && habitatOf(prey) !== 2 && SR() < 0.01 * TICK_SCALE)
+          prey.nest = true;
         let speed = prey.nest ? 0 : isNight ? 0.55 : 0.3, goalX = prey.wx, goalY = prey.wy, fleeX = null, fleeY = null;
         const fearScale = 1 + prey.fear;
         if (threat && !prey.hid && Math.sqrt(threatDistSq) < ((threat.v || 0) > 1.3 ? threat.inH ? 25 : 40 : threat.inH ? 6 : 12) * fearScale * (isNight ? 0.75 : 1) * (1 - 0.4 * wetNow())) {
@@ -7179,11 +7184,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           S.mIn = (S.mIn || 0) + 1;
           break;
         }
-      for (let count2 = 0.03 * tileCount * capacityScale / MK; count2 > 0; count2--)
+      for (let count2 = 0.03 * tileCount * capacityScale / MK * TICK_SCALE; count2 > 0; count2--)
         if (SR() < Math.min(1, count2)) spawnPrey();
       addRabbits();
       if (P.birds && !isNight) {
-        for (let count2 = 0.08 * tileCount * (1 - wetNow()) * seasonValue(climateProfile().birds, 1); count2 > 0; count2--)
+        for (let count2 = 0.08 * tileCount * (1 - wetNow()) * seasonValue(climateProfile().birds, 1) * TICK_SCALE; count2 > 0; count2--)
           if (SR() < Math.min(1, count2)) {
             const tileIndex = Math.floor(rnd(0, tileCount)), [originX, originY] = tileOrigin(tileIndex), pond = LY[tileIndex].pond;
             let x, y;
@@ -7194,7 +7199,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             } else [x, y] = fieldSpot(tileIndex);
             if (!water(x, y) && !inRoad(x, y)) {
               const bird = newPrey(x, y, 0, true);
-              bird.life = Math.floor(rnd(200, 500));
+              bird.life = Math.floor(rnd(clockTicks(200), clockTicks(500)));
               S.prey.push(bird);
             }
           }
@@ -7215,7 +7220,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             }
           );
           S.nextCar[roadIndex] = Math.ceil(
-            rnd(25, 80) * Math.min(1, 1100 / road.len + 0.3) / (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (road.tm || 1))
+            rnd(25, 80) * Math.min(1, 1100 / road.len + 0.3) / (P.traf * trafficNow() * (1 - 0.2 * wetNow()) * (road.tm || 1) * TICK_SCALE)
           );
         }
       });
@@ -7232,7 +7237,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const carsOnRoad = ROADS.map(() => 0);
       for (const car of S.cars) carsOnRoad[car.ri]++;
       for (let roadIndex = 0; roadIndex < ROADS.length; roadIndex++)
-        S.busy[roadIndex] = 0.995 * S.busy[roadIndex] + 5e-3 * carsOnRoad[roadIndex] * Math.min(1, 1100 / ROADS[roadIndex].len);
+        S.busy[roadIndex] = (1 - 5e-3 * TICK_SCALE) * S.busy[roadIndex] + 5e-3 * TICK_SCALE * carsOnRoad[roadIndex] * Math.min(1, 1100 / ROADS[roadIndex].len);
     }
   }
   function updateCoyotes(isNight, dayShare, tileCount) {
@@ -7429,7 +7434,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         const landscape = LY[tileIndex].kind;
         if ((landscape === "suburb" || landscape === "ind") && SR() < 0.3 / DAY) {
           const [originX, originY] = tileOrigin(tileIndex), edge = Math.floor(rnd(0, 4)), x = edge === 0 ? originX + 5 : edge === 1 ? originX + TW - 5 : originX + rnd(50, 950), y = edge === 2 ? originY + 5 : edge === 3 ? originY + TH - 5 : originY + rnd(50, 600);
-          if (!water(x, y) && !inRoad(x, y)) spawnWild("dog", tileIndex, x, y, rnd(300, 700));
+          if (!water(x, y) && !inRoad(x, y))
+            spawnWild("dog", tileIndex, x, y, rnd(clockTicks(300), clockTicks(700)));
         }
       }
   }
@@ -7523,7 +7529,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               return false;
             }
             if (animal.kind === "skunk" && !(cat.sprayed > S.tick)) {
-              cat.sprayed = S.tick + 1500;
+              cat.sprayed = S.tick + 2.5 * DAY;
               S.sprayed++;
               cat.E -= 5;
               logEvent(
@@ -7657,7 +7663,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         } else {
           if (!animal.known) animal.known = /* @__PURE__ */ new Map();
           if (animal.drive == null) animal.drive = 0.3;
-          if ((S.tick + animal.id) % 30 === 0) {
+          if ((S.tick + animal.id) % clockTicks(30) === 0) {
             near(catGrid, animal.x, animal.y, 120, (cat) => {
               if (!cat.dead)
                 animal.known.set(cat.id, Math.min(1, (animal.known.get(cat.id) || 0) + 0.02));
@@ -7668,7 +7674,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 if (animal.known.size <= 80) break;
               }
           }
-          if ((S.tick + animal.id) % 10 === 0) {
+          if ((S.tick + animal.id) % clockTicks(10) === 0) {
             const pack = S.wild.some(
               (other) => other !== animal && other.kind === "dog" && Math.abs(other.x - animal.x) < 80 && Math.abs(other.y - animal.y) < 80
             ), guard = animal.food && animal.rest > 0;
@@ -7727,8 +7733,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.wild = S.wild.filter((animal) => !animal.gone);
   }
   function updateStreetDogs(tileCount) {
-    if (S.dogT && S.tick % DAY === 450) {
-      const newWeek = S.tick % (7 * DAY) === 450;
+    if (S.dogT && S.tick % DAY === 0.75 * DAY) {
+      const newWeek = S.tick % (7 * DAY) === 0.75 * DAY;
       for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
         if (LY[tileIndex].kind !== "city") continue;
         if (newWeek)
@@ -7785,7 +7791,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (P.pred) {
       for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
-        if (SR() < (isNight ? 1 / 60 : 1 / 180) * seasonValue(climateProfile().pred, 1) * (LY[tileIndex].kind === "city" ? 0.3 : 1)) {
+        if (SR() < (isNight ? 1 / 60 : 1 / 180) * TICK_SCALE * seasonValue(climateProfile().pred, 1) * (LY[tileIndex].kind === "city" ? 0.3 : 1)) {
           const pool = [];
           for (const prey of S.prey) {
             if (prey.gone || prey.hid || prey.nest || prey.rat && prey.big || prey.rabbit && prey.grown || prey.bird && isNight || tileOf(prey.x, prey.y) !== tileIndex)
@@ -7859,8 +7865,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function updateNeighbors() {
-    if (P.ac && S.nbrs && S.tick % 300 === 0) {
-      const isNight = night(), fade = Math.exp(-300 / (4 * DAY)), dayCheck = S.tick % DAY === 300;
+    if (P.ac && S.nbrs && S.tick % (DAY / 2) === 0) {
+      const isNight = night(), fade = Math.exp(-(DAY / 2) / (4 * DAY)), dayCheck = S.tick % DAY === DAY / 2;
       for (const neighbor of S.nbrs) {
         const range = NEIGHBOR_RANGE[LY[neighbor.ti].kind];
         for (const kind in neighbor.c) neighbor.c[kind] *= fade;
@@ -7994,7 +8000,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       S.held = S.held.filter((stay) => !stay.done);
     }
-    S.vac *= 0.99985;
+    S.vac *= EMPTY_PLACE_LEFT;
   }
   function addNewcomers(tileCount) {
     if (P.dump > 0 && SR() < P.dump * tileCount / (P.slen * DAY)) {
@@ -8107,7 +8113,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function updateHungerByPatch(tileCount) {
-    if (S.tick % 120 === 0) {
+    if (S.tick % clockTicks(120) === 0) {
       S.crowd = S.crowd || new Array(tileCount).fill(0);
       const energySum = new Array(tileCount).fill(0), adultCount = new Array(tileCount).fill(0);
       for (const cat of S.cats)
@@ -8122,7 +8128,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function clearLeftoversAndBodies() {
-    if (S.left && S.left.length && S.tick % 150 === 0) {
+    if (S.left && S.left.length && S.tick % (DAY / 4) === 0) {
       const heatFactor = seasonValue([0.9, 1.6, 1, 0.6], 1);
       S.left = S.left.filter((leftover) => {
         if (leftover.food <= 0) {
@@ -8189,8 +8195,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function evaporateBowlWater() {
-    if (P.heat && S.tick % 10 === 0) {
-      const evaporation = 10 * (1 + 2 * heatNow()) / (2.5 * DAY);
+    if (P.heat && S.tick % clockTicks(10) === 0) {
+      const evaporation = clockTicks(10) * (1 + 2 * heatNow()) / (2.5 * DAY);
       for (const bowl of S.act) bowl.water = Math.max(0, (bowl.water ?? 1) - evaporation);
     }
   }
@@ -8224,7 +8230,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (bowl.ti === caretaker.ti && bowl.q < P.st) {
               bowl.stock = Math.min(
                 STOCK_CAP,
-                bowl.stock + fillShare * 7 * P.food * P.share / P.st * DAY
+                bowl.stock + fillShare * 7 * P.food * P.share / P.st * DAY * TICK_SCALE
               );
               bowl.water = 1;
             }
@@ -8239,7 +8245,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             for (const bowl of lowBowls)
               bowl.stock = Math.min(
                 STOCK_CAP * 1.4,
-                bowl.stock + 0.45 * 7 * P.food * P.share / P.st * DAY * caretaker.gen * seasonValue([1, 1, 1.15, 1.4], 1)
+                bowl.stock + 0.45 * 7 * P.food * P.share / P.st * DAY * TICK_SCALE * caretaker.gen * seasonValue([1, 1, 1.15, 1.4], 1)
               );
             S.extraFeeds = (S.extraFeeds || 0) + 1;
             caretakerLog(caretaker, "The bowls were nearly empty, so put out an extra evening feed");
@@ -8445,7 +8451,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             if (bowl && P.care && bowl.q < P.st) {
               bowl.stock = Math.min(
                 STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1),
-                bowl.stock + 7 * P.food * P.share / P.st * DAY * person.gen * seasonValue([1, 1, 1.15, 1.4], 1)
+                bowl.stock + 7 * P.food * P.share / P.st * DAY * TICK_SCALE * person.gen * seasonValue([1, 1, 1.15, 1.4], 1)
               );
               bowl.water = 1;
             }
@@ -8543,7 +8549,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function updatePassersBy(isNight) {
     if (P.care && S.cityT.length) {
       for (const tileIndex of S.cityT)
-        if (SR() < (isNight ? 1 / 200 : 1 / 18) * (1 - 0.7 * wetNow()) * (seas() === 3 ? 0.7 : 1)) {
+        if (SR() < (isNight ? 1 / 200 : 1 / 18) * (1 - 0.7 * wetNow()) * (seas() === 3 ? 0.7 : 1) * TICK_SCALE) {
           const [originX, originY] = tileOrigin(tileIndex);
           const alleys = ROADS.map((road2, roadIndex) => roadIndex).filter(
             (roadIndex) => ROADS[roadIndex].k === "alley"
@@ -8621,14 +8627,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.tgt = null;
       c.dec = 0;
     }
-    c.E -= (0.05 + (c.moving ? 0.012 * traits.spd : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1);
+    c.E -= (0.05 + (c.moving ? 0.012 * traits.spd : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1) * TICK_SCALE;
     if (S.wet > 0.25 && !underCover(c)) {
-      c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1);
+      c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1) * TICK_SCALE;
       c.wetT = (c.wetT || 0) + 1;
-      c.wc = Math.min(1, c.wc + 0.01 * S.wet);
+      c.wc = Math.min(1, c.wc + 0.01 * S.wet * TICK_SCALE);
     } else if (c.wc > 0) {
-      c.E -= 0.012 * c.wc * (c.age < ADULT ? 1.5 : 1);
-      c.wc = Math.max(0, c.wc - 15e-4 * (c.sleep && c.pile ? 2 : 1));
+      c.E -= 0.012 * c.wc * (c.age < ADULT ? 1.5 : 1) * TICK_SCALE;
+      c.wc = Math.max(0, c.wc - 15e-4 * (c.sleep && c.pile ? 2 : 1) * TICK_SCALE);
     }
   }
   function updateHealth(c) {
@@ -8638,11 +8644,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (c.age < WEAN_A && c.mom && !c.mom.dead) c.hyd = 1;
       else {
         c.hyd -= (0.6 + 1.6 * heat) * (c.moving ? 1.3 : 1) * (c.sleep ? 0.6 : 1) * (c.litter ? 1.3 : 1) / (1.6 * DAY);
-        if (S.wet > 0.3 || S.soak > 0.4) c.hyd = Math.min(1, c.hyd + 3e-3);
+        if (S.wet > 0.3 || S.soak > 0.4) c.hyd = Math.min(1, c.hyd + 3e-3 * TICK_SCALE);
         if (c.hyd <= 0) {
           c.hyd = 0;
           c.dryT = (c.dryT || 0) + 1;
-          c.E -= 0.05;
+          c.E -= 0.05 * TICK_SCALE;
           if (c.dryT > (hasPlotArmor(c) ? 6 : 2.5) * DAY) {
             c.dead = "Dehydration";
             return true;
@@ -8650,19 +8656,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         } else c.dryT = 0;
       }
       if (heat > 0.45 && !c.sleep && !underCover(c))
-        c.E -= 0.03 * (heat - 0.45) * (c.age < ADULT ? 1.5 : 1);
+        c.E -= 0.03 * (heat - 0.45) * (c.age < ADULT ? 1.5 : 1) * TICK_SCALE;
     }
     c.para = Math.min(1, c.para + 1 / (2.5 * DAY));
     c.old = c.life ? clamp((c.age / c.life - 0.7) / 0.3, 0, 1) : 0;
-    if (c.old > 0) c.dom *= 1 - 6e-4 * c.old;
+    if (c.old > 0) c.dom *= 1 - 6e-4 * c.old * TICK_SCALE;
     if (c.uri > 0 && P.dis) {
       c.uri--;
-      c.E -= 0.015 * catFluRateScale();
+      c.E -= 0.015 * catFluRateScale() * TICK_SCALE;
       if (c.uri === 0) {
         c.uriImm = S.tick + Math.round(0.25 * YEAR);
         logEvent(c, "uriok", "Got over cat flu");
       }
-      if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * catFluRateScale() * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immunityFactor(c) * (1 + 2 * c.old) * (hasPlotArmor(c) ? 0.1 : 1)) {
+      if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * catFluRateScale() * TICK_SCALE * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immunityFactor(c) * (1 + 2 * c.old) * (hasPlotArmor(c) ? 0.1 : 1)) {
         c.dead = "Cat flu";
         return true;
       }
@@ -8671,25 +8677,26 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.dead = "FeLV";
       return true;
     }
-    if (P.dis && (S.tick + c.id) % 20 === 0 && (c.uri > 0 || c.felv)) {
-      near(catGrid, c.x, c.y, 14, (other) => {
-        if (other !== c && !other.dead) contact(c, other, c.sleep && other.sleep ? 0.5 : 0.2);
-      });
-      if (c.grO) contact(c, c.grO, 1);
+    if (P.dis && (c.uri > 0 || c.felv)) {
+      if ((S.tick + c.id) % clockTicks(20) === 0)
+        near(catGrid, c.x, c.y, 14, (other) => {
+          if (other !== c && !other.dead) contact(c, other, c.sleep && other.sleep ? 0.5 : 0.2);
+        });
+      if ((S.tick + c.id) % 20 === 0 && c.grO) contact(c, c.grO, 1);
     }
     if (c.wound > 0) {
       c.wound = Math.max(
         0,
-        c.wound - (c.abscess ? 4e-4 : 12e-4) * (c.gr > 0 ? 1.5 : 1) * (0.5 + 0.5 * Math.min(1, c.bc))
+        c.wound - (c.abscess ? 4e-4 : 12e-4) * (c.gr > 0 ? 1.5 : 1) * (0.5 + 0.5 * Math.min(1, c.bc)) * TICK_SCALE
       );
-      if (!c.abscess && SR() < 4e-4 * c.wound * (0.5 + c.para) * (2 - c.bc)) {
+      if (!c.abscess && SR() < 4e-4 * c.wound * (0.5 + c.para) * (2 - c.bc) * TICK_SCALE) {
         c.abscess = true;
         S.abscesses = (S.abscesses || 0) + 1;
         logEvent(c, "abscess", "A bite wound turned into an abscess");
       }
       if (c.abscess) {
-        c.E -= 0.015;
-        if (SR() < 23e-6 * (2 - c.bc) * immunityFactor(c) * (hasPlotArmor(c) ? 0.1 : 1)) {
+        c.E -= 0.015 * TICK_SCALE;
+        if (SR() < 23e-6 * (2 - c.bc) * immunityFactor(c) * (hasPlotArmor(c) ? 0.1 : 1) * TICK_SCALE) {
           c.dead = "Fight injury";
           return true;
         }
@@ -8718,7 +8725,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function tomKillsKittens(c) {
-    if (isTom(c) && (S.tick + c.id) % 20 === 0 && !(c.avoidT > S.tick))
+    if (isTom(c) && (S.tick + c.id) % clockTicks(20) === 0 && !(c.avoidT > S.tick))
       near(catGrid, c.x, c.y, 18, (kitten) => {
         if (!kitten.nest || kitten.dead || kitten.dadId === c.id || sameLine(kitten, c) || kitten.mates && kitten.mates.has(c.id) || kitten.mom && friend(c, kitten.mom) > 0.1)
           return;
@@ -8858,13 +8865,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (c.bc > 1) {
       c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
       if (c.E < 70) {
-        const amount = Math.min(0.03, (c.bc - 1) * BODY_RESERVE);
+        const amount = Math.min(0.03 * TICK_SCALE, (c.bc - 1) * BODY_RESERVE);
         c.E += amount;
         c.bc -= amount / BODY_RESERVE;
       }
     }
     if (c.bc < 1 && c.E > 55) {
-      const amount = Math.min(0.06, c.E - 55);
+      const amount = Math.min(0.06 * TICK_SCALE, c.E - 55);
       c.E -= amount;
       c.bc = Math.min(
         1,
@@ -8882,8 +8889,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function checkDisease(c) {
-    if (c.shel == null || (S.tick + c.id) % 600 === 0) c.shel = sheltered(c);
-    if (SR() < (c.age < ADULT ? (15e-6 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet) : 25e-7 * (1 + 0.5 * S.wet)) * immunityFactor(c) * (1 + c.old) * (c.shel ? 0.5 : 1) * (hasPlotArmor(c) ? 0.1 : 1) * (0.5 + c.para) * (1 + 3 * thinOf(c))) {
+    if (c.shel == null || (S.tick + c.id) % DAY === 0) c.shel = sheltered(c);
+    if (SR() < (c.age < ADULT ? (15e-6 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet) : 25e-7 * (1 + 0.5 * S.wet)) * immunityFactor(c) * (1 + c.old) * (c.shel ? 0.5 : 1) * (hasPlotArmor(c) ? 0.1 : 1) * (0.5 + c.para) * (1 + 3 * thinOf(c)) * TICK_SCALE) {
       c.dead = "Disease";
       return true;
     }
@@ -9002,11 +9009,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.pose = "curl";
       c.moving = false;
       c.v = 0;
-      c.E += 0.025;
+      c.E += 0.025 * TICK_SCALE;
       c.sp = 0.5;
       if ((S.tick + c.id) % 10 === 0 && S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70))
         c.hc = (c.hc || 0) + 1;
-      if (S.tick - c.fedT > 650) c.E -= 0.08;
+      if (S.tick - c.fedT > clockTicks(650)) c.E -= 0.08 * TICK_SCALE;
       return true;
     }
     if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0 && (S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70) || S.walk && S.walk.some(
@@ -9032,13 +9039,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function sleepOrWake(c, isNight) {
     if (c.sleep) {
-      c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1);
+      c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1) * TICK_SCALE;
       if (c.sd > 0)
         c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
       else c.sp -= 1 / (0.45 * DAY);
       c.moving = false;
       c.v = 0;
-      if ((S.tick + c.id) % 60 === 0) {
+      if ((S.tick + c.id) % clockTicks(60) === 0) {
         c.pile = 0;
         near(catGrid, c.x, c.y, 16, (other) => {
           if (other !== c && other.sleep) {
@@ -9134,7 +9141,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (c.tgt && c.tgt.k === "bed" && c.tgt.with && !c.tgt.with.sleep) c.tgt = null;
     if (c.pcool > 0) c.pcool--;
-    if (c.mom && c.age < ADULT && (S.tick + c.id) % 10 === 0 && !c.mom.dead && !c.mom.sleep && Math.hypot(c.mom.x - c.x, c.mom.y - c.y) < 70)
+    if (c.mom && c.age < ADULT && (S.tick + c.id) % clockTicks(10) === 0 && !c.mom.dead && !c.mom.sleep && Math.hypot(c.mom.x - c.x, c.mom.y - c.y) < 70)
       c.sk += 6e-3 * (1 - c.sk) * (c.mom.sk > 0.6 ? 1.5 : 1);
     if (c.age >= ADULT && c.mom) c.mom = null;
     if (c.litter && !litterOf(c).some((kitten) => kitten.age < WEAN_A)) {
@@ -9145,7 +9152,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const tired = c.E < 70 || c.sp > 0.55;
       c.tgt = null;
       c.pl = 0;
-      c.pcool = 250;
+      c.pcool = clockTicks(250);
       c.dec = 0;
       if (tired && !c.fl && !inRoad(c.x, c.y) && !water(c.x, c.y)) {
         c.sleep = true;
@@ -9157,7 +9164,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       }
     }
     if (!c.gr && !c.nurseT && !(c.tgt && (c.tgt.k === "play" || c.tgt.k === "prey" || c.tgt.k === "carry" || c.tgt.k === "nurse")) && c.E > (c.bc < 1 ? 60 : 20)) {
-      const why = c.grq || (S.tick - c.ateT === 12 && SR() < 0.6 ? "meal" : null) || (c.wc > 0.35 && (underCover(c) || S.wet < 0.25) && SR() < 0.02 ? "dry" : null);
+      const why = c.grq || (S.tick - c.ateT === 12 && SR() < 0.6 ? "meal" : null) || (c.wc > 0.35 && (underCover(c) || S.wet < 0.25) && SR() < 0.02 * TICK_SCALE ? "dry" : null);
       if (why === "allo") {
         c.grq = null;
         let pick = null, bestFriendship = -1;
@@ -9192,7 +9199,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
     }
-    if (!c.gr && !c.nurseT && (S.tick + c.id) % 40 === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
+    if (!c.gr && !c.nurseT && (S.tick + c.id) % clockTicks(40) === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
       let pick = null, bestFriendship = 0.2;
       near(catGrid, c.x, c.y, 35, (other) => {
         if (other === c || other.sleep || other.gr || other.nest || other.sprayed > S.tick || c.sprayed > S.tick || !isIdle(other) && !(other.tgt && (other.tgt.k === "follow" || other.tgt.k === "bed")))
@@ -9506,7 +9513,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function stalkPrey(c, move) {
     const traits = c.tr;
-    if (c.tgt.k === "prey" || c.tgt.k === "patrol") DG[dangerGridIndex(c.x, c.y)] += 4e-3;
+    if (c.tgt.k === "prey" || c.tgt.k === "patrol")
+      DG[dangerGridIndex(c.x, c.y)] += 4e-3 * TICK_SCALE;
     if (c.tgt.k === "prey") {
       const prey = c.tgt.p;
       move.x = prey.x;
@@ -9932,7 +9940,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (c.estrus > 0) {
       c.estrus--;
-      if ((S.tick + c.id) % 15 === 0) {
+      if ((S.tick + c.id) % clockTicks(15) === 0) {
         near(catGrid, c.x, c.y, 320, (tom) => {
           if (isTom(tom) && !tom.court && !(tom.courtCool > S.tick) && !tom.leaving) {
             tom.court = c;
@@ -9945,7 +9953,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         });
         for (const tom of close)
           c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
-        if (close.length >= 2 && (S.tick + c.id) % 30 === 0)
+        if (close.length >= 2 && (S.tick + c.id) % clockTicks(30) === 0)
           tomFight(close, c);
       }
       if (c.estrus === 0) {
@@ -9954,7 +9962,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (c.dads.length || SR() < 0.5) {
           c.preg = Math.round(0.17 * YEAR);
           logEvent(c, "preg", "Pregnant");
-        } else c.cool = 400;
+        } else c.cool = clockTicks(400);
       }
     }
     if (c.preg > 0 && --c.preg === 0 && P.gens && !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))) {
@@ -9965,7 +9973,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         )
       ), nest = findNest(c);
       c.E -= 30;
-      c.cool = 500;
+      c.cool = clockTicks(500);
       S.births += litterSize;
       const momType = c.t;
       S.litters = (S.litters || 0) + 1;
@@ -10102,8 +10110,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function updateRankAndFriendships() {
-    for (const cat of S.cats) cat.dom *= 0.9995;
-    if (S.tick % 60 === 0)
+    for (const cat of S.cats) cat.dom *= RANK_LEFT;
+    if (S.tick % clockTicks(60) === 0)
       for (const catA of S.cats) {
         if (catA.dead) continue;
         near(catGrid, catA.x, catA.y, 30, (catB) => {
@@ -10112,7 +10120,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (sociability > 0) bump(catA, catB, 0.03 * sociability);
         });
       }
-    if (S.tick % 300 === 0) {
+    if (S.tick % (DAY / 2) === 0) {
       const alive = new Set(S.cats.map((cat) => cat.id));
       for (const stay of S.held) alive.add(stay.c.id);
       for (const cat of S.cats)
@@ -10204,7 +10212,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.tick++;
     const isNight = night(), dayShare = S.tick % DAY / DAY, supply = 7 * P.food, tileCount = K * K;
     S.act = S.stn.filter((s) => s.q < P.st);
-    if (S.tick % 25 === 0)
+    if (S.tick % clockTicks(25) === 0)
       for (const cat of S.cats) {
         const history2 = cat.eh || (cat.eh = []);
         history2.push(Math.round(cat.E));
@@ -10269,7 +10277,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     updateRankAndFriendships();
     if (S.tick % 30 === 0) S.prey = S.prey.filter((prey) => !prey.gone);
     recordDeaths();
-    if (S.tick % 120 === 0) record();
+    if (S.tick % clockTicks(120) === 0) record();
   }
 
   // colony:ui/looks.js
@@ -12602,11 +12610,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 
   // colony:ui/reality-check.js
   function realityRows() {
-    const yr = 4 * P.slen * DAY, C = S.cats, n = C.length || 1, still = C.filter((c) => c.age < ADULT).length, known = S.births - still, toms = C.filter((c) => !c.fem && c.age >= ADULT), queens = C.filter((c) => c.fem && c.age >= ADULT), ad = C.filter((c) => c.age >= ADULT), fivT = toms.length ? toms.filter((c) => c.fiv).length / toms.length : 0, fivQ = queens.length ? queens.filter((c) => c.fiv).length / queens.length : 0;
+    const year = 4 * P.slen * DAY, cats = S.cats, catCount = cats.length || 1, stillKittens = cats.filter((c) => c.age < ADULT).length, kittensWithFate = S.births - stillKittens, toms = cats.filter((c) => !c.fem && c.age >= ADULT), queens = cats.filter((c) => c.fem && c.age >= ADULT), adults = cats.filter((c) => c.age >= ADULT), fivShareToms = toms.length ? toms.filter((c) => c.fiv).length / toms.length : 0, fivShareQueens = queens.length ? queens.filter((c) => c.fiv).length / queens.length : 0;
     return [
       [
         "Kittens surviving to adulthood",
-        known >= 20 ? (known - S.kdead) / known : null,
+        kittensWithFate >= 20 ? (kittensWithFate - S.kdead) / kittensWithFate : null,
         (v) => Math.round(v * 100) + "%",
         [0.1, 0.4],
         "About 25%: 75% of kittens in managed free-roaming colonies died or disappeared before six months",
@@ -12615,7 +12623,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ],
       [
         "Litters per breeding queen per year",
-        S.queenT > yr * 2 ? (S.litters || 0) / (S.queenT / yr) : null,
+        // S.queenT is ticks lived by unneutered adult queens, summed over queens
+        S.queenT > year * 2 ? (S.litters || 0) / (S.queenT / year) : null,
         (v) => v.toFixed(1),
         [1, 2.5],
         "About 1.4 a year on average; up to 3 is possible",
@@ -12633,7 +12642,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ],
       [
         "Average age at death, adults (years)",
-        S.adDied >= 10 ? S.adAge / S.adDied / yr : null,
+        // deaths only: adopted, removed and dispersed cats are left out
+        S.adDied >= 10 ? S.adAge / S.adDied / year : null,
         (v) => v.toFixed(1),
         [1.5, 6],
         "Farm cats lived 3 to 5 years on average; under 1% reached 7",
@@ -12642,13 +12652,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ],
       [
         "FeLV-positive",
-        P.dis ? C.filter((c) => c.felv).length / n : null,
+        P.dis ? cats.filter((c) => c.felv).length / catCount : null,
         (v) => (v * 100).toFixed(1) + "%",
         [0.01, 0.08],
         "3.1% of all cats tested; 5.6% of feral cats",
         "Burling et al. 2017",
         0.2
       ],
+      // S.adT is ticks lived by adults, summed over adults: kills per adult-day,
+      // shown once adults have lived 40 days in all
       [
         "Mammals killed per cat per year (daily rate × 365)",
         S.adT > 40 * DAY ? (S.kills.mouse + S.kills.rat + S.kills.rabbit) / (S.adT / DAY) * 365 : null,
@@ -12669,7 +12681,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ],
       [
         "FIV-positive",
-        P.dis ? C.filter((c) => c.fiv).length / n : null,
+        P.dis ? cats.filter((c) => c.fiv).length / catCount : null,
         (v) => (v * 100).toFixed(1) + "%",
         [0.02, 0.13],
         "3.6% of all cats tested; 11.6% of feral cats",
@@ -12678,7 +12690,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ],
       [
         "FIV in toms compared with queens",
-        P.dis && fivQ > 0 ? fivT / fivQ : null,
+        P.dis && fivShareQueens > 0 ? fivShareToms / fivShareQueens : null,
         (v) => v.toFixed(1) + "×",
         [1.5, 5],
         "Males had about 3 times the odds",
@@ -12687,7 +12699,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ],
       [
         "Adults neutered now",
-        ad.length ? ad.filter((c) => c.neut).length / ad.length : null,
+        adults.length ? adults.filter((c) => c.neut).length / adults.length : null,
         (v) => Math.round(v * 100) + "%",
         null,
         "One model needs 71% to 94% neutered for a colony to shrink (later authors dispute it); another needs over 75% of fertile cats neutered each year",
@@ -12723,59 +12735,60 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Looking around";
   }
   function updateInsp() {
-    const el = $("insp"), c = SEL;
+    const pane = $("insp"), c = SEL;
     if (!c || !S) {
-      el.hidden = true;
+      pane.hidden = true;
       return;
     }
-    el.hidden = false;
-    const here = S.cats.includes(c), age = c.age / DAY | 0, bar = (lab, v, col, txt) => `<div class="ib"><span>${lab}</span><i><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%;background:${col}"></b></i><em>${txt}</em></div>`;
-    let st;
-    if (here) st = activityText(c);
+    pane.hidden = false;
+    const onMap = S.cats.includes(c), age = c.age / DAY | 0, meter = (label, value, color, text) => `<div class="ib"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
+    let status;
+    if (onMap) status = activityText(c);
     else if (c.dead)
-      st = c.dead === "Adopted" ? "Adopted" : c.dead === "Dispersed" ? "Left the area" : c.dead === "Removed" ? "Removed by animal control" : "Died: " + String(c.dead).toLowerCase();
-    else st = c.held ? "Trapped for neutering; back soon" : "Not on the map";
-    let h = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escapeHtml(st)}</div>`;
-    if (here) {
-      h += bar("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + bar(
+      status = c.dead === "Adopted" ? "Adopted" : c.dead === "Dispersed" ? "Left the area" : c.dead === "Removed" ? "Removed by animal control" : "Died: " + String(c.dead).toLowerCase();
+    else status = c.held ? "Trapped for neutering; back soon" : "Not on the map";
+    let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escapeHtml(status)}</div>`;
+    if (onMap) {
+      html += meter("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + meter(
         "Body",
         (c.bc ?? 1) / 1.3,
         (c.bc ?? 1) < 0.6 ? "#e0603a" : "#7fc46a",
         Math.round((c.bc ?? 1) * 100)
       );
       if (c.hyd != null)
-        h += bar("Water", c.hyd, c.hyd < 0.3 ? "#e0603a" : "#5aa9e0", Math.round(c.hyd * 100));
-      h += bar(
+        html += meter("Water", c.hyd, c.hyd < 0.3 ? "#e0603a" : "#5aa9e0", Math.round(c.hyd * 100));
+      html += meter(
         "Wakefulness",
         1 - c.sp,
         c.sd > 0.02 ? "#e0603a" : "#a58bd8",
         c.sd > 0.02 ? "−" + Math.round(c.sd * 24) + "h" : Math.round((1 - c.sp) * 100)
       );
-      const byId = new Map(S.cats.map((o) => [o.id, o])), rk = [...S.cats].sort((a, b) => b.dom - a.dom).indexOf(c) + 1;
-      let bf = null, bv = 0.15;
-      for (const [k, v] of c.fr)
-        if (v > bv) {
-          const o = byId.get(k);
-          if (o && o !== c.mom && o.mom !== c) {
-            bv = v;
-            bf = o;
+      const catsById = new Map(S.cats.map((other) => [other.id, other])), rank = [...S.cats].sort((a, b) => b.dom - a.dom).indexOf(c) + 1;
+      let bestFriend = null, bestFriendship = 0.15;
+      for (const [id, friendship] of c.fr)
+        if (friendship > bestFriendship) {
+          const other = catsById.get(id);
+          if (other && other !== c.mom && other.mom !== c) {
+            bestFriendship = friendship;
+            bestFriend = other;
           }
         }
-      let rv = null, rs = -0.4;
+      let rival = null, worstStanding = -0.4;
       if (c.rec)
-        for (const [k] of c.rec) {
-          const o = byId.get(k);
-          if (!o) continue;
-          const x = standing(c, o);
-          if (x < rs) {
-            rs = x;
-            rv = o;
+        for (const [id] of c.rec) {
+          const other = catsById.get(id);
+          if (!other) continue;
+          const standingAgainst = standing(c, other);
+          if (standingAgainst < worstStanding) {
+            worstStanding = standingAgainst;
+            rival = other;
           }
         }
-      const kits = litterOf(c).length;
-      let kb = 0, kw = 0;
-      for (const s of c.kn.keys()) Array.isArray(s) || s.kind ? kw++ : kb++;
-      const tags = [
+      const kittenCount = litterOf(c).length;
+      let bowlsKnown = 0, waterSpotsKnown = 0;
+      for (const place of c.kn.keys())
+        Array.isArray(place) || place.kind ? waterSpotsKnown++ : bowlsKnown++;
+      const healthText = [
         c.neut ? "neutered" : "",
         c.vacc ? "vaccinated" : "",
         c.uri > 0 ? "cat flu" : "",
@@ -12788,58 +12801,58 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.starving && c.E < 20 ? "starving" : (c.bc ?? 1) < 0.6 ? "underweight" : "",
         c.sd > 0.5 ? "exhausted" : ""
       ].filter(Boolean).join(", ") || "healthy";
-      const fam = [
+      const familyText = [
         c.mom && !c.mom.dead && S.cats.includes(c.mom) ? "mom " + catName(c.mom) : "",
-        kits ? kits + " kitten" + (kits > 1 ? "s" : "") : ""
+        kittenCount ? kittenCount + " kitten" + (kittenCount > 1 ? "s" : "") : ""
       ].filter(Boolean).join(" · ");
-      h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ""}<span>Best friend</span><span>${bf ? escapeHtml(catName(bf)) : "none"}</span><span>Rival</span><span>${rv ? escapeHtml(catName(rv)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${kb} bowl${kb === 1 ? "" : "s"} · ${kw} water spot${kw === 1 ? "" : "s"}</span></div>`;
+      html += `<div class="kv"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ""}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : "none"}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${bowlsKnown} bowl${bowlsKnown === 1 ? "" : "s"} · ${waterSpotsKnown} water spot${waterSpotsKnown === 1 ? "" : "s"}</span></div>`;
     }
-    $("inspB").innerHTML = h;
-    $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="cl">Lately</div><ol>' + c.lg.map((l) => `<li><span>Day ${l.d}</span>${escapeHtml(l.text)}</li>`).join("") + "</ol>" : "";
-    $("inspTrack").hidden = !here || !!c.mc;
+    $("inspB").innerHTML = html;
+    $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="cl">Lately</div><ol>' + c.lg.map((entry) => `<li><span>Day ${entry.d}</span>${escapeHtml(entry.text)}</li>`).join("") + "</ol>" : "";
+    $("inspTrack").hidden = !onMap || !!c.mc;
     $("inspCard").hidden = !c.mc;
-    if (here && getComputedStyle(el).position === "absolute") {
-      const pw = el.offsetWidth + 30, ph = el.offsetHeight + 30, cx = c.x * scale, cy = c.y * scale, W_ = map.clientWidth, low = cy > map.clientHeight - ph, R = el.classList.contains("r");
-      if (!R && low && cx < pw) el.classList.add("r");
-      else if (R && low && cx > W_ - pw) el.classList.remove("r");
+    if (onMap && getComputedStyle(pane).position === "absolute") {
+      const paneWidth = pane.offsetWidth + 30, paneHeight = pane.offsetHeight + 30, catScreenX = c.x * scale, catScreenY = c.y * scale, mapWidth = map.clientWidth, nearBottom = catScreenY > map.clientHeight - paneHeight, onRight = pane.classList.contains("r");
+      if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add("r");
+      else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth) pane.classList.remove("r");
     }
-    const cv = $("inspC"), dpr_ = window.devicePixelRatio || 1, w = cv.clientWidth || 270, hh = 36;
-    if (cv.width !== Math.round(w * dpr_)) {
-      cv.width = Math.round(w * dpr_);
-      cv.height = Math.round(hh * dpr_);
+    const chart = $("inspC"), pixelRatio = window.devicePixelRatio || 1, width = chart.clientWidth || 270, height = 36;
+    if (chart.width !== Math.round(width * pixelRatio)) {
+      chart.width = Math.round(width * pixelRatio);
+      chart.height = Math.round(height * pixelRatio);
     }
-    const g = cv.getContext("2d");
-    g.setTransform(dpr_, 0, 0, dpr_, 0, 0);
-    g.clearRect(0, 0, w, hh);
-    g.fillStyle = "rgba(255,255,255,.06)";
-    g.fillRect(0, 0, w, hh);
-    const span = 3 * DAY, last = Math.floor(S.tick / 25) * 25, X = (t) => w * (1 - (S.tick - t) / span), Y = (v) => hh - 2 - (hh - 4) * clamp(v / 100, 0, 1);
-    g.strokeStyle = "rgba(255,255,255,.18)";
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let d = Math.ceil((S.tick - span) / DAY) * DAY; d <= S.tick; d += DAY) {
-      const x = Math.round(X(d)) + 0.5;
-      g.moveTo(x, 0);
-      g.lineTo(x, hh);
+    const ctx = chart.getContext("2d");
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "rgba(255,255,255,.06)";
+    ctx.fillRect(0, 0, width, height);
+    const shownSpan = 3 * DAY, lastSample = Math.floor(S.tick / 25) * 25, xAt = (t) => width * (1 - (S.tick - t) / shownSpan), yAt = (energy) => height - 2 - (height - 4) * clamp(energy / 100, 0, 1);
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let dayStart = Math.ceil((S.tick - shownSpan) / DAY) * DAY; dayStart <= S.tick; dayStart += DAY) {
+      const x = Math.round(xAt(dayStart)) + 0.5;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
     }
-    g.stroke();
-    g.strokeStyle = "rgba(255,255,255,.12)";
-    g.setLineDash([3, 3]);
-    g.beginPath();
-    g.moveTo(0, Y(40));
-    g.lineTo(w, Y(40));
-    g.stroke();
-    g.setLineDash([]);
-    const e = c.eh || [];
-    if (e.length > 1) {
-      g.strokeStyle = "#ffd84d";
-      g.lineWidth = 1.6;
-      g.beginPath();
-      e.forEach((v, i) => {
-        const x = X(last - (e.length - 1 - i) * 25);
-        i ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v));
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.12)";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(0, yAt(40));
+    ctx.lineTo(width, yAt(40));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const energyHistory = c.eh || [];
+    if (energyHistory.length > 1) {
+      ctx.strokeStyle = "#ffd84d";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      energyHistory.forEach((energy, i) => {
+        const x = xAt(lastSample - (energyHistory.length - 1 - i) * 25);
+        i ? ctx.lineTo(x, yAt(energy)) : ctx.moveTo(x, yAt(energy));
       });
-      g.stroke();
+      ctx.stroke();
     }
   }
   $("inspX").onclick = () => {
@@ -12887,88 +12900,88 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       "Lives on the streets. Chases cats; one that can't reach cover in time can be killed."
     ]
   };
-  function infoText(k, o) {
-    const nt = night();
-    if (k === "nbr") {
-      const f = annoyanceTotal(o) / complaintThreshold(o);
-      let cause = "crowd", m = -1;
-      for (const q in o.c)
-        if (o.c[q] > m) {
-          m = o.c[q];
-          cause = q;
+  function infoText(kind, thing) {
+    const isNight = night();
+    if (kind === "nbr") {
+      const annoyance = annoyanceTotal(thing) / complaintThreshold(thing);
+      let cause = "crowd", topCount = -1;
+      for (const complaintCause in thing.c)
+        if (thing.c[complaintCause] > topCount) {
+          topCount = thing.c[complaintCause];
+          cause = complaintCause;
         }
       return [
-        "Neighbor: " + o.name + (o.biz ? " (warehouse manager)" : ""),
-        (o.tol * (1 - o.grudge) < 0.8 ? "can't stand the cats" : o.tol * (1 - o.grudge) < 1.6 ? "puts up with the cats" : "likes the cats") + " · " + o.complaints + " complaint" + (o.complaints === 1 ? "" : "s") + (o.talked ? " · talked down " + o.talked + "×" : ""),
-        "Annoyance " + Math.round(100 * Math.min(f, 1)) + "% of the way to complaining" + (m > 2 ? ", mostly about " + COMPLAINT_CAUSES[cause] : "") + (o.grudge > 0.1 ? ". Holds a grudge from past trouble." : ".")
+        "Neighbor: " + thing.name + (thing.biz ? " (warehouse manager)" : ""),
+        (thing.tol * (1 - thing.grudge) < 0.8 ? "can't stand the cats" : thing.tol * (1 - thing.grudge) < 1.6 ? "puts up with the cats" : "likes the cats") + " · " + thing.complaints + " complaint" + (thing.complaints === 1 ? "" : "s") + (thing.talked ? " · talked down " + thing.talked + "×" : ""),
+        "Annoyance " + Math.round(100 * Math.min(annoyance, 1)) + "% of the way to complaining" + (topCount > 2 ? ", mostly about " + COMPLAINT_CAUSES[cause] : "") + (thing.grudge > 0.1 ? ". Holds a grudge from past trouble." : ".")
       ];
     }
-    if (k === "left")
+    if (kind === "left")
       return [
-        "Leftover " + o.prey,
-        "killed " + (S.tick - o.t < DAY / 4 ? "just now" : "earlier today") + " by a cat that was already full",
+        "Leftover " + thing.prey,
+        "killed " + (S.tick - thing.t < DAY / 4 ? "just now" : "earlier today") + " by a cat that was already full",
         "Rats, raccoons, opossums, foxes and coyotes will find it before it spoils."
       ];
-    if (k === "body") {
-      const a = S.arch && S.arch.get(o.id), days = Math.floor((S.tick - o.t) / DAY);
+    if (kind === "body") {
+      const record2 = S.arch && S.arch.get(thing.id), days = Math.floor((S.tick - thing.t) / DAY);
       return [
-        "Dead " + (o.kit ? "kitten" : "cat") + (a ? ": " + archiveName(a) : ""),
-        (o.cause || "").toLowerCase() + " · " + (days < 1 ? "today" : days + " day" + (days > 1 ? "s" : "") + " ago") + " · " + Math.round(100 * o.food / (o.kit ? 6 : 22)) + "% left",
-        o.spot === "road" ? "On the road: road crews or animal control usually collect it within a day, sooner in town." : o.spot === "yard" ? "In the open near buildings: someone may report it, or a caretaker may bury it." : "Hidden in cover: likely left to scavengers and decay."
+        "Dead " + (thing.kit ? "kitten" : "cat") + (record2 ? ": " + archiveName(record2) : ""),
+        (thing.cause || "").toLowerCase() + " · " + (days < 1 ? "today" : days + " day" + (days > 1 ? "s" : "") + " ago") + " · " + Math.round(100 * thing.food / (thing.kit ? 6 : 22)) + "% left",
+        thing.spot === "road" ? "On the road: road crews or animal control usually collect it within a day, sooner in town." : thing.spot === "yard" ? "In the open near buildings: someone may report it, or a caretaker may bury it." : "Hidden in cover: likely left to scavengers and decay."
       ];
     }
-    if (k === "wild") {
-      const A = WILD[o.kind], home = o.kind !== "dog" && !nt || o.age > o.life;
-      let [t, d] = WILDLIFE_INFO[o.kind], st;
-      if (o.kind === "dog")
-        st = (o.chase && !o.chase.dead ? "Chasing a cat" : o.leave ? "Moving on" : o.food && o.rest > 0 ? "Guarding the scraps" : o.rest > 0 ? "Resting" : "Wandering the streets") + " · " + (o.drive < 0.2 ? "mostly ignores cats" : o.drive < 0.5 ? "chases cats that run" : "keen chaser");
-      else if (home) st = "Heading home";
-      else if (o.kind === "fox") st = o.doing || "Prowling for prey";
+    if (kind === "wild") {
+      const wildKind = WILD[thing.kind], home = thing.kind !== "dog" && !isNight || thing.age > thing.life;
+      let [title, description] = WILDLIFE_INFO[thing.kind], status;
+      if (thing.kind === "dog")
+        status = (thing.chase && !thing.chase.dead ? "Chasing a cat" : thing.leave ? "Moving on" : thing.food && thing.rest > 0 ? "Guarding the scraps" : thing.rest > 0 ? "Resting" : "Wandering the streets") + " · " + (thing.drive < 0.2 ? "mostly ignores cats" : thing.drive < 0.5 ? "chases cats that run" : "keen chaser");
+      else if (home) status = "Heading home";
+      else if (thing.kind === "fox") status = thing.doing || "Prowling for prey";
       else
-        st = o.full >= A.need ? "Full; wandering" : S.tick - (o.ate || -1e9) < 5 ? "Eating at a bowl" : "Looking for food at the bowls";
-      if (A.need && o.kind !== "fox" && o.kind !== "dog")
-        st += " · has eaten " + Math.round(100 * Math.min(1, (o.full || 0) / A.need)) + "% of what it wants tonight";
-      if (o.kind === "fox")
-        d += " Foxes here have taken " + (S.foxMice || 0) + " mice and rats so far.";
-      return [t, st, d];
+        status = thing.full >= wildKind.need ? "Full; wandering" : S.tick - (thing.ate || -1e9) < 5 ? "Eating at a bowl" : "Looking for food at the bowls";
+      if (wildKind.need && thing.kind !== "fox" && thing.kind !== "dog")
+        status += " · has eaten " + Math.round(100 * Math.min(1, (thing.full || 0) / wildKind.need)) + "% of what it wants tonight";
+      if (thing.kind === "fox")
+        description += " Foxes here have taken " + (S.foxMice || 0) + " mice and rats so far.";
+      return [title, status, description];
     }
-    if (k === "coy")
+    if (kind === "coy")
       return [
         "Coyote",
-        o.need > 0 ? "Hunting: wants " + o.need + " more meal" + (o.need > 1 ? "s" : "") + " tonight" : "Heading back to the den",
+        thing.need > 0 ? "Hunting: wants " + thing.need + " more meal" + (thing.need > 1 ? "s" : "") + " tonight" : "Heading back to the den",
         "Comes out of the woods at night, mostly hunting mice; it also takes kittens, and sometimes an adult cat caught in the open. Coyotes here have taken " + (S.coyMice || 0) + " mice and rats so far."
       ];
-    if (k === "hum" && o.kind === "care")
+    if (kind === "hum" && thing.kind === "care")
       return [
-        o.name,
-        "Caretaker of patch " + (o.ti + 1) + " · " + (o.wait > 0 ? "waiting at a bowl, hand-feeding" : "on the feeding round"),
+        thing.name,
+        "Caretaker of patch " + (thing.ti + 1) + " · " + (thing.wait > 0 ? "waiting at a bowl, hand-feeding" : "on the feeding round"),
         "Fills the bowls each day and gets to know individual cats; see the Caretakers cards below the map."
       ];
-    if (k === "hum")
+    if (kind === "hum")
       return [
         "Adopter",
-        o.leaving ? o.took ? "Leaving with a cat" : o.declined ? "Leaving without a cat: decided against it" : "Leaving empty-handed: no cat came close" : o.arriving ? "Walking in from the road" : "Looking for a cat to take home",
+        thing.leaving ? thing.took ? "Leaving with a cat" : thing.declined ? "Leaving without a cat: decided against it" : "Leaving empty-handed: no cat came close" : thing.arriving ? "Walking in from the road" : "Looking for a cat to take home",
         "Comes by day, looks around for about 4 hours, is gone by dark, and may take home one cat it can get near, favoring tame cats and the chosen preference. The less tame the cat, the more often the adopter decides against it."
       ];
-    if (k === "walk")
+    if (kind === "walk")
       return [
         "Passer-by",
         "Walking through town",
         "Most people stop to give a cat a bite if one comes up to them."
       ];
-    if (o.rat)
+    if (thing.rat)
       return [
-        o.big ? "Rat (grown)" : "Rat (young)",
-        o.hid ? "In its burrow" : o.run ? "Running for home" : "Foraging",
+        thing.big ? "Rat (grown)" : "Rat (young)",
+        thing.hid ? "In its burrow" : thing.run ? "Running for home" : "Foraging",
         "Lives around trash, sheds and the cat bowls, eats cat food at night and kills newborn kittens left alone. Grown rats bite back; few cats take them on."
       ];
-    if (o.rabbit)
+    if (thing.rabbit)
       return [
-        o.grown ? "Rabbit (grown)" : "Rabbit (young, about " + Math.round(o.weight / 10) * 10 + " g)",
-        o.run ? "Dashing for cover" : o.nest ? "Sitting tight in cover" : "Grazing",
-        o.grown ? "Rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it; only a strong, skilled cat tries, and it nearly always gets away." : "Not long out of the nest. Cats, foxes, coyotes, hawks and owls all take young rabbits; one is worth 4 to 11 mice to a cat."
+        thing.grown ? "Rabbit (grown)" : "Rabbit (young, about " + Math.round(thing.weight / 10) * 10 + " g)",
+        thing.run ? "Dashing for cover" : thing.nest ? "Sitting tight in cover" : "Grazing",
+        thing.grown ? "Rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it; only a strong, skilled cat tries, and it nearly always gets away." : "Not long out of the nest. Cats, foxes, coyotes, hawks and owls all take young rabbits; one is worth 4 to 11 mice to a cat."
       ];
-    if (o.bird)
+    if (thing.bird)
       return [
         "Bird",
         "Visiting to peck around",
@@ -12976,128 +12989,129 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ];
     return [
       "Mouse",
-      o.nest ? "Lying low in its nest" : o.run ? "Bolting" : "Foraging" + ((o.fear || 0) > 0.4 ? ", jumpy" : ""),
+      thing.nest ? "Lying low in its nest" : thing.run ? "Bolting" : "Foraging" + ((thing.fear || 0) > 0.4 ? ", jumpy" : ""),
       "Breeds in the fields, meadow, hedges and woods. Hunted by cats, foxes, coyotes, owls and hawks."
     ];
   }
   function showInfo() {
-    const el = $("info");
+    const card = $("info");
     if (!INFO) {
-      el.hidden = true;
+      card.hidden = true;
       return;
     }
-    const { k, o } = INFO, gone = o.gone || k === "body" && !(S.bodies || []).includes(o) || k === "left" && !(S.left || []).includes(o) || k === "hum" && (o.done || o.inside) || k === "coy" && !S.coys.includes(o) || k === "wild" && !S.wild.includes(o);
-    const [t, st, d] = gone ? [infoText(k, o)[0], "Gone from the map", infoText(k, o)[2]] : infoText(k, o);
-    el.replaceChildren();
-    const b = document.createElement("button");
-    b.textContent = "×";
-    b.setAttribute("aria-label", "Close");
-    b.onclick = () => {
+    const { k: kind, o: thing } = INFO, gone = thing.gone || kind === "body" && !(S.bodies || []).includes(thing) || kind === "left" && !(S.left || []).includes(thing) || kind === "hum" && (thing.done || thing.inside) || kind === "coy" && !S.coys.includes(thing) || kind === "wild" && !S.wild.includes(thing);
+    const [title, status, description] = gone ? [infoText(kind, thing)[0], "Gone from the map", infoText(kind, thing)[2]] : infoText(kind, thing);
+    card.replaceChildren();
+    const closeButton = document.createElement("button");
+    closeButton.textContent = "×";
+    closeButton.setAttribute("aria-label", "Close");
+    closeButton.onclick = () => {
       INFO = null;
-      el.hidden = true;
+      card.hidden = true;
     };
-    const h = document.createElement("h4");
-    h.textContent = t;
-    const s1 = document.createElement("div");
-    s1.className = "st";
-    s1.textContent = st;
-    const p = document.createElement("p");
-    p.textContent = d;
-    el.append(b, h, s1, p);
-    el.hidden = false;
-    const W_ = map.clientWidth, H_ = map.clientHeight, px_ = o.x * scale, py_ = o.y * scale;
-    el.style.left = Math.min(Math.max(6, px_ + 14), W_ - el.offsetWidth - 6) + "px";
-    el.style.top = Math.min(Math.max(6, py_ - 10), H_ - el.offsetHeight - 6) + "px";
+    const heading = document.createElement("h4");
+    heading.textContent = title;
+    const statusLine = document.createElement("div");
+    statusLine.className = "st";
+    statusLine.textContent = status;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = description;
+    card.append(closeButton, heading, statusLine, paragraph);
+    card.hidden = false;
+    const mapWidth = map.clientWidth, mapHeight = map.clientHeight, screenX = thing.x * scale, screenY = thing.y * scale;
+    card.style.left = Math.min(Math.max(6, screenX + 14), mapWidth - card.offsetWidth - 6) + "px";
+    card.style.top = Math.min(Math.max(6, screenY - 10), mapHeight - card.offsetHeight - 6) + "px";
   }
-  function followCat(best) {
+  function followCat(cat) {
     S.memo = null;
     if (S.extra && S.mcs.includes(S.extra)) {
       S.mcs.splice(S.mcs.indexOf(S.extra), 1);
       if (!S.extra.mc.end) S.extra.mc = null;
     }
-    makeMC(best, TY[best.t].k + " #" + best.id, TY[best.t].col);
-    logEvent(best, "start", "You started following this cat");
-    S.extra = best;
-    S.mcs.push(best);
+    makeMC(cat, TY[cat.t].k + " #" + cat.id, TY[cat.t].col);
+    logEvent(cat, "start", "You started following this cat");
+    S.extra = cat;
+    S.mcs.push(cat);
     ui();
   }
 
   // colony:ui/family.js
   function memoCard() {
-    const a = S.memo != null && S.arch ? S.arch.get(S.memo) : null;
-    if (!a || a.died == null || S.mcs.some((c) => c.id === a.id)) return "";
-    const day = (x) => Math.floor(x / DAY) + 1, L = a.last || { tr: a.tr }, A = (id) => id == null ? null : S.arch.get(id), mom = A(a.momId), dad = A(a.dadId), g = (k) => a.st && a.st[k] || 0;
-    const why = a.cause === "Adopted" ? "Adopted" : a.cause === "Dispersed" ? "Left the area" : a.cause === "Removed" ? "Removed by animal control" : "Died (" + a.cause.toLowerCase() + ")";
-    return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archiveName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem ? "queen" : "tom"}</div></div></header>
-    <div class="st">${why} on day ${day(a.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((a.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${a.id}">Family tree</button></div>
-    <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, L.E || 0) | 0}%"></b></div>
-    <div class="kv"><span>Arrived</span><span>${a.origin === "born here" ? "born here on day " + day(a.born) : a.origin + ", day " + day(a.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : "unknown"} × ${dad ? archiveName(dad) : "a tom from outside"}</span>` : ""}
-      <span>Kittens</span><span>${a.kids.length}</span><span>Health</span><span>${L.health || "—"}</span><span>Body condition</span><span>${Math.round((L.bc ?? 1) * 100)}</span>
-      <span>Tameness / aggression / caution</span><span>${Math.round(L.tr.tame * 100)} / ${Math.round(L.tr.esc * 100)} / ${Math.round(L.tr.cau * 100)}</span>${L.sk != null ? `<span>Hunting skill</span><span>${Math.round(L.sk * 100)}%</span><span>Road fear</span><span>${Math.round(L.rf * 100)}%</span>` : ""}<span>Neutered</span><span>${a.neut ? "yes" : "no"}</span>
-      ${a.st ? `<span>Fights won / lost</span><span>${g("won")} / ${g("lost")}</span><span>Mice caught / got away</span><span>${g("caught")} / ${g("missed")}</span>` : ""}</div>
-    ${a.log ? "<ol>" + a.log.map((l) => `<li><span>Day ${l.d}</span>${l.text}</li>`).join("") + "</ol>" : '<p class="note" style="margin:6px 0 0">Nobody was following this cat, so there is no diary; this is its record.</p>'}</div>`;
+    const record2 = S.memo != null && S.arch ? S.arch.get(S.memo) : null;
+    if (!record2 || record2.died == null || S.mcs.some((c) => c.id === record2.id)) return "";
+    const day = (x) => Math.floor(x / DAY) + 1, last = record2.last || { tr: record2.tr }, archived = (id) => id == null ? null : S.arch.get(id), mom = archived(record2.momId), dad = archived(record2.dadId), stat = (k) => record2.st && record2.st[k] || 0;
+    const fate = record2.cause === "Adopted" ? "Adopted" : record2.cause === "Dispersed" ? "Left the area" : record2.cause === "Removed" ? "Removed by animal control" : "Died (" + record2.cause.toLowerCase() + ")";
+    return `<div class="card"><header><i style="background:${record2.col}"></i><div><h3>${archiveName(record2)}</h3><div class="ty">${TY[record2.t].k} · ${record2.coat} ${record2.fem ? "queen" : "tom"}</div></div></header>
+    <div class="st">${fate} on day ${day(record2.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((record2.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${record2.id}">Family tree</button></div>
+    <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
+    <div class="kv"><span>Arrived</span><span>${record2.origin === "born here" ? "born here on day " + day(record2.born) : record2.origin + ", day " + day(record2.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : "unknown"} × ${dad ? archiveName(dad) : "a tom from outside"}</span>` : ""}
+      <span>Kittens</span><span>${record2.kids.length}</span><span>Health</span><span>${last.health || "—"}</span><span>Body condition</span><span>${Math.round((last.bc ?? 1) * 100)}</span>
+      <span>Tameness / aggression / caution</span><span>${Math.round(last.tr.tame * 100)} / ${Math.round(last.tr.esc * 100)} / ${Math.round(last.tr.cau * 100)}</span>${last.sk != null ? `<span>Hunting skill</span><span>${Math.round(last.sk * 100)}%</span><span>Road fear</span><span>${Math.round(last.rf * 100)}%</span>` : ""}<span>Neutered</span><span>${record2.neut ? "yes" : "no"}</span>
+      ${record2.st ? `<span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span>` : ""}</div>
+    ${record2.log ? "<ol>" + record2.log.map((l) => `<li><span>Day ${l.d}</span>${l.text}</li>`).join("") + "</ol>" : '<p class="note" style="margin:6px 0 0">Nobody was following this cat, so there is no diary; this is its record.</p>'}</div>`;
   }
-  function famChip(a, me) {
-    if (!a) return "";
-    const dead = a.died != null, day = (x) => Math.floor(x / DAY) + 1;
-    const st = dead ? (a.cause === "Adopted" ? "adopted" : a.cause === "Dispersed" ? "left the area" : a.cause === "Removed" ? "removed by animal control" : "died (" + a.cause.toLowerCase() + ")") + " on day " + day(a.died) : "alive, " + Math.floor((a.age || 0) / DAY) + " days old";
-    return `<button class="chip${dead ? " dead" : ""}${me ? " me" : ""}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem ? "queen" : "tom"}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archiveName(a)}<small>${a.fem ? "♀" : "♂"}${dead ? " †" : ""}</small></button>`;
+  function famChip(record2, isChosen) {
+    if (!record2) return "";
+    const gone = record2.died != null, day = (x) => Math.floor(x / DAY) + 1;
+    const status = gone ? (record2.cause === "Adopted" ? "adopted" : record2.cause === "Dispersed" ? "left the area" : record2.cause === "Removed" ? "removed by animal control" : "died (" + record2.cause.toLowerCase() + ")") + " on day " + day(record2.died) : "alive, " + Math.floor((record2.age || 0) / DAY) + " days old";
+    return `<button class="chip${gone ? " dead" : ""}${isChosen ? " me" : ""}" data-fam="${record2.id}" title="${TY[record2.t].k} ${record2.fem ? "queen" : "tom"}, ${record2.coat}; ${status}"><i style="background:${record2.col}"></i>${archiveName(record2)}<small>${record2.fem ? "♀" : "♂"}${gone ? " †" : ""}</small></button>`;
   }
   function renderFam() {
     setFamilyShownT(S.tick);
-    const el = $("fam");
+    const panel = $("fam");
     if (familyCatId == null && S.mcs.length) setFamilyCatId(S.mcs[0].id);
     if (familyCatId == null || !S.arch) return;
-    const A = (id) => id == null ? null : S.arch.get(id), a = A(familyCatId);
-    if (!a) {
-      el.innerHTML = '<p class="note">Tap a cat on the map to see its family.</p>';
+    const archived = (id) => id == null ? null : S.arch.get(id), record2 = archived(familyCatId);
+    if (!record2) {
+      panel.innerHTML = '<p class="note">Tap a cat on the map to see its family.</p>';
       return;
     }
-    const all = [...S.arch.values()], mom = A(a.momId), dad = A(a.dadId), unk = (t) => `<span class="note" style="margin:0;padding-top:6px">${t}</span>`;
-    const gp = [
-      mom && A(mom.momId),
-      mom && A(mom.dadId),
-      dad && A(dad.momId),
-      dad && A(dad.dadId)
+    const everyone = [...S.arch.values()], mother = archived(record2.momId), father = archived(record2.dadId), note = (t) => `<span class="note" style="margin:0;padding-top:6px">${t}</span>`;
+    const grandparents = [
+      mother && archived(mother.momId),
+      mother && archived(mother.dadId),
+      father && archived(father.momId),
+      father && archived(father.dadId)
     ].filter(Boolean);
-    const litter = a.momId != null ? all.filter((o) => o.momId === a.momId && Math.abs(o.born - a.born) < 60) : [a], halfs = a.momId != null ? all.filter((o) => o.momId === a.momId && Math.abs(o.born - a.born) >= 60) : [];
-    const kids = a.kids.map(A).filter(Boolean).sort((x, y) => x.born - y.born), lits = [];
-    for (const k of kids) {
-      const L = lits.find((l) => l[0].momId === k.momId && Math.abs(l[0].born - k.born) < 60);
-      L ? L.push(k) : lits.push([k]);
+    const ownLitter = record2.momId != null ? everyone.filter((o) => o.momId === record2.momId && Math.abs(o.born - record2.born) < 60) : [record2], otherLitters = record2.momId != null ? everyone.filter((o) => o.momId === record2.momId && Math.abs(o.born - record2.born) >= 60) : [];
+    const kittens = record2.kids.map(archived).filter(Boolean).sort((x, y) => x.born - y.born), kittenLitters = [];
+    for (const kitten of kittens) {
+      const litter = kittenLitters.find(
+        (other) => other[0].momId === kitten.momId && Math.abs(other[0].born - kitten.born) < 60
+      );
+      litter ? litter.push(kitten) : kittenLitters.push([kitten]);
     }
-    const gk = kids.flatMap((k) => k.kids.map(A).filter(Boolean)), line = all.filter((o) => o.line === a.line), founder = A(a.line);
-    const row = (l, h) => `<div class="gen"><b>${l}</b><div class="chips">${h}</div></div>`, cap = (L, n) => L.slice(0, n).map((x) => famChip(x)).join("") + (L.length > n ? unk("+" + (L.length - n) + " more") : "");
-    const live = S.cats.find((c) => c.id === a.id), day = (x) => Math.floor(x / DAY) + 1;
-    const fate = a.died != null ? (a.cause === "Adopted" ? "adopted" : a.cause === "Dispersed" ? "left the area" : a.cause === "Removed" ? "removed" : "died (" + a.cause.toLowerCase() + ")") + " on day " + day(a.died) : "alive";
-    el.innerHTML = `<div class="famhead"><h3>${archiveName(a)}</h3><span class="note">${TY[a.t].k} ${a.fem ? "queen" : "tom"} · ${a.coat} · ${a.origin}${a.origin === "born here" ? " on day " + day(a.born) : ""} · ${fate}</span></div><div class="fam">
-    ${gp.length ? row("Grandparents", gp.map((x) => famChip(x)).join("")) : ""}
-    ${row("Parents", (mom ? famChip(mom) : unk(a.origin === "born here" ? "mother unknown" : "unknown: " + a.origin)) + (dad ? famChip(dad) : unk(a.origin === "born here" ? "father: a tom from outside the colony" : "")))}
-    ${row(litter.length > 1 ? "Its litter" : "This cat", litter.map((x) => famChip(x, x.id === a.id)).join(""))}
-    ${halfs.length ? row("Mother's other litters", cap(halfs, 24)) : ""}
-    ${lits.length ? lits.map((L, i) => row(i ? "" : "Kittens", L.map((x) => famChip(x)).join("") + unk("born day " + day(L[0].born) + (a.fem ? "" : ", with " + archiveName(A(L[0].momId)))))).join("") : row("Kittens", unk("none"))}
-    ${gk.length ? row("Grandkittens", cap(gk, 30)) : ""}
-    ${row("Female line", (founder ? famChip(founder) : unk("#" + a.line)) + unk(line.length + " cats in all, " + line.filter((o) => o.died == null).length + " alive, " + (Math.max(0, ...line.map(archiveGeneration)) + 1) + " generations"))}
+    const grandkittens = kittens.flatMap((kitten) => kitten.kids.map(archived).filter(Boolean)), femaleLine = everyone.filter((o) => o.line === record2.line), lineFounder = archived(record2.line);
+    const generationRow = (label, chips) => `<div class="gen"><b>${label}</b><div class="chips">${chips}</div></div>`, firstChips = (records, most) => records.slice(0, most).map((x) => famChip(x)).join("") + (records.length > most ? note("+" + (records.length - most) + " more") : ""), day = (x) => Math.floor(x / DAY) + 1;
+    const fate = record2.died != null ? (record2.cause === "Adopted" ? "adopted" : record2.cause === "Dispersed" ? "left the area" : record2.cause === "Removed" ? "removed" : "died (" + record2.cause.toLowerCase() + ")") + " on day " + day(record2.died) : "alive";
+    panel.innerHTML = `<div class="famhead"><h3>${archiveName(record2)}</h3><span class="note">${TY[record2.t].k} ${record2.fem ? "queen" : "tom"} · ${record2.coat} · ${record2.origin}${record2.origin === "born here" ? " on day " + day(record2.born) : ""} · ${fate}</span></div><div class="fam">
+    ${grandparents.length ? generationRow("Grandparents", grandparents.map((x) => famChip(x)).join("")) : ""}
+    ${generationRow("Parents", (mother ? famChip(mother) : note(record2.origin === "born here" ? "mother unknown" : "unknown: " + record2.origin)) + (father ? famChip(father) : note(record2.origin === "born here" ? "father: a tom from outside the colony" : "")))}
+    ${generationRow(ownLitter.length > 1 ? "Its litter" : "This cat", ownLitter.map((x) => famChip(x, x.id === record2.id)).join(""))}
+    ${otherLitters.length ? generationRow("Mother's other litters", firstChips(otherLitters, 24)) : ""}
+    ${kittenLitters.length ? kittenLitters.map((litter, i) => generationRow(i ? "" : "Kittens", litter.map((x) => famChip(x)).join("") + note("born day " + day(litter[0].born) + (record2.fem ? "" : ", with " + archiveName(archived(litter[0].momId)))))).join("") : generationRow("Kittens", note("none"))}
+    ${grandkittens.length ? generationRow("Grandkittens", firstChips(grandkittens, 30)) : ""}
+    ${generationRow("Female line", (lineFounder ? famChip(lineFounder) : note("#" + record2.line)) + note(femaleLine.length + " cats in all, " + femaleLine.filter((o) => o.died == null).length + " alive, " + (Math.max(0, ...femaleLine.map(archiveGeneration)) + 1) + " generations"))}
   </div>`;
   }
   for (const id of ["cards", "fam", "lines"])
     $(id).addEventListener("click", (e) => {
-      const f = e.target.closest("[data-follow]");
-      if (f) {
-        const c = S.cats.find((k) => k.id === +f.dataset.follow);
-        if (c && !c.mc) followCat(c);
+      const followButton = e.target.closest("[data-follow]");
+      if (followButton) {
+        const cat = S.cats.find((k) => k.id === +followButton.dataset.follow);
+        if (cat && !cat.mc) followCat(cat);
         setFamilyShownT(-1e9);
         renderFam();
         return;
       }
-      const b = e.target.closest("[data-fam]");
-      if (!b) return;
-      setFamilyCatId(+b.dataset.fam);
+      const nameButton = e.target.closest("[data-fam]");
+      if (!nameButton) return;
+      setFamilyCatId(+nameButton.dataset.fam);
       if (id !== "cards") {
-        const c = S.cats.find((k) => k.id === familyCatId), a = S.arch && S.arch.get(familyCatId);
-        if (c) {
-          if (!c.mc) followCat(c);
-        } else if (a && a.died != null) {
+        const cat = S.cats.find((k) => k.id === familyCatId), record2 = S.arch && S.arch.get(familyCatId);
+        if (cat) {
+          if (!cat.mc) followCat(cat);
+        } else if (record2 && record2.died != null) {
           if (S.extra && S.mcs.includes(S.extra) && !S.extra.mc.end) {
             S.mcs.splice(S.mcs.indexOf(S.extra), 1);
             S.extra.mc = null;
@@ -13127,95 +13141,96 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   ];
   function drawLines() {
     if (!S.arch || !S.daily) return;
-    const all = [...S.arch.values()], by = /* @__PURE__ */ new Map();
-    for (const a of all) {
-      if (!by.has(a.line)) by.set(a.line, []);
-      by.get(a.line).push(a);
+    const everyone = [...S.arch.values()], catsByLine = /* @__PURE__ */ new Map();
+    for (const record2 of everyone) {
+      if (!catsByLine.has(record2.line)) catsByLine.set(record2.line, []);
+      catsByLine.get(record2.line).push(record2);
     }
-    const fl = [...by.entries()].filter(([, L]) => L.length > 1).sort((x, y) => y[1].length - x[1].length), top = fl.slice(0, 8).map(([l]) => l), col = new Map(top.map((l, i) => [l, LINE_COLORS[i]]));
-    const [g, w, h] = chartContext($("chLines"));
-    g.clearRect(0, 0, w, h);
-    const D = S.daily;
-    if (D.length > 1) {
-      const mx = Math.max(1, ...D.map((r) => r.cats));
-      const keys = [...top, "other"], val = (r, k) => k === "other" ? r.cats - top.reduce((s, l) => s + (r.lines[l] || 0), 0) : r.lines[k] || 0;
-      let base = D.map(() => 0);
-      for (const k of keys) {
-        const yv = D.map((r, i) => base[i] + val(r, k));
-        g.fillStyle = k === "other" ? "rgba(255,255,255,.14)" : col.get(k);
-        g.globalAlpha = k === "other" ? 1 : 0.85;
-        g.beginPath();
-        D.forEach((r, i) => {
-          const x = i / (D.length - 1) * w, y = h - yv[i] / mx * (h - 6);
-          i ? g.lineTo(x, y) : g.moveTo(x, y);
+    const lines = [...catsByLine.entries()].filter(([, members]) => members.length > 1).sort((a, b) => b[1].length - a[1].length), biggestLines = lines.slice(0, 8).map(([lineId]) => lineId), lineColor = new Map(biggestLines.map((lineId, i) => [lineId, LINE_COLORS[i]]));
+    const [ctx, width, height] = chartContext($("chLines"));
+    ctx.clearRect(0, 0, width, height);
+    const daily = S.daily;
+    if (daily.length > 1) {
+      const most = Math.max(1, ...daily.map((row) => row.cats));
+      const bands = [...biggestLines, "other"], countIn = (row, band) => band === "other" ? row.cats - biggestLines.reduce((sum2, lineId) => sum2 + (row.lines[lineId] || 0), 0) : row.lines[band] || 0;
+      let below = daily.map(() => 0);
+      for (const band of bands) {
+        const above = daily.map((row, i) => below[i] + countIn(row, band));
+        ctx.fillStyle = band === "other" ? "rgba(255,255,255,.14)" : lineColor.get(band);
+        ctx.globalAlpha = band === "other" ? 1 : 0.85;
+        ctx.beginPath();
+        daily.forEach((row, i) => {
+          const x = i / (daily.length - 1) * width, y = height - above[i] / most * (height - 6);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         });
-        for (let i = D.length - 1; i >= 0; i--) {
-          g.lineTo(i / (D.length - 1) * w, h - base[i] / mx * (h - 6));
+        for (let i = daily.length - 1; i >= 0; i--) {
+          ctx.lineTo(i / (daily.length - 1) * width, height - below[i] / most * (height - 6));
         }
-        g.closePath();
-        g.fill();
-        base = yv;
+        ctx.closePath();
+        ctx.fill();
+        below = above;
       }
-      g.globalAlpha = 1;
+      ctx.globalAlpha = 1;
     }
-    const day = (x) => Math.floor(x / DAY) + 1;
-    $("lines").innerHTML = fl.length ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${fl.slice(0, 12).map(([l, L]) => {
-      const f = S.arch.get(l), alive = L.filter((o) => o.died == null).length, ends = Math.max(...L.map((o) => o.died ?? 0));
-      return `<tr><td><i style="background:${col.get(l) || "rgba(255,255,255,.25)"}"></i>${f ? famChip(f) : "#" + l}</td><td>${f ? f.origin : ""}</td><td class="n">${L.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...L.map(archiveGeneration)) - (f ? archiveGeneration(f) : 0) + 1}</td><td>${alive ? "going" : "died out, day " + day(ends)}</td></tr>`;
+    const day = (ticks) => Math.floor(ticks / DAY) + 1;
+    $("lines").innerHTML = lines.length ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${lines.slice(0, 12).map(([lineId, members]) => {
+      const founder = S.arch.get(lineId), alive = members.filter((o) => o.died == null).length, lastExit = Math.max(...members.map((o) => o.died ?? 0));
+      return `<tr><td><i style="background:${lineColor.get(lineId) || "rgba(255,255,255,.25)"}"></i>${founder ? famChip(founder) : "#" + lineId}</td><td>${founder ? founder.origin : ""}</td><td class="n">${members.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...members.map(archiveGeneration)) - (founder ? archiveGeneration(founder) : 0) + 1}</td><td>${alive ? "going" : "died out, day " + day(lastExit)}</td></tr>`;
     }).join(
       ""
-    )}</tbody></table>${fl.length > 12 ? '<p class="note">Showing the 12 biggest of ' + fl.length + " lines.</p>" : ""}` : '<p class="note">No line has had kittens yet.</p>';
+    )}</tbody></table>${lines.length > 12 ? '<p class="note">Showing the 12 biggest of ' + lines.length + " lines.</p>" : ""}` : '<p class="note">No line has had kittens yet.</p>';
   }
 
   // colony:ui/overlay-controls.js
-  function ovSet(m) {
-    setOvMode(m);
+  function chooseOverlay(mode) {
+    setOvMode(mode);
     setOverlayStamp(-1);
-    document.querySelectorAll("#ovbar [data-ov]").forEach((b) => b.classList.toggle("on", b.dataset.ov === m));
-    $("ovCause").hidden = m !== "death";
+    document.querySelectorAll("#ovbar [data-ov]").forEach((button) => button.classList.toggle("on", button.dataset.ov === mode));
+    $("ovCause").hidden = mode !== "death";
     ovInfo(true);
   }
+  var OVERLAY_NOTES = {
+    "": "",
+    eat: "Where cats have eaten this run (bowls, scraps, handouts and kills). Brighter means more meals.",
+    sleep: "Where cats have slept this run. Brighter means more cat-hours of sleep.",
+    death: "Where cats have died this run: one cross per death, small crosses for kittens, colored by cause. Neighbors are hidden while an overlay is on.",
+    home: "Where each personality type spends its time, added up since the start of this run (cats that have since died still count). Every few hours each cat marks the 20 px square it is in. Each square takes the collar color of the type marked there most, brighter where cats are more often and paler where types mix. A type that is outnumbered somewhere does not show there, and this is not one cat's home range."
+  };
   function ovInfo(force) {
-    const N = {
-      "": "",
-      eat: "Where cats have eaten this run (bowls, scraps, handouts and kills). Brighter means more meals.",
-      sleep: "Where cats have slept this run. Brighter means more cat-hours of sleep.",
-      death: "Where cats have died this run: one cross per death, small crosses for kittens, colored by cause. Neighbors are hidden while an overlay is on.",
-      home: "Where each personality type spends its time, added up since the start of this run (cats that have since died still count). Every few hours each cat marks the 20 px square it is in. Each square takes the collar color of the type marked there most, brighter where cats are more often and paler where types mix. A type that is outnumbered somewhere does not show there, and this is not one cat's home range."
-    };
     if (ovMode !== "death") {
-      $("ovNote").textContent = N[ovMode];
+      $("ovNote").textContent = OVERLAY_NOTES[ovMode];
       return;
     }
-    const cnt = {};
-    for (const d of overlayGrids.deaths) cnt[d.cause] = (cnt[d.cause] || 0) + 1;
-    const E = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
-    $("ovNote").innerHTML = N.death + " " + E.map(
-      ([k]) => `<span style="white-space:nowrap"><b style="color:${DEATH_COLORS[k] || "#fff"};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${k}</span>`
+    const deathsByCause = {};
+    for (const death of overlayGrids.deaths)
+      deathsByCause[death.cause] = (deathsByCause[death.cause] || 0) + 1;
+    const causesByCount = Object.entries(deathsByCause).sort((a, b) => b[1] - a[1]);
+    $("ovNote").innerHTML = OVERLAY_NOTES.death + " " + causesByCount.map(
+      ([cause]) => `<span style="white-space:nowrap"><b style="color:${DEATH_COLORS[cause] || "#fff"};margin:0 4px 0 8px;text-shadow:0 0 2px #000">&times;</b>${cause}</span>`
     ).join("");
-    const sel = $("ovCause");
-    if (!force && document.activeElement === sel) return;
-    sel.innerHTML = '<option value="">All causes (' + overlayGrids.deaths.length + ")</option>" + E.map(([k, v]) => `<option value="${k}">${k} (${v})</option>`).join("");
-    sel.value = cnt[ovCause] ? ovCause : "";
-    setOvCause(sel.value);
+    const causeMenu = $("ovCause");
+    if (!force && document.activeElement === causeMenu) return;
+    causeMenu.innerHTML = '<option value="">All causes (' + overlayGrids.deaths.length + ")</option>" + causesByCount.map(([cause, count2]) => `<option value="${cause}">${cause} (${count2})</option>`).join("");
+    causeMenu.value = deathsByCause[ovCause] ? ovCause : "";
+    setOvCause(causeMenu.value);
   }
   $("ovbar").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-ov]");
-    if (b) ovSet(b.dataset.ov);
+    const button = e.target.closest("[data-ov]");
+    if (button) chooseOverlay(button.dataset.ov);
   });
   $("ovCause").onchange = (e) => {
     setOvCause(e.target.value);
   };
 
   // colony:ui/charts-and-panels.js
-  function chartContext(cv) {
-    const r = Math.min(2, window.devicePixelRatio || 1);
-    const w = cv.clientWidth, h = cv.clientHeight;
-    cv.width = w * r;
-    cv.height = h * r;
-    const g = cv.getContext("2d");
-    g.setTransform(r, 0, 0, r, 0, 0);
-    return [g, w, h];
+  function chartContext(canvas) {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return [ctx, width, height];
   }
   var ACTIVITY_TEXT = {
     rest: "Too weak to roam; lying still to save energy",
@@ -13250,22 +13265,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
   function ui() {
     drawRealityCheck();
-    const n = TY.map(() => 0);
-    for (const c of S.cats) n[c.t]++;
-    $("legend").innerHTML = '<span style="color:var(--mute)">Collar color = personality:</span>' + TY.map((t, i) => `<span><i style="background:${t.col}"></i>${t.k} ${n[i]}</span>`).join("");
+    const countByType = TY.map(() => 0);
+    for (const c of S.cats) countByType[c.t]++;
+    $("legend").innerHTML = '<span style="color:var(--mute)">Collar color = personality:</span>' + TY.map(
+      (t, i) => `<span><i style="background:${t.col}"></i>${t.k} ${countByType[i]}</span>`
+    ).join("");
     {
-      const yl = 4 * P.slen, d = dayNumber() - 1;
-      $("hDay").textContent = "Year " + (Math.floor(d / yl) + 1) + " · Day " + (d % yl + 1) + (seas() >= 0 ? " · " + SEAS[seas()] : "");
+      const daysPerYear = 4 * P.slen, daysDone = dayNumber() - 1;
+      $("hDay").textContent = "Year " + (Math.floor(daysDone / daysPerYear) + 1) + " · Day " + (daysDone % daysPerYear + 1) + (seas() >= 0 ? " · " + SEAS[seas()] : "");
     }
     $("hPop").textContent = S.cats.length + " cats";
     $("hTime").textContent = night() ? "Night" : "Day";
     $("hWx").textContent = P.wx ? (S.snowing ? "Snow" : WEATHER_NAMES[S.wxs]) + (S.flood ? " · flooding" : "") : "No weather";
     $("hMap").textContent = (K === 1 ? "1 colony" : K * K + " colonies") + (P.rmap ? " · map " + P.seed + (K === 1 ? " · " + LAND_KIND_NAMES[LY[0].kind] : "") : " · classic map") + " · " + climName();
-    const hp = S.contests ? (S.hawkSum / S.contests).toFixed(2) : "–";
+    const escalatorsPerContest = S.contests ? (S.hawkSum / S.contests).toFixed(2) : "–";
     const rows = [
       ["Contests", S.contests],
       ["Fights", S.fights],
-      ["Escalators per contest", hp],
+      ["Escalators per contest", escalatorsPerContest],
       ["Alliance stands won / lost", S.coalWin + " / " + S.coalLoss],
       ["Births", P.gens ? S.births : "off"],
       ["Mice alive", S.mice ?? 0],
@@ -13350,8 +13367,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       [
         "Cats asleep right now (curled / loaf / sprawled)",
         (() => {
-          const z = S.cats.filter((c) => c.sleep), n2 = (k) => z.filter((c) => (c.pose || "curl") === k).length;
-          return z.length + " (" + n2("curl") + " / " + n2("loaf") + " / " + n2("sprawl") + ")";
+          const sleepers = S.cats.filter((c) => c.sleep), inPose = (pose) => sleepers.filter((c) => (c.pose || "curl") === pose).length;
+          return sleepers.length + " (" + inPose("curl") + " / " + inPose("loaf") + " / " + inPose("sprawl") + ")";
         })()
       ],
       ["Cats playing right now", S.cats.filter((c) => c.tgt && c.tgt.k === "play").length],
@@ -13359,8 +13376,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       [
         "Cats grooming now (themselves / each other)",
         (() => {
-          const z = S.cats.filter((c) => c.gr > 0 && !c.sleep);
-          return z.filter((c) => !c.grO).length + " / " + z.filter((c) => c.grO).length;
+          const awake = S.cats.filter((c) => c.gr > 0 && !c.sleep);
+          return awake.filter((c) => !c.grO).length + " / " + awake.filter((c) => c.grO).length;
         })()
       ],
       ["Grooming sessions (self / mutual)", (S.selfGr || 0) + " / " + (S.alloGr || 0)],
@@ -13415,8 +13432,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       [
         "FeLV+ / FIV+ now",
         (() => {
-          const n2 = S.cats.length || 1;
-          return Math.round(100 * S.cats.filter((c) => c.felv).length / n2) + "% / " + Math.round(100 * S.cats.filter((c) => c.fiv).length / n2) + "%";
+          const catCount = S.cats.length || 1;
+          return Math.round(100 * S.cats.filter((c) => c.felv).length / catCount) + "% / " + Math.round(100 * S.cats.filter((c) => c.fiv).length / catCount) + "%";
         })()
       ],
       ["Vaccinated (through TNR)", S.cats.filter((c) => c.vacc).length],
@@ -13442,8 +13459,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       [
         "Hunting skill, adults / kittens",
         (() => {
-          const a = S.cats.filter((c) => c.age >= ADULT), k = S.cats.filter((c) => c.age < ADULT), m = (v) => v.length ? Math.round(100 * v.reduce((x, c) => x + c.sk, 0) / v.length) + "%" : "–";
-          return m(a) + " / " + m(k);
+          const adults = S.cats.filter((c) => c.age >= ADULT), kittens = S.cats.filter((c) => c.age < ADULT), averageSkill = (group) => group.length ? Math.round(100 * group.reduce((x, c) => x + c.sk, 0) / group.length) + "%" : "–";
+          return averageSkill(adults) + " / " + averageSkill(kittens);
         })()
       ],
       ["Biggest sleeping pile", (S.maxPile || 0) + 1],
@@ -13483,39 +13500,39 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       $("ledger").innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join("");
     const ranked = [...S.cats].sort((a, b) => b.dom - a.dom);
     $("cards").innerHTML = S.mcs.length ? S.mcs.map((c) => {
-      const m = c.mc, g = (k) => m.st[k] || 0;
-      const status = m.end ? m.end.why === "Adopted" ? "Adopted on day " + m.end.d : "Died on day " + m.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
-      return `<div class="card" data-cid="${c.id}"><header><i style="background:${m.coat}"></i><div><h3>${m.name}${c.nick && !m.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
-      <div class="st">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${m.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
-      <div class="kv"><span>Fights won / lost</span><span>${g("won")} / ${g("lost")}</span><span>Meals taken / given up</span><span>${g("took")} / ${g("backed")}</span><span>Meals shared</span><span>${g("shared")}</span><span>Alliance stands won / lost</span><span>${g("allyWin")} / ${g("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${g("caught")} / ${g("missed")}</span><span>Play sessions</span><span>${g("plays")}</span><span>Places known: bowls / water</span><span>${(() => {
-        let b = 0, w = 0;
-        for (const s of c.kn.keys()) Array.isArray(s) || s.kind ? w++ : b++;
-        return b + " / " + w;
-      })()}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${g("naps")}</span><span>Groomed others / was groomed</span><span>${g("groomed")} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${g("treats")}</span>${P.gens ? `<span>Kittens</span><span>${g("kits")}</span>` : ""}</div>
-      <ol>${m.log.map((l) => `<li><span>Day ${l.d}</span>${l.text}</li>`).join("")}</ol></div>`;
+      const story = c.mc, stat = (k) => story.st[k] || 0;
+      const status = story.end ? story.end.why === "Adopted" ? "Adopted on day " + story.end.d : "Died on day " + story.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
+      return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
+      <div class="st">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${story.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
+      <div class="kv"><span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Meals taken / given up</span><span>${stat("took")} / ${stat("backed")}</span><span>Meals shared</span><span>${stat("shared")}</span><span>Alliance stands won / lost</span><span>${stat("allyWin")} / ${stat("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span><span>Play sessions</span><span>${stat("plays")}</span><span>Places known: bowls / water</span><span>${(() => {
+        let bowlsKnown = 0, waterSpotsKnown = 0;
+        for (const place of c.kn.keys())
+          Array.isArray(place) || place.kind ? waterSpotsKnown++ : bowlsKnown++;
+        return bowlsKnown + " / " + waterSpotsKnown;
+      })()}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat("naps")}</span><span>Groomed others / was groomed</span><span>${stat("groomed")} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat("treats")}</span>${P.gens ? `<span>Kittens</span><span>${stat("kits")}</span>` : ""}</div>
+      <ol>${story.log.map((entry) => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join("")}</ol></div>`;
     }).join("") + memoCard() : memoCard() || '<p class="note">Turn on "Include Noki & Meko" and restart, or select a cat on the map and press Track.</p>';
     {
-      const lv = (v, a, b, c) => v < a ? b : v > c ? "" : "";
-      const cs = (S.carers || []).slice(0, 4);
+      const shownCarers = (S.carers || []).slice(0, 4);
       $("carenote").textContent = P.care ? (S.carers.length > 4 ? "Showing 4 of " + S.carers.length + ". " : "") + "Each lives in the house, fills the bowls on rounds, hand-feeds, and gets to know individual cats." : "Caretaker is switched off: bowls refill on their own and nobody hand-feeds.";
-      $("carers").innerHTML = P.care ? cs.map((cr) => {
-        const fav = [...cr.mem.entries()].filter(([, m]) => m.aff > 0.15).sort((a, b) => b[1].aff - a[1].aff).slice(0, 4);
-        const tr = [
+      $("carers").innerHTML = P.care ? shownCarers.map((cr) => {
+        const favorites = [...cr.mem.entries()].filter(([, memory]) => memory.aff > 0.15).sort((a, b) => b[1].aff - a[1].aff).slice(0, 4);
+        const manner = [
           cr.gen > 1.1 ? "Generous" : cr.gen < 0.9 ? "Thrifty" : "Steady with food",
           cr.rel > 0.93 ? "never misses a day" : cr.rel > 0.85 ? "rarely misses a day" : "sometimes skips",
           cr.punct > 0.6 ? "punctual" : "keeps loose hours",
           cr.pat > 65 ? "patient at the bowls" : cr.pat < 45 ? "brisk" : "",
           cr.fav > 0.66 ? "plays favorites" : cr.fav < 0.33 ? "treats cats evenly" : "has soft spots"
         ].filter(Boolean).join(", ");
-        const lk = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), st = cr.vacant ? "Gone: " + cr.why.toLowerCase() : cr.away >= dayNumber() ? "Away" : cr.inside ? cr.went ? "Home, rounds done" : "Home" : "On rounds";
-        return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${st}</div></div></header>
-       <div class="st">${tr}. Has a soft spot for ${TY[lk[0][1]].k.toLowerCase()}s, less taken with ${TY[lk[5][1]].k.toLowerCase()}s.</div>
+        const tastesRanked = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), status = cr.vacant ? "Gone: " + cr.why.toLowerCase() : cr.away >= dayNumber() ? "Away" : cr.inside ? cr.went ? "Home, rounds done" : "Home" : "On rounds";
+        return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${status}</div></div></header>
+       <div class="st">${manner}. Has a soft spot for ${TY[tastesRanked[0][1]].k.toLowerCase()}s, less taken with ${TY[tastesRanked[5][1]].k.toLowerCase()}s.</div>
        <div class="kv"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Usual start</span><span>${(() => {
-          const m = Math.round((6 + cr.start * 24) % 24 * 60 / 5) * 5;
-          return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + " am";
+          const minutes = Math.round((6 + cr.start * 24) % 24 * 60 / 5) * 5;
+          return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0") + " am";
         })()}</span></div>
-       ${fav.length ? '<div class="ty" style="margin-bottom:4px">Favorites</div><ol>' + fav.map(([id, m]) => `<li><span>${"♥".repeat(1 + Math.floor(m.aff * 3))}</span>${m.name ? "“" + m.name + "”, " : ""}${TY[m.t].k.toLowerCase()} #${id}</li>`).join("") + "</ol>" : ""}
-       ${cr.log.length ? '<ol style="margin-top:8px">' + cr.log.map((l) => `<li><span>Day ${l.d}</span>${l.text}</li>`).join("") + "</ol>" : ""}</div>`;
+       ${favorites.length ? '<div class="ty" style="margin-bottom:4px">Favorites</div><ol>' + favorites.map(([id, memory]) => `<li><span>${"♥".repeat(1 + Math.floor(memory.aff * 3))}</span>${memory.name ? "“" + memory.name + "”, " : ""}${TY[memory.t].k.toLowerCase()} #${id}</li>`).join("") + "</ol>" : ""}
+       ${cr.log.length ? '<ol style="margin-top:8px">' + cr.log.map((entry) => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join("") + "</ol>" : ""}</div>`;
       }).join("") : "";
     }
   }
@@ -14082,8 +14099,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function chunked(work, done) {
     const tick = () => {
       if (!busy) return;
-      const t0 = performance.now();
-      while (performance.now() - t0 < 35) {
+      const sliceStart = performance.now();
+      while (performance.now() - sliceStart < 35) {
         if (work()) {
           setBusyFlag(null);
           done();
@@ -14128,11 +14145,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var sameMapEveryRun = true;
   var settingsBeforeBatch = null;
   var BATCH_SKIP_SETTINGS = /* @__PURE__ */ new Set(["bruns", "bdays", "rix", "crQuit", "crRel"]);
-  var setLabel = (k) => {
-    const t = TOG.find((x) => x[0] === k);
-    if (t) return t[1];
-    const el = document.getElementById(k);
-    if (el && el.closest("label")) return el.closest("label").firstChild.textContent.trim();
+  var setLabel = (key) => {
+    const toggle = TOG.find((x) => x[0] === key);
+    if (toggle) return toggle[1];
+    const input = document.getElementById(key);
+    if (input && input.closest("label")) return input.closest("label").firstChild.textContent.trim();
     return {
       land: "Landscape",
       seed: "Map seed",
@@ -14142,24 +14159,26 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       tnrMode: "TNR program",
       mc: "Noki & Meko",
       rmap: "Random map"
-    }[k] || k;
+    }[key] || key;
   };
   var formatSettingValue = (v) => typeof v === "boolean" ? v ? "on" : "off" : typeof v === "number" ? (+v.toFixed(2)).toString() : String(v);
   function settingsDiffAB() {
     if (!setupA) return [];
-    const d = [];
-    for (const k in P) {
-      if (BATCH_SKIP_SETTINGS.has(k) || k === "armor" && !P.mc) continue;
-      if (JSON.stringify(setupA[k]) !== JSON.stringify(P[k]))
-        d.push(setLabel(k) + ": " + formatSettingValue(setupA[k]) + " → " + formatSettingValue(P[k]));
+    const changes = [];
+    for (const key in P) {
+      if (BATCH_SKIP_SETTINGS.has(key) || key === "armor" && !P.mc) continue;
+      if (JSON.stringify(setupA[key]) !== JSON.stringify(P[key]))
+        changes.push(
+          setLabel(key) + ": " + formatSettingValue(setupA[key]) + " → " + formatSettingValue(P[key])
+        );
     }
-    return d;
+    return changes;
   }
   function showSetupA() {
-    const d = settingsDiffAB();
-    $("bab").disabled = !setupA || !d.length;
+    const changes = settingsDiffAB();
+    $("bab").disabled = !setupA || !changes.length;
     $("bclr").hidden = !setupA;
-    $("bA").textContent = !setupA ? "No setup saved as A yet." : d.length ? "B (the current settings) differs from A in: " + d.join("; ") + "." : "A is saved. Now change the settings you want to test; the current settings become B.";
+    $("bA").textContent = !setupA ? "No setup saved as A yet." : changes.length ? "B (the current settings) differs from A in: " + changes.join("; ") + "." : "A is saved. Now change the settings you want to test; the current settings become B.";
   }
   setInterval(() => {
     if (setupA && !busy) showSetupA();
@@ -14192,46 +14211,49 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     "Old age": ["Old age"]
   };
   function runStats(samples) {
-    const C = S.cats, ad = C.filter((c) => c.age >= ADULT), n = TY.map(() => 0);
-    for (const c of C) n[c.t]++;
-    const tot = C.length || 1, D = S.deaths, dt = Object.values(D).reduce((a, b) => a + b, 0) || 1;
-    const o = {
-      "Cats at the end": C.length,
+    const cats = S.cats, adults = cats.filter((c) => c.age >= ADULT), countByType = TY.map(() => 0);
+    for (const c of cats) countByType[c.t]++;
+    const catCount = cats.length || 1, deaths = S.deaths, totalDeaths = Object.values(deaths).reduce((a, b) => a + b, 0) || 1;
+    const stats = {
+      "Cats at the end": cats.length,
       "Cats, average over the run": mean(samples),
       "Cats, lowest": Math.min(...samples),
       "Cats, highest": Math.max(...samples),
       "Kittens born": S.births,
       "Kittens surviving to adulthood": (() => {
-        const still = C.filter((c) => c.age < ADULT).length, known = S.births - still;
-        return known > 0 ? clamp((known - S.kdead) / known, 0, 1) : 0;
+        const stillKittens = cats.filter((c) => c.age < ADULT).length, kittensWithFate = S.births - stillKittens;
+        return kittensWithFate > 0 ? clamp((kittensWithFate - S.kdead) / kittensWithFate, 0, 1) : 0;
       })(),
-      "Adults neutered at the end": ad.length ? ad.filter((c) => c.neut).length / ad.length : 0,
+      "Adults neutered at the end": adults.length ? adults.filter((c) => c.neut).length / adults.length : 0,
       "Adopted": S.adopted.reduce((a, b) => a + b, 0),
       "Taken by animal control": S.acRemoved || 0,
       "Food eaten by bowl raiders": Math.round(S.raided || 0),
       "Litters per breeding queen per year": S.queenT ? (S.litters || 0) / (S.queenT / (4 * P.slen * DAY)) : 0,
       "Average age at death, adults (years)": S.adDied ? S.adAge / S.adDied / (4 * P.slen * DAY) : 0,
-      "Average tameness": ad.length ? mean(ad.map((c) => c.tr.tame)) : 0,
-      "Average aggression": ad.length ? mean(ad.map((c) => c.tr.esc)) : 0
+      "Average tameness": adults.length ? mean(adults.map((c) => c.tr.tame)) : 0,
+      "Average aggression": adults.length ? mean(adults.map((c) => c.tr.esc)) : 0
     };
-    for (const g in DGROUP)
-      o["Deaths: " + g.toLowerCase()] = DGROUP[g].reduce((a, k) => a + (D[k] || 0), 0) / dt;
-    TY.forEach((t, i) => o["Share that are " + t.k + "s"] = n[i] / tot);
-    return o;
+    for (const group in DGROUP)
+      stats["Deaths: " + group.toLowerCase()] = DGROUP[group].reduce((a, k) => a + (deaths[k] || 0), 0) / totalDeaths;
+    TY.forEach((t, i) => stats["Share that are " + t.k + "s"] = countByType[i] / catCount);
+    return stats;
   }
-  var isPercentMeasure = (k) => /share|surviving|neutered|Deaths:/i.test(k) && !/Kittens born/.test(k);
-  var formatMeasure = (k, v) => isPercentMeasure(k) ? Math.round(v * 100) + "%" : /^Average t|^Average a|per year|years/.test(k) ? v.toFixed(2) : Math.abs(v) >= 10 || Number.isInteger(v) ? Math.round(v).toString() : v.toFixed(1);
-  function runBatch(cfgs) {
+  var isPercentMeasure = (measure) => /share|surviving|neutered|Deaths:/i.test(measure) && !/Kittens born/.test(measure);
+  var formatMeasure = (measure, value) => isPercentMeasure(measure) ? Math.round(value * 100) + "%" : /^Average t|^Average a|per year|years/.test(measure) ? value.toFixed(2) : Math.abs(value) >= 10 || Number.isInteger(value) ? Math.round(value).toString() : value.toFixed(1);
+  function runBatch(setups) {
     if (busy) return;
     P.rix = 0;
-    const R = P.bruns, D = P.bdays, keep = settingsBeforeBatch = JSON.parse(JSON.stringify(P)), base = P.seed, res = cfgs.map(() => []), jobs = R * cfgs.length;
-    let j = 0, samples = [], doneT = 0;
-    const seedFor = (r) => sameMapEveryRun ? base : 1 + (base + r * 7919) % 99999;
+    const runs = P.bruns, days = P.bdays, savedSettings = settingsBeforeBatch = JSON.parse(JSON.stringify(P)), baseSeed = P.seed, results = setups.map(() => []), totalRuns = runs * setups.length;
+    let runsDone = 0, samples = [], ticksDone = 0;
+    const seedFor = (round) => sameMapEveryRun ? baseSeed : 1 + (baseSeed + round * 7919) % 99999;
     const start = () => {
-      const ci = j % cfgs.length, r = Math.floor(j / cfgs.length);
-      Object.assign(P, cfgs[ci], { bruns: keep.bruns, bdays: keep.bdays });
-      P.seed = sameMapEveryRun ? cfgs[ci].seed : seedFor(r);
-      P.rix = sameMapEveryRun ? r : 0;
+      const setupIndex = runsDone % setups.length, round = Math.floor(runsDone / setups.length);
+      Object.assign(P, setups[setupIndex], {
+        bruns: savedSettings.bruns,
+        bdays: savedSettings.bdays
+      });
+      P.seed = sameMapEveryRun ? setups[setupIndex].seed : seedFor(round);
+      P.rix = sameMapEveryRun ? round : 0;
       reset();
       samples = [];
     };
@@ -14245,50 +14267,50 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       () => {
         for (let i = 0; i < 50; i++) {
           step();
-          doneT++;
+          ticksDone++;
           if (S.tick % DAY === 0) samples.push(S.cats.length);
-          if (S.tick >= D * DAY) {
-            res[j % cfgs.length].push(runStats(samples));
-            j++;
-            if (j >= jobs) return true;
+          if (S.tick >= days * DAY) {
+            results[runsDone % setups.length].push(runStats(samples));
+            runsDone++;
+            if (runsDone >= totalRuns) return true;
             start();
           }
         }
-        $("bprog").firstElementChild.style.width = (100 * doneT / (jobs * D * DAY)).toFixed(1) + "%";
-        $("bstat").textContent = (cfgs.length > 1 ? (j % 2 ? "B" : "A") + ", run " + (Math.floor(j / 2) + 1) : "Run " + (j + 1)) + " of " + R + ", day " + dayNumber() + " of " + D;
+        $("bprog").firstElementChild.style.width = (100 * ticksDone / (totalRuns * days * DAY)).toFixed(1) + "%";
+        $("bstat").textContent = (setups.length > 1 ? (runsDone % 2 ? "B" : "A") + ", run " + (Math.floor(runsDone / 2) + 1) : "Run " + (runsDone + 1)) + " of " + runs + ", day " + dayNumber() + " of " + days;
         return false;
       },
       () => {
-        Object.assign(P, keep);
+        Object.assign(P, savedSettings);
         settingsBeforeBatch = null;
         $("bgo").hidden = $("bsave").hidden = $("bab").hidden = false;
         $("bstop").hidden = true;
         $("bprog").hidden = true;
         showSetupA();
-        const keys = Object.keys(res[0][0]), ms = (a) => `${formatMeasure("", 0) === "" ? "" : ""}`;
-        const cell = (k, a) => {
-          const m = mean(a), d = sd(a);
-          return formatMeasure(k, m) + ' <span style="color:var(--mute)">±' + formatMeasure(k, d) + "</span>";
+        const measures = Object.keys(results[0][0]);
+        const cell = (measure, values) => {
+          const average = mean(values), spread = sd(values);
+          return formatMeasure(measure, average) + ' <span style="color:var(--mute)">±' + formatMeasure(measure, spread) + "</span>";
         };
-        if (cfgs.length === 1) {
-          $("bstat").textContent = `${R} runs of ${D} days, ${K === 1 ? "1 colony" : K * K + " colonies"}, ${P.rmap ? sameMapEveryRun ? "map " + P.seed : "a different map each run" : "classic map"}, current settings.`;
-          $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${R} runs</th></tr></thead><tbody>${keys.map(
-            (k) => `<tr><td>${k}</td><td>${cell(
-              k,
-              res[0].map((o) => o[k])
+        if (setups.length === 1) {
+          $("bstat").textContent = `${runs} runs of ${days} days, ${K === 1 ? "1 colony" : K * K + " colonies"}, ${P.rmap ? sameMapEveryRun ? "map " + P.seed : "a different map each run" : "classic map"}, current settings.`;
+          $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures.map(
+            (measure) => `<tr><td>${measure}</td><td>${cell(
+              measure,
+              results[0].map((run2) => run2[measure])
             )}</td></tr>`
           ).join("")}</tbody></table></div>`;
         } else {
-          $("bstat").textContent = `${R} paired runs of ${D} days each for A and B. ${settingsDiffAB().length ? "B differs from A in: " + settingsDiffAB().join("; ") + "." : ""}`;
-          const verdict = (k) => {
-            const dd = res[1].map((o, i) => o[k] - res[0][i][k]), m = mean(dd), s_ = sd(dd) * Math.sqrt(dd.length / (dd.length - 1 || 1));
-            if (!s_) return m ? ["Clear", "#7fd1a3"] : ["No difference", "var(--mute)"];
-            const t = Math.abs(m) / (s_ / Math.sqrt(dd.length));
-            return t >= 3 ? ["Clear", "#7fd1a3"] : t >= 2 ? ["Likely", "#ffd84d"] : ["Can't tell", "var(--mute)"];
+          $("bstat").textContent = `${runs} paired runs of ${days} days each for A and B. ${settingsDiffAB().length ? "B differs from A in: " + settingsDiffAB().join("; ") + "." : ""}`;
+          const verdict = (measure) => {
+            const differences = results[1].map((run2, i) => run2[measure] - results[0][i][measure]), meanDiff = mean(differences), sdDiff = sd(differences) * Math.sqrt(differences.length / (differences.length - 1 || 1));
+            if (!sdDiff) return meanDiff ? ["Clear", "#7fd1a3"] : ["No difference", "var(--mute)"];
+            const tScore = Math.abs(meanDiff) / (sdDiff / Math.sqrt(differences.length));
+            return tScore >= 3 ? ["Clear", "#7fd1a3"] : tScore >= 2 ? ["Likely", "#ffd84d"] : ["Can't tell", "var(--mute)"];
           };
-          $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${keys.map((k) => {
-            const a = res[0].map((o) => o[k]), b_ = res[1].map((o) => o[k]), dm = mean(b_) - mean(a), [v, col] = verdict(k);
-            return `<tr><td>${k}</td><td>${cell(k, a)}</td><td>${cell(k, b_)}</td><td>${dm > 0 ? "+" : ""}${formatMeasure(k, dm)}</td><td style="color:${col}">${v}</td></tr>`;
+          $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${measures.map((measure) => {
+            const valuesA = results[0].map((run2) => run2[measure]), valuesB = results[1].map((run2) => run2[measure]), meanDiff = mean(valuesB) - mean(valuesA), [label, color] = verdict(measure);
+            return `<tr><td>${measure}</td><td>${cell(measure, valuesA)}</td><td>${cell(measure, valuesB)}</td><td>${meanDiff > 0 ? "+" : ""}${formatMeasure(measure, meanDiff)}</td><td style="color:${color}">${label}</td></tr>`;
           }).join("")}</tbody></table></div>
         <p class="note">± is the spread across runs (standard deviation). "Real difference?" compares the gap between each pair of runs with how much that gap varies from pair to pair: Clear means it's very unlikely to be luck, Likely means probably real, Can't tell means more runs (or a bigger effect) are needed.</p>`;
         }
@@ -14343,26 +14365,26 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     ["bruns", (v) => v],
     ["bdays", (v) => v]
   ];
-  SLIDERS.forEach(([id, f]) => {
-    const el = $(id);
-    el.value = P[id];
+  SLIDERS.forEach(([id, format]) => {
+    const slider = $(id);
+    slider.value = P[id];
     const show = () => {
-      P[id] = +el.value;
-      $("v_" + id).textContent = f(P[id]);
+      P[id] = +slider.value;
+      $("v_" + id).textContent = format(P[id]);
     };
     show();
-    el.addEventListener("input", show);
+    slider.addEventListener("input", show);
   });
-  var btnGroup = (id, obj, key, after, src = P) => {
-    $(id).innerHTML = Object.keys(obj).map((k) => `<button data-v="${k}">${k}</button>`).join("");
-    const mark = () => $(id).querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === src[key]));
-    mark();
+  var btnGroup = (id, choices, key, afterChoose, settings = P) => {
+    $(id).innerHTML = Object.keys(choices).map((choice) => `<button data-v="${choice}">${choice}</button>`).join("");
+    const markChosen = () => $(id).querySelectorAll("button").forEach((button) => button.classList.toggle("on", button.dataset.v === settings[key]));
+    markChosen();
     $(id).addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      src[key] = b.dataset.v;
-      mark();
-      after && after();
+      const button = e.target.closest("button");
+      if (!button) return;
+      settings[key] = button.dataset.v;
+      markChosen();
+      afterChoose && afterChoose();
     });
   };
   btnGroup("prefs", PREF, "pref");
@@ -14372,9 +14394,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var nextSetup = {};
   SETUP.forEach((k) => nextSetup[k] = P[k]);
   var markPendingSetup = () => {
-    const d = SETUP.some((k) => nextSetup[k] !== P[k]);
-    $("pend").hidden = !d;
-    $("gen").classList.toggle("on", d);
+    const changed = SETUP.some((k) => nextSetup[k] !== P[k]);
+    $("pend").hidden = !changed;
+    $("gen").classList.toggle("on", changed);
     $("mcBtn").classList.toggle("on", nextSetup.mc);
     $("seed").disabled = $("dice").disabled = nextSetup.land === "Classic";
   };
@@ -14387,13 +14409,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     nextSetup
   );
   var climNote = () => {
-    const mx = (!nextSetup.climate || nextSetup.climate === "Match landscape") && !CLIMDEF[LANDS[nextSetup.land]];
-    if (mx) {
+    const mixedMapMatch = (!nextSetup.climate || nextSetup.climate === "Match landscape") && !CLIMDEF[LANDS[nextSetup.land]];
+    if (mixedMapMatch) {
       $("climNote").textContent = "Matching the landscape: a mixed map takes the climate of whichever landscape covers most of it.";
       return;
     }
-    const n = nextSetup.climate && nextSetup.climate !== "Match landscape" ? nextSetup.climate : CLIMDEF[LANDS[nextSetup.land]];
-    $("climNote").textContent = (nextSetup.climate === "Match landscape" ? "Matching the landscape: " : "") + n + ". " + CLIMS[n].note;
+    const climateName = nextSetup.climate && nextSetup.climate !== "Match landscape" ? nextSetup.climate : CLIMDEF[LANDS[nextSetup.land]];
+    $("climNote").textContent = (nextSetup.climate === "Match landscape" ? "Matching the landscape: " : "") + climateName + ". " + CLIMS[climateName].note;
   };
   btnGroup(
     "lands",
@@ -14426,19 +14448,19 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   );
   climNote();
   var mapSizeText = (v) => v === 1 ? "1 colony" : `${v}×${v} = ${v * v} colonies`;
-  for (const [id, f] of [
+  for (const [id, format] of [
     ["k", mapSizeText],
     ["n0", (v) => v]
   ]) {
-    const el = $(id);
-    el.value = nextSetup[id];
+    const slider = $(id);
+    slider.value = nextSetup[id];
     const show = () => {
-      nextSetup[id] = +el.value;
-      $("v_" + id).textContent = f(nextSetup[id]);
+      nextSetup[id] = +slider.value;
+      $("v_" + id).textContent = format(nextSetup[id]);
       markPendingSetup();
     };
     show();
-    el.addEventListener("input", show);
+    slider.addEventListener("input", show);
   }
   $("seed").value = nextSetup.seed;
   $("seed").addEventListener("input", () => {
@@ -14484,51 +14506,51 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   markPendingSetup();
   map.addEventListener("click", (e) => {
     if (busy) return;
-    const r = map.getBoundingClientRect(), x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale;
-    let best = null, bd = Math.max(20, 10 / scale);
-    for (const c of S.cats) {
-      const d = Math.hypot(c.x - x, c.y - y);
-      if (d < bd) {
-        bd = d;
-        best = c;
+    const rect = map.getBoundingClientRect(), x = (e.clientX - rect.left) / scale, y = (e.clientY - rect.top) / scale;
+    let nearestCat = null, nearestCatDist = Math.max(20, 10 / scale);
+    for (const cat of S.cats) {
+      const dist = Math.hypot(cat.x - x, cat.y - y);
+      if (dist < nearestCatDist) {
+        nearestCatDist = dist;
+        nearestCat = cat;
       }
     }
-    let ob = null, od = Math.max(16, 8 / scale);
-    const look2 = (k, L) => {
-      for (const o of L || []) {
-        if (o.gone || o.rat && o.hid) continue;
-        const d = Math.hypot(o.x - x, o.y - y);
-        if (d < od) {
-          od = d;
-          ob = [k, o];
+    let nearestOther = null, nearestOtherDist = Math.max(16, 8 / scale);
+    const checkList = (kind, list) => {
+      for (const thing of list || []) {
+        if (thing.gone || thing.rat && thing.hid) continue;
+        const dist = Math.hypot(thing.x - x, thing.y - y);
+        if (dist < nearestOtherDist) {
+          nearestOtherDist = dist;
+          nearestOther = [kind, thing];
         }
       }
     };
-    look2("body", S.bodies);
-    if (P.ac) look2("nbr", S.nbrs);
-    look2("left", S.left);
-    look2("wild", S.wild);
-    look2("coy", S.coys);
-    look2(
+    checkList("body", S.bodies);
+    if (P.ac) checkList("nbr", S.nbrs);
+    checkList("left", S.left);
+    checkList("wild", S.wild);
+    checkList("coy", S.coys);
+    checkList(
       "hum",
       S.hum.filter((h) => !h.inside)
     );
-    look2("walk", S.walk);
-    look2("prey", S.prey);
-    if (ob && (!best || od < bd * 0.8)) {
-      setINFO({ k: ob[0], o: ob[1] });
+    checkList("walk", S.walk);
+    checkList("prey", S.prey);
+    if (nearestOther && (!nearestCat || nearestOtherDist < nearestCatDist * 0.8)) {
+      setINFO({ k: nearestOther[0], o: nearestOther[1] });
       showInfo();
       return;
     }
     setINFO(null);
     $("info").hidden = true;
-    if (!best) {
+    if (!nearestCat) {
       setSEL(null);
       updateInsp();
       return;
     }
-    setSEL(best);
-    setFamilyCatId(best.id);
+    setSEL(nearestCat);
+    setFamilyCatId(nearestCat.id);
     setFamilyShownT(-1e9);
     ui();
     updateInsp();
@@ -14551,10 +14573,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   } catch (e) {
   }
   function saveCSV(name, text) {
-    const fn = name + "-map" + P.seed + "-day" + dayNumber() + ".csv", note = $("csvNote");
+    const fileName = name + "-map" + P.seed + "-day" + dayNumber() + ".csv", note = $("csvNote");
     if (claudeDownloads) {
-      claudeDownloads.save({ filename: fn, data: text }).then(() => {
-        note.textContent = "Saved " + fn;
+      claudeDownloads.save({ filename: fileName, data: text }).then(() => {
+        note.textContent = "Saved " + fileName;
       }).catch((e) => {
         note.textContent = e && e.code === "declined" ? "Download canceled." : "Couldn't save the file here.";
       });
@@ -14563,20 +14585,20 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!window.claude) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-      a.download = fn;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         URL.revokeObjectURL(a.href);
         a.remove();
       }, 1e3);
-      note.textContent = "Saved " + fn;
+      note.textContent = "Saved " + fileName;
       return;
     }
     note.textContent = "Downloads aren't available in this view.";
   }
   $("csvCats").onclick = () => {
-    const T = Object.keys(TRAITS), day = (x) => Math.floor(x / DAY) + 1;
+    const traitNames = Object.keys(TRAITS), day = (x) => Math.floor(x / DAY) + 1;
     saveCSV(
       "cats",
       toCSV(
@@ -14598,40 +14620,40 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           "age_days",
           "neutered",
           "kittens",
-          ...T.map((k) => "trait_" + k)
+          ...traitNames.map((k) => "trait_" + k)
         ],
-        [...S.arch.values()].map((a) => [
-          a.id,
-          a.name || a.nick || "",
-          TY[a.t].k,
-          a.fem ? "female" : "male",
-          a.coat,
-          a.origin,
-          a.momId,
-          a.dadId,
-          a.line,
-          archiveGeneration(a),
-          day(a.born),
-          day(a.seen),
-          a.died != null ? day(a.died) : "",
-          a.died != null ? a.cause : "alive",
-          Math.floor((a.age || 0) / DAY),
-          a.neut ? "yes" : "no",
-          a.kids.length,
-          ...T.map((k) => a.tr[k] != null ? +a.tr[k].toFixed(3) : "")
+        [...S.arch.values()].map((record2) => [
+          record2.id,
+          record2.name || record2.nick || "",
+          TY[record2.t].k,
+          record2.fem ? "female" : "male",
+          record2.coat,
+          record2.origin,
+          record2.momId,
+          record2.dadId,
+          record2.line,
+          archiveGeneration(record2),
+          day(record2.born),
+          day(record2.seen),
+          record2.died != null ? day(record2.died) : "",
+          record2.died != null ? record2.cause : "alive",
+          Math.floor((record2.age || 0) / DAY),
+          record2.neut ? "yes" : "no",
+          record2.kids.length,
+          ...traitNames.map((k) => record2.tr[k] != null ? +record2.tr[k].toFixed(3) : "")
         ])
       )
     );
   };
   $("csvDaily").onclick = () => {
-    const D = S.daily || [];
-    if (!D.length) return;
-    const H2 = Object.keys(D[0]).filter((k) => k !== "lines");
+    const daily = S.daily || [];
+    if (!daily.length) return;
+    const columns = Object.keys(daily[0]).filter((column) => column !== "lines");
     saveCSV(
       "daily-colony",
       toCSV(
-        H2,
-        D.map((r) => H2.map((k) => r[k]))
+        columns,
+        daily.map((row) => columns.map((column) => row[column]))
       )
     );
   };
@@ -14715,23 +14737,23 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function loop(now) {
     requestAnimationFrame(loop);
     if (busy || document.hidden) return;
-    const fps = eco ? 15 : 30;
-    if (now - lastDraw < 1e3 / fps - 3) return;
-    const dt = Math.min(250, now - (lastDraw || now - 1e3 / fps));
+    const framesPerSecond = eco ? 15 : 30;
+    if (now - lastDraw < 1e3 / framesPerSecond - 3) return;
+    const elapsed = Math.min(250, now - (lastDraw || now - 1e3 / framesPerSecond));
     lastDraw = now;
     if (run) {
-      const want = SPEEDS[spdIx];
-      stepsOwed += want * 60 * dt / 1e3;
-      const t0 = performance.now(), budget = eco ? 14 : 26;
-      let n = 0;
-      while (stepsOwed >= 1 && (n === 0 || performance.now() - t0 < budget)) {
+      const speed = SPEEDS[spdIx];
+      stepsOwed += speed * 60 * elapsed / 1e3;
+      const sliceStart = performance.now(), budget = eco ? 14 : 26;
+      let stepsRun = 0;
+      while (stepsOwed >= 1 && (stepsRun === 0 || performance.now() - sliceStart < budget)) {
         step();
         stepsOwed--;
-        n++;
+        stepsRun++;
       }
-      if (stepsOwed > want * 15) stepsOwed = 0;
-      effAvg = effAvg * 0.85 + n / (dt / 1e3) / 60 * 0.15;
-      const lag = want > 1 && effAvg < want * 0.85;
+      if (stepsOwed > speed * 15) stepsOwed = 0;
+      effAvg = effAvg * 0.85 + stepsRun / (elapsed / 1e3) / 60 * 0.15;
+      const lag = speed > 1 && effAvg < speed * 0.85;
       $("spdLag").textContent = lag ? "running at " + Math.max(1, Math.round(effAvg)) + "×" : "";
     }
     if (mapSeen) draw();

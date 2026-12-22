@@ -23,12 +23,20 @@ import { restart } from './controls.js';
 import { updateInsp } from './inspect.js';
 
 // ---------- CSV export ----------
+// Three downloads: every cat that has lived on the map (from the archive),
+// one row per day of colony counts, and the Stats and Reality check tables.
+// Each file is named <what>-map<seed>-day<day>.csv.
+
+// A CSV field: quoted when it holds a comma, quote or line break, with its
+// quotes doubled.
 const csvQuote = v => {
     if (v == null) return '';
     const t = String(v);
     return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   },
   toCSV = (head, rows) => [head.join(','), ...rows.map(r => r.map(csvQuote).join(','))].join('\n');
+// Inside a claude.ai artifact a plain download link does nothing; the page
+// asks the artifact for its downloads service instead, when there is one.
 let claudeDownloads = null;
 try {
   if (window.claude && window.claude.use)
@@ -39,14 +47,17 @@ try {
       })
       .catch(() => {});
 } catch (e) {}
+// Saves text as a CSV file: through the artifact's downloads service if it
+// has one, else through a temporary link (an ordinary web page), else says
+// downloads aren't available.
 function saveCSV(name, text) {
-  const fn = name + '-map' + P.seed + '-day' + dayNumber() + '.csv',
+  const fileName = name + '-map' + P.seed + '-day' + dayNumber() + '.csv',
     note = $('csvNote');
   if (claudeDownloads) {
     claudeDownloads
-      .save({ filename: fn, data: text })
+      .save({ filename: fileName, data: text })
       .then(() => {
-        note.textContent = 'Saved ' + fn;
+        note.textContent = 'Saved ' + fileName;
       })
       .catch(e => {
         note.textContent =
@@ -57,20 +68,20 @@ function saveCSV(name, text) {
   if (!window.claude) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-    a.download = fn;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => {
       URL.revokeObjectURL(a.href);
       a.remove();
     }, 1000);
-    note.textContent = 'Saved ' + fn;
+    note.textContent = 'Saved ' + fileName;
     return;
   }
   note.textContent = "Downloads aren't available in this view.";
 }
 $('csvCats').onclick = () => {
-  const T = Object.keys(TRAITS),
+  const traitNames = Object.keys(TRAITS),
     day = x => Math.floor(x / DAY) + 1;
   saveCSV(
     'cats',
@@ -93,40 +104,40 @@ $('csvCats').onclick = () => {
         'age_days',
         'neutered',
         'kittens',
-        ...T.map(k => 'trait_' + k),
+        ...traitNames.map(k => 'trait_' + k),
       ],
-      [...S.arch.values()].map(a => [
-        a.id,
-        a.name || a.nick || '',
-        TY[a.t].k,
-        a.fem ? 'female' : 'male',
-        a.coat,
-        a.origin,
-        a.momId,
-        a.dadId,
-        a.line,
-        archiveGeneration(a),
-        day(a.born),
-        day(a.seen),
-        a.died != null ? day(a.died) : '',
-        a.died != null ? a.cause : 'alive',
-        Math.floor((a.age || 0) / DAY),
-        a.neut ? 'yes' : 'no',
-        a.kids.length,
-        ...T.map(k => (a.tr[k] != null ? +a.tr[k].toFixed(3) : '')),
+      [...S.arch.values()].map(record => [
+        record.id,
+        record.name || record.nick || '',
+        TY[record.t].k,
+        record.fem ? 'female' : 'male',
+        record.coat,
+        record.origin,
+        record.momId,
+        record.dadId,
+        record.line,
+        archiveGeneration(record),
+        day(record.born),
+        day(record.seen),
+        record.died != null ? day(record.died) : '',
+        record.died != null ? record.cause : 'alive',
+        Math.floor((record.age || 0) / DAY),
+        record.neut ? 'yes' : 'no',
+        record.kids.length,
+        ...traitNames.map(k => (record.tr[k] != null ? +record.tr[k].toFixed(3) : '')),
       ]),
     ),
   );
 };
 $('csvDaily').onclick = () => {
-  const D = S.daily || [];
-  if (!D.length) return;
-  const H = Object.keys(D[0]).filter(k => k !== 'lines');
+  const daily = S.daily || [];
+  if (!daily.length) return;
+  const columns = Object.keys(daily[0]).filter(column => column !== 'lines');
   saveCSV(
     'daily-colony',
     toCSV(
-      H,
-      D.map(r => H.map(k => r[k])),
+      columns,
+      daily.map(row => columns.map(column => row[column])),
     ),
   );
 };
@@ -151,6 +162,7 @@ $('csvStats').onclick = () => {
     ),
   );
 };
+// ---------- play, speed and the animation loop ----------
 $('play').onclick = () => {
   setRun(!run);
   $('play').textContent = run ? 'Pause' : 'Play';
@@ -183,6 +195,8 @@ $('spdStops').onclick = event => {
   if (stop !== undefined) chooseSpeed(+stop);
 };
 showSpeed();
+// Redraws the map's background and the charts when the map's width changes
+// (window resized, panel opened).
 let lastMapWidth = 0;
 const mapResizeObserver = new ResizeObserver(() => {
   if (map.clientWidth !== lastMapWidth) {
@@ -194,6 +208,8 @@ const mapResizeObserver = new ResizeObserver(() => {
 mapResizeObserver.observe(map);
 reset();
 let frameCount = 0;
+// the speed the sim has actually run at lately, as a multiple of 1×
+// (a running average), for the "running at" note when it falls behind
 let effAvg = 1;
 // The clock: 1× is 60 simulation steps a second whatever the screen's refresh rate (a 120 Hz screen used to run, and draw, twice as much).
 // The map is redrawn 30 times a second, or 15 in Low power mode, which also gives the simulation less time per frame (high speeds then lag).
@@ -208,33 +224,44 @@ try {
     mapSeen = es[0].isIntersecting;
   }).observe(map);
 } catch (e) {}
+// stepsOwed: sim steps due by the clock but not yet run. Each frame adds
+// speed × 60 steps per second of time passed, then runs steps until it owes
+// less than one or the frame's time budget (26 ms, or 14 in Low power) is
+// spent. Steps are dropped rather than run later once more than a quarter
+// second's worth (at that speed) is owed, so a slow computer runs slower
+// instead of falling ever further behind.
 let lastDraw = 0,
   lastChartDraw = 0,
   stepsOwed = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (busy || document.hidden) return;
-  const fps = eco ? 15 : 30;
-  if (now - lastDraw < 1000 / fps - 3) return;
-  const dt = Math.min(250, now - (lastDraw || now - 1000 / fps));
+  const framesPerSecond = eco ? 15 : 30;
+  // skip screen refreshes until a frame is due (3 ms early is close enough);
+  // elapsed is capped at 250 ms so a long pause doesn't pile up steps
+  if (now - lastDraw < 1000 / framesPerSecond - 3) return;
+  const elapsed = Math.min(250, now - (lastDraw || now - 1000 / framesPerSecond));
   lastDraw = now;
   if (run) {
-    const want = SPEEDS[spdIx];
-    stepsOwed += (want * 60 * dt) / 1000;
-    const t0 = performance.now(),
+    const speed = SPEEDS[spdIx];
+    stepsOwed += (speed * 60 * elapsed) / 1000;
+    const sliceStart = performance.now(),
       budget = eco ? 14 : 26;
-    let n = 0;
-    while (stepsOwed >= 1 && (n === 0 || performance.now() - t0 < budget)) {
+    // at least one step a frame, then more while the budget lasts
+    let stepsRun = 0;
+    while (stepsOwed >= 1 && (stepsRun === 0 || performance.now() - sliceStart < budget)) {
       step();
       stepsOwed--;
-      n++;
+      stepsRun++;
     }
-    if (stepsOwed > want * 15) stepsOwed = 0;
-    effAvg = effAvg * 0.85 + (n / (dt / 1000) / 60) * 0.15;
-    const lag = want > 1 && effAvg < want * 0.85;
+    if (stepsOwed > speed * 15) stepsOwed = 0;
+    effAvg = effAvg * 0.85 + (stepsRun / (elapsed / 1000) / 60) * 0.15;
+    // "running at N×" shows when the sim runs below 85% of the chosen speed
+    const lag = speed > 1 && effAvg < speed * 0.85;
     $('spdLag').textContent = lag ? 'running at ' + Math.max(1, Math.round(effAvg)) + '×' : '';
   }
   if (mapSeen) draw();
+  // panels, the inspector and the season's colors about 4 times a second
   if (++frameCount % (eco ? 4 : 8) === 0) {
     ui();
     updateInsp();
@@ -247,6 +274,8 @@ function loop(now) {
     drawCharts();
   }
 }
+// ---------- map labels and low power ----------
+// Both choices are kept in the browser (localStorage) between visits.
 let hudOn = true;
 try {
   hudOn = localStorage.getItem('colonyHud') !== '0';
@@ -279,6 +308,7 @@ ecoLabel();
 if (eco) {
   resize();
 }
+// ---------- startup ----------
 whenTabOpens('families', drawFamilies);
 ui();
 openTabFromAddress();

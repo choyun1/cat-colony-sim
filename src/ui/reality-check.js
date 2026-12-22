@@ -12,23 +12,30 @@ import { openTabId } from './tabs.js';
 // Warner 1985 (farm cats, Illinois: average survival 3 to 5 years); Burling et al. 2017 (FeLV and FIV in 62,301 cats in the US and Canada; feral subset);
 // Foley et al. 2005, as quoted by Wolf et al. 2021, who dispute the model (share neutered for a colony to decline); Andersen et al. 2004
 // (share neutered each year); docs/SOURCES.md, area 5
+// The Reality check tab: one row per measure, this run's value beside the
+// range measured in real colonies. A value is null (shown as "Not enough
+// data yet") until the run has enough cases for it to mean something.
+//
 // Each row: name, this run's value, how to print it, real-world range, what was
 // measured, source, and where the row's line ends (picked for looks, no source).
 export function realityRows() {
-  const yr = 4 * P.slen * DAY,
-    C = S.cats,
-    n = C.length || 1,
-    still = C.filter(c => c.age < ADULT).length,
-    known = S.births - still,
-    toms = C.filter(c => !c.fem && c.age >= ADULT),
-    queens = C.filter(c => c.fem && c.age >= ADULT),
-    ad = C.filter(c => c.age >= ADULT),
-    fivT = toms.length ? toms.filter(c => c.fiv).length / toms.length : 0,
-    fivQ = queens.length ? queens.filter(c => c.fiv).length / queens.length : 0;
+  const year = 4 * P.slen * DAY, // four seasons of P.slen days, in ticks
+    cats = S.cats,
+    catCount = cats.length || 1,
+    stillKittens = cats.filter(c => c.age < ADULT).length,
+    // kittens born this run that are no longer kittens: they grew up, died or
+    // left. S.kdead counts only deaths, so a kitten that was adopted or
+    // removed counts as surviving here.
+    kittensWithFate = S.births - stillKittens,
+    toms = cats.filter(c => !c.fem && c.age >= ADULT),
+    queens = cats.filter(c => c.fem && c.age >= ADULT),
+    adults = cats.filter(c => c.age >= ADULT),
+    fivShareToms = toms.length ? toms.filter(c => c.fiv).length / toms.length : 0,
+    fivShareQueens = queens.length ? queens.filter(c => c.fiv).length / queens.length : 0;
   return [
     [
       'Kittens surviving to adulthood',
-      known >= 20 ? (known - S.kdead) / known : null,
+      kittensWithFate >= 20 ? (kittensWithFate - S.kdead) / kittensWithFate : null,
       v => Math.round(v * 100) + '%',
       [0.1, 0.4],
       'About 25%: 75% of kittens in managed free-roaming colonies died or disappeared before six months',
@@ -37,7 +44,8 @@ export function realityRows() {
     ],
     [
       'Litters per breeding queen per year',
-      S.queenT > yr * 2 ? (S.litters || 0) / (S.queenT / yr) : null,
+      // S.queenT is ticks lived by unneutered adult queens, summed over queens
+      S.queenT > year * 2 ? (S.litters || 0) / (S.queenT / year) : null,
       v => v.toFixed(1),
       [1, 2.5],
       'About 1.4 a year on average; up to 3 is possible',
@@ -55,7 +63,8 @@ export function realityRows() {
     ],
     [
       'Average age at death, adults (years)',
-      S.adDied >= 10 ? S.adAge / S.adDied / yr : null,
+      // deaths only: adopted, removed and dispersed cats are left out
+      S.adDied >= 10 ? S.adAge / S.adDied / year : null,
       v => v.toFixed(1),
       [1.5, 6],
       'Farm cats lived 3 to 5 years on average; under 1% reached 7',
@@ -64,13 +73,15 @@ export function realityRows() {
     ],
     [
       'FeLV-positive',
-      P.dis ? C.filter(c => c.felv).length / n : null,
+      P.dis ? cats.filter(c => c.felv).length / catCount : null,
       v => (v * 100).toFixed(1) + '%',
       [0.01, 0.08],
       '3.1% of all cats tested; 5.6% of feral cats',
       'Burling et al. 2017',
       0.2,
     ],
+    // S.adT is ticks lived by adults, summed over adults: kills per adult-day,
+    // shown once adults have lived 40 days in all
     [
       'Mammals killed per cat per year (daily rate × 365)',
       S.adT > 40 * DAY
@@ -93,7 +104,7 @@ export function realityRows() {
     ],
     [
       'FIV-positive',
-      P.dis ? C.filter(c => c.fiv).length / n : null,
+      P.dis ? cats.filter(c => c.fiv).length / catCount : null,
       v => (v * 100).toFixed(1) + '%',
       [0.02, 0.13],
       '3.6% of all cats tested; 11.6% of feral cats',
@@ -102,7 +113,7 @@ export function realityRows() {
     ],
     [
       'FIV in toms compared with queens',
-      P.dis && fivQ > 0 ? fivT / fivQ : null,
+      P.dis && fivShareQueens > 0 ? fivShareToms / fivShareQueens : null,
       v => v.toFixed(1) + '×',
       [1.5, 5],
       'Males had about 3 times the odds',
@@ -111,7 +122,7 @@ export function realityRows() {
     ],
     [
       'Adults neutered now',
-      ad.length ? ad.filter(c => c.neut).length / ad.length : null,
+      adults.length ? adults.filter(c => c.neut).length / adults.length : null,
       v => Math.round(v * 100) + '%',
       null,
       'One model needs 71% to 94% neutered for a colony to shrink (later authors dispute it); another needs over 75% of fertile cats neutered each year',
@@ -126,6 +137,7 @@ export function drawRealityCheck() {
   if (openTabId !== 'reality') return;
   $('reality').innerHTML = realityRows()
     .map(([name, value, format, range, measured, source, lineEnd]) => {
+      // where value v falls along the line, as a percent of its width
       const percent = v => Math.min(100, (v / lineEnd) * 100);
       let marks = '';
       if (range)

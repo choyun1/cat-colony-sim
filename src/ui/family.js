@@ -12,138 +12,169 @@ import { followCat } from './inspect.js';
 import { openTab } from './tabs.js';
 
 // ---------- family tree ----------
+// The Families tab: one chosen cat's relatives, read from the archive
+// (S.arch, archive.js), which keeps a record of every cat that has lived on
+// the map, dead or alive. Every name is a button (data-fam) that moves the
+// tree to that cat.
+
+// The card for a followed cat that has died or left: how it ended, its
+// parents, its last state and its diary. S.memo holds its id. Returns '' when
+// there is nothing to show (no such cat, it is still alive, or it is still
+// being followed and so already has a live card).
 export function memoCard() {
-  const a = S.memo != null && S.arch ? S.arch.get(S.memo) : null;
-  if (!a || a.died == null || S.mcs.some(c => c.id === a.id)) return '';
+  const record = S.memo != null && S.arch ? S.arch.get(S.memo) : null;
+  if (!record || record.died == null || S.mcs.some(c => c.id === record.id)) return '';
   const day = x => Math.floor(x / DAY) + 1,
-    L = a.last || { tr: a.tr },
-    A = id => (id == null ? null : S.arch.get(id)),
-    mom = A(a.momId),
-    dad = A(a.dadId),
-    g = k => (a.st && a.st[k]) || 0;
-  const why =
-    a.cause === 'Adopted'
+    // record.last is the cat's state when it died; without it, only traits
+    last = record.last || { tr: record.tr },
+    archived = id => (id == null ? null : S.arch.get(id)),
+    mom = archived(record.momId),
+    dad = archived(record.dadId),
+    stat = k => (record.st && record.st[k]) || 0;
+  const fate =
+    record.cause === 'Adopted'
       ? 'Adopted'
-      : a.cause === 'Dispersed'
+      : record.cause === 'Dispersed'
         ? 'Left the area'
-        : a.cause === 'Removed'
+        : record.cause === 'Removed'
           ? 'Removed by animal control'
-          : 'Died (' + a.cause.toLowerCase() + ')';
-  return `<div class="card"><header><i style="background:${a.col}"></i><div><h3>${archiveName(a)}</h3><div class="ty">${TY[a.t].k} · ${a.coat} ${a.fem ? 'queen' : 'tom'}</div></div></header>
-    <div class="st">${why} on day ${day(a.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((a.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${a.id}">Family tree</button></div>
-    <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, L.E || 0) | 0}%"></b></div>
-    <div class="kv"><span>Arrived</span><span>${a.origin === 'born here' ? 'born here on day ' + day(a.born) : a.origin + ', day ' + day(a.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : 'unknown'} × ${dad ? archiveName(dad) : 'a tom from outside'}</span>` : ''}
-      <span>Kittens</span><span>${a.kids.length}</span><span>Health</span><span>${L.health || '—'}</span><span>Body condition</span><span>${Math.round((L.bc ?? 1) * 100)}</span>
-      <span>Tameness / aggression / caution</span><span>${Math.round(L.tr.tame * 100)} / ${Math.round(L.tr.esc * 100)} / ${Math.round(L.tr.cau * 100)}</span>${L.sk != null ? `<span>Hunting skill</span><span>${Math.round(L.sk * 100)}%</span><span>Road fear</span><span>${Math.round(L.rf * 100)}%</span>` : ''}<span>Neutered</span><span>${a.neut ? 'yes' : 'no'}</span>
-      ${a.st ? `<span>Fights won / lost</span><span>${g('won')} / ${g('lost')}</span><span>Mice caught / got away</span><span>${g('caught')} / ${g('missed')}</span>` : ''}</div>
-    ${a.log ? '<ol>' + a.log.map(l => `<li><span>Day ${l.d}</span>${l.text}</li>`).join('') + '</ol>' : '<p class="note" style="margin:6px 0 0">Nobody was following this cat, so there is no diary; this is its record.</p>'}</div>`;
+          : 'Died (' + record.cause.toLowerCase() + ')';
+  return `<div class="card"><header><i style="background:${record.col}"></i><div><h3>${archiveName(record)}</h3><div class="ty">${TY[record.t].k} · ${record.coat} ${record.fem ? 'queen' : 'tom'}</div></div></header>
+    <div class="st">${fate} on day ${day(record.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((record.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${record.id}">Family tree</button></div>
+    <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
+    <div class="kv"><span>Arrived</span><span>${record.origin === 'born here' ? 'born here on day ' + day(record.born) : record.origin + ', day ' + day(record.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : 'unknown'} × ${dad ? archiveName(dad) : 'a tom from outside'}</span>` : ''}
+      <span>Kittens</span><span>${record.kids.length}</span><span>Health</span><span>${last.health || '—'}</span><span>Body condition</span><span>${Math.round((last.bc ?? 1) * 100)}</span>
+      <span>Tameness / aggression / caution</span><span>${Math.round(last.tr.tame * 100)} / ${Math.round(last.tr.esc * 100)} / ${Math.round(last.tr.cau * 100)}</span>${last.sk != null ? `<span>Hunting skill</span><span>${Math.round(last.sk * 100)}%</span><span>Road fear</span><span>${Math.round(last.rf * 100)}%</span>` : ''}<span>Neutered</span><span>${record.neut ? 'yes' : 'no'}</span>
+      ${record.st ? `<span>Fights won / lost</span><span>${stat('won')} / ${stat('lost')}</span><span>Mice caught / got away</span><span>${stat('caught')} / ${stat('missed')}</span>` : ''}</div>
+    ${record.log ? '<ol>' + record.log.map(l => `<li><span>Day ${l.d}</span>${l.text}</li>`).join('') + '</ol>' : '<p class="note" style="margin:6px 0 0">Nobody was following this cat, so there is no diary; this is its record.</p>'}</div>`;
 }
-function famChip(a, me) {
-  if (!a) return '';
-  const dead = a.died != null,
+// One relative as a small button: colored dot, name, sex, a cross if dead or
+// gone. Hovering shows type, coat and fate. isChosen marks the cat the tree
+// is about.
+function famChip(record, isChosen) {
+  if (!record) return '';
+  const gone = record.died != null,
     day = x => Math.floor(x / DAY) + 1;
-  const st = dead
-    ? (a.cause === 'Adopted'
+  const status = gone
+    ? (record.cause === 'Adopted'
         ? 'adopted'
-        : a.cause === 'Dispersed'
+        : record.cause === 'Dispersed'
           ? 'left the area'
-          : a.cause === 'Removed'
+          : record.cause === 'Removed'
             ? 'removed by animal control'
-            : 'died (' + a.cause.toLowerCase() + ')') +
+            : 'died (' + record.cause.toLowerCase() + ')') +
       ' on day ' +
-      day(a.died)
-    : 'alive, ' + Math.floor((a.age || 0) / DAY) + ' days old';
-  return `<button class="chip${dead ? ' dead' : ''}${me ? ' me' : ''}" data-fam="${a.id}" title="${TY[a.t].k} ${a.fem ? 'queen' : 'tom'}, ${a.coat}; ${st}"><i style="background:${a.col}"></i>${archiveName(a)}<small>${a.fem ? '♀' : '♂'}${dead ? ' †' : ''}</small></button>`;
+      day(record.died)
+    : 'alive, ' + Math.floor((record.age || 0) / DAY) + ' days old';
+  return `<button class="chip${gone ? ' dead' : ''}${isChosen ? ' me' : ''}" data-fam="${record.id}" title="${TY[record.t].k} ${record.fem ? 'queen' : 'tom'}, ${record.coat}; ${status}"><i style="background:${record.col}"></i>${archiveName(record)}<small>${record.fem ? '♀' : '♂'}${gone ? ' †' : ''}</small></button>`;
 }
+// Draws the family tree of the chosen cat (familyCatId), one row per
+// generation: grandparents, parents, its own litter, its mother's other
+// litters, its kittens by litter, grandkittens, and its female line. With no
+// chosen cat it picks the first followed cat. Kittens of the same mother born
+// within 60 ticks (a tenth of a day) of each other count as one litter.
 export function renderFam() {
   setFamilyShownT(S.tick);
-  const el = $('fam');
+  const panel = $('fam');
   if (familyCatId == null && S.mcs.length) setFamilyCatId(S.mcs[0].id);
   if (familyCatId == null || !S.arch) return;
-  const A = id => (id == null ? null : S.arch.get(id)),
-    a = A(familyCatId);
-  if (!a) {
-    el.innerHTML = '<p class="note">Tap a cat on the map to see its family.</p>';
+  const archived = id => (id == null ? null : S.arch.get(id)),
+    record = archived(familyCatId);
+  if (!record) {
+    panel.innerHTML = '<p class="note">Tap a cat on the map to see its family.</p>';
     return;
   }
-  const all = [...S.arch.values()],
-    mom = A(a.momId),
-    dad = A(a.dadId),
-    unk = t => `<span class="note" style="margin:0;padding-top:6px">${t}</span>`;
-  const gp = [
-    mom && A(mom.momId),
-    mom && A(mom.dadId),
-    dad && A(dad.momId),
-    dad && A(dad.dadId),
+  const everyone = [...S.arch.values()],
+    mother = archived(record.momId),
+    father = archived(record.dadId),
+    note = t => `<span class="note" style="margin:0;padding-top:6px">${t}</span>`;
+  const grandparents = [
+    mother && archived(mother.momId),
+    mother && archived(mother.dadId),
+    father && archived(father.momId),
+    father && archived(father.dadId),
   ].filter(Boolean);
-  const litter =
-      a.momId != null
-        ? all.filter(o => o.momId === a.momId && Math.abs(o.born - a.born) < 60)
-        : [a],
-    halfs =
-      a.momId != null
-        ? all.filter(o => o.momId === a.momId && Math.abs(o.born - a.born) >= 60)
+  const ownLitter =
+      record.momId != null
+        ? everyone.filter(o => o.momId === record.momId && Math.abs(o.born - record.born) < 60)
+        : [record],
+    otherLitters =
+      record.momId != null
+        ? everyone.filter(o => o.momId === record.momId && Math.abs(o.born - record.born) >= 60)
         : [];
-  const kids = a.kids
-      .map(A)
+  const kittens = record.kids
+      .map(archived)
       .filter(Boolean)
       .sort((x, y) => x.born - y.born),
-    lits = [];
-  for (const k of kids) {
-    const L = lits.find(l => l[0].momId === k.momId && Math.abs(l[0].born - k.born) < 60);
-    L ? L.push(k) : lits.push([k]);
+    kittenLitters = [];
+  for (const kitten of kittens) {
+    const litter = kittenLitters.find(
+      other => other[0].momId === kitten.momId && Math.abs(other[0].born - kitten.born) < 60,
+    );
+    litter ? litter.push(kitten) : kittenLitters.push([kitten]);
   }
-  const gk = kids.flatMap(k => k.kids.map(A).filter(Boolean)),
-    line = all.filter(o => o.line === a.line),
-    founder = A(a.line);
-  const row = (l, h) => `<div class="gen"><b>${l}</b><div class="chips">${h}</div></div>`,
-    cap = (L, n) =>
-      L.slice(0, n)
+  const grandkittens = kittens.flatMap(kitten => kitten.kids.map(archived).filter(Boolean)),
+    femaleLine = everyone.filter(o => o.line === record.line),
+    // the female line: every cat descended from the same founding queen
+    // through mothers only (c.line is the founder's id)
+    lineFounder = archived(record.line);
+  const generationRow = (label, chips) =>
+      `<div class="gen"><b>${label}</b><div class="chips">${chips}</div></div>`,
+    // chips for the first `most` cats of a list, then "+N more"
+    firstChips = (records, most) =>
+      records
+        .slice(0, most)
         .map(x => famChip(x))
-        .join('') + (L.length > n ? unk('+' + (L.length - n) + ' more') : '');
-  const live = S.cats.find(c => c.id === a.id),
+        .join('') + (records.length > most ? note('+' + (records.length - most) + ' more') : ''),
     day = x => Math.floor(x / DAY) + 1;
   const fate =
-    a.died != null
-      ? (a.cause === 'Adopted'
+    record.died != null
+      ? (record.cause === 'Adopted'
           ? 'adopted'
-          : a.cause === 'Dispersed'
+          : record.cause === 'Dispersed'
             ? 'left the area'
-            : a.cause === 'Removed'
+            : record.cause === 'Removed'
               ? 'removed'
-              : 'died (' + a.cause.toLowerCase() + ')') +
+              : 'died (' + record.cause.toLowerCase() + ')') +
         ' on day ' +
-        day(a.died)
+        day(record.died)
       : 'alive';
-  el.innerHTML = `<div class="famhead"><h3>${archiveName(a)}</h3><span class="note">${TY[a.t].k} ${a.fem ? 'queen' : 'tom'} · ${a.coat} · ${a.origin}${a.origin === 'born here' ? ' on day ' + day(a.born) : ''} · ${fate}</span></div><div class="fam">
-    ${gp.length ? row('Grandparents', gp.map(x => famChip(x)).join('')) : ''}
-    ${row('Parents', (mom ? famChip(mom) : unk(a.origin === 'born here' ? 'mother unknown' : 'unknown: ' + a.origin)) + (dad ? famChip(dad) : unk(a.origin === 'born here' ? 'father: a tom from outside the colony' : '')))}
-    ${row(litter.length > 1 ? 'Its litter' : 'This cat', litter.map(x => famChip(x, x.id === a.id)).join(''))}
-    ${halfs.length ? row("Mother's other litters", cap(halfs, 24)) : ''}
-    ${lits.length ? lits.map((L, i) => row(i ? '' : 'Kittens', L.map(x => famChip(x)).join('') + unk('born day ' + day(L[0].born) + (a.fem ? '' : ', with ' + archiveName(A(L[0].momId)))))).join('') : row('Kittens', unk('none'))}
-    ${gk.length ? row('Grandkittens', cap(gk, 30)) : ''}
-    ${row('Female line', (founder ? famChip(founder) : unk('#' + a.line)) + unk(line.length + ' cats in all, ' + line.filter(o => o.died == null).length + ' alive, ' + (Math.max(0, ...line.map(archiveGeneration)) + 1) + ' generations'))}
+  panel.innerHTML = `<div class="famhead"><h3>${archiveName(record)}</h3><span class="note">${TY[record.t].k} ${record.fem ? 'queen' : 'tom'} · ${record.coat} · ${record.origin}${record.origin === 'born here' ? ' on day ' + day(record.born) : ''} · ${fate}</span></div><div class="fam">
+    ${grandparents.length ? generationRow('Grandparents', grandparents.map(x => famChip(x)).join('')) : ''}
+    ${generationRow('Parents', (mother ? famChip(mother) : note(record.origin === 'born here' ? 'mother unknown' : 'unknown: ' + record.origin)) + (father ? famChip(father) : note(record.origin === 'born here' ? 'father: a tom from outside the colony' : '')))}
+    ${generationRow(ownLitter.length > 1 ? 'Its litter' : 'This cat', ownLitter.map(x => famChip(x, x.id === record.id)).join(''))}
+    ${otherLitters.length ? generationRow("Mother's other litters", firstChips(otherLitters, 24)) : ''}
+    ${kittenLitters.length ? kittenLitters.map((litter, i) => generationRow(i ? '' : 'Kittens', litter.map(x => famChip(x)).join('') + note('born day ' + day(litter[0].born) + (record.fem ? '' : ', with ' + archiveName(archived(litter[0].momId)))))).join('') : generationRow('Kittens', note('none'))}
+    ${grandkittens.length ? generationRow('Grandkittens', firstChips(grandkittens, 30)) : ''}
+    ${generationRow('Female line', (lineFounder ? famChip(lineFounder) : note('#' + record.line)) + note(femaleLine.length + ' cats in all, ' + femaleLine.filter(o => o.died == null).length + ' alive, ' + (Math.max(0, ...femaleLine.map(archiveGeneration)) + 1) + ' generations'))}
   </div>`;
 }
+// Clicks on names, in the followed-cat cards ('cards'), the family tree
+// ('fam') and the female-lines table ('lines'):
+// - a Follow button (data-follow) starts following that cat and redraws the tree;
+// - a name (data-fam) moves the tree to that cat. Outside the cards, it also
+//   follows the cat if it is alive, or, if it has died, shows its end card
+//   (memoCard) in place of the extra followed cat, unless that one's story
+//   has ended too.
 for (const id of ['cards', 'fam', 'lines'])
   $(id).addEventListener('click', e => {
-    const f = e.target.closest('[data-follow]');
-    if (f) {
-      const c = S.cats.find(k => k.id === +f.dataset.follow);
-      if (c && !c.mc) followCat(c);
+    const followButton = e.target.closest('[data-follow]');
+    if (followButton) {
+      const cat = S.cats.find(k => k.id === +followButton.dataset.follow);
+      if (cat && !cat.mc) followCat(cat);
       setFamilyShownT(-1e9);
       renderFam();
       return;
     }
-    const b = e.target.closest('[data-fam]');
-    if (!b) return;
-    setFamilyCatId(+b.dataset.fam);
+    const nameButton = e.target.closest('[data-fam]');
+    if (!nameButton) return;
+    setFamilyCatId(+nameButton.dataset.fam);
     if (id !== 'cards') {
-      const c = S.cats.find(k => k.id === familyCatId),
-        a = S.arch && S.arch.get(familyCatId);
-      if (c) {
-        if (!c.mc) followCat(c);
-      } else if (a && a.died != null) {
+      const cat = S.cats.find(k => k.id === familyCatId),
+        record = S.arch && S.arch.get(familyCatId);
+      if (cat) {
+        if (!cat.mc) followCat(cat);
+      } else if (record && record.died != null) {
         if (S.extra && S.mcs.includes(S.extra) && !S.extra.mc.end) {
           S.mcs.splice(S.mcs.indexOf(S.extra), 1);
           S.extra.mc = null;
@@ -163,6 +194,10 @@ export function drawFamilies() {
   drawLines();
 }
 // ---------- female lines over time ----------
+// A stacked chart of the colony by female line, one band per line, from the
+// daily records (S.daily, one row a day; row.lines counts cats per line), and
+// a table of the 12 biggest lines. The 8 biggest get their own colors; the
+// rest share one gray band. Lines of a single cat are left out.
 const LINE_COLORS = [
   '#ffd84d',
   '#6fc3df',
@@ -175,57 +210,62 @@ const LINE_COLORS = [
 ];
 export function drawLines() {
   if (!S.arch || !S.daily) return;
-  const all = [...S.arch.values()],
-    by = new Map();
-  for (const a of all) {
-    if (!by.has(a.line)) by.set(a.line, []);
-    by.get(a.line).push(a);
+  const everyone = [...S.arch.values()],
+    catsByLine = new Map();
+  for (const record of everyone) {
+    if (!catsByLine.has(record.line)) catsByLine.set(record.line, []);
+    catsByLine.get(record.line).push(record);
   }
-  const fl = [...by.entries()]
-      .filter(([, L]) => L.length > 1)
-      .sort((x, y) => y[1].length - x[1].length),
-    top = fl.slice(0, 8).map(([l]) => l),
-    col = new Map(top.map((l, i) => [l, LINE_COLORS[i]]));
-  const [g, w, h] = chartContext($('chLines'));
-  g.clearRect(0, 0, w, h);
-  const D = S.daily;
-  if (D.length > 1) {
-    const mx = Math.max(1, ...D.map(r => r.cats));
-    const keys = [...top, 'other'],
-      val = (r, k) =>
-        k === 'other' ? r.cats - top.reduce((s, l) => s + (r.lines[l] || 0), 0) : r.lines[k] || 0;
-    let base = D.map(() => 0);
-    for (const k of keys) {
-      const yv = D.map((r, i) => base[i] + val(r, k));
-      g.fillStyle = k === 'other' ? 'rgba(255,255,255,.14)' : col.get(k);
-      g.globalAlpha = k === 'other' ? 1 : 0.85;
-      g.beginPath();
-      D.forEach((r, i) => {
-        const x = (i / (D.length - 1)) * w,
-          y = h - (yv[i] / mx) * (h - 6);
-        i ? g.lineTo(x, y) : g.moveTo(x, y);
+  const lines = [...catsByLine.entries()]
+      .filter(([, members]) => members.length > 1)
+      .sort((a, b) => b[1].length - a[1].length),
+    biggestLines = lines.slice(0, 8).map(([lineId]) => lineId),
+    lineColor = new Map(biggestLines.map((lineId, i) => [lineId, LINE_COLORS[i]]));
+  const [ctx, width, height] = chartContext($('chLines'));
+  ctx.clearRect(0, 0, width, height);
+  const daily = S.daily;
+  if (daily.length > 1) {
+    const most = Math.max(1, ...daily.map(row => row.cats));
+    const bands = [...biggestLines, 'other'],
+      // cats of one band on one day; 'other' is every cat outside the 8 biggest lines
+      countIn = (row, band) =>
+        band === 'other'
+          ? row.cats - biggestLines.reduce((sum, lineId) => sum + (row.lines[lineId] || 0), 0)
+          : row.lines[band] || 0;
+    // Each band is filled between its lower edge (the bands under it) and its
+    // upper edge: along the top from left to right, then back along the bottom.
+    let below = daily.map(() => 0);
+    for (const band of bands) {
+      const above = daily.map((row, i) => below[i] + countIn(row, band));
+      ctx.fillStyle = band === 'other' ? 'rgba(255,255,255,.14)' : lineColor.get(band);
+      ctx.globalAlpha = band === 'other' ? 1 : 0.85;
+      ctx.beginPath();
+      daily.forEach((row, i) => {
+        const x = (i / (daily.length - 1)) * width,
+          y = height - (above[i] / most) * (height - 6);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       });
-      for (let i = D.length - 1; i >= 0; i--) {
-        g.lineTo((i / (D.length - 1)) * w, h - (base[i] / mx) * (h - 6));
+      for (let i = daily.length - 1; i >= 0; i--) {
+        ctx.lineTo((i / (daily.length - 1)) * width, height - (below[i] / most) * (height - 6));
       }
-      g.closePath();
-      g.fill();
-      base = yv;
+      ctx.closePath();
+      ctx.fill();
+      below = above;
     }
-    g.globalAlpha = 1;
+    ctx.globalAlpha = 1;
   }
-  const day = x => Math.floor(x / DAY) + 1;
-  $('lines').innerHTML = fl.length
-    ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${fl
+  const day = ticks => Math.floor(ticks / DAY) + 1;
+  $('lines').innerHTML = lines.length
+    ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${lines
         .slice(0, 12)
-        .map(([l, L]) => {
-          const f = S.arch.get(l),
-            alive = L.filter(o => o.died == null).length,
-            ends = Math.max(...L.map(o => o.died ?? 0));
-          return `<tr><td><i style="background:${col.get(l) || 'rgba(255,255,255,.25)'}"></i>${f ? famChip(f) : '#' + l}</td><td>${f ? f.origin : ''}</td><td class="n">${L.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...L.map(archiveGeneration)) - (f ? archiveGeneration(f) : 0) + 1}</td><td>${alive ? 'going' : 'died out, day ' + day(ends)}</td></tr>`;
+        .map(([lineId, members]) => {
+          const founder = S.arch.get(lineId),
+            alive = members.filter(o => o.died == null).length,
+            lastExit = Math.max(...members.map(o => o.died ?? 0));
+          return `<tr><td><i style="background:${lineColor.get(lineId) || 'rgba(255,255,255,.25)'}"></i>${founder ? famChip(founder) : '#' + lineId}</td><td>${founder ? founder.origin : ''}</td><td class="n">${members.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...members.map(archiveGeneration)) - (founder ? archiveGeneration(founder) : 0) + 1}</td><td>${alive ? 'going' : 'died out, day ' + day(lastExit)}</td></tr>`;
         })
         .join(
           '',
-        )}</tbody></table>${fl.length > 12 ? '<p class="note">Showing the 12 biggest of ' + fl.length + ' lines.</p>' : ''}`
+        )}</tbody></table>${lines.length > 12 ? '<p class="note">Showing the 12 biggest of ' + lines.length + ' lines.</p>' : ''}`
     : '<p class="note">No line has had kittens yet.</p>';
 }

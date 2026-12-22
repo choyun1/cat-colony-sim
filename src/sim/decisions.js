@@ -14,6 +14,7 @@ import {
   SR,
   rnd,
   clamp,
+  TICK_SCALE,
   clockTicks,
 } from './constants.js';
 import { view } from './view-hooks.js';
@@ -287,6 +288,9 @@ export function choose(cat, night) {
       return;
     }
   }
+  // How often a cat takes up a perch, a snack, play or a trap follows the
+  // clock: in a longer day it makes more choices, so each chance is
+  // multiplied by TICK_SCALE (1 at 600 ticks a day).
   // by day, a fed, rested cat sometimes (12%) climbs a perch within 150
   // px for 80 to 220 ticks
   if (
@@ -296,7 +300,7 @@ export function choose(cat, night) {
     cat.sp < 0.6 &&
     (cat.hyd ?? 1) > 0.5 &&
     !cat.nestPos &&
-    SR() < 0.12
+    SR() < 0.12 * TICK_SCALE
   ) {
     const p = perchNear(cat.x, cat.y, 150);
     if (p) {
@@ -307,7 +311,7 @@ export function choose(cat, night) {
   }
   // a well-fed cat (energy 90+) sometimes (15%) tops up at a known bowl
   // within 150 px holding at least 200
-  if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15) {
+  if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * TICK_SCALE) {
     let b = null,
       bd = 150;
     for (const st of S.act) {
@@ -401,7 +405,7 @@ export function choose(cat, night) {
     wetness < 0.2 &&
     huntMood < 1.3 &&
     cat.pcool <= 0 &&
-    SR() < 0.15 * cat.tr.play * playAge(cat)
+    SR() < 0.15 * cat.tr.play * playAge(cat) * TICK_SCALE
   ) {
     let best = /** @type {Cat | null} */ (null),
       bs = -1;
@@ -652,7 +656,7 @@ export function choose(cat, night) {
     cat.E < 85 &&
     !cat.trapShy &&
     !cat.nest &&
-    SR() < 0.3 * (1 - 0.8 * traits.cau)
+    SR() < 0.3 * (1 - 0.8 * traits.cau) * TICK_SCALE
   )
     for (const t of S.traps) {
       if (t.caught) continue;

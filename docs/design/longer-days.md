@@ -214,3 +214,12 @@ and 60 ticks a second at 1x.
 `step.js` now follows `DAY`, with matching traces at 600 ticks. One change to
 the text above: cat flu is no longer a special case. Its own scale now
 follows only the season length, and `TICK_SCALE` handles the day.
+
+**2026-12-22, steps 2 and 3 done.** `step.js` follows `DAY` too, with
+matching traces at 600 ticks. The search for missed numbers compared 600
+ticks with 1,200 ticks at half speed and double-length actions on 32 maps for
+a year: cats +0.4 ± 1.0 of 46, mice caught per day -0.6 ± 0.9 of 20. It found
+no clock number left behind. Reading the code did find one that part 1 missed,
+the caretakers' food, so the "Only `DAY` = 1,200" column above also had twice
+the caretaker food. Details: `notes/NOTES.md`, "part 2", and
+`results/longer-days-check-2026-12-22/`.
