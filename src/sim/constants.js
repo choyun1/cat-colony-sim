@@ -5,6 +5,12 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
+// The six personality types. Each sets the average of a cat's traits
+// (a cat's own values vary around these; see genetics.js): k name, tame
+// tameness, esc readiness to fight, cau caution, soc sociability (below
+// 0 avoids other cats), spd walking speed in px per tick, learn learning
+// rate, sen senses (scales sight and hearing), col its color on the map.
+// Ranges and units: docs/GLOSSARY.md.
 export const TY = [
   {
     k: 'Bully',
@@ -73,6 +79,8 @@ export const TY = [
     col: '#6fc3df',
   },
 ];
+// TW x TH: one patch of map, in px; RW: road width, px; DAY: ticks per
+// day (a year is 4 seasons x P.slen days)
 export const TW = 1000,
   TH = 650,
   RW = 40,
@@ -88,9 +96,17 @@ export const TW = 1000,
   BIRD_VALUE = 1.4,
   RAT_VALUE = 1.5,
   BIG_RAT_VALUE = 2.5,
+  // energy a cat takes in one feeding at a bowl; it is also the prize cats
+  // fight over at food and sets the size of fight wounds
   BOUT = 8,
+  // cell size of the spatial grid for finding nearby animals, px
   CELL = 100,
+  // How many mice the land holds: each habitat's weight (S.KZ) is
+  // multiplied by MK x Food x (1 - Share) / 0.4, which is 310 at the
+  // default Food 1 and Share 0.6. A tuning value.
   MK = 310;
+// All settings, with their defaults. What each means: docs/GLOSSARY.md
+// ("Settings"); the page's controls change them.
 export const P = {
   k: 1,
   rmap: true,
@@ -148,6 +164,7 @@ export const P = {
   season0: 'Spring',
   climate: 'Match landscape',
 };
+// the on/off settings: [setting, label, which panel group]
 export const TOG = [
   ['wx', 'Weather', 'world'],
   ['raid', 'Bowl raiders', 'world'],
@@ -174,23 +191,29 @@ export const TOG = [
   ['kitadopt', 'Adopt out tame kittens', 'tnr'],
   ['dis', 'Contagious disease', 'cats'],
 ];
+// Newcomers' likely type: relative weights for the six types, in TY's
+// order (Bully, Gremlin, Bold, Mellow, Loner, Hider)
 export const PRIOR = {
   'Equal': [1, 1, 1, 1, 1, 1],
   'Dumped pets': [0.3, 0.8, 1, 2, 0.3, 0.6],
   'Roaming toms': [2, 1, 1.5, 0.4, 0.6, 0.4],
   'Feral-born': [0.6, 0.6, 0.8, 0.6, 1.2, 2],
 };
+// which cats people favor: relative weights for the six types, in TY's
+// order
 export const PREF = {
   'Affectionate': [0.3, 0.6, 1, 1.5, 0.3, 0.3],
   'Playful': [0.5, 1.5, 1.2, 0.5, 0.3, 0.3],
   'Soft spot for shy cats': [0.2, 0.3, 0.4, 0.6, 1.2, 1.5],
   'No preference': [1, 1, 1, 1, 1, 1],
 };
+// starting mixes of types: relative numbers of each, in TY's order
 export const PRESETS = {
   'Equal mix': () => [1, 1, 1, 1, 1, 1],
   'Peaceful + 1 bully': () => [0, 0, 0, 1, 1, 1],
   'Bully-heavy': () => [3, 1, 1, 1, 1, 1],
 };
+// a page element by its id
 export const $ = id => document.getElementById(id);
 // SR is the random generator all simulation randomness goes through.
 // reset() seeds it; a module cannot assign another module's variable, so
@@ -199,18 +222,26 @@ export let SR = Math.random;
 export function setSR(next) {
   SR = next;
 }
-export const rnd = (a, b) => a + SR() * (b - a),
-  clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// a number drawn evenly between low and high; a value held between low
+// and high
+export const rnd = (low, high) => low + SR() * (high - low),
+  clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+// A roughly normal random number, mean 0: the sum of 6 even draws, minus
+// 3. Its standard deviation is sqrt(6 / 12) = 0.71, not 1, and it never
+// goes past +-3.
 export const gauss = () => {
-  let u = 0;
-  for (let i = 0; i < 6; i++) u += SR();
-  return u - 3;
+  let sum = 0;
+  for (let i = 0; i < 6; i++) sum += SR();
+  return sum - 3;
 };
-export function mulberry(a) {
+// A seeded random generator (the widely used "mulberry32"): returns a
+// function giving numbers from 0 to 1, the same sequence for the same
+// seed. The map and the simulation each get their own.
+export function mulberry(seed) {
   return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
