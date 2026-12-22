@@ -139,5 +139,6 @@ function pickDad(m) {
   return cand[0][0];
 }
 // starvation: once energy runs out a cat lives off its body reserves (about a week for an adult, a few days for a kitten), getting weaker, until it eats enough to rebuild them, or dies
+// (values and sources: docs/SOURCES.md, area 3)
 export const BODY_RESERVE = 180,
   KITTEN_BODY_RESERVE = 50;

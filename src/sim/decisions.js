@@ -3,7 +3,7 @@
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
-import { DAY, PREY_V, BOUT, P, SR, rnd, clamp } from './constants.js';
+import { DAY, PREY_V, BIRD_VALUE, BIG_RAT_VALUE, BOUT, P, SR, rnd, clamp } from './constants.js';
 import { view } from './view-hooks.js';
 import { S } from './shared-state.js';
 import { ROADS, W, H } from './map/tiles.js';
@@ -520,13 +520,14 @@ export function choose(c, nt) {
     if (p === c.ign || inRoad(p.x, p.y) || (p.rat && p.hid)) return;
     const d = Math.sqrt(d2);
     const gross =
+        PREY_V *
         (p.bird
-          ? 14
+          ? BIRD_VALUE
           : p.rat
             ? p.big
-              ? 25 * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05)
-              : 8
-            : PREY_V) *
+              ? BIG_RAT_VALUE * (ty.cau < 0.5 && c.ab > 0.95 && c.age >= ADULT ? 0.25 : 0.05)
+              : 0.8
+            : 1) *
         hm *
         (1 + 0.3 * desperation(c)) *
         odds,

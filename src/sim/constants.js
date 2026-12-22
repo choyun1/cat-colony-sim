@@ -77,7 +77,14 @@ export const TW = 1000,
   TH = 650,
   RW = 40,
   DAY = 600,
-  PREY_V = 10,
+  // energy from one mouse: about an eighth of what a resting adult uses in a day (30 energy), as a real
+  // mouse (about 30 kcal) is of a real cat's 220 to 275 kcal a day (Bermingham 2010; docs/SOURCES.md,
+  // area 3). It was 10 until 2026-12-21 (NOTES.md).
+  PREY_V = 4,
+  // a bird, rat or big rat is worth this many mice
+  BIRD_VALUE = 1.4,
+  RAT_VALUE = 1.5,
+  BIG_RAT_VALUE = 2.5,
   BOUT = 8,
   CELL = 100,
   MK = 310;
@@ -91,7 +98,9 @@ export const P = {
   share: 0.6,
   st: 2,
   cost: 2,
-  dodge: 0.5,
+  // base chance that prey escapes a pounce; 0.65 gives about 34% of pounces catching prey, near the 32%
+  // filmed on feral cats (McGregor 2015; docs/SOURCES.md, area 3). It was 0.5 until 2026-12-21.
+  dodge: 0.65,
   traf: 1,
   wx: true,
   rain: 0.35,
