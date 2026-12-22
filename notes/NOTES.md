@@ -1142,6 +1142,55 @@ each file's header for exactly what it does. No changes to
   it was opened at 1400 and 390 px: every tab opens, no page errors, and it
   is never wider than the screen.
 
+## 2026-12-22 — the speed control becomes a slider
+
+- **What changed (page only):** Cho asked for the simulation speed to be a
+  sliding bar with fixed points. The Speed button, which stepped through the
+  speeds one click at a time, is now a slider that snaps to the same five
+  speeds: 0.5×, 1×, 3×, 8× and 20×. The stops are evenly spaced, so distance
+  along the bar is not proportional to speed. The numbers under the bar can
+  be clicked, and the arrow keys work. When the computer can't keep up,
+  "running at N×" still shows, now under the word Speed.
+- **Checks:** traces match (33 cases, so the simulation is unchanged). The
+  smoke test now clicks every speed and tries the arrow key: `errors []`.
+  Fuzz (16 x 20 days, seed 1): only the known `stalled` kind, 16 flags.
+
+## 2026-12-22 — the live site moves to commit f46626a
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 74 instead of commit 3cb5189. It brings the speed slider and PR 71
+  (part of the simulation step split into named functions, same behavior).
+  The claude.ai artifact still shows v74. Cho said to update the live site.
+- **Checks:** the page's scripts are the ones checked for PR 74 (33 trace
+  cases match, smoke test `errors []`). The site built from it was opened at
+  1400 and 390 px: the slider works, no page errors, and it is never wider
+  than the screen.
+
+## 2026-12-22 — step() split into named functions: 1.75x faster
+
+- **What changed (`src/sim/step.js`):** as part of the names-and-comments
+  pass (Cho asked on 2026-12-22 to split step() at the same time), step()
+  is now a short list of calls to named functions: the world (weather,
+  prey, traffic, wild animals), people and newcomers, 21 phases for each
+  cat, meals, friendships and death records. The functions run in the
+  same order, so the random draws are the same. Why it is faster: V8's
+  optimizing compiler refuses functions over 60 KB of bytecode, and
+  step() was over 114 KB (profile of 2026-12-21,
+  `/mnt/project-files/diagnostics/profile-2026-12-21/`); the pieces are
+  small enough to be optimized.
+- **Behavior:** unchanged. Golden traces match (33 cases, every
+  checkpoint identical), and the 32-map outputs below are identical.
+- **32-map Default test** (`results/step-split-2026-12-22/`, before =
+  step.js as of 8e77e39, after = the split; paired by map): seconds per
+  map 161.9 before, 92.5 after, -69.4 ± 2.4, 1.75x faster; all 32 maps give
+  identical outputs apart from the time. The machine was slower than on
+  2026-12-21 (86 s/map after PR 29), so the ratio is the result, not the
+  seconds.
+- **Also found, not changed:** strays arrive 30% female (now marked a
+  tuning guess in docs/SOURCES.md, area 5). In `kittenStages`, a mother
+  counts a coyote in `S.wild` as a worry, but coyotes live in `S.coys`,
+  so that branch never fires.
+
 ## 2026-12-22 — adopters come by day and leave before dark
 
 - **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of
@@ -1158,7 +1207,7 @@ each file's header for exactly what it does. No changes to
   they come in the first hours of the morning.
 - **Source:** none. The 4 hours, the 6 hours and the pace are guesses. A
   real visit is probably shorter, but at this scale an hour is 25 ticks.
-- **Visits:** on 12 one-year, one-patch maps (5 landscapes with seed 1001,
+- **Visits** (`visits.mjs` in the results folder below): on 12 one-year, one-patch maps (5 landscapes with seed 1001,
   Suburban edge with seed 1002 in 7 climates), adopters spent 0 ticks on
   the map after dark; before, 1,221 to 3,551 per map. A visit lasted 161
   to 196 ticks on average (map means); before, 561 to 779. Visits per map

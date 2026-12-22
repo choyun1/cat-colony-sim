@@ -1874,7 +1874,9 @@ function addNewcomers(tileCount) {
   }
   // Immigrants: P.imm per patch per week, plus the pull of empty territory
   // (S.vac). They come from a wild patch's den 35% of the time, else from
-  // the map edge; adults up to 3 years old, 30% of them female.
+  // the map edge; adults up to 3 years old, 30% of them female (a tuning
+  // guess: males move between groups more, but no source gives a share;
+  // docs/SOURCES.md, area 5).
   if ((P.imm > 0 || S.vac > 0.05) && SR() < (P.imm * tileCount + S.vac) / (7 * DAY)) {
     const typeOdds = PRIOR[P.prior],
       oddsTotal = typeOdds.reduce((sum, weight) => sum + weight, 0);
@@ -2610,13 +2612,2323 @@ function updatePassersBy(isNight) {
     S.walk = S.walk.filter(walker => !walker.gone);
   }
 }
-// Advances the whole world by one tick, in this order: weather, snow and
-// floods; the harvest; bowls; mice, birds and rabbits; traffic; coyotes;
-// raiders and foxes; dogs; birds of prey; trapping (TNR and animal
-// control); neighbors; abandoned pets and newcomers; people (caretakers,
-// adopters, passers-by); then every cat (needs, choices, movement,
-// hunting, fights, breeding, illness, death); meals at bowls; and
-// friendships and rank. The sections below are marked with comments.
+// The start of each cat's tick: it ages a tick, gets out of water if it
+// somehow ended up there, gives up a target it is stuck on, and pays its
+// basic energy cost.
+function beginCatTick(c) {
+  const traits = c.tr;
+  c.age++;
+  if (c.fl && c.tgt && c.tgt.k === 'drink') c.tgt.ft = (c.tgt.ft || 0) + 1;
+  c.fl = null;
+  if (c.age === ADULT) S.grew++;
+  if ((S.tick + c.id) % 30 === 0 && water(c.x, c.y)) {
+    [c.x, c.y] = nearestDry(c.x, c.y);
+    S.rescues = (S.rescues || 0) + 1;
+  }
+  if (
+    c.tgt &&
+    c.moving &&
+    !c.fl &&
+    c.wait === 0 &&
+    !safeSpot(c) &&
+    unstick(c, c.tgt.x, c.tgt.y, 400)
+  ) {
+    c.tgt = null;
+    c.dec = 0;
+  }
+  // Energy cost per tick: 0.05, plus 0.012 x speed trait when moving; x0.7
+  // with plot armor; x(0.75 + 0.25 x reserves) when thin, x(1 + 0.5 x
+  // excess) when fat; x0.8 neutered; x0.7 for kittens; x0.75 while resting.
+  // Rain on a cat in the open costs 0.03 x rain (x1.5 for kittens, half in
+  // a pile) and soaks its coat (c.wc); a wet coat costs 0.012 x wetness as
+  // it dries.
+  c.E -=
+    (0.05 + (c.moving ? 0.012 * traits.spd : 0)) *
+    (hasPlotArmor(c) ? 0.7 : 1) *
+    (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) *
+    (c.neut ? 0.8 : 1) *
+    (c.age < ADULT ? 0.7 : 1) *
+    (c.tgt && (c.tgt.k === 'rest' || (c.tgt.k === 'perch' && c.perchOn)) ? 0.75 : 1);
+  if (S.wet > 0.25 && !underCover(c)) {
+    c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1);
+    c.wetT = (c.wetT || 0) + 1;
+    c.wc = Math.min(1, c.wc + 0.01 * S.wet);
+  } else if (c.wc > 0) {
+    c.E -= 0.012 * c.wc * (c.age < ADULT ? 1.5 : 1);
+    c.wc = Math.max(0, c.wc - 0.0015 * (c.sleep && c.pile ? 2 : 1));
+  }
+}
+// Thirst (with the Heat option), parasites, aging, cat flu, FeLV,
+// contagion and wounds. Returns true if the cat died.
+function updateHealth(c) {
+  // thirst: drains over a day or two, faster in the heat, on the move and while nursing; rain puddles top it up; milk covers young kittens.
+  // Out of water, a cat weakens and dies within a couple of days. Heat itself costs energy for a cat caught out in the sun.
+  if (P.heat) {
+    const heat = heatNow();
+    // Water (c.hyd, 1 = full) drains by (0.6 + 1.6 x heat) / 1.6 days a
+    // tick, x1.3 moving, x0.6 asleep, x1.3 nursing: about 2.7 days to run
+    // dry with no heat. Kittens on milk stay full; rain tops it up. Out of water a cat loses 0.05 energy a tick and dies
+    // after 2.5 days (6 with plot armor). In heat over 0.45, an awake cat in
+    // the open loses 0.03 x (heat - 0.45) a tick.
+    if (c.hyd == null) c.hyd = 1;
+    if (c.age < WEAN_A && c.mom && !c.mom.dead) c.hyd = 1;
+    else {
+      c.hyd -=
+        ((0.6 + 1.6 * heat) * (c.moving ? 1.3 : 1) * (c.sleep ? 0.6 : 1) * (c.litter ? 1.3 : 1)) /
+        (1.6 * DAY);
+      if (S.wet > 0.3 || S.soak > 0.4) c.hyd = Math.min(1, c.hyd + 0.003);
+      if (c.hyd <= 0) {
+        c.hyd = 0;
+        c.dryT = (c.dryT || 0) + 1;
+        c.E -= 0.05;
+        if (c.dryT > (hasPlotArmor(c) ? 6 : 2.5) * DAY) {
+          c.dead = 'Dehydration';
+          return true;
+        }
+      } else c.dryT = 0;
+    }
+    if (heat > 0.45 && !c.sleep && !underCover(c))
+      c.E -= 0.03 * (heat - 0.45) * (c.age < ADULT ? 1.5 : 1);
+  }
+  // Parasites build up to full in 2.5 days unless groomed off; old age
+  // (c.old) rises from 0 at 70% of the life span to 1 at 100%, and rank
+  // fades with it.
+  c.para = Math.min(1, c.para + 1 / (2.5 * DAY));
+  c.old = c.life ? clamp((c.age / c.life - 0.7) / 0.3, 0, 1) : 0;
+  if (c.old > 0) c.dom *= 1 - 0.0006 * c.old;
+  // cat flu (rates and sources: docs/SOURCES.md, area 1): one to three weeks of the year ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while
+  // Cat flu costs 0.015 energy a tick. Death chance per tick: 7e-4 for a
+  // kitten, 2e-5 for an adult, x(1 + rain) x(0.5 + parasites) x(1 + 2 x
+  // thinness) x immunity x(1 + 2 x old age) x0.1 with plot armor. On
+  // recovery the cat is immune for a quarter of a year.
+  if (c.uri > 0 && P.dis) {
+    c.uri--;
+    c.E -= 0.015 * catFluRateScale();
+    if (c.uri === 0) {
+      c.uriImm = S.tick + Math.round(0.25 * YEAR);
+      logEvent(c, 'uriok', 'Got over cat flu');
+    }
+    if (
+      SR() <
+      (c.age < ADULT ? 7e-4 : 2e-5) *
+        catFluRateScale() *
+        (1 + S.wet) *
+        (0.5 + c.para) *
+        (1 + 2 * thinOf(c)) *
+        immunityFactor(c) *
+        (1 + 2 * c.old) *
+        (hasPlotArmor(c) ? 0.1 : 1)
+    ) {
+      c.dead = 'Cat flu';
+      return true;
+    }
+  }
+  if (c.felv && P.dis && S.tick > c.felvEnd && !hasPlotArmor(c)) {
+    c.dead = 'FeLV';
+    return true;
+  }
+  // every 20 ticks an infected cat may pass it to cats within 14 px (more
+  // when both sleep) and to its grooming partner
+  if (P.dis && (S.tick + c.id) % 20 === 0 && (c.uri > 0 || c.felv)) {
+    near(catGrid, c.x, c.y, 14, other => {
+      if (other !== c && !other.dead) contact(c, other, c.sleep && other.sleep ? 0.5 : 0.2);
+    });
+    if (c.grO) contact(c, c.grO, 1);
+  }
+  // wounds heal (faster when groomed and well fed) but can turn into abscesses, which drain energy and occasionally kill
+  if (c.wound > 0) {
+    // A wound heals 0.0012 a tick (0.0004 as an abscess), x1.5 when groomed,
+    // x(0.5 + 0.5 x reserves). It turns into an abscess with chance 0.0004 x
+    // wound x(0.5 + parasites) x(2 - reserves) a tick; an abscess costs 0.015
+    // energy a tick and kills with chance 2.3e-5 x(2 - reserves) x immunity.
+    c.wound = Math.max(
+      0,
+      c.wound -
+        (c.abscess ? 0.0004 : 0.0012) * (c.gr > 0 ? 1.5 : 1) * (0.5 + 0.5 * Math.min(1, c.bc)),
+    );
+    if (!c.abscess && SR() < 0.0004 * c.wound * (0.5 + c.para) * (2 - c.bc)) {
+      c.abscess = true;
+      S.abscesses = (S.abscesses || 0) + 1;
+      logEvent(c, 'abscess', 'A bite wound turned into an abscess');
+    }
+    if (c.abscess) {
+      c.E -= 0.015;
+      if (SR() < 2.3e-5 * (2 - c.bc) * immunityFactor(c) * (hasPlotArmor(c) ? 0.1 : 1)) {
+        c.dead = 'Fight injury';
+        return true;
+      }
+    }
+    if (c.wound === 0) c.abscess = false;
+  }
+}
+// A young tom's one-time choice to leave home (see below). Returns
+// nothing; a tom that leaves the map walks to the nearest edge.
+function tomLeavesHome(c) {
+  // young toms leave home, once, at an age between 1 and 2 years drawn for each cat: some move to another patch,
+  // some leave the area altogether. A male that arrived from elsewhere before that age decides too, since toms also
+  // move on between groups (Liberg 2000). Fewer leave in the old city: no males left a dense urban colony
+  // (Devillard 2003; NOTES.md, 2026-12-22; docs/SOURCES.md, area 6)
+  if (
+    !c.fem &&
+    c.age === c.leaveHomeAge &&
+    !c.hero &&
+    P.gens &&
+    SR() < (c.neut || LY[tileOf(c.x, c.y)].kind === 'city' ? 0.2 : 0.6)
+  ) {
+    // 60% of leavers settle in another patch, the rest leave the map
+    if (K > 1 && SR() < 0.6) {
+      let tileIndex = tileOf(c.x, c.y),
+        newTile = tileIndex;
+      for (let i = 0; i < 10 && newTile === tileIndex; i++) newTile = Math.floor(rnd(0, K * K));
+      const [homeX, homeY] = homeSpot(c.t, newTile);
+      c.hx = homeX;
+      c.hy = homeY;
+      S.moved = (S.moved || 0) + 1;
+      logEvent(c, 'disperse', 'Left his birth colony for another patch');
+    } else {
+      const edgeDists = [c.x, W - c.x, c.y, H - c.y],
+        edge = edgeDists.indexOf(Math.min(...edgeDists));
+      c.leaving = true;
+      c.leaveX = edge === 0 ? 2 : edge === 1 ? W - 2 : c.x;
+      c.leaveY = edge === 2 ? 2 : edge === 3 ? H - 2 : c.y;
+      c.tgt = null;
+      c.dec = 0;
+    }
+  }
+}
+// Infanticide: a tom checks every 20 ticks for kittens in a nest within
+// 18 px that are not his or kin, and whose mother is not his friend;
+// with no adult female of the family within 45 px, each is killed with
+// chance 0.15%.
+function tomKillsKittens(c) {
+  // an unrelated tom that comes across an unguarded nest may kill the kittens
+  if (isTom(c) && (S.tick + c.id) % 20 === 0 && !(c.avoidT > S.tick))
+    near(catGrid, c.x, c.y, 18, kitten => {
+      if (
+        !kitten.nest ||
+        kitten.dead ||
+        kitten.dadId === c.id ||
+        sameLine(kitten, c) ||
+        (kitten.mates && kitten.mates.has(c.id)) ||
+        (kitten.mom && friend(c, kitten.mom) > 0.1)
+      )
+        return;
+      let guard = false;
+      near(catGrid, kitten.x, kitten.y, 45, other => {
+        if (
+          other.fem &&
+          other.age > ADULT &&
+          !other.dead &&
+          (other === kitten.mom || sameLine(other, kitten))
+        ) {
+          guard = true;
+          return false;
+        }
+      });
+      if (!guard && SR() < 0.0015) {
+        kitten.dead = 'Killed by a tom';
+        logEvent(c, 'infant', 'Killed a litter of kittens in an unguarded nest');
+        if (kitten.mom)
+          logEvent(kitten.mom, 'lostkits', 'Lost kittens to a tom while away from the nest');
+      }
+    });
+}
+// Cold costs energy (more in snow outside a shed, less curled up, in a
+// shed, a pile, a hedge or the woods; x(2 - reserves), x1.5 for kittens).
+// Energy below zero comes out of body reserves (c.bc, 1 = normal); a cat
+// whose reserves reach zero starves. Returns true if it died.
+function burnReserves(c) {
+  {
+    const cold = coldNow();
+    if (cold > 0)
+      c.E -=
+        cold *
+        (1 + 0.5 * (S.snow || 0) * (c._sh ? 0 : 1)) *
+        (2 - c.bc) *
+        (c.sleep ? (c.pose === 'curl' ? 0.85 : c.pose === 'sprawl' ? 1.15 : 1) : 1) *
+        (c.age < ADULT ? 1.5 : 1) *
+        (envOf(c)._sh ? 0.2 : c.sleep && c.pile ? 0.4 : c._wd || c.inH ? 0.7 : 1);
+  }
+  if ((S.tick + c.id) % 10 === 0) c.inH = inHedge(c.x, c.y);
+  if (c.E < 0) {
+    c.bc += c.E / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE);
+    c.E = 0;
+    if (!c.starving && c.bc < 1) {
+      c.starving = true;
+      S.starveEp = (S.starveEp || 0) + 1;
+      logEvent(c, 'starve', 'Ran out of energy and started living off its body reserves');
+    }
+  }
+  if (c.bc <= 0) {
+    c.dead = 'Starved';
+    return true;
+  }
+}
+// Moving house and leaving: c.hungT counts hungry ticks (energy under
+// 15; it falls 2 a tick otherwise). A cat that keeps losing contests is
+// pushed to the edge of the colony or leaves; a hungry cat moves its
+// home toward known food; a cat that stays hungry, or very thin, may
+// leave the map.
+function moveOrLeaveWhenHungry(c) {
+  // a cat that keeps going hungry here may give up and try its luck elsewhere (subordinates emigrate from food-limited colonies)
+  c.hungT = c.E < 15 ? (c.hungT || 0) + 1 : Math.max(0, (c.hungT || 0) - 2);
+  // A cat pushed out (by repeated defeats) moves its home 130 or 200 px
+  // away from where it was harried, trying 5 directions, to a spot in the
+  // same patch with a known bowl within 450 px. With nowhere to go, a young
+  // intact tom leaves the map with chance 60% (20% in the old city) and a
+  // young female in poor condition (reserves under 0.85) with chance 25%.
+  // It is then left alone for 10 days (2 if it stays).
+  if (c.pushedOut && (S.tick + c.id) % 60 === 0) {
+    const bully = c.pushedOut;
+    c.pushedOut = null;
+    c.moveOffT = S.tick + 2 * DAY;
+    if (c.hx != null && c.age >= ADULT && !c.hero && !c.leaving && !(c.fem && youngOf(c).length)) {
+      c.moveOffT = S.tick + 10 * DAY;
+      c.hs *= 0.3;
+      const awayX = c.hwx ?? bully.x,
+        awayY = c.hwy ?? bully.y,
+        awayDX = c.hx - awayX,
+        awayDY = c.hy - awayY;
+      let moved = false;
+      // try spots further from the cats doing the harrying, nearer first, keeping some known food within reach (a peripheral range, not a better one)
+      for (const distance of [130, 200])
+        for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) {
+          if (moved) break;
+          const dirX = Math.cos(Math.atan2(awayDY, awayDX) + turn),
+            dirY = Math.sin(Math.atan2(awayDY, awayDX) + turn),
+            newX = c.hx + dirX * distance,
+            newY = c.hy + dirY * distance;
+          if (
+            newX > 15 &&
+            newY > 15 &&
+            newX < W - 15 &&
+            newY < H - 15 &&
+            !water(newX, newY) &&
+            !inRoad(newX, newY) &&
+            tileOf(newX, newY) === tileOf(c.hx, c.hy) &&
+            S.act.some(
+              bowl =>
+                bowl.ti === tileOf(newX, newY) &&
+                Math.hypot(bowl.x - newX, bowl.y - newY) < 450 &&
+                c.kn.has(bowl),
+            )
+          ) {
+            c.hx = newX;
+            c.hy = newY;
+            moved = true;
+          }
+        }
+      const city = LY[tileOf(c.hx, c.hy)].kind === 'city';
+      if (moved) {
+        S.pushMoves = (S.pushMoves || 0) + 1;
+        logEvent(
+          c,
+          'pushed',
+          'Kept getting chased off by ' +
+            catName(bully) +
+            ' and the others and moved to the edge of the colony',
+        );
+      }
+      // nowhere to go: young intact males disperse (less so where cats are dense and ranges packed, e.g. old city), as do young females in poor condition (den competition)
+      else if (
+        P.gens &&
+        c.age < 2 * ADULT &&
+        !c.neut &&
+        ((!c.fem && SR() < (city ? 0.2 : 0.6)) || (c.fem && c.bc < 0.85 && SR() < 0.25))
+      ) {
+        const edgeDists = [c.x, W - c.x, c.y, H - c.y],
+          edge = edgeDists.indexOf(Math.min(...edgeDists));
+        c.leaving = true;
+        c.emi = 1;
+        c.leaveX = edge === 0 ? 2 : edge === 1 ? W - 2 : c.x;
+        c.leaveY = edge === 2 ? 2 : edge === 3 ? H - 2 : c.y;
+        c.tgt = null;
+        c.dec = 0;
+        S.pushLeft = (S.pushLeft || 0) + 1;
+        logEvent(
+          c,
+          'pushed',
+          'Kept losing to ' + catName(bully) + ', found nowhere nearby to go, and left',
+        );
+      }
+    }
+  }
+  // Once a day, a thin (reserves under 0.8) or often-hungry adult (hungry
+  // for over 30% of a day) moves its home 30% of the way toward the nearest
+  // known bowl with over 100 food, if that bowl is over 110 px away.
+  if (
+    (S.tick + c.id) % DAY === 0 &&
+    c.age >= ADULT &&
+    c.hx != null &&
+    (c.bc < 0.8 || c.hungT > 0.3 * DAY)
+  ) {
+    let best = null,
+      bestDist = 1e9;
+    for (const bowl of S.act)
+      if (bowl.stock > 100 && c.kn.has(bowl)) {
+        const dist = Math.hypot(bowl.x - c.hx, bowl.y - c.hy);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = bowl;
+        }
+      }
+    if (best && bestDist > 110) {
+      const newX = c.hx + (best.x - c.hx) * 0.3,
+        newY = c.hy + (best.y - c.hy) * 0.3;
+      if (!water(newX, newY) && !inRoad(newX, newY)) {
+        c.hx = newX;
+        c.hy = newY;
+        S.homeMoves = (S.homeMoves || 0) + 1;
+        if (!c.movedIn) {
+          c.movedIn = 1;
+          logEvent(
+            c,
+            'move',
+            'Kept going hungry and moved its haunts closer to the feeding station',
+          );
+        }
+      }
+    }
+  }
+  // Leaving the map. A grown cat (not a hero, not a mother of unweaned
+  // kittens) that has been hungry for 0.8 of a day with no known bowl over
+  // 100 in its patch leaves with chance 0.5 per day (x0.5 if neutered, x1.3
+  // if under 2x adult age, else x0.8). A thin intact one (reserves under
+  // 0.6) leaves with chance 0.12 per day (x1.6 young, x0.4 older; x0.5
+  // female, x1.5 male).
+  if (
+    P.gens &&
+    c.hungT > 0.8 * DAY &&
+    c.age >= ADULT &&
+    !c.hero &&
+    !c.leaving &&
+    !(c.fem && S.cats.some(kitten => kitten.mom === c && kitten.age < WEAN_A)) &&
+    SR() < (0.5 / DAY) * (c.neut ? 0.5 : 1) * (c.age < 2 * ADULT ? 1.3 : 0.8) &&
+    !S.act.some(bowl => bowl.ti === tileOf(c.hx, c.hy) && bowl.stock > 100 && c.kn.has(bowl))
+  ) {
+    const edgeDists = [c.x, W - c.x, c.y, H - c.y],
+      edge = edgeDists.indexOf(Math.min(...edgeDists));
+    c.leaving = true;
+    c.emi = 1;
+    c.leaveX = edge === 0 ? 2 : edge === 1 ? W - 2 : c.x;
+    c.leaveY = edge === 2 ? 2 : edge === 3 ? H - 2 : c.y;
+    c.tgt = null;
+    c.dec = 0;
+    S.famLeft = (S.famLeft || 0) + 1;
+    logEvent(c, 'disperse', 'Went hungry too long with empty bowls and left to look for food');
+  } else if (
+    P.gens &&
+    c.bc < 0.6 &&
+    c.age >= ADULT &&
+    !c.hero &&
+    !c.leaving &&
+    !c.neut &&
+    !(c.fem && S.cats.some(kitten => kitten.mom === c && kitten.age < WEAN_A)) &&
+    SR() < (0.12 / DAY) * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)
+  ) {
+    const edgeDists = [c.x, W - c.x, c.y, H - c.y],
+      edge = edgeDists.indexOf(Math.min(...edgeDists));
+    c.leaving = true;
+    c.emi = 1;
+    c.leaveX = edge === 0 ? 2 : edge === 1 ? W - 2 : c.x;
+    c.leaveY = edge === 2 ? 2 : edge === 3 ? H - 2 : c.y;
+    c.tgt = null;
+    c.dec = 0;
+    logEvent(c, 'disperse', 'Gave up on this patch and left in search of food');
+  }
+}
+// Reserves above normal are spent down over 14 days, and feed energy back
+// when it is under 70; with energy over 55, reserves below normal are
+// rebuilt (0.06 energy a tick at 80% efficiency). Death of old age past
+// the life span (1.5x with plot armor). Returns true if it died.
+function rebuildReserves(c) {
+  // eating well rebuilds reserves (which costs energy, so a recovering cat has to eat more)
+  if (c.bc > 1) {
+    c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
+    if (c.E < 70) {
+      const amount = Math.min(0.03, (c.bc - 1) * BODY_RESERVE);
+      c.E += amount;
+      c.bc -= amount / BODY_RESERVE;
+    }
+  }
+  if (c.bc < 1 && c.E > 55) {
+    const amount = Math.min(0.06, c.E - 55);
+    c.E -= amount;
+    c.bc = Math.min(
+      1,
+      c.bc + (amount / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE)) * 0.8,
+    );
+    if (c.starving && c.bc > 0.6) {
+      c.starving = false;
+      S.recovered = (S.recovered || 0) + 1;
+      logEvent(c, 'recover', 'Ate enough to recover from starvation');
+    }
+  }
+  if (P.gens && c.age > c.life * (hasPlotArmor(c) ? 1.5 : 1)) {
+    c.dead = 'Old age';
+    return true;
+  }
+}
+// Other illness: a kitten's death chance per tick is 1.5e-5 + 2e-4 x
+// e^(-age / (0.04 years)) (x1.6 with diseases off, since then this stands
+// for them; x(1 + rain)); an adult's 2.5e-6 x(1 + 0.5 x rain); both x
+// immunity x(1 + old age) x0.5 sheltered x0.1 plot armor x(0.5 +
+// parasites) x(1 + 3 x thinness). Returns true if it died.
+function checkDisease(c) {
+  if (c.shel == null || (S.tick + c.id) % 600 === 0) c.shel = sheltered(c);
+  if (
+    SR() <
+    (c.age < ADULT
+      ? (1.5e-5 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet)
+      : 2.5e-6 * (1 + 0.5 * S.wet)) *
+      immunityFactor(c) *
+      (1 + c.old) *
+      (c.shel ? 0.5 : 1) *
+      (hasPlotArmor(c) ? 0.1 : 1) *
+      (0.5 + c.para) *
+      (1 + 3 * thinOf(c))
+  ) {
+    c.dead = 'Disease';
+    return true;
+  }
+}
+// Traps, carried kittens, mothers guarding their young, kittens in the
+// nest, handling by people, and leaving the nest. Returns true when the
+// cat does nothing else this tick (trapped, carried, or a nestling).
+function kittenStages(c) {
+  // a cat in a trap stays in it
+  if (c.inTrap) {
+    c.x = c.inTrap.x;
+    c.y = c.inTrap.y;
+    c.moving = false;
+    c.v = 0;
+    c.sleep = false;
+    return true;
+  }
+  // a kitten being carried to a new nest goes where its mother goes
+  if (c.carriedBy) {
+    const carrier = c.carriedBy;
+    if (carrier.dead || !S.cats.includes(carrier) || carrier.carryKit !== c) {
+      c.carriedBy = null;
+    } else {
+      c.x = carrier.x;
+      c.y = carrier.y;
+      c.sleep = true;
+      c.moving = false;
+      c.v = 0;
+      return true;
+    }
+  }
+  // A mother checks every 10 ticks on her young within 220 px: a strange
+  // tom within 50 px of a nestling, or a fox, dog or raccoon within 60 px
+  // (not one that was scared off), is a threat; a coyote within 90 px is a
+  // worry. She goes to defend with chance 0.9 x (1 - 0.4 x caution). After
+  // a threat or a coyote, at most once in 1.5 days, she plans to move the
+  // nest with chance 25%.
+  if (
+    P.gens &&
+    c.fem &&
+    c.litter &&
+    (S.tick + c.id) % 10 === 0 &&
+    !c.held &&
+    !c.leaving &&
+    !c.carryKit &&
+    (c.hyd ?? 1) >= 0.35 &&
+    !(c.tgt && c.tgt.k === 'defend')
+  ) {
+    const young = youngOf(c);
+    if (young.length) {
+      let threat = null,
+        coyoteNear = false;
+      let kittenSpot = null;
+      for (const kitten of young) {
+        if (Math.hypot(kitten.x - c.x, kitten.y - c.y) > 220) continue;
+        kittenSpot = [kitten.x, kitten.y];
+        if (kitten.nest && kitten.age < NEST_A)
+          near(catGrid, kitten.x, kitten.y, 50, other => {
+            if (
+              isTom(other) &&
+              !other.dead &&
+              other !== c &&
+              kitten.dadId !== other.id &&
+              !sameLine(other, kitten) &&
+              !(kitten.mates && kitten.mates.has(other.id)) &&
+              !(other.avoidT > S.tick)
+            ) {
+              threat = other;
+              return false;
+            }
+          });
+        if (!threat)
+          for (const animal of S.wild)
+            if (
+              animal.ti === tileOf(kitten.x, kitten.y) &&
+              !(animal.scared > S.tick) &&
+              Math.abs(animal.x - kitten.x) < 100 &&
+              Math.abs(animal.y - kitten.y) < 100
+            ) {
+              const dist = Math.hypot(animal.x - kitten.x, animal.y - kitten.y);
+              if (
+                (animal.kind === 'fox' || animal.kind === 'dog' || animal.kind === 'raccoon') &&
+                dist < 60
+              ) {
+                threat = animal;
+                break;
+              }
+              if (animal.kind === 'coyote' && dist < 90) coyoteNear = true;
+            }
+        if (threat) break;
+      }
+      if (threat && SR() < 0.9 * (1 - 0.4 * c.tr.cau)) {
+        c.tgt = {
+          k: 'defend',
+          o: threat,
+          x: threat.x,
+          y: threat.y,
+          kx: kittenSpot[0],
+          ky: kittenSpot[1],
+          t: 0,
+        };
+        c.dec = 20;
+        c.sleep = false;
+        c.nurseT = 0;
+        c.gr = 0;
+      }
+      if (
+        (threat || coyoteNear) &&
+        young.some(kitten => kitten.nest && kitten.age < NEST_A) &&
+        !c.moveNest &&
+        S.tick - (c.lastMove || -1e9) > 1.5 * DAY &&
+        SR() < 0.25 &&
+        (c.lastMove = S.tick)
+      )
+        c.moveNest = { pending: true, why: threat ? 'trouble' : 'a coyote nearby' };
+    }
+  }
+  // in the nest: a kitten can't walk or feed itself; it sleeps curled up until its mother comes back to nurse it
+  if (P.gens && c.nest && c.age < NEST_A) {
+    // an orphaned nestling is fostered by the nearest mother with nestlings
+    // within 500 px
+    if ((S.tick + c.id) % 30 === 0 && (!c.mom || c.mom.dead)) {
+      let fosterMom = null,
+        fosterDist = 500;
+      for (const other of S.cats)
+        if (
+          !other.dead &&
+          other !== c &&
+          other.nestPos &&
+          litterOf(other).some(kitten => kitten.nest && kitten.age < NEST_A)
+        ) {
+          const dist = Math.hypot(other.x - c.x, other.y - c.y);
+          if (dist < fosterDist) {
+            fosterDist = dist;
+            fosterMom = other;
+          }
+        }
+      if (fosterMom) {
+        c.mom = fosterMom;
+        c.nest = fosterMom.nestPos;
+        c.nestHid = (litterOf(fosterMom).find(kitten => kitten.nest) || {}).nestHid;
+        c.fedT = S.tick;
+        fosterMom.litter.push(c);
+        S.fostered = (S.fostered || 0) + 1;
+        logEvent(fosterMom, 'foster', 'Took in an orphaned kitten');
+        logEvent(c, 'foster', 'Orphaned, and taken in by ' + catName(fosterMom));
+      }
+    }
+    if (water(c.nest[0] + c.nOff[0], c.nest[1] + c.nOff[1])) {
+      const drySpot = nearestDry(c.nest[0], c.nest[1]);
+      for (const kitten of c.mom ? litterOf(c.mom) : [c]) if (kitten.nest) kitten.nest = drySpot;
+      if (c.mom) c.mom.nestPos = drySpot;
+      c.nest = drySpot;
+      c.nOff = [0, 0];
+    }
+    // A nestling sleeps curled in the nest and gains 0.025 energy a tick
+    // (warmth); people within 70 px count as handling. Unfed for 650 ticks,
+    // it loses 0.08 a tick.
+    c.x = c.nest[0] + c.nOff[0];
+    c.y = c.nest[1] + c.nOff[1];
+    c.sleep = true;
+    c.pose = 'curl';
+    c.moving = false;
+    c.v = 0;
+    c.E += 0.025;
+    c.sp = 0.5;
+    if (
+      (S.tick + c.id) % 10 === 0 &&
+      S.hum.some(person => Math.hypot(person.x - c.x, person.y - c.y) < 70)
+    )
+      c.hc = (c.hc || 0) + 1;
+    // a newborn that goes unfed for long can't keep itself warm and fades fast
+    if (S.tick - c.fedT > 650) c.E -= 0.08;
+    return true;
+  }
+  if (
+    c.age < WEAN_A &&
+    (S.tick + c.id) % 10 === 0 &&
+    (S.hum.some(person => Math.hypot(person.x - c.x, person.y - c.y) < 70) ||
+      (S.walk && S.walk.some(walker => Math.hypot(walker.x - c.x, walker.y - c.y) < 50)))
+  )
+    c.hc = (c.hc || 0) + 1;
+  // At weaning, handling makes a kitten tamer: up to +0.3, full at 40
+  // counts of handling (one per 10 ticks with people within 70 px or a
+  // passer-by within 50 px).
+  if (c.age === WEAN_A && c.hc) {
+    const tameBoost = 0.3 * Math.min(1, c.hc / 40);
+    c.tr.tame = clamp(c.tr.tame + tameBoost, 0, 1);
+    if (tameBoost > 0.05) {
+      S.socialized = (S.socialized || 0) + 1;
+      logEvent(c, 'social', 'Handled by people as a kitten; grew up tamer');
+    }
+  }
+  if (c.nest && c.age >= NEST_A) {
+    c.nest = null;
+    c.sleep = false;
+    c.tgt = null;
+    c.dec = 0;
+    if (c.mom && !c.mom.dead)
+      logEvent(c, 'wean', 'Opened its eyes on the world and started following ' + catName(c.mom));
+  }
+}
+// A sleeping cat stays asleep unless something wakes it; an awake cat
+// gets sleepy. Returns true while it sleeps on.
+function sleepOrWake(c, isNight) {
+  if (c.sleep) {
+    // asleep: slower metabolism, sleep pressure drains, senses dulled; hunger or a close threat wakes the cat
+    // Asleep it gets back 60% of the base cost (66% in a pile). Sleep
+    // pressure (c.sp, 1 = rested) falls to 0 over 0.45 of a day; a sleep
+    // debt (c.sd) is paid off first, at a rate of a full unit per 0.3 of a
+    // day. Every 60 ticks it counts sleeping cats within 16 px (its pile),
+    // which builds friendship.
+    c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1);
+    if (c.sd > 0) c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
+    else c.sp -= 1 / (0.45 * DAY);
+    c.moving = false;
+    c.v = 0;
+    if ((S.tick + c.id) % 60 === 0) {
+      c.pile = 0;
+      near(catGrid, c.x, c.y, 16, other => {
+        if (other !== c && other.sleep) {
+          c.pile++;
+          if (other.id > c.id) bump(c, other, 0.02);
+        }
+      });
+      if (c.pile > (S.maxPile || 0)) S.maxPile = c.pile;
+      if (c.mc && c.pile && SR() < 0.15) view.say(c, 'purr');
+    }
+    // It wakes when rested (c.sp under 0.12), hungry (energy under 35, or 15
+    // for a nap), thirsty, at the end of a nap, or when startled: a hungry
+    // coyote within 30% of its threat range, a person within 35 px (shy cats
+    // only), or a pile-mate getting up (35% if it is nearly rested).
+    let startle = null;
+    const wakeRange = threatRange(c, isNight) * 0.3;
+    if (S.coys.length)
+      for (const coyote of nearList(coyoteGrid, c.x, c.y, wakeRange))
+        if (coyote.need > 0) {
+          startle = 'a coyote';
+          break;
+        }
+    if (!startle && c.tr.tame < 0.5 && S.hum.length)
+      for (const person of nearList(peopleGrid, c.x, c.y, 35)) {
+        startle = 'a person';
+        break;
+      }
+    // a pile-mate getting up mostly just makes the others shift and settle again; only a cat that's nearly rested gets up too
+    if (!startle && c.pile && c.sp < 0.5 && !(c.sd > 0))
+      near(catGrid, c.x, c.y, 16, other => {
+        if (other !== c && !other.sleep && other.woke === S.tick - 1) {
+          if (SR() < 0.35) startle = 'a pile-mate waking';
+          return false;
+        }
+      });
+    if (c.cool > 0) c.cool--;
+    if (
+      c.sp < 0.12 ||
+      c.E < (c.napT ? 15 : 35) ||
+      c.hyd < 0.12 ||
+      startle ||
+      (c.napT && S.tick >= c.napT)
+    ) {
+      c.sleep = false;
+      c.napT = 0;
+      c.woke = S.tick;
+      c.tgt = null;
+      c.dec = 0;
+      // woken in a pile, it may groom a pile-mate; decide before clearing the pile count (cleared first, this never happened; NOTES.md, 2026-12-22)
+      c.grq = startle ? 'tense' : c.pile && SR() < 0.6 ? 'allo' : 'wake';
+      c.pile = 0;
+      if (startle && startle !== 'a pile-mate waking')
+        logEvent(c, 'startle', 'Woken by ' + startle);
+    } else return true;
+  } else {
+    // Awake: c.sp rises to 1 over 0.33 of a day (x1.5 for kittens, up to
+    // x1.6 when old); once at 1, a sleep debt of up to 2 builds at 1 a day.
+    c.sp = Math.min(1, c.sp + (1 / (0.33 * DAY)) * (c.age < ADULT ? 1.5 : 1) * (1 + 0.6 * c.old));
+    if (c.sp >= 1 && c.age >= WEAN_A) c.sd = Math.min(2, (c.sd || 0) + 1 / DAY);
+  }
+}
+// Looks around every 20 ticks, then checks the current target: drinking,
+// going to bed, a kitten learning to hunt from its mother, the end of
+// play, and starting to groom. Returns true if the cat fell asleep.
+function checkTargetAndGroom(c, isNight) {
+  if ((S.tick + c.id) % 20 === 0 && c.age >= NEST_A) look(c, isNight);
+  if (c.tgt && c.tgt.k === 'prey' && c.tgt.p.gone) c.tgt = null;
+  // A cat that gets no closer to water for 150 ticks gives up on that spot
+  // for a day (60 ticks if it was mostly being chased away).
+  if (c.tgt && c.tgt.k === 'drink') {
+    const dist = Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y);
+    if (c.tgt.bd == null || dist < c.tgt.bd - 2) {
+      c.tgt.bd = dist;
+      c.tgt.bt = S.tick;
+      c.tgt.ft = 0;
+    } else if (S.tick - c.tgt.bt > 150) {
+      if (!c.badW) c.badW = new Map();
+      const diverted = (c.tgt.ft || 0) > 45;
+      if (diverted) S.divertGU = (S.divertGU || 0) + 1;
+      c.badW.set(
+        Math.round(c.tgt.x / 8) + ',' + Math.round(c.tgt.y / 8),
+        S.tick + (diverted ? 60 : DAY),
+      );
+      c._wf = null;
+      c.tgt = null;
+      c.dec = 0;
+      c.drinkT = 0;
+      S.waterGiveUps = (S.waterGiveUps || 0) + 1;
+    }
+  }
+  if (
+    c.tgt &&
+    c.tgt.k === 'drink' &&
+    (Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < 14 ||
+      (!c.tgt.s &&
+        (S.tick + c.id) % 4 === 0 &&
+        (water(c.x + 10, c.y) ||
+          water(c.x - 10, c.y) ||
+          water(c.x, c.y + 10) ||
+          water(c.x, c.y - 10))))
+  ) {
+    c.hyd = 1;
+    if (c.tr.tame < 0.5) {
+      if (night()) S.shyDrinkN = (S.shyDrinkN || 0) + 1;
+      else S.shyDrinkD = (S.shyDrinkD || 0) + 1;
+    }
+    if (c.tgt.s) c.tgt.s.water = Math.max(0, (c.tgt.s.water || 0) - 0.02);
+    S.drinks = (S.drinks || 0) + 1;
+    c.tgt = null;
+    c.dec = 0;
+  }
+  // At its bed (within 6 px) it lies down, unless it is an intact, well
+  // fed adult in the mood for mating.
+  if (
+    c.tgt &&
+    c.tgt.k === 'bed' &&
+    Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < 6 &&
+    !(P.gens && !c.neut && c.E > 85 && c.age > ADULT && c.cool <= 0 && !(c.sd > 0.3))
+  ) {
+    c.sleep = true;
+    c.napT = c.tgt.nap ? S.tick + napLen() : 0;
+    if (c.tgt.nap) S.catnaps = (S.catnaps || 0) + 1;
+    c.pose = poseFor(c, false);
+    c.naps = (c.naps || 0) + 1;
+    logEvent(c, 'nap', null, 'naps');
+    if (c.tgt.with && c.tgt.with.mc) logEvent(c, 'pile', 'Curled up with ' + catName(c.tgt.with));
+    return true;
+  }
+  if (c.tgt && c.tgt.k === 'bed' && c.tgt.with && !c.tgt.with.sleep) c.tgt = null;
+  if (c.pcool > 0) c.pcool--;
+  // a kitten near its awake mother (within 70 px) gains hunting skill,
+  // faster if she is a good hunter (skill over 0.6)
+  if (
+    c.mom &&
+    c.age < ADULT &&
+    (S.tick + c.id) % 10 === 0 &&
+    !c.mom.dead &&
+    !c.mom.sleep &&
+    Math.hypot(c.mom.x - c.x, c.mom.y - c.y) < 70
+  )
+    c.sk += 0.006 * (1 - c.sk) * (c.mom.sk > 0.6 ? 1.5 : 1);
+  if (c.age >= ADULT && c.mom) c.mom = null;
+  if (c.litter && !litterOf(c).some(kitten => kitten.age < WEAN_A)) {
+    c.litter = null;
+    c.nestPos = null;
+  }
+  if (
+    c.tgt &&
+    c.tgt.k === 'play' &&
+    (c.pl <= 0 ||
+      c.E < 45 ||
+      (c.tgt.o &&
+        (c.tgt.o.dead ||
+          c.tgt.o.sleep ||
+          !c.tgt.o.tgt ||
+          c.tgt.o.tgt.k !== 'play' ||
+          c.tgt.o.tgt.o !== c)))
+  ) {
+    // play's over: a worn-out cat flops down right where it is
+    const tired = c.E < 70 || c.sp > 0.55;
+    c.tgt = null;
+    c.pl = 0;
+    c.pcool = 250;
+    c.dec = 0;
+    if (tired && !c.fl && !inRoad(c.x, c.y) && !water(c.x, c.y)) {
+      c.sleep = true;
+      c.pose = poseFor(c, true);
+      c.naps = (c.naps || 0) + 1;
+      S.flops = (S.flops || 0) + 1;
+      logEvent(c, 'flop', 'Played until worn out, then flopped down for a nap', 'naps');
+      return true;
+    }
+  }
+  // start grooming when there's a reason and a quiet moment: after a meal, on waking, after a scare or lost contest, or wet after rain
+  if (
+    !c.gr &&
+    !c.nurseT &&
+    !(
+      c.tgt &&
+      (c.tgt.k === 'play' || c.tgt.k === 'prey' || c.tgt.k === 'carry' || c.tgt.k === 'nurse')
+    ) &&
+    c.E > (c.bc < 1 ? 60 : 20)
+  ) {
+    const why =
+      c.grq ||
+      (S.tick - c.ateT === 12 && SR() < 0.6 ? 'meal' : null) ||
+      (c.wc > 0.35 && (underCover(c) || S.wet < 0.25) && SR() < 0.02 ? 'dry' : null);
+    if (why === 'allo') {
+      c.grq = null;
+      let pick = null,
+        bestFriendship = -1;
+      near(catGrid, c.x, c.y, 20, other => {
+        if (other === c || other.gr || other.nest) return;
+        const friendship = friend(c, other);
+        if (friendship > bestFriendship) {
+          bestFriendship = friendship;
+          pick = other;
+        }
+      });
+      if (pick) {
+        const groomTicks = Math.round(rnd(40, 90));
+        c.gr = groomTicks;
+        c.grO = pick;
+        c.grRole = 'give';
+        if (!pick.sleep) {
+          pick.gr = groomTicks;
+          pick.grO = c;
+          pick.grRole = 'get';
+        }
+        S.alloGr = (S.alloGr || 0) + 1;
+        logEvent(c, 'groom', 'Groomed ' + catName(pick), 'groomed');
+        logEvent(pick, 'groomed', 'Was groomed by ' + catName(c), 'groomedBy');
+      }
+    } else if (why) {
+      c.grq = null;
+      if (why !== 'wake' || SR() < 0.5) {
+        c.gr = Math.round(why === 'tense' ? rnd(20, 40) : rnd(30, 70));
+        c.grO = null;
+        S.selfGr = (S.selfGr || 0) + 1;
+      }
+    }
+  }
+  // friends resting together groom each other, usually the higher-ranked one grooming the other; mothers groom their weanlings
+  if (
+    !c.gr &&
+    !c.nurseT &&
+    (S.tick + c.id) % 40 === 0 &&
+    c.E > 50 &&
+    (isIdle(c) || c.tgt.k === 'bed') &&
+    SR() < 0.5
+  ) {
+    let pick = null,
+      bestFriendship = 0.2;
+    near(catGrid, c.x, c.y, 35, other => {
+      if (
+        other === c ||
+        other.sleep ||
+        other.gr ||
+        other.nest ||
+        other.sprayed > S.tick ||
+        c.sprayed > S.tick ||
+        (!isIdle(other) && !(other.tgt && (other.tgt.k === 'follow' || other.tgt.k === 'bed')))
+      )
+        return;
+      const friendship = friend(c, other) + (other.mom === c || c.mom === other ? 0.6 : 0);
+      if (friendship > bestFriendship) {
+        bestFriendship = friendship;
+        pick = other;
+      }
+    });
+    if (pick) {
+      const other = pick,
+        cGives =
+          other.mom === c
+            ? true
+            : c.mom === other
+              ? false
+              : SR() < (P.hier ? (c.dom >= other.dom ? 0.7 : 0.3) : 0.5),
+        giver = cGives ? c : other,
+        receiver = cGives ? other : c,
+        groomTicks = Math.round(rnd(40, 90));
+      giver.gr = receiver.gr = groomTicks;
+      giver.grO = receiver;
+      receiver.grO = giver;
+      giver.grRole = 'give';
+      receiver.grRole = 'get';
+      S.alloGr = (S.alloGr || 0) + 1;
+      logEvent(giver, 'groom', 'Groomed ' + catName(receiver), 'groomed');
+      logEvent(receiver, 'groomed', 'Was groomed by ' + catName(giver), 'groomedBy');
+    }
+  }
+}
+// The cat chooses what to do (choose() in decisions.js) when its
+// countdown c.dec runs out (every 15 ticks) or it has no target, unless
+// it is playing, grooming or nursing. A hungry cat heading for a bowl with
+// food stays committed (up to 600 ticks), as does a very thirsty one
+// heading for water (up to 500), a mother defending or moving her
+// kittens, and a cat waiting on a perch.
+function chooseWhenDue(c, isNight) {
+  // when a committed trip times out, choose again now: the cat only chooses when c.dec runs out, and 600 is a multiple of its 15-tick cycle, so the time-out never met it (NOTES.md, 2026-12-21)
+  const commit =
+    (c.tgt && c.tgt.k === 'drink' && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500) ||
+    (c.tgt &&
+      c.tgt.k === 'stn' &&
+      c.tgt.s &&
+      (c.hyd ?? 1) >= 0.3 &&
+      Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 &&
+      c.E < (c.fem && c.litter && litterOf(c).some(kitten => kitten.age < WEAN_A) ? 60 : 40) &&
+      c.tgt.s.stock > 3 * BOUT &&
+      (S.act.includes(c.tgt.s) || (P.scraps && S.dumps.includes(c.tgt.s))) &&
+      !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) &&
+      (c.commitT = (c.commitT || 0) + 1) < 600);
+  if (!commit) {
+    if (c.commitT >= 600 || c.drinkT >= 500) c.dec = 0;
+    c.commitT = 0;
+    c.drinkT = 0;
+  }
+  if (c.perchOn && !(c.tgt && c.tgt.k === 'perch')) c.perchOn = 0;
+  const onTask =
+    c.tgt &&
+    (((c.tgt.k === 'defend' || c.tgt.k === 'fetch' || c.tgt.k === 'den') &&
+      (c.carryKit || !((c.hyd ?? 1) < 0.3 || c.E < 12))) ||
+      (c.tgt.k === 'perch' &&
+        c.perchT > 0 &&
+        (c.tgt.wait ? c.E > 8 : c.E > 35) &&
+        (c.hyd ?? 1) > 0.3));
+  if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === 'play') && !c.gr && !c.nurseT) {
+    if ((commit || onTask) && c.tgt) c.dec = 15;
+    else {
+      choose(c, isNight);
+      c.dec = 15;
+    }
+  }
+  if (!c.tgt) c.tgt = { k: 'wander', x: c.x, y: c.y };
+}
+// Where the cat heads this tick and how fast: its target, at its speed
+// trait (half when well fed, energy 88 or more), slowed by snow (up to
+// 30%), thinness (40%), fatness (30%), wounds (35%) and old age (35%).
+// Later phases can change all three.
+function startMove(c) {
+  const traits = c.tr;
+  return {
+    x: c.tgt.x,
+    y: c.tgt.y,
+    speed:
+      (c.E < 88 ? traits.spd : traits.spd * 0.5) *
+      (1 - 0.3 * S.snow) *
+      (1 - 0.4 * thinOf(c)) *
+      (1 - 0.3 * fatOf(c)) *
+      (1 - 0.35 * c.wound) *
+      (1 - 0.35 * c.old),
+  };
+}
+// What the cat does at or toward its target this tick: grooming, nursing,
+// perching to wait for a bowl, defending kittens, moving the nest,
+// walking into a trap, courting, leaving the map, following its mother,
+// or bringing prey to its kittens. Returns true if the cat left the map.
+function actOnTarget(c, move) {
+  const traits = c.tr;
+  if (c.gr > 0) {
+    const other = c.grO;
+    if (other && (other.dead || (!other.sleep && (other.gr <= 0 || other.grO !== c)))) {
+      c.gr = 0;
+      c.grO = null;
+    } else {
+      c.gr--;
+      move.x = c.x;
+      move.y = c.y;
+      move.speed = 0;
+      if (other) {
+        c.head = Math.atan2(other.y - c.y, other.x - c.x);
+        if (c.grRole === 'give') {
+          other.para = Math.max(0, other.para - 0.009);
+          other.wc = Math.max(0, other.wc - 0.006);
+          bump(c, other, 0.0012);
+        }
+      } else {
+        c.para = Math.max(0, c.para - 0.006);
+        c.wc = Math.max(0, c.wc - 0.01);
+      }
+      if (!c.gr) c.grO = null;
+    }
+  } else if (c.nurseT > 0) {
+    c.nurseT--;
+    move.x = c.x;
+    move.y = c.y;
+    move.speed = 0;
+    // nursing: milk passes from mother to kittens (costing her what they gain), and she grooms them as they feed
+    // A mother in poor shape (reserves under 0.6, energy under 20) stops.
+    // Each kitten within 22 px gets up to 0.22 energy a tick (less as weaning
+    // nears and when she is thin); she pays 33% of that for a newborn, rising
+    // to 100% as the kitten grows. Nursing also cleans off parasites.
+    if (c.bc < 0.6 && c.E < 20) c.nurseT = 0;
+    else
+      near(catGrid, c.x, c.y, 22, kitten => {
+        if (
+          kitten.dead ||
+          !((kitten.nest && kitten.age < NEST_A) || (kitten.mom === c && kitten.age < WEAN_A))
+        )
+          return;
+        const milkShare =
+            kitten.age >= NEST_A ? 1 - (0.6 * (kitten.age - NEST_A)) / (WEAN_A - NEST_A) : 1,
+          milk = Math.min(0.22 * milkShare * clamp((c.bc - 0.55) / 0.35, 0.25, 1), 100 - kitten.E),
+          cost = milk * (0.33 + 0.67 * Math.min(1, kitten.age / ADULT));
+        kitten.E += milk;
+        if (c.E > 15) c.E -= cost;
+        else c.bc = Math.max(0.01, c.bc - cost / BODY_RESERVE);
+        kitten.para = Math.max(0, kitten.para - 0.006);
+        kitten.fedT = S.tick;
+        if (kitten.mom !== c) S.communal = (S.communal || 0) + milk;
+        if ((S.tick + kitten.id) % 20 === 0) contact(c, kitten, 1);
+      });
+    if (!c.nurseT) {
+      c.lastNurse = S.tick;
+      c.tgt = null;
+      c.dec = 0;
+      if (c.sp > 0.6 && c.E > 40) {
+        c.sleep = true;
+        c.pose = 'curl';
+        c.naps = (c.naps || 0) + 1;
+      }
+    }
+  } else if (c.carryKit && c.moveNest && !c.moveNest.pending && c.tgt.k !== 'den') {
+    c.tgt = { k: 'den', x: c.moveNest.to[0], y: c.moveNest.to[1] };
+    // On a perch it waits (c.perchT ticks) and, every 10 ticks, checks the
+    // bowl it is waiting for: once no stronger, hungry, unfriendly cat is
+    // there (or the bowl is nearly empty) it goes down to eat or gives up.
+  } else if (c.tgt.k === 'perch') {
+    if (Math.hypot(move.x - c.x, move.y - c.y) < 6) {
+      move.speed = 0;
+      move.x = c.x;
+      move.y = c.y;
+      if (!c.perchOn) {
+        c.perchOn = 1;
+        S.perchUps = (S.perchUps || 0) + 1;
+      }
+      if (--c.perchT <= 0) {
+        c.tgt = null;
+        c.dec = 0;
+        c.perchOn = 0;
+      } else if (c.tgt.wait && (S.tick + c.id) % 10 === 0) {
+        const bowl = c.tgt.wait;
+        let bossNearby = false;
+        near(catGrid, bowl.x, bowl.y, 32, other => {
+          if (
+            other !== c &&
+            !other.dead &&
+            ((other.dom > c.dom && other.E < 90 && friend(c, other) < 0.3) ||
+              standing(c, other) <= -1)
+          ) {
+            bossNearby = true;
+            return false;
+          }
+        });
+        if (!bossNearby || !S.act.includes(bowl) || bowl.stock <= 3 * BOUT) {
+          c.perchOn = 0;
+          c.tgt =
+            S.act.includes(bowl) && bowl.stock > 3 * BOUT
+              ? { k: 'stn', s: bowl, x: bowl.x + rnd(-12, 12), y: bowl.y + rnd(-12, 12) }
+              : null;
+          c.dec = c.tgt ? 15 : 0;
+        }
+      }
+    }
+    // A shy cat (escape trait under 0.5) heading to a bowl, 32 to 80 px away,
+    // with a much stronger rival at it, waits on a perch within 75 px instead
+    // (150 ticks).
+  } else if (
+    c.tgt.k === 'stn' &&
+    c.tgt.s &&
+    c.tr.esc < 0.5 &&
+    c.age >= WEAN_A &&
+    (S.tick + c.id) % 10 === 0 &&
+    (() => {
+      const bowl = c.tgt.s,
+        dist = Math.hypot(bowl.x - c.x, bowl.y - c.y);
+      if (dist < 32 || dist > 80) return false;
+      let bossNearby = false;
+      near(catGrid, bowl.x, bowl.y, 32, other => {
+        if (
+          other !== c &&
+          !other.dead &&
+          ((other.dom > c.dom + 0.5 && other.E < 90 && friend(c, other) < 0.3) ||
+            standing(c, other) <= -1)
+        ) {
+          bossNearby = true;
+          return false;
+        }
+      });
+      return bossNearby;
+    })()
+  ) {
+    const bowl = c.tgt.s,
+      perch = perchNear(bowl.x, bowl.y, 75);
+    if (perch) {
+      c.tgt = { k: 'perch', x: perch.x, y: perch.y, wait: bowl };
+      c.perchT = 150;
+      c.perchOn = 0;
+      S.perchWaits = (S.perchWaits || 0) + 1;
+    }
+    // defending: chase the threat for up to 80 ticks while it stays within
+    // 120 px of the kittens; within 12 px, confront it (momConfront)
+  } else if (c.tgt.k === 'defend') {
+    const other = c.tgt.o;
+    if (
+      !other ||
+      other.dead ||
+      (other.scared > S.tick && other.t == null) ||
+      ++c.tgt.t > 80 ||
+      Math.hypot(other.x - c.tgt.kx, other.y - c.tgt.ky) > 120
+    ) {
+      c.tgt = null;
+      c.dec = 0;
+    } else {
+      c.tgt.x = other.x;
+      c.tgt.y = other.y;
+      if (Math.hypot(other.x - c.x, other.y - c.y) < 12) {
+        momConfront(c, other);
+        c.tgt = null;
+        c.dec = 0;
+      }
+    }
+  } else if (
+    (c.tgt.k === 'fetch' || c.tgt.k === 'den') &&
+    c.moveNest &&
+    (() => {
+      const dist = Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y);
+      if (c.tgt.bd == null || dist < c.tgt.bd - 2) {
+        c.tgt.bd = dist;
+        c.tgt.bt = S.tick;
+        return false;
+      }
+      return S.tick - c.tgt.bt > 150;
+    })()
+  ) {
+    finishMove(c);
+  } else if (c.tgt.k === 'fetch') {
+    const kitten = c.tgt.o;
+    if (!kitten || kitten.dead || !c.moveNest || kitten.carriedBy) {
+      c.tgt = null;
+      c.dec = 0;
+    } else if (Math.hypot(kitten.x - c.x, kitten.y - c.y) < 14) {
+      kitten.carriedBy = c;
+      c.carryKit = kitten;
+      c.tgt = { k: 'den', x: c.moveNest.to[0], y: c.moveNest.to[1] };
+      view.say(c, 'trill');
+    }
+  } else if (c.tgt.k === 'den') {
+    const kitten = c.carryKit;
+    if (Math.hypot(move.x - c.x, move.y - c.y) < 14 && c.moveNest) {
+      if (kitten && !kitten.dead) {
+        kitten.carriedBy = null;
+        kitten.nest = c.moveNest.to;
+        kitten.nOff = [rnd(-5, 5), rnd(-4, 4)];
+        kitten.nestHid = c.moveNest.hid;
+      }
+      c.carryKit = null;
+      c.tgt = null;
+      c.dec = 0;
+    }
+  } else if (c.tgt.k === 'nurse') {
+    if (Math.hypot(move.x - c.x, move.y - c.y) < 12) {
+      c.nurseT = 60;
+      S.nursings = (S.nursings || 0) + 1;
+      logEvent(c, 'nurse', 'Nursed the kittens', 'nursed');
+    }
+  } else if (c.tgt.k === 'trap') {
+    const trap = c.tgt.t;
+    if (trap.caught || trap.done) {
+      c.tgt = null;
+      c.dec = 0;
+    } else if (Math.hypot(trap.x - c.x, trap.y - c.y) < 6) {
+      trap.caught = c;
+      c.inTrap = trap;
+      c.tgt = null;
+      logEvent(c, 'trapped', 'Walked into a trap');
+    }
+  } else if (c.tgt.k === 'court' && c.court) {
+    move.x = c.court.x + Math.cos(c.id) * 16;
+    move.y = c.court.y + Math.sin(c.id) * 16;
+  } else if (c.tgt.k === 'leave') {
+    if (Math.hypot(move.x - c.x, move.y - c.y) < 14) {
+      c.dead = 'Dispersed';
+      return true;
+    }
+  } else if (c.tgt.k === 'follow' && c.mom && !c.mom.dead) {
+    move.x = c.mom.x + Math.cos(c.id) * 12;
+    move.y = c.mom.y + Math.sin(c.id) * 12;
+    move.speed = Math.min(move.speed * 1.1, traits.spd * 1.2);
+    // bringing prey to a kitten: up to 400 ticks; the kitten gets 90% of
+    // its value and some hunting skill
+  } else if (c.tgt.k === 'carry') {
+    const kitten = c.carryK;
+    if (!kitten || kitten.dead || kitten.age >= WEAN_A || ++c.carryT > 400) {
+      gain(c, c.carryV || 0, c.carryP || PALATABILITY.mouse);
+      c.carryK = null;
+      c.tgt = null;
+      c.dec = 0;
+    } else {
+      move.x = kitten.x;
+      move.y = kitten.y;
+      if (Math.hypot(kitten.x - c.x, kitten.y - c.y) < 9) {
+        gain(kitten, (c.carryV || 10) * 0.9);
+        kitten.sk += 0.04 * (1 - kitten.sk);
+        S.carried = (S.carried || 0) + 1;
+        logEvent(c, 'carry', 'Brought a mouse back for the kittens');
+        logEvent(kitten, 'gift', catName(c) + ' brought back a mouse to practice on');
+        c.carryK = null;
+        c.tgt = null;
+        c.dec = 0;
+      }
+    }
+  }
+}
+// Play: it costs 0.02 energy a tick, rests the cat a little and builds
+// hunting skill (faster for kittens). With a playmate the two take turns
+// chasing (each catch builds friendship); alone, it bats at spots 25 to
+// 55 px away.
+function play(c, move) {
+  const traits = c.tr;
+  if (!c.tgt) c.tgt = { k: 'wander', x: c.x, y: c.y };
+  if (c.tgt.k === 'play') {
+    c.pl--;
+    c.E -= 0.02;
+    c.sp = Math.min(1, c.sp + 0.0006);
+    c.sk += 0.0015 * (1 - c.sk) * (c.age < ADULT ? 1.5 : 1);
+    move.speed = traits.spd * 1.1;
+    const playmate = c.tgt.o;
+    if (playmate) {
+      const dist = Math.hypot(playmate.x - c.x, playmate.y - c.y) || 1;
+      if (c.tgt.chase) {
+        move.x = playmate.x;
+        move.y = playmate.y;
+        if (dist < 9) {
+          c.tgt.chase = false;
+          playmate.tgt.chase = true;
+          bump(c, playmate, 0.012);
+          S.plays = (S.plays || 0) + 1;
+          if (c.mc || playmate.mc)
+            logEvent(
+              c.mc ? c : playmate,
+              'play',
+              'Played chase with ' + catName(c.mc ? playmate : c),
+              'plays',
+            );
+        }
+      } else {
+        move.x = c.x + ((c.x - playmate.x) / dist) * 40 + Math.cos(S.tick * 0.05 + c.id) * 15;
+        move.y = c.y + ((c.y - playmate.y) / dist) * 40 + Math.sin(S.tick * 0.05 + c.id) * 15;
+        if (water(move.x, move.y) || inRoad(move.x, move.y)) {
+          move.x = playmate.x + ((c.y - playmate.y) / dist) * 30;
+          move.y = playmate.y - ((c.x - playmate.x) / dist) * 30;
+        }
+      }
+    } else if (Math.hypot(move.x - c.x, move.y - c.y) < 6) {
+      const angle = rnd(0, 6.28),
+        radius = rnd(25, 55),
+        spotX = c.x + Math.cos(angle) * radius,
+        spotY = c.y + Math.sin(angle) * radius;
+      if (!water(spotX, spotY) && !inRoad(spotX, spotY) && !crossesWater(c.x, c.y, spotX, spotY)) {
+        c.tgt.x = spotX;
+        c.tgt.y = spotY;
+      }
+      if (c.mc) logEvent(c, 'play', 'Batted a leaf around', 'plays');
+    }
+  }
+}
+// Stalking: a hunting or patrolling cat marks the danger grid for mice.
+// Closing on prey it slows to 0.9 to 1.3 px a tick (birds within 80 px;
+// cautious cats within 38 px), then rushes within 16 px or when the prey
+// runs. After 80 ticks of chasing up close it gives up on that one.
+function stalkPrey(c, move) {
+  const traits = c.tr;
+  if (c.tgt.k === 'prey' || c.tgt.k === 'patrol') DG[dangerGridIndex(c.x, c.y)] += 0.004;
+  if (c.tgt.k === 'prey') {
+    const prey = c.tgt.p;
+    move.x = prey.x;
+    move.y = prey.y;
+    const preyDist = Math.hypot(prey.x - c.x, prey.y - c.y);
+    if (preyDist <= 16 && c.amb == null) c.amb = !prey.run;
+    if (preyDist > 24) c.amb = null;
+    if (prey.bird && preyDist < 80 && preyDist > 16) move.speed = traits.cau < 0.3 ? 1.3 : 0.9;
+    else if (traits.cau >= 0.5 && preyDist < 38 && preyDist > 16 && !prey.run) move.speed = 0.9;
+    else if (preyDist <= 16 || prey.run) move.speed = traits.spd * RUSH_SPEED;
+    if (prey.run || preyDist < 40) {
+      if (++c.chase > 80) {
+        prey.fear = Math.min(1, (prey.fear || 0) + 0.3);
+        c.ign = prey;
+        c.tgt = null;
+        c.chase = 0;
+        logEvent(c, 'miss', null, 'missed');
+        move.x = c.x;
+        move.y = c.y;
+      }
+    }
+  } else c.chase = 0;
+}
+// People, coyotes and wild animals near the cat. The first threat found
+// sets c.fl (why it is fleeing) and where it goes.
+function reactToThreats(c, move, isNight) {
+  const traits = c.tr;
+  if (S.hum.length)
+    // A shy cat (tameness under 0.5) flees 60 px from a person within 40 to
+    // 150 px (closer the tamer; much closer when desperate or thirsty); a
+    // tame, hungry one goes up to a caretaker waiting at a bowl within 170
+    // px.
+    for (const person of nearList(peopleGrid, c.x, c.y, 260)) {
+      const dist = Math.hypot(c.x - person.x, c.y - person.y) || 1,
+        tameness = tameTo(c, person);
+      if (
+        tameness < 0.5 &&
+        dist <
+          (40 + (1 - tameness) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)
+      ) {
+        c.fl = 'hum';
+        move.x = c.x + ((c.x - person.x) / dist) * 60;
+        move.y = c.y + ((c.y - person.y) / dist) * 60;
+        move.speed = traits.spd * 1.2;
+        break;
+      }
+      if (
+        person.kind === 'care' &&
+        person.wait > 0 &&
+        tameness >= 0.5 &&
+        c.E < 85 &&
+        dist < 170 &&
+        (c.hyd ?? 1) >= 0.3
+      ) {
+        c.fl = 'care';
+        if (SR() < 0.01) view.say(c, 'meow');
+        move.x = person.x + Math.cos(c.id) * 14;
+        move.y = person.y + Math.sin(c.id) * 14;
+        break;
+      }
+    }
+  // passers-by: a very shy cat (under 0.3) steps 40 px away from one within
+  // 30 px; a tame, hungry cat goes up to one with snacks
+  if (!c.fl && S.walk.length && !c.sleep) {
+    const tameness = tameTo(c, null);
+    for (const walker of nearList(walkerGrid, c.x, c.y, 120)) {
+      const dist = Math.hypot(c.x - walker.x, c.y - walker.y) || 1;
+      if (tameness < 0.3 && dist < 30) {
+        c.fl = 'hum';
+        move.x = c.x + ((c.x - walker.x) / dist) * 40;
+        move.y = c.y + ((c.y - walker.y) / dist) * 40;
+        break;
+      }
+      if (tameness >= 0.5 && c.E < 75 && walker.food > 0 && (c.hyd ?? 1) >= 0.3) {
+        c.fl = 'walk';
+        move.x = walker.x + Math.cos(c.id) * 10;
+        move.y = walker.y + Math.sin(c.id) * 10;
+        break;
+      }
+    }
+  }
+  // A hungry coyote within the cat's threat range: it runs at 1.5x speed
+  // to a tree or shed within 160 px if there is one (staying put if already
+  // safe), else 80 px straight away.
+  if (S.coys.length) {
+    const range = threatRange(c, isNight);
+    for (const coyote of nearList(coyoteGrid, c.x, c.y, range)) {
+      if (coyote.need <= 0) continue;
+      const dist = Math.hypot(c.x - coyote.x, c.y - coyote.y) || 1;
+      if (dist < range) {
+        c.fl = 'coy';
+        move.speed = traits.spd * 1.5;
+        if (safeSpot(c)) {
+          move.x = c.x;
+          move.y = c.y;
+          move.speed = 0;
+          break;
+        }
+        const refugeSpot = refuge(c, Math.min(160, dist * 1.2));
+        if (refugeSpot) {
+          move.x = refugeSpot[0];
+          move.y = refugeSpot[1];
+          if (!c.ref) {
+            c.ref = 1;
+            S.refuges++;
+            logEvent(
+              c,
+              'refuge',
+              'Escaped a coyote by ' +
+                (atTree(refugeSpot[0], refugeSpot[1]) ? 'climbing a tree' : 'hiding in a shed'),
+            );
+          }
+        } else {
+          move.x = c.x + ((c.x - coyote.x) / dist) * 80;
+          move.y = c.y + ((c.y - coyote.y) / dist) * 80;
+          logEvent(c, 'coy', 'Spotted a coyote and ran');
+        }
+        break;
+      }
+    }
+  }
+  // Wild animals: how close is too close depends on the kind. A dog
+  // chasing it: 200 px; a passing dog 50 px (100 if it was chased by that
+  // dog before, 30 if the dog is resting away from food; half when the cat
+  // is very thirsty); a fox 90 px for kittens; a raccoon 45 px (less when
+  // desperate); a skunk 32 px; an opossum 25 px for cautious cats. From a
+  // dog or fox it runs at 1.5x to a refuge within 170 px; otherwise it moves
+  // 55 px away.
+  if (!c.fl && S.wild.length && !c.nest)
+    for (const animal of nearList(wildGrid, c.x, c.y, 200)) {
+      const dist = Math.hypot(c.x - animal.x, c.y - animal.y) || 1;
+      // a dog chasing the cat sends it running; one just passing gets a wide berth, one lying down resting only a small one, and a badly thirsty cat cuts it finer
+      const fleeRange =
+        animal.kind === 'dog'
+          ? animal.chase === c
+            ? 200
+            : (animal.rest > 0 &&
+              !(animal.food && Math.hypot(animal.x - animal.food.x, animal.y - animal.food.y) < 50)
+                ? 30
+                : c.dogFear && c.dogFear.get(animal.id) > S.tick
+                  ? 100
+                  : 50) * ((c.hyd ?? 1) < 0.2 ? 0.5 : 1)
+          : animal.kind === 'fox'
+            ? c.age < WEAN_A * 1.5
+              ? 90
+              : 0
+            : animal.kind === 'raccoon'
+              ? WILD.raccoon.r * (1 - 0.5 * desperation(c))
+              : animal.kind === 'skunk'
+                ? 32
+                : animal.kind === 'opossum' && traits.cau > 0.6
+                  ? 25
+                  : 0;
+      if (dist < fleeRange) {
+        c.fl = 'wild';
+        move.speed = traits.spd * (animal.kind === 'dog' || animal.kind === 'fox' ? 1.5 : 1.1);
+        if (animal.kind === 'dog' || animal.kind === 'fox') {
+          if (safeSpot(c)) {
+            move.x = c.x;
+            move.y = c.y;
+            move.speed = 0;
+            break;
+          }
+          const refugeSpot = refuge(c, Math.min(170, dist * 1.3));
+          if (refugeSpot) {
+            move.x = refugeSpot[0];
+            move.y = refugeSpot[1];
+            if (animal.chase === c && !c.ref2) {
+              c.ref2 = 1;
+              S.refuges++;
+              logEvent(
+                c,
+                'refuge',
+                'Escaped a dog by ' +
+                  (atTree(refugeSpot[0], refugeSpot[1])
+                    ? 'climbing a tree'
+                    : 'ducking into shelter'),
+              );
+            }
+            break;
+          }
+        }
+        move.x = c.x + ((c.x - animal.x) / dist) * 55;
+        move.y = c.y + ((c.y - animal.y) / dist) * 55;
+        break;
+      }
+    }
+}
+// A cat that flees stops grooming or nursing. To reach a target across
+// water it follows a route over a bridge (route() in routing.js; checked
+// again every 40 ticks), or heads for the nearest bridge within 1,600 px
+// of total travel.
+function followRoute(c, move) {
+  if (c.fl !== 'wild') c.ref2 = 0;
+  if (c.fl && (c.gr || c.nurseT)) {
+    if (c.grO) {
+      c.grO.gr = 0;
+      c.grO.grO = null;
+    }
+    c.gr = 0;
+    c.grO = null;
+    c.nurseT = 0;
+    if (c.fl === 'coy' || c.fl === 'hum') c.grq = 'tense';
+  }
+  if (c.fl !== 'coy') c.ref = 0;
+  if (!c.fl && c.tgt && (c._vt !== c.tgt || (S.tick + c.id) % 40 === 0)) {
+    if (c._vt !== c.tgt) {
+      c._vt = c.tgt;
+      c.rt = null;
+    }
+    c.via = null;
+    if (c.rt) {
+      const waypoint = c.rt.p[c.rt.i];
+      if (!waypoint || crossesWater(c.x, c.y, waypoint[0], waypoint[1])) c.rt = null;
+    }
+    if (
+      !c.rt &&
+      Math.hypot(move.x - c.x, move.y - c.y) > 30 &&
+      crossesWater(c.x, c.y, move.x, move.y)
+    ) {
+      const found =
+        c.tgt.k === 'prey' || c.tgt.k === 'play' ? null : route(c.x, c.y, move.x, move.y);
+      if (found && found.pts.length > 1) {
+        c.rt = { p: found.pts, i: 0 };
+        S.routed = (S.routed || 0) + 1;
+      } else if (BRIDGES.length) {
+        let best = null,
+          bestDist = 1e9;
+        for (const bridge of BRIDGES) {
+          const dist =
+            Math.hypot(bridge[0] - c.x, bridge[1] - c.y) +
+            Math.hypot(move.x - bridge[0], move.y - bridge[1]);
+          if (dist < bestDist && dist < 1600 && !crossesWater(c.x, c.y, bridge[0], bridge[1])) {
+            bestDist = dist;
+            best = bridge;
+          }
+        }
+        c.via = best;
+      }
+    }
+  }
+  if (c.rt && !c.fl) {
+    const points = c.rt.p;
+    while (
+      c.rt.i < points.length &&
+      Math.hypot(points[c.rt.i][0] - c.x, points[c.rt.i][1] - c.y) < 12
+    )
+      c.rt.i++;
+    if (c.rt.i >= points.length - 1) c.rt = null;
+    else {
+      move.x = points[c.rt.i][0];
+      move.y = points[c.rt.i][1];
+    }
+  } else if (c.via && !c.fl) {
+    if (Math.hypot(c.via[0] - c.x, c.via[1] - c.y) < 10) c.via = null;
+    else {
+      move.x = c.via[0];
+      move.y = c.via[1];
+    }
+  }
+}
+// Roads and the step itself. Returns the distance to the goal (before the
+// step), which the pounce uses.
+function takeStep(c, move, isNight) {
+  const traits = c.tr;
+  const wasOnRoad = inRoad(c.x, c.y);
+  // On a road a cat hurries (1.6x speed); at night, with a car within 90
+  // px, it may freeze in the headlights (35%, for 12 ticks).
+  if (wasOnRoad && c.fl !== 'coy') {
+    move.speed = Math.max(move.speed, traits.spd * 1.6);
+    if (isNight && !c.froze && S.cars.some(car => Math.hypot(car.x - c.x, car.y - c.y) < 90)) {
+      c.froze = SR() < 0.35 ? 12 : -1;
+    }
+    if (c.froze > 0) {
+      c.froze--;
+      move.speed = 0;
+      c.fl = 'road';
+    }
+  } else c.froze = 0;
+  if (c.inH && c.tgt && c.tgt.k === 'prey' && move.speed < 1.5) move.speed *= 0.85;
+  if (c.sd > 0) move.speed *= 1 - 0.1 * tiredness(c);
+  c.v = move.speed;
+  const dx = move.x - c.x,
+    dy = move.y - c.y,
+    goalDist = Math.hypot(dx, dy);
+  c.moving = goalDist > 2 && move.speed > 0;
+  if (goalDist > 1 && move.speed > 0) {
+    let nextX = c.x + (dx / goalDist) * Math.min(move.speed, goalDist),
+      nextY = c.y + (dy / goalDist) * Math.min(move.speed, goalDist);
+    [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, c);
+    // Stepping onto a road: once per crossing it decides whether to look
+    // (chance 0.45 + 0.55 x caution + road fear; always with plot armor). A
+    // cat that looked waits at the curb while a car within its detection
+    // range (sight, or 4x hearing, up to 600 px, less in rain) is heading its
+    // way and would arrive before the cat could cross (44 px at 1.6x speed,
+    // times its own safety margin); after 240 ticks it gives up.
+    if (!wasOnRoad && inRoad(nextX, nextY)) {
+      if (c.looked === null) {
+        c.looked = hasPlotArmor(c) || SR() < Math.min(1, 0.45 + 0.55 * traits.cau + c.rf);
+        c.wait = 0;
+      }
+      const detectRange =
+        (1 - 0.3 * wetNow()) *
+        Math.min(
+          600,
+          Math.max(sightRange(c, isNight), hearingRange(c) * 4) * (0.6 + 0.4 * (traits.cau + c.rf)),
+        );
+      if (c.margin == null) c.margin = rnd(0.4, 2.6) * (1 + c.rf);
+      const crossTime = 44 / (traits.spd * 1.6);
+      if (
+        c.looked &&
+        S.cars.some(car => {
+          const fromCarX = c.x - car.x,
+            fromCarY = c.y - car.y,
+            dist = Math.hypot(fromCarX, fromCarY);
+          return (
+            dist < detectRange &&
+            fromCarX * car.hx + fromCarY * car.hy > -30 &&
+            Math.abs(-fromCarX * car.hy + fromCarY * car.hx) < 80 &&
+            dist / 22 < crossTime * c.margin + 2
+          );
+        })
+      ) {
+        nextX = c.x;
+        nextY = c.y;
+        c.moving = false;
+        c.fl = 'road';
+        if (++c.wait > 240) {
+          c.tgt = null;
+          c.dec = 0;
+          c.wait = 0;
+        }
+      } else if (nextX !== c.x || nextY !== c.y) {
+        S.cross++;
+        c.crossFrom = [c.x, c.y];
+      }
+      // off the road, clear the curb-wait count: a leftover count kept the unstick rescue (which skips cats waiting at a curb) off for good (NOTES.md, 2026-12-21)
+    } else if (!inRoad(nextX, nextY)) {
+      if (
+        c.crossFrom &&
+        wasOnRoad &&
+        c.mc &&
+        Math.hypot(nextX - c.crossFrom[0], nextY - c.crossFrom[1]) > 30
+      )
+        logEvent(c, 'cross', 'Crossed the road');
+      if (!inRoad(nextX, nextY)) c.crossFrom = null;
+      c.looked = null;
+      c.margin = null;
+      c.wait = 0;
+    }
+    c.head = Math.atan2(nextY - c.y, nextX - c.x) || c.head;
+    c.x = clamp(nextX, 6, W - 6);
+    c.y = clamp(nextY, 6, H - 6);
+  }
+  // A car within 22 px along and 12 px across: the cat leaps clear with
+  // chance 0.55 + 0.35 x caution + 0.1 x road fear - 0.3 x fatness - 0.2 x
+  // tiredness. If not: with plot armor it is clipped (-15 energy) 90% of
+  // the time; otherwise it survives badly hurt with chance 60% on a main
+  // road to 85% in an alley (+25% in the old city, at most 95%; halved if
+  // already wounded), else it dies, and cats within 160 px grow warier of
+  // roads. A car within 70 by 30 px is a near miss: road fear +0.35.
+  if (inRoad(c.x, c.y))
+    for (const car of S.cars) {
+      const fromCarX = c.x - car.x,
+        fromCarY = c.y - car.y,
+        alongDist = Math.abs(fromCarX * car.hx + fromCarY * car.hy),
+        sideDist = Math.abs(-fromCarX * car.hy + fromCarY * car.hx);
+      if (
+        alongDist < 22 &&
+        sideDist < 12 &&
+        SR() < 0.55 + 0.35 * traits.cau + 0.1 * c.rf - 0.3 * fatOf(c) - 0.2 * tiredness(c) &&
+        !c.inTrap
+      ) {
+        // leap 18 px sideways, away from the car's line
+        const jumpX = c.x + -car.hy * Math.sign(-fromCarX * car.hy + fromCarY * car.hx || 1) * 18,
+          jumpY = c.y + car.hx * Math.sign(-fromCarX * car.hy + fromCarY * car.hx || 1) * 18;
+        if (!water(jumpX, jumpY)) {
+          c.x = jumpX;
+          c.y = jumpY;
+        }
+        c.nm = S.tick;
+        c.rf = Math.min(1, c.rf + 0.2);
+        S.near++;
+        S.dodged = (S.dodged || 0) + 1;
+        logEvent(c, 'dodge', 'Leapt clear of a car at the last moment');
+      } else if (alongDist < 22 && sideDist < 12) {
+        if (hasPlotArmor(c) && SR() < 0.9) {
+          logEvent(c, 'carx', 'Clipped by a car and limped away');
+          c.E -= 15;
+        } else if (
+          SR() <
+          Math.min(
+            0.95,
+            ({ main: 0.6, access: 0.7, street: 0.75, lane: 0.85, alley: 0.85 }[
+              (ROADS[roadIdx(c.x, c.y) - 1] || {}).k
+            ] || 0.6) + (patchAt(c.x, c.y).kind === 'city' ? 0.25 : 0),
+          ) *
+            (c.wound < 0.5 ? 1 : 0.5)
+        ) {
+          // struck but alive, badly hurt (survival chances by road kind are a tuning guess; docs/SOURCES.md, area 4)
+          c.wound = Math.min(1, c.wound + 0.8);
+          S.carInjured = (S.carInjured || 0) + 1;
+          logEvent(c, 'carhurt', 'Hit by a car but survived, badly hurt');
+        } else {
+          c.dead = 'Hit by car';
+          near(catGrid, c.x, c.y, 160, other => {
+            if (other !== c) other.rf = Math.min(1, other.rf + 0.25);
+          });
+        }
+      } else if (alongDist < 70 && sideDist < 30 && S.tick - c.nm > 60) {
+        c.nm = S.tick;
+        c.rf = Math.min(1, c.rf + 0.35);
+        S.near++;
+        logEvent(c, 'nearmiss', 'Nearly hit by a car; warier of the road now');
+      }
+    }
+  return goalDist;
+}
+// The pounce, within 7 px of the prey. Catch chance: 1 - Dodge setting,
+// -0.2 for a bird, -0.55 for a rat (-0.7 big), -0.15 for a rabbit; +0.25
+// from ambush, -0.15 against fresh prey (not from ambush); +(skill -
+// 0.55) x 0.5; minus 0.25 x thinness, 0.4 x fatness, 0.2 x wound, 0.15 x
+// old age, 0.15 x tiredness, 0.3 x snow (mice), and in the woods 0.12 x
+// the open share; kept within 3% to 97%; 0 for prey hidden in a pile.
+function pounce(c, goalDist) {
+  // the pounce
+  if (c.tgt && c.tgt.k === 'prey' && goalDist < 7) {
+    const prey = c.tgt.p,
+      fresh = prey.stam > 30,
+      catchChance = prey.hid
+        ? 0
+        : clamp(
+            1 -
+              P.dodge -
+              (prey.bird ? 0.2 : prey.rat ? (prey.big ? 0.7 : 0.55) : prey.rabbit ? 0.15 : 0) +
+              (c.amb ? 0.25 : 0) -
+              (fresh && !c.amb ? 0.15 : 0) +
+              (c.sk - 0.55) * 0.5 -
+              0.25 * thinOf(c) -
+              0.4 * fatOf(c) -
+              0.2 * c.wound -
+              0.15 * (c.old || 0) -
+              0.15 * tiredness(c) -
+              (!prey.bird && !prey.rat && !prey.rabbit ? 0.3 * (S.snow || 0) : 0) -
+              (c._wd ? 0.12 * (1 - woodsCover()) : 0),
+            0.03,
+            0.97,
+          ) *
+          // a grown rabbit nearly always gets away (a tuning guess; docs/design/rabbits.md)
+          (prey.rabbit && prey.grown ? 0.02 : 1);
+    // a missed bird flies away; a missed mouse, rat or rabbit runs off (up to
+    // 18 px at once), a little more afraid, and a big rat bites back 15% of
+    // the time
+    if (prey.bird && SR() > catchChance) {
+      prey.gone = 1;
+      S.birdsGone++;
+      c.amb = null;
+      c.tgt = null;
+      logEvent(c, 'dodge', null, 'missed');
+    } else if (!prey.bird && SR() > catchChance) {
+      if (prey.rat && prey.big && SR() < 0.15) {
+        c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
+        S.ratBites = (S.ratBites || 0) + 1;
+        logEvent(c, 'ratbite', 'Bitten by a rat it tried to take');
+      }
+      prey.run = 1;
+      prey.stam = Math.min(60, prey.stam + 20);
+      if (!prey.bird) prey.fear = Math.min(1, (prey.fear || 0) + 0.25);
+      prey.wx = clamp(prey.x + rnd(-60, 60), 5, W - 5);
+      prey.wy = clamp(prey.y + rnd(-60, 60), 5, H - 5);
+      const escapeDist = Math.hypot(prey.x - c.x, prey.y - c.y) || 1,
+        jumpX = clamp(
+          prey.x + ((prey.x - c.x) / escapeDist) * Math.min(18, 2.5 * escapeDist),
+          5,
+          W - 5,
+        ),
+        jumpY = clamp(
+          prey.y + ((prey.y - c.y) / escapeDist) * Math.min(18, 2.5 * escapeDist),
+          5,
+          H - 5,
+        );
+      if (!water(jumpX, jumpY) && !inRoad(jumpX, jumpY)) {
+        prey.x = jumpX;
+        prey.y = jumpY;
+      }
+      c.amb = null;
+      S.dodges++;
+      logEvent(c, 'dodge', null, 'missed');
+      c.chase += 25;
+      c.sk += 0.015 * (1 - c.sk);
+      // A catch: cats within 22 px after the same prey share it. Value: PREY_V
+      // x 1 for a mouse (birds and rats by their own factors; rabbits by size).
+      // It gives the cat some water (with the Heat option), marks the danger grid,
+      // becomes a hunting spot, scares mice within 50 px and builds skill. A
+      // mother with weaned kittens nearby brings it to the hungriest one within
+      // 350 px (85% of the time if one is under 60 energy, else 50%). A lone
+      // cat eats it; what it can't eat (over full, by appetite) is left as a
+      // leftover. Several cats fight over it (rabbits: they fight over at most
+      // one bowl feeding and share the rest).
+    } else {
+      c.amb = null;
+      const sharers = [c];
+      near(catGrid, prey.x, prey.y, 22, other => {
+        if (other !== c && other.tgt && other.tgt.p === prey) sharers.push(other);
+      });
+      prey.gone = 1;
+      c.chase = 0;
+      const kind = preyKind(prey),
+        mealValue = prey.rabbit
+          ? rabbitMeal(prey)
+          : PREY_V *
+            (prey.bird ? BIRD_VALUE : prey.rat ? (prey.big ? BIG_RAT_VALUE : RAT_VALUE) : 1),
+        remains = prey.rabbit ? rabbitRemains(prey) : 0;
+      S.kills[kind]++;
+      if (prey.rabbit) loseRabbit(prey, 'cat');
+      if (P.heat)
+        c.hyd = Math.min(
+          1,
+          (c.hyd ?? 1) + (prey.bird ? 0.2 : prey.rat ? 0.3 : prey.rabbit ? 0.4 : 0.15),
+        );
+      DG[dangerGridIndex(prey.x, prey.y)] += 1;
+      if (!prey.bird)
+        c.huntSpot = [
+          prey.x,
+          prey.y,
+          Math.min(
+            3,
+            (c.huntSpot && Math.hypot(c.huntSpot[0] - prey.x, c.huntSpot[1] - prey.y) < 60
+              ? c.huntSpot[2]
+              : 0) + 1,
+          ),
+        ];
+      if (!prey.bird)
+        near(preyGrid, prey.x, prey.y, 50, other => {
+          if (!other.bird) other.fear = Math.min(1, (other.fear || 0) + 0.12);
+        });
+      c.sk += 0.03 * (1 - c.sk);
+      let kittenToFeed = null;
+      if (
+        sharers.length === 1 &&
+        !prey.bird &&
+        SR() <
+          (litterOf(c).some(kitten => !kitten.nest && kitten.age < WEAN_A && kitten.E < 60)
+            ? 0.85
+            : 0.5)
+      ) {
+        let lowestEnergy = 1e9;
+        for (const kitten of litterOf(c))
+          if (
+            !kitten.nest &&
+            kitten.age < WEAN_A &&
+            Math.hypot(kitten.x - c.x, kitten.y - c.y) < 350 &&
+            kitten.E < lowestEnergy
+          ) {
+            lowestEnergy = kitten.E;
+            kittenToFeed = kitten;
+          }
+      }
+      setEatingPalatability(PALATABILITY[kind]);
+      if (kittenToFeed) {
+        c.carryK = kittenToFeed;
+        c.carryV = mealValue;
+        c.carryP = eatingPalatability;
+        c.carryT = 0;
+        logEvent(c, 'catch', null, 'caught');
+      } else if (sharers.length === 1) {
+        const energyBefore = c.E;
+        gain(c, mealValue);
+        const surplus = Math.max(0, mealValue - Math.max(0, 100 - energyBefore)),
+          leftover = surplus * (1 - appetite(c, eatingPalatability)) + remains;
+        if (leftover >= 2) {
+          S.left.push({
+            x: prey.x,
+            y: prey.y,
+            ti: tileOf(prey.x, prey.y),
+            t: S.tick,
+            food: leftover,
+            prey: kind,
+          });
+          S.leftN = (S.leftN || 0) + 1;
+          if (energyBefore >= 90)
+            logEvent(c, 'leftkill', 'Caught a ' + kind + ' when already full and left most of it');
+        }
+      } else if (prey.rabbit) {
+        // they fight over no more than a bowl's worth and share the rest: a fight costs in proportion to the prize
+        resolveContest(sharers, Math.min(mealValue, BOUT));
+        for (const eater of sharers) gain(eater, Math.max(0, mealValue - BOUT) / sharers.length);
+      } else resolveContest(sharers, mealValue);
+      setEatingPalatability(PALATABILITY.kibble);
+      S.eaten++;
+      for (const eater of sharers) eater.tgt = null;
+    }
+  }
+}
+// Calls, heat, mating and birth.
+function breed(c) {
+  if (P.voc && (S.tick + c.id) % 30 === 0) {
+    if (c.estrus > 0 && SR() < 0.08) view.say(c, 'yowl');
+    else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, 'mew');
+  }
+  if (c.cool > 0) c.cool--;
+  // heat, pregnancy and litters (rates and sources: docs/SOURCES.md, area 2)
+  // An intact adult female with no litter comes into heat with chance
+  // (season's breeding factor x BREED x fertility) / (a tenth of a season)
+  // per tick, x(1 - 0.8 x the patch's hunger). Heat lasts 2% of a year.
+  if (
+    P.gens &&
+    c.fem &&
+    !c.neut &&
+    !c.litter &&
+    !c.estrus &&
+    !c.preg &&
+    c.age > ADULT &&
+    c.cool <= 0 &&
+    SR() <
+      ((seasonValue(climateProfile().breed, 1) * BREED * fertility(c)) / ((DAY * P.slen) / 10)) *
+        (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))
+  ) {
+    c.estrus = Math.round(0.02 * YEAR);
+    c.suitors = new Map();
+    S.heats = (S.heats || 0) + 1;
+    logEvent(c, 'heat', 'Came into heat');
+    view.say(c, 'yowl');
+  }
+  if (c.estrus > 0) {
+    c.estrus--;
+    // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
+    // every 15 ticks: toms within 320 px come courting; those within 30 px
+    // score as suitors (1 + 0.3 x rank each time) and fight each other
+    if ((S.tick + c.id) % 15 === 0) {
+      near(catGrid, c.x, c.y, 320, tom => {
+        if (isTom(tom) && !tom.court && !(tom.courtCool > S.tick) && !tom.leaving) {
+          tom.court = c;
+          tom.dec = 0;
+        }
+      });
+      const close = [];
+      near(catGrid, c.x, c.y, 30, tom => {
+        if (isTom(tom) && tom.court === c) close.push(tom);
+      });
+      for (const tom of close)
+        c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
+      if (close.length >= 2 && (S.tick + c.id) % 30 === 0) tomFight(close, c);
+    }
+    // at the end of heat she is pregnant (for 17% of a year) if she had
+    // suitors, or half the time without (a tom from outside); else she waits
+    // 400 ticks
+    if (c.estrus === 0) {
+      c.dads = [...c.suitors].filter(([tom]) => !tom.dead);
+      c.suitors = null;
+      if (c.dads.length || SR() < 0.5) {
+        c.preg = Math.round(0.17 * YEAR);
+        logEvent(c, 'preg', 'Pregnant');
+      } else c.cool = 400;
+    }
+  }
+  if (
+    c.preg > 0 &&
+    --c.preg === 0 &&
+    P.gens &&
+    !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))
+  ) {
+    // a litter of 2-4 kittens, born in a nest the mother picks for shelter
+    // Litter size: 2, plus 1 with chance 70%, 45% and 15% (about 3.3 on
+    // average), x(0.7 + 0.3 x fertility), at least 1. A litter costs the
+    // mother 30 energy. The nest is hidden for sure in a shed or pile, 70% of
+    // the time in a hedge or the woods. Each kitten: father picked from her
+    // suitors, genes and coat from both parents, FeLV from an infected mother
+    // 80% of the time, hunting skill 0.02 to 0.25, half its mother's road
+    // fear, a home between hers and one that suits its type, and friendships
+    // with its mother (0.8) and littermates (0.6).
+    const litterSize = Math.max(
+        1,
+        Math.round((2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c))),
+      ),
+      nest = findNest(c);
+    c.E -= 30;
+    c.cool = 500;
+    S.births += litterSize;
+    const momType = c.t;
+    c.dads = null;
+    S.litters = (S.litters || 0) + 1;
+    logEvent(c, 'kit', 'Had a litter of ' + litterSize + ' kittens', 'kits');
+    if (c.mc) c.mc.st.kits += litterSize - 1;
+    c.litter = [];
+    c.nestPos = nest;
+    c.lastNurse = -1e9;
+    const hidden =
+      inShed(nest[0], nest[1]) || inPile(nest[0], nest[1])
+        ? true
+        : inHedge(nest[0], nest[1]) || inWoods(nest[0], nest[1])
+          ? SR() < 0.7
+          : false;
+    for (let i = 0; i < litterSize; i++) {
+      const dad = pickDadFrom(c),
+        isFemale = SR() < 0.5,
+        kitten = newCat(
+          c.t,
+          nest[0],
+          nest[1],
+          60,
+          null,
+          kidGenes(c, dad),
+          kidCoat(c.cg, dad.cg, isFemale),
+          isFemale,
+        );
+      kitten.t = classify(kitten.tr);
+      kitten.dadName = dad.outside ? 'a tom from outside' : catName(dad);
+      kitten.momName = catName(c);
+      kitten.dadId = dad.outside ? null : dad.id;
+      kitten.mates = new Set((c.dads || []).map(([tom]) => tom.id));
+      kitten.line = c.line;
+      if (!dad.outside && dad.mc) logEvent(dad, 'sire', 'Fathered a kitten with ' + catName(c));
+      kitten.age = 0;
+      if (c.felv && SR() < 0.8) infectFeLV(kitten);
+      kitten.rf = c.rf * 0.5;
+      kitten.sk = clamp(0.08 + 0.08 * c.sk + gauss() * 0.03, 0.02, 0.25);
+      kitten.mom = c;
+      kitten.nest = nest;
+      kitten.nestHid = hidden;
+      kitten.nOff = [rnd(-5, 5), rnd(-5, 5)];
+      kitten.para = 0.1;
+      kitten.fedT = S.tick;
+      kitten.sleep = true;
+      kitten.pose = 'curl';
+      const [homeX, homeY] = homeSpot(momType, tileOf(c.hx, c.hy));
+      kitten.hx = (c.hx + homeX) / 2;
+      kitten.hy = (c.hy + homeY) / 2;
+      if (water(kitten.hx, kitten.hy)) {
+        kitten.hx = c.hx;
+        kitten.hy = c.hy;
+      }
+      kitten.fr.set(c.id, 0.8);
+      c.fr.set(kitten.id, 0.8);
+      for (const sibling of c.litter) {
+        kitten.fr.set(sibling.id, 0.6);
+        sibling.fr.set(kitten.id, 0.6);
+      }
+      c.litter.push(kitten);
+      S.cats.push(kitten);
+      archiveAdd(kitten);
+    }
+  }
+}
+// Cat flu also starts on its own: one random cat (not in a nest) catches
+// it with chance K x K / 2.5 days per tick, more in rain and winter and
+// where cats go hungry.
+function startCatFlu(tileCount) {
+  if (
+    P.dis &&
+    S.cats.length &&
+    SR() <
+      ((K * K) / (2.5 * DAY)) *
+        (1 + S.wet + (seas() === 3 ? 1 : 0)) *
+        (1 + 2 * ((S.crowd || []).reduce((sum, crowding) => sum + crowding, 0) / tileCount))
+  ) {
+    const cat = S.cats[Math.floor(rnd(0, S.cats.length))];
+    if (!cat.nest) infectURI(cat, null);
+  }
+}
+// Meals at bowls and scrap piles: who eats, and fights over the food.
+function serveMeals() {
+  // meals at stations and scrap spots
+  // A bowl serves a feeding every 2 ticks while it has over 40 food, every
+  // 4 over 20, else every 6. Cats within 32 px that came for it eat: a full
+  // cat (energy 95+) just grazes from a well-stocked bowl. Each feeding
+  // puts out one bout (BOUT) of food. Kittens (under 1.5x weaning age)
+  // eat first, 50% of a bout each (70% beside their mother); then, if some
+  // are hungry (under 75, 90 for a nursing mother), only they compete. One
+  // cat eats it all; several fight (resolveContest), and the hungry ones
+  // also get 40% of a bout each from a well-stocked bowl.
+  for (const bowl of P.scraps ? S.act.concat(S.dumps) : S.act) {
+    if (++bowl.clk < (bowl.stock > 40 ? 2 : bowl.stock > 20 ? 4 : 6)) continue;
+    bowl.clk = 0;
+    if (bowl.stock < 1) continue;
+    const eaters = [];
+    near(catGrid, bowl.x, bowl.y, 32, cat => {
+      if (cat.tgt && cat.tgt.s === bowl) {
+        if (cat.E < 95) eaters.push(cat);
+        else if (bowl.stock > 40 && !bowl.dump) {
+          const amount = Math.min(bowl.stock - 40, 6 * appetite(cat, PALATABILITY.kibble));
+          bowl.stock -= amount;
+          gain(cat, amount, 1);
+          cat.tgt = null;
+          cat.dec = 0;
+        }
+      }
+    });
+    if (!eaters.length) continue;
+    bowl.mealT = S.tick; // last meal here; other cats can see it (catEatingAt in decisions.js)
+    let prize = Math.min(bowl.stock, BOUT);
+    bowl.stock -= prize;
+    if (P.dis && eaters.length > 1 && eaters.some(eater => eater.uri > 0 || eater.felv))
+      for (let i = 0; i < eaters.length; i++)
+        for (let j = i + 1; j < eaters.length; j++) contact(eaters[i], eaters[j], 0.04);
+    {
+      const kittens = eaters.filter(kitten => kitten.age < WEAN_A * 1.5 && kitten.E < 90);
+      if (kittens.length) {
+        for (const kitten of kittens) {
+          const share = Math.min(
+            BOUT * (kitten.mom && eaters.includes(kitten.mom) ? 0.7 : 0.5),
+            bowl.stock,
+          );
+          bowl.stock -= share;
+          gain(kitten, share);
+        }
+        for (const kitten of kittens) eaters.splice(eaters.indexOf(kitten), 1);
+      }
+      if (!eaters.length) {
+        bowl.stock += prize;
+        continue;
+      }
+    }
+    {
+      const hungry = eaters.filter(
+        eater =>
+          eater.E <
+          (eater.fem && eater.litter && litterOf(eater).some(kitten => kitten.age < WEAN_A)
+            ? 90
+            : 75),
+      );
+      if (hungry.length && hungry.length < eaters.length) {
+        eaters.length = 0;
+        eaters.push(...hungry);
+      }
+    }
+    if (eaters.length === 1) gain(eaters[0], prize);
+    else {
+      resolveContest(eaters, prize);
+      if (bowl.stock > 40 && !bowl.dump)
+        for (const eater of eaters)
+          if (eater.E < 75 && !eater.dead) {
+            const share = Math.min(BOUT * 0.4, bowl.stock - 40);
+            if (share <= 0) break;
+            bowl.stock -= share;
+            gain(eater, share);
+          }
+    }
+  }
+}
+// Rank fades; friendships grow among cats that spend time near each
+// other and fade over time.
+function updateRankAndFriendships() {
+  // rank fades; friendships grow among neighbors and fade over time
+  for (const cat of S.cats) cat.dom *= 0.9995;
+  // every 60 ticks, cats within 30 px become friendlier by 0.03 x their
+  // average sociability; every 300 ticks friendships fade 10% (except with
+  // kin) and are dropped below 0.02 or when the other cat is gone
+  if (S.tick % 60 === 0)
+    for (const catA of S.cats) {
+      if (catA.dead) continue;
+      near(catGrid, catA.x, catA.y, 30, catB => {
+        if (catB.id <= catA.id) return;
+        const sociability = (catA.tr.soc + catB.tr.soc) / 2;
+        if (sociability > 0) bump(catA, catB, 0.03 * sociability);
+      });
+    }
+  if (S.tick % 300 === 0) {
+    const alive = new Set(S.cats.map(cat => cat.id));
+    for (const stay of S.held) alive.add(stay.c.id);
+    for (const cat of S.cats)
+      for (let [friendId, strength] of cat.fr) {
+        if (!alive.has(friendId)) {
+          cat.fr.delete(friendId);
+          continue;
+        }
+        if (friendId === cat.kin) continue;
+        strength *= 0.9;
+        strength < 0.02 ? cat.fr.delete(friendId) : cat.fr.set(friendId, strength);
+      }
+  }
+}
+// Cats that died or left this tick: the records, bodies, overlay marks,
+// caretakers' notes and tallies; then they are taken off the map.
+function recordDeaths() {
+  if (S.cats.some(c => c.dead)) {
+    const lifeLogText = {
+      Adopted: 'Adopted by a visitor. Happy ending.',
+      Starved: 'Starved',
+      'Hit by car': 'Hit by a car',
+      Coyote: 'Taken by a coyote',
+      'Fight injury': 'Died of a fight injury',
+      Disease: 'Died of illness',
+      'Cat flu': 'Died of cat flu',
+      FeLV: 'Died of FeLV',
+      'Killed by a tom': 'Killed by a tom as a kitten',
+      'Killed by a raccoon': 'Killed by a raccoon',
+      'Taken by a fox': 'Taken by a fox',
+      'Taken by a hawk or owl': 'Taken by a hawk or an owl',
+      'Killed by a dog': 'Killed by a dog',
+      'Old age': 'Died of old age',
+      Dispersed: 'Left the area to find a new colony',
+      Removed: 'Taken away by animal control',
+    };
+    for (const c of S.cats)
+      if (c.dead) {
+        archiveDeath(c);
+        if (
+          ![
+            'Adopted',
+            'Removed',
+            'Dispersed',
+            'Coyote',
+            'Taken by a fox',
+            'Taken by a hawk or owl',
+          ].includes(c.dead)
+        )
+          leaveBody(c);
+        if (
+          overlayGrids &&
+          overlayGrids.deaths.length < 5000 &&
+          !['Adopted', 'Removed', 'Dispersed'].includes(c.dead)
+        )
+          overlayGrids.deaths.push({ x: c.x, y: c.y, cause: c.dead, t: c.t, kit: c.age < ADULT });
+        if (S.carers)
+          for (const caretaker of S.carers) {
+            const memory = caretaker.mem.get(c.id);
+            if (memory) {
+              if (memory.name)
+                caretakerLog(
+                  caretaker,
+                  memory.name +
+                    (c.dead === 'Adopted'
+                      ? ' was adopted'
+                      : ' is gone (' + c.dead.toLowerCase() + ')'),
+                );
+              caretaker.mem.delete(c.id);
+            }
+          }
+        if (c.mc) {
+          c.mc.end = { d: dayNumber(), why: c.dead };
+          c.mc.log.unshift({ d: dayNumber(), text: lifeLogText[c.dead] });
+        }
+        if (
+          c.age >= ADULT &&
+          c.dead !== 'Adopted' &&
+          c.dead !== 'Removed' &&
+          c.dead !== 'Dispersed'
+        ) {
+          S.adAge += c.age;
+          S.adDied++;
+        }
+        {
+          const tally = c.age >= ADULT ? S.adD : S.kD;
+          tally[c.dead] = (tally[c.dead] || 0) + 1;
+        }
+        if (c.dead === 'Adopted') S.adopted[c.t]++;
+        else if (c.dead === 'Removed') {
+        } else if (c.dead === 'Dispersed') {
+          S.dispersed = (S.dispersed || 0) + 1;
+          if (c.emi) S.emig = (S.emig || 0) + 1;
+          else S.tomDebt = (S.tomDebt || 0) + 0.85;
+        } else {
+          S.deaths[c.dead] = (S.deaths[c.dead] || 0) + 1;
+          if (c.age < ADULT) S.kdead++;
+          if (c.nest && (!c.mom || c.mom.dead)) S.orphLost = (S.orphLost || 0) + 1;
+        }
+      }
+    S.cats = S.cats.filter(c => !c.dead);
+  }
+}
+// Advances the whole world by one tick. Each part is a function above,
+// called in a fixed order (the order matters: it fixes the sequence of
+// random draws, so the same seed gives the same run): the world
+// (weather, prey, traffic, wild animals), people and newcomers, then each
+// cat in turn through its phases, then meals at bowls, friendships, and
+// the records of cats that died or left. A cat phase that returns true
+// means the cat is done for this tick (it died, left, sleeps on, or is
+// trapped or carried).
 export function step() {
   S.tick++;
   // supply: food the caretakers put out per tick across the map's bowls
@@ -2671,1943 +4983,32 @@ export function step() {
   fillAgents();
   for (const c of S.cats) {
     if (c.dead) continue;
-    const ty = c.tr;
-    c.age++;
-    if (c.fl && c.tgt && c.tgt.k === 'drink') c.tgt.ft = (c.tgt.ft || 0) + 1;
-    c.fl = null;
-    if (c.age === ADULT) S.grew++;
-    if ((S.tick + c.id) % 30 === 0 && water(c.x, c.y)) {
-      [c.x, c.y] = nearestDry(c.x, c.y);
-      S.rescues = (S.rescues || 0) + 1;
-    }
-    if (
-      c.tgt &&
-      c.moving &&
-      !c.fl &&
-      c.wait === 0 &&
-      !safeSpot(c) &&
-      unstick(c, c.tgt.x, c.tgt.y, 400)
-    ) {
-      c.tgt = null;
-      c.dec = 0;
-    }
-    c.E -=
-      (0.05 + (c.moving ? 0.012 * ty.spd : 0)) *
-      (hasPlotArmor(c) ? 0.7 : 1) *
-      (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) *
-      (c.neut ? 0.8 : 1) *
-      (c.age < ADULT ? 0.7 : 1) *
-      (c.tgt && (c.tgt.k === 'rest' || (c.tgt.k === 'perch' && c.perchOn)) ? 0.75 : 1);
-    if (S.wet > 0.25 && !underCover(c)) {
-      c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1);
-      c.wetT = (c.wetT || 0) + 1;
-      c.wc = Math.min(1, c.wc + 0.01 * S.wet);
-    } else if (c.wc > 0) {
-      c.E -= 0.012 * c.wc * (c.age < ADULT ? 1.5 : 1);
-      c.wc = Math.max(0, c.wc - 0.0015 * (c.sleep && c.pile ? 2 : 1));
-    }
-    // thirst: drains over a day or two, faster in the heat, on the move and while nursing; rain puddles top it up; milk covers young kittens.
-    // Out of water, a cat weakens and dies within a couple of days. Heat itself costs energy for a cat caught out in the sun.
-    if (P.heat) {
-      const hn = heatNow();
-      if (c.hyd == null) c.hyd = 1;
-      if (c.age < WEAN_A && c.mom && !c.mom.dead) c.hyd = 1;
-      else {
-        c.hyd -=
-          ((0.6 + 1.6 * hn) * (c.moving ? 1.3 : 1) * (c.sleep ? 0.6 : 1) * (c.litter ? 1.3 : 1)) /
-          (1.6 * DAY);
-        if (S.wet > 0.3 || S.soak > 0.4) c.hyd = Math.min(1, c.hyd + 0.003);
-        if (c.hyd <= 0) {
-          c.hyd = 0;
-          c.dryT = (c.dryT || 0) + 1;
-          c.E -= 0.05;
-          if (c.dryT > (hasPlotArmor(c) ? 6 : 2.5) * DAY) {
-            c.dead = 'Dehydration';
-            continue;
-          }
-        } else c.dryT = 0;
-      }
-      if (hn > 0.45 && !c.sleep && !underCover(c))
-        c.E -= 0.03 * (hn - 0.45) * (c.age < ADULT ? 1.5 : 1);
-    }
-    c.para = Math.min(1, c.para + 1 / (2.5 * DAY));
-    c.old = c.life ? clamp((c.age / c.life - 0.7) / 0.3, 0, 1) : 0;
-    if (c.old > 0) c.dom *= 1 - 0.0006 * c.old;
-    // cat flu (rates and sources: docs/SOURCES.md, area 1): one to three weeks of the year ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while
-    if (c.uri > 0 && P.dis) {
-      c.uri--;
-      c.E -= 0.015 * catFluRateScale();
-      if (c.uri === 0) {
-        c.uriImm = S.tick + Math.round(0.25 * YEAR);
-        logEvent(c, 'uriok', 'Got over cat flu');
-      }
-      if (
-        SR() <
-        (c.age < ADULT ? 7e-4 : 2e-5) *
-          catFluRateScale() *
-          (1 + S.wet) *
-          (0.5 + c.para) *
-          (1 + 2 * thinOf(c)) *
-          immunityFactor(c) *
-          (1 + 2 * c.old) *
-          (hasPlotArmor(c) ? 0.1 : 1)
-      ) {
-        c.dead = 'Cat flu';
-        continue;
-      }
-    }
-    if (c.felv && P.dis && S.tick > c.felvEnd && !hasPlotArmor(c)) {
-      c.dead = 'FeLV';
-      continue;
-    }
-    if (P.dis && (S.tick + c.id) % 20 === 0 && (c.uri > 0 || c.felv)) {
-      near(catGrid, c.x, c.y, 14, o => {
-        if (o !== c && !o.dead) contact(c, o, c.sleep && o.sleep ? 0.5 : 0.2);
-      });
-      if (c.grO) contact(c, c.grO, 1);
-    }
-    // wounds heal (faster when groomed and well fed) but can turn into abscesses, which drain energy and occasionally kill
-    if (c.wound > 0) {
-      c.wound = Math.max(
-        0,
-        c.wound -
-          (c.abscess ? 0.0004 : 0.0012) * (c.gr > 0 ? 1.5 : 1) * (0.5 + 0.5 * Math.min(1, c.bc)),
-      );
-      if (!c.abscess && SR() < 0.0004 * c.wound * (0.5 + c.para) * (2 - c.bc)) {
-        c.abscess = true;
-        S.abscesses = (S.abscesses || 0) + 1;
-        logEvent(c, 'abscess', 'A bite wound turned into an abscess');
-      }
-      if (c.abscess) {
-        c.E -= 0.015;
-        if (SR() < 2.3e-5 * (2 - c.bc) * immunityFactor(c) * (hasPlotArmor(c) ? 0.1 : 1)) {
-          c.dead = 'Fight injury';
-          continue;
-        }
-      }
-      if (c.wound === 0) c.abscess = false;
-    }
-    // young toms leave home, once, at an age between 1 and 2 years drawn for each cat: some move to another patch,
-    // some leave the area altogether. A male that arrived from elsewhere before that age decides too, since toms also
-    // move on between groups (Liberg 2000). Fewer leave in the old city: no males left a dense urban colony
-    // (Devillard 2003; NOTES.md, 2026-12-22; docs/SOURCES.md, area 6)
-    if (
-      !c.fem &&
-      c.age === c.leaveHomeAge &&
-      !c.hero &&
-      P.gens &&
-      SR() < (c.neut || LY[tileOf(c.x, c.y)].kind === 'city' ? 0.2 : 0.6)
-    ) {
-      if (K > 1 && SR() < 0.6) {
-        let ti = tileOf(c.x, c.y),
-          t2 = ti;
-        for (let i = 0; i < 10 && t2 === ti; i++) t2 = Math.floor(rnd(0, K * K));
-        const [hx, hy] = homeSpot(c.t, t2);
-        c.hx = hx;
-        c.hy = hy;
-        S.moved = (S.moved || 0) + 1;
-        logEvent(c, 'disperse', 'Left his birth colony for another patch');
-      } else {
-        const ds = [c.x, W - c.x, c.y, H - c.y],
-          e = ds.indexOf(Math.min(...ds));
-        c.leaving = true;
-        c.leaveX = e === 0 ? 2 : e === 1 ? W - 2 : c.x;
-        c.leaveY = e === 2 ? 2 : e === 3 ? H - 2 : c.y;
-        c.tgt = null;
-        c.dec = 0;
-      }
-    }
-    // an unrelated tom that comes across an unguarded nest may kill the kittens
-    if (isTom(c) && (S.tick + c.id) % 20 === 0 && !(c.avoidT > S.tick))
-      near(catGrid, c.x, c.y, 18, k => {
-        if (
-          !k.nest ||
-          k.dead ||
-          k.dadId === c.id ||
-          sameLine(k, c) ||
-          (k.mates && k.mates.has(c.id)) ||
-          (k.mom && friend(c, k.mom) > 0.1)
-        )
-          return;
-        let guard = false;
-        near(catGrid, k.x, k.y, 45, o => {
-          if (o.fem && o.age > ADULT && !o.dead && (o === k.mom || sameLine(o, k))) {
-            guard = true;
-            return false;
-          }
-        });
-        if (!guard && SR() < 0.0015) {
-          k.dead = 'Killed by a tom';
-          logEvent(c, 'infant', 'Killed a litter of kittens in an unguarded nest');
-          if (k.mom) logEvent(k.mom, 'lostkits', 'Lost kittens to a tom while away from the nest');
-        }
-      });
-    {
-      const cd = coldNow();
-      if (cd > 0)
-        c.E -=
-          cd *
-          (1 + 0.5 * (S.snow || 0) * (c._sh ? 0 : 1)) *
-          (2 - c.bc) *
-          (c.sleep ? (c.pose === 'curl' ? 0.85 : c.pose === 'sprawl' ? 1.15 : 1) : 1) *
-          (c.age < ADULT ? 1.5 : 1) *
-          (envOf(c)._sh ? 0.2 : c.sleep && c.pile ? 0.4 : c._wd || c.inH ? 0.7 : 1);
-    }
-    if ((S.tick + c.id) % 10 === 0) c.inH = inHedge(c.x, c.y);
-    if (c.E < 0) {
-      c.bc += c.E / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE);
-      c.E = 0;
-      if (!c.starving && c.bc < 1) {
-        c.starving = true;
-        S.starveEp = (S.starveEp || 0) + 1;
-        logEvent(c, 'starve', 'Ran out of energy and started living off its body reserves');
-      }
-    }
-    if (c.bc <= 0) {
-      c.dead = 'Starved';
-      continue;
-    }
-    // a cat that keeps going hungry here may give up and try its luck elsewhere (subordinates emigrate from food-limited colonies)
-    c.hungT = c.E < 15 ? (c.hungT || 0) + 1 : Math.max(0, (c.hungT || 0) - 2);
-    if (c.pushedOut && (S.tick + c.id) % 60 === 0) {
-      const b = c.pushedOut;
-      c.pushedOut = null;
-      c.moveOffT = S.tick + 2 * DAY;
-      if (
-        c.hx != null &&
-        c.age >= ADULT &&
-        !c.hero &&
-        !c.leaving &&
-        !(c.fem && youngOf(c).length)
-      ) {
-        c.moveOffT = S.tick + 10 * DAY;
-        c.hs *= 0.3;
-        const ax = c.hwx ?? b.x,
-          ay = c.hwy ?? b.y,
-          dx = c.hx - ax,
-          dy = c.hy - ay;
-        let moved = false;
-        // try spots further from the cats doing the harrying, nearer first, keeping some known food within reach (a peripheral range, not a better one)
-        for (const r of [130, 200])
-          for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
-            if (moved) break;
-            const ux = Math.cos(Math.atan2(dy, dx) + a),
-              uy = Math.sin(Math.atan2(dy, dx) + a),
-              nx = c.hx + ux * r,
-              ny = c.hy + uy * r;
-            if (
-              nx > 15 &&
-              ny > 15 &&
-              nx < W - 15 &&
-              ny < H - 15 &&
-              !water(nx, ny) &&
-              !inRoad(nx, ny) &&
-              tileOf(nx, ny) === tileOf(c.hx, c.hy) &&
-              S.act.some(
-                s => s.ti === tileOf(nx, ny) && Math.hypot(s.x - nx, s.y - ny) < 450 && c.kn.has(s),
-              )
-            ) {
-              c.hx = nx;
-              c.hy = ny;
-              moved = true;
-            }
-          }
-        const city = LY[tileOf(c.hx, c.hy)].kind === 'city';
-        if (moved) {
-          S.pushMoves = (S.pushMoves || 0) + 1;
-          logEvent(
-            c,
-            'pushed',
-            'Kept getting chased off by ' +
-              catName(b) +
-              ' and the others and moved to the edge of the colony',
-          );
-        }
-        // nowhere to go: young intact males disperse (less so where cats are dense and ranges packed, e.g. old city), as do young females in poor condition (den competition)
-        else if (
-          P.gens &&
-          c.age < 2 * ADULT &&
-          !c.neut &&
-          ((!c.fem && SR() < (city ? 0.2 : 0.6)) || (c.fem && c.bc < 0.85 && SR() < 0.25))
-        ) {
-          const ds = [c.x, W - c.x, c.y, H - c.y],
-            e = ds.indexOf(Math.min(...ds));
-          c.leaving = true;
-          c.emi = 1;
-          c.leaveX = e === 0 ? 2 : e === 1 ? W - 2 : c.x;
-          c.leaveY = e === 2 ? 2 : e === 3 ? H - 2 : c.y;
-          c.tgt = null;
-          c.dec = 0;
-          S.pushLeft = (S.pushLeft || 0) + 1;
-          logEvent(
-            c,
-            'pushed',
-            'Kept losing to ' + catName(b) + ', found nowhere nearby to go, and left',
-          );
-        }
-      }
-    }
-    if (
-      (S.tick + c.id) % DAY === 0 &&
-      c.age >= ADULT &&
-      c.hx != null &&
-      (c.bc < 0.8 || c.hungT > 0.3 * DAY)
-    ) {
-      let best = null,
-        bd = 1e9;
-      for (const s of S.act)
-        if (s.stock > 100 && c.kn.has(s)) {
-          const d = Math.hypot(s.x - c.hx, s.y - c.hy);
-          if (d < bd) {
-            bd = d;
-            best = s;
-          }
-        }
-      if (best && bd > 110) {
-        const nx = c.hx + (best.x - c.hx) * 0.3,
-          ny = c.hy + (best.y - c.hy) * 0.3;
-        if (!water(nx, ny) && !inRoad(nx, ny)) {
-          c.hx = nx;
-          c.hy = ny;
-          S.homeMoves = (S.homeMoves || 0) + 1;
-          if (!c.movedIn) {
-            c.movedIn = 1;
-            logEvent(
-              c,
-              'move',
-              'Kept going hungry and moved its haunts closer to the feeding station',
-            );
-          }
-        }
-      }
-    }
-    if (
-      P.gens &&
-      c.hungT > 0.8 * DAY &&
-      c.age >= ADULT &&
-      !c.hero &&
-      !c.leaving &&
-      !(c.fem && S.cats.some(k => k.mom === c && k.age < WEAN_A)) &&
-      SR() < (0.5 / DAY) * (c.neut ? 0.5 : 1) * (c.age < 2 * ADULT ? 1.3 : 0.8) &&
-      !S.act.some(s => s.ti === tileOf(c.hx, c.hy) && s.stock > 100 && c.kn.has(s))
-    ) {
-      const ds = [c.x, W - c.x, c.y, H - c.y],
-        e = ds.indexOf(Math.min(...ds));
-      c.leaving = true;
-      c.emi = 1;
-      c.leaveX = e === 0 ? 2 : e === 1 ? W - 2 : c.x;
-      c.leaveY = e === 2 ? 2 : e === 3 ? H - 2 : c.y;
-      c.tgt = null;
-      c.dec = 0;
-      S.famLeft = (S.famLeft || 0) + 1;
-      logEvent(c, 'disperse', 'Went hungry too long with empty bowls and left to look for food');
-    } else if (
-      P.gens &&
-      c.bc < 0.6 &&
-      c.age >= ADULT &&
-      !c.hero &&
-      !c.leaving &&
-      !c.neut &&
-      !(c.fem && S.cats.some(k => k.mom === c && k.age < WEAN_A)) &&
-      SR() < (0.12 / DAY) * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)
-    ) {
-      const ds = [c.x, W - c.x, c.y, H - c.y],
-        e = ds.indexOf(Math.min(...ds));
-      c.leaving = true;
-      c.emi = 1;
-      c.leaveX = e === 0 ? 2 : e === 1 ? W - 2 : c.x;
-      c.leaveY = e === 2 ? 2 : e === 3 ? H - 2 : c.y;
-      c.tgt = null;
-      c.dec = 0;
-      logEvent(c, 'disperse', 'Gave up on this patch and left in search of food');
-    }
-    // eating well rebuilds reserves (which costs energy, so a recovering cat has to eat more)
-    if (c.bc > 1) {
-      c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
-      if (c.E < 70) {
-        const x = Math.min(0.03, (c.bc - 1) * BODY_RESERVE);
-        c.E += x;
-        c.bc -= x / BODY_RESERVE;
-      }
-    }
-    if (c.bc < 1 && c.E > 55) {
-      const x = Math.min(0.06, c.E - 55);
-      c.E -= x;
-      c.bc = Math.min(1, c.bc + (x / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE)) * 0.8);
-      if (c.starving && c.bc > 0.6) {
-        c.starving = false;
-        S.recovered = (S.recovered || 0) + 1;
-        logEvent(c, 'recover', 'Ate enough to recover from starvation');
-      }
-    }
-    if (P.gens && c.age > c.life * (hasPlotArmor(c) ? 1.5 : 1)) {
-      c.dead = 'Old age';
-      continue;
-    }
-    if (c.shel == null || (S.tick + c.id) % 600 === 0) c.shel = sheltered(c);
-    if (
-      SR() <
-      (c.age < ADULT
-        ? (1.5e-5 + 2e-4 * Math.exp(-c.age / (0.04 * YEAR))) * (P.dis ? 1 : 1.6) * (1 + S.wet)
-        : 2.5e-6 * (1 + 0.5 * S.wet)) *
-        immunityFactor(c) *
-        (1 + c.old) *
-        (c.shel ? 0.5 : 1) *
-        (hasPlotArmor(c) ? 0.1 : 1) *
-        (0.5 + c.para) *
-        (1 + 3 * thinOf(c))
-    ) {
-      c.dead = 'Disease';
-      continue;
-    }
-    // in the nest: a kitten can't walk or feed itself; it sleeps curled up until its mother comes back to nurse it
-    if (c.inTrap) {
-      c.x = c.inTrap.x;
-      c.y = c.inTrap.y;
-      c.moving = false;
-      c.v = 0;
-      c.sleep = false;
-      continue;
-    }
-    // a kitten being carried to a new nest goes where its mother goes
-    if (c.carriedBy) {
-      const m = c.carriedBy;
-      if (m.dead || !S.cats.includes(m) || m.carryKit !== c) {
-        c.carriedBy = null;
-      } else {
-        c.x = m.x;
-        c.y = m.y;
-        c.sleep = true;
-        c.moving = false;
-        c.v = 0;
-        continue;
-      }
-    }
-    if (
-      P.gens &&
-      c.fem &&
-      c.litter &&
-      (S.tick + c.id) % 10 === 0 &&
-      !c.held &&
-      !c.leaving &&
-      !c.carryKit &&
-      (c.hyd ?? 1) >= 0.35 &&
-      !(c.tgt && c.tgt.k === 'defend')
-    ) {
-      const yk = youngOf(c);
-      if (yk.length) {
-        let th = null,
-          coy = false;
-        let kp = null;
-        for (const k of yk) {
-          if (Math.hypot(k.x - c.x, k.y - c.y) > 220) continue;
-          kp = [k.x, k.y];
-          if (k.nest && k.age < NEST_A)
-            near(catGrid, k.x, k.y, 50, o => {
-              if (
-                isTom(o) &&
-                !o.dead &&
-                o !== c &&
-                k.dadId !== o.id &&
-                !sameLine(o, k) &&
-                !(k.mates && k.mates.has(o.id)) &&
-                !(o.avoidT > S.tick)
-              ) {
-                th = o;
-                return false;
-              }
-            });
-          if (!th)
-            for (const a of S.wild)
-              if (
-                a.ti === tileOf(k.x, k.y) &&
-                !(a.scared > S.tick) &&
-                Math.abs(a.x - k.x) < 100 &&
-                Math.abs(a.y - k.y) < 100
-              ) {
-                const d = Math.hypot(a.x - k.x, a.y - k.y);
-                if ((a.kind === 'fox' || a.kind === 'dog' || a.kind === 'raccoon') && d < 60) {
-                  th = a;
-                  break;
-                }
-                if (a.kind === 'coyote' && d < 90) coy = true;
-              }
-          if (th) break;
-        }
-        if (th && SR() < 0.9 * (1 - 0.4 * c.tr.cau)) {
-          c.tgt = { k: 'defend', o: th, x: th.x, y: th.y, kx: kp[0], ky: kp[1], t: 0 };
-          c.dec = 20;
-          c.sleep = false;
-          c.nurseT = 0;
-          c.gr = 0;
-        }
-        if (
-          (th || coy) &&
-          yk.some(k => k.nest && k.age < NEST_A) &&
-          !c.moveNest &&
-          S.tick - (c.lastMove || -1e9) > 1.5 * DAY &&
-          SR() < 0.25 &&
-          (c.lastMove = S.tick)
-        )
-          c.moveNest = { pending: true, why: th ? 'trouble' : 'a coyote nearby' };
-      }
-    }
-    if (P.gens && c.nest && c.age < NEST_A) {
-      if ((S.tick + c.id) % 30 === 0 && (!c.mom || c.mom.dead)) {
-        let fo = null,
-          fd = 500;
-        for (const o of S.cats)
-          if (!o.dead && o !== c && o.nestPos && litterOf(o).some(k => k.nest && k.age < NEST_A)) {
-            const d = Math.hypot(o.x - c.x, o.y - c.y);
-            if (d < fd) {
-              fd = d;
-              fo = o;
-            }
-          }
-        if (fo) {
-          c.mom = fo;
-          c.nest = fo.nestPos;
-          c.nestHid = (litterOf(fo).find(k => k.nest) || {}).nestHid;
-          c.fedT = S.tick;
-          fo.litter.push(c);
-          S.fostered = (S.fostered || 0) + 1;
-          logEvent(fo, 'foster', 'Took in an orphaned kitten');
-          logEvent(c, 'foster', 'Orphaned, and taken in by ' + catName(fo));
-        }
-      }
-      if (water(c.nest[0] + c.nOff[0], c.nest[1] + c.nOff[1])) {
-        const d = nearestDry(c.nest[0], c.nest[1]);
-        for (const k of c.mom ? litterOf(c.mom) : [c]) if (k.nest) k.nest = d;
-        if (c.mom) c.mom.nestPos = d;
-        c.nest = d;
-        c.nOff = [0, 0];
-      }
-      c.x = c.nest[0] + c.nOff[0];
-      c.y = c.nest[1] + c.nOff[1];
-      c.sleep = true;
-      c.pose = 'curl';
-      c.moving = false;
-      c.v = 0;
-      c.E += 0.025;
-      c.sp = 0.5;
-      if ((S.tick + c.id) % 10 === 0 && S.hum.some(h => Math.hypot(h.x - c.x, h.y - c.y) < 70))
-        c.hc = (c.hc || 0) + 1;
-      // a newborn that goes unfed for long can't keep itself warm and fades fast
-      if (S.tick - c.fedT > 650) c.E -= 0.08;
-      continue;
-    }
-    if (
-      c.age < WEAN_A &&
-      (S.tick + c.id) % 10 === 0 &&
-      (S.hum.some(h => Math.hypot(h.x - c.x, h.y - c.y) < 70) ||
-        (S.walk && S.walk.some(w => Math.hypot(w.x - c.x, w.y - c.y) < 50)))
-    )
-      c.hc = (c.hc || 0) + 1;
-    if (c.age === WEAN_A && c.hc) {
-      const b = 0.3 * Math.min(1, c.hc / 40);
-      c.tr.tame = clamp(c.tr.tame + b, 0, 1);
-      if (b > 0.05) {
-        S.socialized = (S.socialized || 0) + 1;
-        logEvent(c, 'social', 'Handled by people as a kitten; grew up tamer');
-      }
-    }
-    if (c.nest && c.age >= NEST_A) {
-      c.nest = null;
-      c.sleep = false;
-      c.tgt = null;
-      c.dec = 0;
-      if (c.mom && !c.mom.dead)
-        logEvent(c, 'wean', 'Opened its eyes on the world and started following ' + catName(c.mom));
-    }
-    if (c.sleep) {
-      // asleep: slower metabolism, sleep pressure drains, senses dulled; hunger or a close threat wakes the cat
-      c.E += 0.05 * 0.6 * (c.pile ? 1.1 : 1);
-      if (c.sd > 0) c.sd = Math.max(0, c.sd - 1 / (0.3 * DAY));
-      else c.sp -= 1 / (0.45 * DAY);
-      c.moving = false;
-      c.v = 0;
-      if ((S.tick + c.id) % 60 === 0) {
-        c.pile = 0;
-        near(catGrid, c.x, c.y, 16, o => {
-          if (o !== c && o.sleep) {
-            c.pile++;
-            if (o.id > c.id) bump(c, o, 0.02);
-          }
-        });
-        if (c.pile > (S.maxPile || 0)) S.maxPile = c.pile;
-        if (c.mc && c.pile && SR() < 0.15) view.say(c, 'purr');
-      }
-      let startle = null;
-      const tr = threatRange(c, isNight) * 0.3;
-      if (S.coys.length)
-        for (const k of nearList(coyoteGrid, c.x, c.y, tr))
-          if (k.need > 0) {
-            startle = 'a coyote';
-            break;
-          }
-      if (!startle && c.tr.tame < 0.5 && S.hum.length)
-        for (const h of nearList(peopleGrid, c.x, c.y, 35)) {
-          startle = 'a person';
-          break;
-        }
-      // a pile-mate getting up mostly just makes the others shift and settle again; only a cat that's nearly rested gets up too
-      if (!startle && c.pile && c.sp < 0.5 && !(c.sd > 0))
-        near(catGrid, c.x, c.y, 16, o => {
-          if (o !== c && !o.sleep && o.woke === S.tick - 1) {
-            if (SR() < 0.35) startle = 'a pile-mate waking';
-            return false;
-          }
-        });
-      if (c.cool > 0) c.cool--;
-      if (
-        c.sp < 0.12 ||
-        c.E < (c.napT ? 15 : 35) ||
-        c.hyd < 0.12 ||
-        startle ||
-        (c.napT && S.tick >= c.napT)
-      ) {
-        c.sleep = false;
-        c.napT = 0;
-        c.woke = S.tick;
-        c.tgt = null;
-        c.dec = 0;
-        // woken in a pile, it may groom a pile-mate; decide before clearing the pile count (cleared first, this never happened; NOTES.md, 2026-12-22)
-        c.grq = startle ? 'tense' : c.pile && SR() < 0.6 ? 'allo' : 'wake';
-        c.pile = 0;
-        if (startle && startle !== 'a pile-mate waking')
-          logEvent(c, 'startle', 'Woken by ' + startle);
-      } else continue;
-    } else {
-      c.sp = Math.min(1, c.sp + (1 / (0.33 * DAY)) * (c.age < ADULT ? 1.5 : 1) * (1 + 0.6 * c.old));
-      if (c.sp >= 1 && c.age >= WEAN_A) c.sd = Math.min(2, (c.sd || 0) + 1 / DAY);
-    }
-    if ((S.tick + c.id) % 20 === 0 && c.age >= NEST_A) look(c, isNight);
-    if (c.tgt && c.tgt.k === 'prey' && c.tgt.p.gone) c.tgt = null;
-    if (c.tgt && c.tgt.k === 'drink') {
-      const d = Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y);
-      if (c.tgt.bd == null || d < c.tgt.bd - 2) {
-        c.tgt.bd = d;
-        c.tgt.bt = S.tick;
-        c.tgt.ft = 0;
-      } else if (S.tick - c.tgt.bt > 150) {
-        if (!c.badW) c.badW = new Map();
-        const dv = (c.tgt.ft || 0) > 45;
-        if (dv) S.divertGU = (S.divertGU || 0) + 1;
-        c.badW.set(
-          Math.round(c.tgt.x / 8) + ',' + Math.round(c.tgt.y / 8),
-          S.tick + (dv ? 60 : DAY),
-        );
-        c._wf = null;
-        c.tgt = null;
-        c.dec = 0;
-        c.drinkT = 0;
-        S.waterGiveUps = (S.waterGiveUps || 0) + 1;
-      }
-    }
-    if (
-      c.tgt &&
-      c.tgt.k === 'drink' &&
-      (Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < 14 ||
-        (!c.tgt.s &&
-          (S.tick + c.id) % 4 === 0 &&
-          (water(c.x + 10, c.y) ||
-            water(c.x - 10, c.y) ||
-            water(c.x, c.y + 10) ||
-            water(c.x, c.y - 10))))
-    ) {
-      c.hyd = 1;
-      if (c.tr.tame < 0.5) {
-        if (night()) S.shyDrinkN = (S.shyDrinkN || 0) + 1;
-        else S.shyDrinkD = (S.shyDrinkD || 0) + 1;
-      }
-      if (c.tgt.s) c.tgt.s.water = Math.max(0, (c.tgt.s.water || 0) - 0.02);
-      S.drinks = (S.drinks || 0) + 1;
-      c.tgt = null;
-      c.dec = 0;
-    }
-    if (
-      c.tgt &&
-      c.tgt.k === 'bed' &&
-      Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < 6 &&
-      !(P.gens && !c.neut && c.E > 85 && c.age > ADULT && c.cool <= 0 && !(c.sd > 0.3))
-    ) {
-      c.sleep = true;
-      c.napT = c.tgt.nap ? S.tick + napLen() : 0;
-      if (c.tgt.nap) S.catnaps = (S.catnaps || 0) + 1;
-      c.pose = poseFor(c, false);
-      c.naps = (c.naps || 0) + 1;
-      logEvent(c, 'nap', null, 'naps');
-      if (c.tgt.with && c.tgt.with.mc) logEvent(c, 'pile', 'Curled up with ' + catName(c.tgt.with));
-      continue;
-    }
-    if (c.tgt && c.tgt.k === 'bed' && c.tgt.with && !c.tgt.with.sleep) c.tgt = null;
-    if (c.pcool > 0) c.pcool--;
-    if (
-      c.mom &&
-      c.age < ADULT &&
-      (S.tick + c.id) % 10 === 0 &&
-      !c.mom.dead &&
-      !c.mom.sleep &&
-      Math.hypot(c.mom.x - c.x, c.mom.y - c.y) < 70
-    )
-      c.sk += 0.006 * (1 - c.sk) * (c.mom.sk > 0.6 ? 1.5 : 1);
-    if (c.age >= ADULT && c.mom) c.mom = null;
-    if (c.litter && !litterOf(c).some(k => k.age < WEAN_A)) {
-      c.litter = null;
-      c.nestPos = null;
-    }
-    if (
-      c.tgt &&
-      c.tgt.k === 'play' &&
-      (c.pl <= 0 ||
-        c.E < 45 ||
-        (c.tgt.o &&
-          (c.tgt.o.dead ||
-            c.tgt.o.sleep ||
-            !c.tgt.o.tgt ||
-            c.tgt.o.tgt.k !== 'play' ||
-            c.tgt.o.tgt.o !== c)))
-    ) {
-      // play's over: a worn-out cat flops down right where it is
-      const tired = c.E < 70 || c.sp > 0.55;
-      c.tgt = null;
-      c.pl = 0;
-      c.pcool = 250;
-      c.dec = 0;
-      if (tired && !c.fl && !inRoad(c.x, c.y) && !water(c.x, c.y)) {
-        c.sleep = true;
-        c.pose = poseFor(c, true);
-        c.naps = (c.naps || 0) + 1;
-        S.flops = (S.flops || 0) + 1;
-        logEvent(c, 'flop', 'Played until worn out, then flopped down for a nap', 'naps');
-        continue;
-      }
-    }
-    // start grooming when there's a reason and a quiet moment: after a meal, on waking, after a scare or lost contest, or wet after rain
-    if (
-      !c.gr &&
-      !c.nurseT &&
-      !(
-        c.tgt &&
-        (c.tgt.k === 'play' || c.tgt.k === 'prey' || c.tgt.k === 'carry' || c.tgt.k === 'nurse')
-      ) &&
-      c.E > (c.bc < 1 ? 60 : 20)
-    ) {
-      const why =
-        c.grq ||
-        (S.tick - c.ateT === 12 && SR() < 0.6 ? 'meal' : null) ||
-        (c.wc > 0.35 && (underCover(c) || S.wet < 0.25) && SR() < 0.02 ? 'dry' : null);
-      if (why === 'allo') {
-        c.grq = null;
-        let pick = null,
-          ps = -1;
-        near(catGrid, c.x, c.y, 20, o => {
-          if (o === c || o.gr || o.nest) return;
-          const f = friend(c, o);
-          if (f > ps) {
-            ps = f;
-            pick = o;
-          }
-        });
-        if (pick) {
-          const n = Math.round(rnd(40, 90));
-          c.gr = n;
-          c.grO = pick;
-          c.grRole = 'give';
-          if (!pick.sleep) {
-            pick.gr = n;
-            pick.grO = c;
-            pick.grRole = 'get';
-          }
-          S.alloGr = (S.alloGr || 0) + 1;
-          logEvent(c, 'groom', 'Groomed ' + catName(pick), 'groomed');
-          logEvent(pick, 'groomed', 'Was groomed by ' + catName(c), 'groomedBy');
-        }
-      } else if (why) {
-        c.grq = null;
-        if (why !== 'wake' || SR() < 0.5) {
-          c.gr = Math.round(why === 'tense' ? rnd(20, 40) : rnd(30, 70));
-          c.grO = null;
-          S.selfGr = (S.selfGr || 0) + 1;
-        }
-      }
-    }
-    // friends resting together groom each other, usually the higher-ranked one grooming the other; mothers groom their weanlings
-    if (
-      !c.gr &&
-      !c.nurseT &&
-      (S.tick + c.id) % 40 === 0 &&
-      c.E > 50 &&
-      (isIdle(c) || c.tgt.k === 'bed') &&
-      SR() < 0.5
-    ) {
-      let pick = null,
-        ps = 0.2;
-      near(catGrid, c.x, c.y, 35, o => {
-        if (
-          o === c ||
-          o.sleep ||
-          o.gr ||
-          o.nest ||
-          o.sprayed > S.tick ||
-          c.sprayed > S.tick ||
-          (!isIdle(o) && !(o.tgt && (o.tgt.k === 'follow' || o.tgt.k === 'bed')))
-        )
-          return;
-        const f = friend(c, o) + (o.mom === c || c.mom === o ? 0.6 : 0);
-        if (f > ps) {
-          ps = f;
-          pick = o;
-        }
-      });
-      if (pick) {
-        const o = pick,
-          cGives =
-            o.mom === c
-              ? true
-              : c.mom === o
-                ? false
-                : SR() < (P.hier ? (c.dom >= o.dom ? 0.7 : 0.3) : 0.5),
-          g_ = cGives ? c : o,
-          r_ = cGives ? o : c,
-          n = Math.round(rnd(40, 90));
-        g_.gr = r_.gr = n;
-        g_.grO = r_;
-        r_.grO = g_;
-        g_.grRole = 'give';
-        r_.grRole = 'get';
-        S.alloGr = (S.alloGr || 0) + 1;
-        logEvent(g_, 'groom', 'Groomed ' + catName(r_), 'groomed');
-        logEvent(r_, 'groomed', 'Was groomed by ' + catName(g_), 'groomedBy');
-      }
-    }
-    // when a committed trip times out, choose again now: the cat only chooses when c.dec runs out, and 600 is a multiple of its 15-tick cycle, so the time-out never met it (NOTES.md, 2026-12-21)
-    const commit =
-      (c.tgt && c.tgt.k === 'drink' && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500) ||
-      (c.tgt &&
-        c.tgt.k === 'stn' &&
-        c.tgt.s &&
-        (c.hyd ?? 1) >= 0.3 &&
-        Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 &&
-        c.E < (c.fem && c.litter && litterOf(c).some(k => k.age < WEAN_A) ? 60 : 40) &&
-        c.tgt.s.stock > 3 * BOUT &&
-        (S.act.includes(c.tgt.s) || (P.scraps && S.dumps.includes(c.tgt.s))) &&
-        !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) &&
-        (c.commitT = (c.commitT || 0) + 1) < 600);
-    if (!commit) {
-      if (c.commitT >= 600 || c.drinkT >= 500) c.dec = 0;
-      c.commitT = 0;
-      c.drinkT = 0;
-    }
-    if (c.perchOn && !(c.tgt && c.tgt.k === 'perch')) c.perchOn = 0;
-    const onTask =
-      c.tgt &&
-      (((c.tgt.k === 'defend' || c.tgt.k === 'fetch' || c.tgt.k === 'den') &&
-        (c.carryKit || !((c.hyd ?? 1) < 0.3 || c.E < 12))) ||
-        (c.tgt.k === 'perch' &&
-          c.perchT > 0 &&
-          (c.tgt.wait ? c.E > 8 : c.E > 35) &&
-          (c.hyd ?? 1) > 0.3));
-    if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === 'play') && !c.gr && !c.nurseT) {
-      if ((commit || onTask) && c.tgt) c.dec = 15;
-      else {
-        choose(c, isNight);
-        c.dec = 15;
-      }
-    }
-    if (!c.tgt) c.tgt = { k: 'wander', x: c.x, y: c.y };
-    let tx = c.tgt.x,
-      tyy = c.tgt.y,
-      sp =
-        (c.E < 88 ? ty.spd : ty.spd * 0.5) *
-        (1 - 0.3 * S.snow) *
-        (1 - 0.4 * thinOf(c)) *
-        (1 - 0.3 * fatOf(c)) *
-        (1 - 0.35 * c.wound) *
-        (1 - 0.35 * c.old);
-    if (c.gr > 0) {
-      const o = c.grO;
-      if (o && (o.dead || (!o.sleep && (o.gr <= 0 || o.grO !== c)))) {
-        c.gr = 0;
-        c.grO = null;
-      } else {
-        c.gr--;
-        tx = c.x;
-        tyy = c.y;
-        sp = 0;
-        if (o) {
-          c.head = Math.atan2(o.y - c.y, o.x - c.x);
-          if (c.grRole === 'give') {
-            o.para = Math.max(0, o.para - 0.009);
-            o.wc = Math.max(0, o.wc - 0.006);
-            bump(c, o, 0.0012);
-          }
-        } else {
-          c.para = Math.max(0, c.para - 0.006);
-          c.wc = Math.max(0, c.wc - 0.01);
-        }
-        if (!c.gr) c.grO = null;
-      }
-    } else if (c.nurseT > 0) {
-      c.nurseT--;
-      tx = c.x;
-      tyy = c.y;
-      sp = 0;
-      // nursing: milk passes from mother to kittens (costing her what they gain), and she grooms them as they feed
-      if (c.bc < 0.6 && c.E < 20) c.nurseT = 0;
-      else
-        near(catGrid, c.x, c.y, 22, k => {
-          if (k.dead || !((k.nest && k.age < NEST_A) || (k.mom === c && k.age < WEAN_A))) return;
-          const wean = k.age >= NEST_A ? 1 - (0.6 * (k.age - NEST_A)) / (WEAN_A - NEST_A) : 1,
-            t = Math.min(0.22 * wean * clamp((c.bc - 0.55) / 0.35, 0.25, 1), 100 - k.E),
-            cost = t * (0.33 + 0.67 * Math.min(1, k.age / ADULT));
-          k.E += t;
-          if (c.E > 15) c.E -= cost;
-          else c.bc = Math.max(0.01, c.bc - cost / BODY_RESERVE);
-          k.para = Math.max(0, k.para - 0.006);
-          k.fedT = S.tick;
-          if (k.mom !== c) S.communal = (S.communal || 0) + t;
-          if ((S.tick + k.id) % 20 === 0) contact(c, k, 1);
-        });
-      if (!c.nurseT) {
-        c.lastNurse = S.tick;
-        c.tgt = null;
-        c.dec = 0;
-        if (c.sp > 0.6 && c.E > 40) {
-          c.sleep = true;
-          c.pose = 'curl';
-          c.naps = (c.naps || 0) + 1;
-        }
-      }
-    } else if (c.carryKit && c.moveNest && !c.moveNest.pending && c.tgt.k !== 'den') {
-      c.tgt = { k: 'den', x: c.moveNest.to[0], y: c.moveNest.to[1] };
-    } else if (c.tgt.k === 'perch') {
-      if (Math.hypot(tx - c.x, tyy - c.y) < 6) {
-        sp = 0;
-        tx = c.x;
-        tyy = c.y;
-        if (!c.perchOn) {
-          c.perchOn = 1;
-          S.perchUps = (S.perchUps || 0) + 1;
-        }
-        if (--c.perchT <= 0) {
-          c.tgt = null;
-          c.dec = 0;
-          c.perchOn = 0;
-        } else if (c.tgt.wait && (S.tick + c.id) % 10 === 0) {
-          const s0 = c.tgt.wait;
-          let top = false;
-          near(catGrid, s0.x, s0.y, 32, o => {
-            if (
-              o !== c &&
-              !o.dead &&
-              ((o.dom > c.dom && o.E < 90 && friend(c, o) < 0.3) || standing(c, o) <= -1)
-            ) {
-              top = true;
-              return false;
-            }
-          });
-          if (!top || !S.act.includes(s0) || s0.stock <= 3 * BOUT) {
-            c.perchOn = 0;
-            c.tgt =
-              S.act.includes(s0) && s0.stock > 3 * BOUT
-                ? { k: 'stn', s: s0, x: s0.x + rnd(-12, 12), y: s0.y + rnd(-12, 12) }
-                : null;
-            c.dec = c.tgt ? 15 : 0;
-          }
-        }
-      }
-    } else if (
-      c.tgt.k === 'stn' &&
-      c.tgt.s &&
-      c.tr.esc < 0.5 &&
-      c.age >= WEAN_A &&
-      (S.tick + c.id) % 10 === 0 &&
-      (() => {
-        const s0 = c.tgt.s,
-          d = Math.hypot(s0.x - c.x, s0.y - c.y);
-        if (d < 32 || d > 80) return false;
-        let top = false;
-        near(catGrid, s0.x, s0.y, 32, o => {
-          if (
-            o !== c &&
-            !o.dead &&
-            ((o.dom > c.dom + 0.5 && o.E < 90 && friend(c, o) < 0.3) || standing(c, o) <= -1)
-          ) {
-            top = true;
-            return false;
-          }
-        });
-        return top;
-      })()
-    ) {
-      const s0 = c.tgt.s,
-        p = perchNear(s0.x, s0.y, 75);
-      if (p) {
-        c.tgt = { k: 'perch', x: p.x, y: p.y, wait: s0 };
-        c.perchT = 150;
-        c.perchOn = 0;
-        S.perchWaits = (S.perchWaits || 0) + 1;
-      }
-    } else if (c.tgt.k === 'defend') {
-      const o = c.tgt.o;
-      if (
-        !o ||
-        o.dead ||
-        (o.scared > S.tick && o.t == null) ||
-        ++c.tgt.t > 80 ||
-        Math.hypot(o.x - c.tgt.kx, o.y - c.tgt.ky) > 120
-      ) {
-        c.tgt = null;
-        c.dec = 0;
-      } else {
-        c.tgt.x = o.x;
-        c.tgt.y = o.y;
-        if (Math.hypot(o.x - c.x, o.y - c.y) < 12) {
-          momConfront(c, o);
-          c.tgt = null;
-          c.dec = 0;
-        }
-      }
-    } else if (
-      (c.tgt.k === 'fetch' || c.tgt.k === 'den') &&
-      c.moveNest &&
-      (() => {
-        const d = Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y);
-        if (c.tgt.bd == null || d < c.tgt.bd - 2) {
-          c.tgt.bd = d;
-          c.tgt.bt = S.tick;
-          return false;
-        }
-        return S.tick - c.tgt.bt > 150;
-      })()
-    ) {
-      finishMove(c);
-    } else if (c.tgt.k === 'fetch') {
-      const k = c.tgt.o;
-      if (!k || k.dead || !c.moveNest || k.carriedBy) {
-        c.tgt = null;
-        c.dec = 0;
-      } else if (Math.hypot(k.x - c.x, k.y - c.y) < 14) {
-        k.carriedBy = c;
-        c.carryKit = k;
-        c.tgt = { k: 'den', x: c.moveNest.to[0], y: c.moveNest.to[1] };
-        view.say(c, 'trill');
-      }
-    } else if (c.tgt.k === 'den') {
-      const k = c.carryKit;
-      if (Math.hypot(tx - c.x, tyy - c.y) < 14 && c.moveNest) {
-        if (k && !k.dead) {
-          k.carriedBy = null;
-          k.nest = c.moveNest.to;
-          k.nOff = [rnd(-5, 5), rnd(-4, 4)];
-          k.nestHid = c.moveNest.hid;
-        }
-        c.carryKit = null;
-        c.tgt = null;
-        c.dec = 0;
-      }
-    } else if (c.tgt.k === 'nurse') {
-      if (Math.hypot(tx - c.x, tyy - c.y) < 12) {
-        c.nurseT = 60;
-        S.nursings = (S.nursings || 0) + 1;
-        logEvent(c, 'nurse', 'Nursed the kittens', 'nursed');
-      }
-    } else if (c.tgt.k === 'trap') {
-      const t = c.tgt.t;
-      if (t.caught || t.done) {
-        c.tgt = null;
-        c.dec = 0;
-      } else if (Math.hypot(t.x - c.x, t.y - c.y) < 6) {
-        t.caught = c;
-        c.inTrap = t;
-        c.tgt = null;
-        logEvent(c, 'trapped', 'Walked into a trap');
-      }
-    } else if (c.tgt.k === 'court' && c.court) {
-      tx = c.court.x + Math.cos(c.id) * 16;
-      tyy = c.court.y + Math.sin(c.id) * 16;
-    } else if (c.tgt.k === 'leave') {
-      if (Math.hypot(tx - c.x, tyy - c.y) < 14) {
-        c.dead = 'Dispersed';
-        continue;
-      }
-    } else if (c.tgt.k === 'follow' && c.mom && !c.mom.dead) {
-      tx = c.mom.x + Math.cos(c.id) * 12;
-      tyy = c.mom.y + Math.sin(c.id) * 12;
-      sp = Math.min(sp * 1.1, ty.spd * 1.2);
-    } else if (c.tgt.k === 'carry') {
-      const k = c.carryK;
-      if (!k || k.dead || k.age >= WEAN_A || ++c.carryT > 400) {
-        gain(c, c.carryV || 0, c.carryP || PALATABILITY.mouse);
-        c.carryK = null;
-        c.tgt = null;
-        c.dec = 0;
-      } else {
-        tx = k.x;
-        tyy = k.y;
-        if (Math.hypot(k.x - c.x, k.y - c.y) < 9) {
-          gain(k, (c.carryV || 10) * 0.9);
-          k.sk += 0.04 * (1 - k.sk);
-          S.carried = (S.carried || 0) + 1;
-          logEvent(c, 'carry', 'Brought a mouse back for the kittens');
-          logEvent(k, 'gift', catName(c) + ' brought back a mouse to practice on');
-          c.carryK = null;
-          c.tgt = null;
-          c.dec = 0;
-        }
-      }
-    }
-    if (!c.tgt) c.tgt = { k: 'wander', x: c.x, y: c.y };
-    if (c.tgt.k === 'play') {
-      c.pl--;
-      c.E -= 0.02;
-      c.sp = Math.min(1, c.sp + 0.0006);
-      c.sk += 0.0015 * (1 - c.sk) * (c.age < ADULT ? 1.5 : 1);
-      sp = ty.spd * 1.1;
-      const o = c.tgt.o;
-      if (o) {
-        const d = Math.hypot(o.x - c.x, o.y - c.y) || 1;
-        if (c.tgt.chase) {
-          tx = o.x;
-          tyy = o.y;
-          if (d < 9) {
-            c.tgt.chase = false;
-            o.tgt.chase = true;
-            bump(c, o, 0.012);
-            S.plays = (S.plays || 0) + 1;
-            if (c.mc || o.mc)
-              logEvent(c.mc ? c : o, 'play', 'Played chase with ' + catName(c.mc ? o : c), 'plays');
-          }
-        } else {
-          tx = c.x + ((c.x - o.x) / d) * 40 + Math.cos(S.tick * 0.05 + c.id) * 15;
-          tyy = c.y + ((c.y - o.y) / d) * 40 + Math.sin(S.tick * 0.05 + c.id) * 15;
-          if (water(tx, tyy) || inRoad(tx, tyy)) {
-            tx = o.x + ((c.y - o.y) / d) * 30;
-            tyy = o.y - ((c.x - o.x) / d) * 30;
-          }
-        }
-      } else if (Math.hypot(tx - c.x, tyy - c.y) < 6) {
-        const a = rnd(0, 6.28),
-          r = rnd(25, 55),
-          nx = c.x + Math.cos(a) * r,
-          ny = c.y + Math.sin(a) * r;
-        if (!water(nx, ny) && !inRoad(nx, ny) && !crossesWater(c.x, c.y, nx, ny)) {
-          c.tgt.x = nx;
-          c.tgt.y = ny;
-        }
-        if (c.mc) logEvent(c, 'play', 'Batted a leaf around', 'plays');
-      }
-    }
-    if (c.tgt.k === 'prey' || c.tgt.k === 'patrol') DG[dangerGridIndex(c.x, c.y)] += 0.004;
-    if (c.tgt.k === 'prey') {
-      const p = c.tgt.p;
-      tx = p.x;
-      tyy = p.y;
-      const d0 = Math.hypot(p.x - c.x, p.y - c.y);
-      if (d0 <= 16 && c.amb == null) c.amb = !p.run;
-      if (d0 > 24) c.amb = null;
-      if (p.bird && d0 < 80 && d0 > 16) sp = ty.cau < 0.3 ? 1.3 : 0.9;
-      else if (ty.cau >= 0.5 && d0 < 38 && d0 > 16 && !p.run) sp = 0.9;
-      else if (d0 <= 16 || p.run) sp = ty.spd * RUSH_SPEED;
-      if (p.run || d0 < 40) {
-        if (++c.chase > 80) {
-          p.fear = Math.min(1, (p.fear || 0) + 0.3);
-          c.ign = p;
-          c.tgt = null;
-          c.chase = 0;
-          logEvent(c, 'miss', null, 'missed');
-          tx = c.x;
-          tyy = c.y;
-        }
-      }
-    } else c.chase = 0;
-    if (S.hum.length)
-      for (const h of nearList(peopleGrid, c.x, c.y, 260)) {
-        const d = Math.hypot(c.x - h.x, c.y - h.y) || 1,
-          tm = tameTo(c, h);
-        if (
-          tm < 0.5 &&
-          d < (40 + (1 - tm) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)
-        ) {
-          c.fl = 'hum';
-          tx = c.x + ((c.x - h.x) / d) * 60;
-          tyy = c.y + ((c.y - h.y) / d) * 60;
-          sp = ty.spd * 1.2;
-          break;
-        }
-        if (
-          h.kind === 'care' &&
-          h.wait > 0 &&
-          tm >= 0.5 &&
-          c.E < 85 &&
-          d < 170 &&
-          (c.hyd ?? 1) >= 0.3
-        ) {
-          c.fl = 'care';
-          if (SR() < 0.01) view.say(c, 'meow');
-          tx = h.x + Math.cos(c.id) * 14;
-          tyy = h.y + Math.sin(c.id) * 14;
-          break;
-        }
-      }
-    if (!c.fl && S.walk.length && !c.sleep) {
-      const tm = tameTo(c, null);
-      for (const w of nearList(walkerGrid, c.x, c.y, 120)) {
-        const d = Math.hypot(c.x - w.x, c.y - w.y) || 1;
-        if (tm < 0.3 && d < 30) {
-          c.fl = 'hum';
-          tx = c.x + ((c.x - w.x) / d) * 40;
-          tyy = c.y + ((c.y - w.y) / d) * 40;
-          break;
-        }
-        if (tm >= 0.5 && c.E < 75 && w.food > 0 && (c.hyd ?? 1) >= 0.3) {
-          c.fl = 'walk';
-          tx = w.x + Math.cos(c.id) * 10;
-          tyy = w.y + Math.sin(c.id) * 10;
-          break;
-        }
-      }
-    }
-    if (S.coys.length) {
-      const tr = threatRange(c, isNight);
-      for (const k of nearList(coyoteGrid, c.x, c.y, tr)) {
-        if (k.need <= 0) continue;
-        const d = Math.hypot(c.x - k.x, c.y - k.y) || 1;
-        if (d < tr) {
-          c.fl = 'coy';
-          sp = ty.spd * 1.5;
-          if (safeSpot(c)) {
-            tx = c.x;
-            tyy = c.y;
-            sp = 0;
-            break;
-          }
-          const rf_ = refuge(c, Math.min(160, d * 1.2));
-          if (rf_) {
-            tx = rf_[0];
-            tyy = rf_[1];
-            if (!c.ref) {
-              c.ref = 1;
-              S.refuges++;
-              logEvent(
-                c,
-                'refuge',
-                'Escaped a coyote by ' +
-                  (atTree(rf_[0], rf_[1]) ? 'climbing a tree' : 'hiding in a shed'),
-              );
-            }
-          } else {
-            tx = c.x + ((c.x - k.x) / d) * 80;
-            tyy = c.y + ((c.y - k.y) / d) * 80;
-            logEvent(c, 'coy', 'Spotted a coyote and ran');
-          }
-          break;
-        }
-      }
-    }
-    if (!c.fl && S.wild.length && !c.nest)
-      for (const a of nearList(wildGrid, c.x, c.y, 200)) {
-        const d = Math.hypot(c.x - a.x, c.y - a.y) || 1;
-        // a dog chasing the cat sends it running; one just passing gets a wide berth, one lying down resting only a small one, and a badly thirsty cat cuts it finer
-        const r =
-          a.kind === 'dog'
-            ? a.chase === c
-              ? 200
-              : (a.rest > 0 && !(a.food && Math.hypot(a.x - a.food.x, a.y - a.food.y) < 50)
-                  ? 30
-                  : c.dogFear && c.dogFear.get(a.id) > S.tick
-                    ? 100
-                    : 50) * ((c.hyd ?? 1) < 0.2 ? 0.5 : 1)
-            : a.kind === 'fox'
-              ? c.age < WEAN_A * 1.5
-                ? 90
-                : 0
-              : a.kind === 'raccoon'
-                ? WILD.raccoon.r * (1 - 0.5 * desperation(c))
-                : a.kind === 'skunk'
-                  ? 32
-                  : a.kind === 'opossum' && ty.cau > 0.6
-                    ? 25
-                    : 0;
-        if (d < r) {
-          c.fl = 'wild';
-          sp = ty.spd * (a.kind === 'dog' || a.kind === 'fox' ? 1.5 : 1.1);
-          if (a.kind === 'dog' || a.kind === 'fox') {
-            if (safeSpot(c)) {
-              tx = c.x;
-              tyy = c.y;
-              sp = 0;
-              break;
-            }
-            const rf_ = refuge(c, Math.min(170, d * 1.3));
-            if (rf_) {
-              tx = rf_[0];
-              tyy = rf_[1];
-              if (a.chase === c && !c.ref2) {
-                c.ref2 = 1;
-                S.refuges++;
-                logEvent(
-                  c,
-                  'refuge',
-                  'Escaped a dog by ' +
-                    (atTree(rf_[0], rf_[1]) ? 'climbing a tree' : 'ducking into shelter'),
-                );
-              }
-              break;
-            }
-          }
-          tx = c.x + ((c.x - a.x) / d) * 55;
-          tyy = c.y + ((c.y - a.y) / d) * 55;
-          break;
-        }
-      }
-    if (c.fl !== 'wild') c.ref2 = 0;
-    if (c.fl && (c.gr || c.nurseT)) {
-      if (c.grO) {
-        c.grO.gr = 0;
-        c.grO.grO = null;
-      }
-      c.gr = 0;
-      c.grO = null;
-      c.nurseT = 0;
-      if (c.fl === 'coy' || c.fl === 'hum') c.grq = 'tense';
-    }
-    if (c.fl !== 'coy') c.ref = 0;
-    if (!c.fl && c.tgt && (c._vt !== c.tgt || (S.tick + c.id) % 40 === 0)) {
-      if (c._vt !== c.tgt) {
-        c._vt = c.tgt;
-        c.rt = null;
-      }
-      c.via = null;
-      if (c.rt) {
-        const q = c.rt.p[c.rt.i];
-        if (!q || crossesWater(c.x, c.y, q[0], q[1])) c.rt = null;
-      }
-      if (!c.rt && Math.hypot(tx - c.x, tyy - c.y) > 30 && crossesWater(c.x, c.y, tx, tyy)) {
-        const r = c.tgt.k === 'prey' || c.tgt.k === 'play' ? null : route(c.x, c.y, tx, tyy);
-        if (r && r.pts.length > 1) {
-          c.rt = { p: r.pts, i: 0 };
-          S.routed = (S.routed || 0) + 1;
-        } else if (BRIDGES.length) {
-          let best = null,
-            bd = 1e9;
-          for (const b of BRIDGES) {
-            const d = Math.hypot(b[0] - c.x, b[1] - c.y) + Math.hypot(tx - b[0], tyy - b[1]);
-            if (d < bd && d < 1600 && !crossesWater(c.x, c.y, b[0], b[1])) {
-              bd = d;
-              best = b;
-            }
-          }
-          c.via = best;
-        }
-      }
-    }
-    if (c.rt && !c.fl) {
-      const p = c.rt.p;
-      while (c.rt.i < p.length && Math.hypot(p[c.rt.i][0] - c.x, p[c.rt.i][1] - c.y) < 12) c.rt.i++;
-      if (c.rt.i >= p.length - 1) c.rt = null;
-      else {
-        tx = p[c.rt.i][0];
-        tyy = p[c.rt.i][1];
-      }
-    } else if (c.via && !c.fl) {
-      if (Math.hypot(c.via[0] - c.x, c.via[1] - c.y) < 10) c.via = null;
-      else {
-        tx = c.via[0];
-        tyy = c.via[1];
-      }
-    }
-    const onR = inRoad(c.x, c.y);
-    if (onR && c.fl !== 'coy') {
-      sp = Math.max(sp, ty.spd * 1.6);
-      if (isNight && !c.froze && S.cars.some(car => Math.hypot(car.x - c.x, car.y - c.y) < 90)) {
-        c.froze = SR() < 0.35 ? 12 : -1;
-      }
-      if (c.froze > 0) {
-        c.froze--;
-        sp = 0;
-        c.fl = 'road';
-      }
-    } else c.froze = 0;
-    if (c.inH && c.tgt && c.tgt.k === 'prey' && sp < 1.5) sp *= 0.85;
-    if (c.sd > 0) sp *= 1 - 0.1 * tiredness(c);
-    c.v = sp;
-    const dx = tx - c.x,
-      dy = tyy - c.y,
-      d = Math.hypot(dx, dy);
-    c.moving = d > 2 && sp > 0;
-    if (d > 1 && sp > 0) {
-      let nx = c.x + (dx / d) * Math.min(sp, d),
-        ny = c.y + (dy / d) * Math.min(sp, d);
-      [nx, ny] = moveAround(c.x, c.y, nx, ny, c);
-      if (!onR && inRoad(nx, ny)) {
-        if (c.looked === null) {
-          c.looked = hasPlotArmor(c) || SR() < Math.min(1, 0.45 + 0.55 * ty.cau + c.rf);
-          c.wait = 0;
-        }
-        const det =
-          (1 - 0.3 * wetNow()) *
-          Math.min(
-            600,
-            Math.max(sightRange(c, isNight), hearingRange(c) * 4) * (0.6 + 0.4 * (ty.cau + c.rf)),
-          );
-        if (c.margin == null) c.margin = rnd(0.4, 2.6) * (1 + c.rf);
-        const tc = 44 / (ty.spd * 1.6);
-        if (
-          c.looked &&
-          S.cars.some(car => {
-            const ex = c.x - car.x,
-              ey = c.y - car.y,
-              dist = Math.hypot(ex, ey);
-            return (
-              dist < det &&
-              ex * car.hx + ey * car.hy > -30 &&
-              Math.abs(-ex * car.hy + ey * car.hx) < 80 &&
-              dist / 22 < tc * c.margin + 2
-            );
-          })
-        ) {
-          nx = c.x;
-          ny = c.y;
-          c.moving = false;
-          c.fl = 'road';
-          if (++c.wait > 240) {
-            c.tgt = null;
-            c.dec = 0;
-            c.wait = 0;
-          }
-        } else if (nx !== c.x || ny !== c.y) {
-          S.cross++;
-          c.crossFrom = [c.x, c.y];
-        }
-        // off the road, clear the curb-wait count: a leftover count kept the unstick rescue (which skips cats waiting at a curb) off for good (NOTES.md, 2026-12-21)
-      } else if (!inRoad(nx, ny)) {
-        if (c.crossFrom && onR && c.mc && Math.hypot(nx - c.crossFrom[0], ny - c.crossFrom[1]) > 30)
-          logEvent(c, 'cross', 'Crossed the road');
-        if (!inRoad(nx, ny)) c.crossFrom = null;
-        c.looked = null;
-        c.margin = null;
-        c.wait = 0;
-      }
-      c.head = Math.atan2(ny - c.y, nx - c.x) || c.head;
-      c.x = clamp(nx, 6, W - 6);
-      c.y = clamp(ny, 6, H - 6);
-    }
-    if (inRoad(c.x, c.y))
-      for (const car of S.cars) {
-        const ex = c.x - car.x,
-          ey = c.y - car.y,
-          al = Math.abs(ex * car.hx + ey * car.hy),
-          pp = Math.abs(-ex * car.hy + ey * car.hx);
-        if (
-          al < 22 &&
-          pp < 12 &&
-          SR() < 0.55 + 0.35 * ty.cau + 0.1 * c.rf - 0.3 * fatOf(c) - 0.2 * tiredness(c) &&
-          !c.inTrap
-        ) {
-          const ex_ = c.x - car.x,
-            ey_ = c.y - car.y,
-            el_ = Math.hypot(ex_, ey_) || 1;
-          const jx = c.x + -car.hy * Math.sign(-ex_ * car.hy + ey_ * car.hx || 1) * 18,
-            jy = c.y + car.hx * Math.sign(-ex_ * car.hy + ey_ * car.hx || 1) * 18;
-          if (!water(jx, jy)) {
-            c.x = jx;
-            c.y = jy;
-          }
-          c.nm = S.tick;
-          c.rf = Math.min(1, c.rf + 0.2);
-          S.near++;
-          S.dodged = (S.dodged || 0) + 1;
-          logEvent(c, 'dodge', 'Leapt clear of a car at the last moment');
-        } else if (al < 22 && pp < 12) {
-          if (hasPlotArmor(c) && SR() < 0.9) {
-            logEvent(c, 'carx', 'Clipped by a car and limped away');
-            c.E -= 15;
-          } else if (
-            SR() <
-            Math.min(
-              0.95,
-              ({ main: 0.6, access: 0.7, street: 0.75, lane: 0.85, alley: 0.85 }[
-                (ROADS[roadIdx(c.x, c.y) - 1] || {}).k
-              ] || 0.6) + (patchAt(c.x, c.y).kind === 'city' ? 0.25 : 0),
-            ) *
-              (c.wound < 0.5 ? 1 : 0.5)
-          ) {
-            // struck but alive, badly hurt (survival chances by road kind are a tuning guess; docs/SOURCES.md, area 4)
-            c.wound = Math.min(1, c.wound + 0.8);
-            S.carInjured = (S.carInjured || 0) + 1;
-            logEvent(c, 'carhurt', 'Hit by a car but survived, badly hurt');
-          } else {
-            c.dead = 'Hit by car';
-            near(catGrid, c.x, c.y, 160, o => {
-              if (o !== c) o.rf = Math.min(1, o.rf + 0.25);
-            });
-          }
-        } else if (al < 70 && pp < 30 && S.tick - c.nm > 60) {
-          c.nm = S.tick;
-          c.rf = Math.min(1, c.rf + 0.35);
-          S.near++;
-          logEvent(c, 'nearmiss', 'Nearly hit by a car; warier of the road now');
-        }
-      }
-    // the pounce
-    if (c.tgt && c.tgt.k === 'prey' && d < 7) {
-      const p = c.tgt.p,
-        fresh = p.stam > 30,
-        pc = p.hid
-          ? 0
-          : clamp(
-              1 -
-                P.dodge -
-                (p.bird ? 0.2 : p.rat ? (p.big ? 0.7 : 0.55) : p.rabbit ? 0.15 : 0) +
-                (c.amb ? 0.25 : 0) -
-                (fresh && !c.amb ? 0.15 : 0) +
-                (c.sk - 0.55) * 0.5 -
-                0.25 * thinOf(c) -
-                0.4 * fatOf(c) -
-                0.2 * c.wound -
-                0.15 * (c.old || 0) -
-                0.15 * tiredness(c) -
-                (!p.bird && !p.rat && !p.rabbit ? 0.3 * (S.snow || 0) : 0) -
-                (c._wd ? 0.12 * (1 - woodsCover()) : 0),
-              0.03,
-              0.97,
-            ) *
-            // a grown rabbit nearly always gets away (a tuning guess; docs/design/rabbits.md)
-            (p.rabbit && p.grown ? 0.02 : 1);
-      if (p.bird && SR() > pc) {
-        p.gone = 1;
-        S.birdsGone++;
-        c.amb = null;
-        c.tgt = null;
-        logEvent(c, 'dodge', null, 'missed');
-      } else if (!p.bird && SR() > pc) {
-        if (p.rat && p.big && SR() < 0.15) {
-          c.wound = Math.min(1, (c.wound || 0) + rnd(0.1, 0.3));
-          S.ratBites = (S.ratBites || 0) + 1;
-          logEvent(c, 'ratbite', 'Bitten by a rat it tried to take');
-        }
-        p.run = 1;
-        p.stam = Math.min(60, p.stam + 20);
-        if (!p.bird) p.fear = Math.min(1, (p.fear || 0) + 0.25);
-        p.wx = clamp(p.x + rnd(-60, 60), 5, W - 5);
-        p.wy = clamp(p.y + rnd(-60, 60), 5, H - 5);
-        const ed = Math.hypot(p.x - c.x, p.y - c.y) || 1,
-          jx = clamp(p.x + ((p.x - c.x) / ed) * Math.min(18, 2.5 * ed), 5, W - 5),
-          jy = clamp(p.y + ((p.y - c.y) / ed) * Math.min(18, 2.5 * ed), 5, H - 5);
-        if (!water(jx, jy) && !inRoad(jx, jy)) {
-          p.x = jx;
-          p.y = jy;
-        }
-        c.amb = null;
-        S.dodges++;
-        logEvent(c, 'dodge', null, 'missed');
-        c.chase += 25;
-        c.sk += 0.015 * (1 - c.sk);
-      } else {
-        c.amb = null;
-        const grp = [c];
-        near(catGrid, p.x, p.y, 22, o => {
-          if (o !== c && o.tgt && o.tgt.p === p) grp.push(o);
-        });
-        p.gone = 1;
-        c.chase = 0;
-        const kind = preyKind(p),
-          pv = p.rabbit
-            ? rabbitMeal(p)
-            : PREY_V * (p.bird ? BIRD_VALUE : p.rat ? (p.big ? BIG_RAT_VALUE : RAT_VALUE) : 1),
-          remains = p.rabbit ? rabbitRemains(p) : 0;
-        S.kills[kind]++;
-        if (p.rabbit) loseRabbit(p, 'cat');
-        if (P.heat)
-          c.hyd = Math.min(1, (c.hyd ?? 1) + (p.bird ? 0.2 : p.rat ? 0.3 : p.rabbit ? 0.4 : 0.15));
-        DG[dangerGridIndex(p.x, p.y)] += 1;
-        if (!p.bird)
-          c.huntSpot = [
-            p.x,
-            p.y,
-            Math.min(
-              3,
-              (c.huntSpot && Math.hypot(c.huntSpot[0] - p.x, c.huntSpot[1] - p.y) < 60
-                ? c.huntSpot[2]
-                : 0) + 1,
-            ),
-          ];
-        if (!p.bird)
-          near(preyGrid, p.x, p.y, 50, o => {
-            if (!o.bird) o.fear = Math.min(1, (o.fear || 0) + 0.12);
-          });
-        c.sk += 0.03 * (1 - c.sk);
-        let kk = null;
-        if (
-          grp.length === 1 &&
-          !p.bird &&
-          SR() < (litterOf(c).some(k => !k.nest && k.age < WEAN_A && k.E < 60) ? 0.85 : 0.5)
-        ) {
-          let hd = 1e9;
-          for (const k of litterOf(c))
-            if (!k.nest && k.age < WEAN_A && Math.hypot(k.x - c.x, k.y - c.y) < 350 && k.E < hd) {
-              hd = k.E;
-              kk = k;
-            }
-        }
-        setEatingPalatability(PALATABILITY[kind]);
-        if (kk) {
-          c.carryK = kk;
-          c.carryV = pv;
-          c.carryP = eatingPalatability;
-          c.carryT = 0;
-          logEvent(c, 'catch', null, 'caught');
-        } else if (grp.length === 1) {
-          const pre = c.E;
-          gain(c, pv);
-          const over = Math.max(0, pv - Math.max(0, 100 - pre)),
-            left = over * (1 - appetite(c, eatingPalatability)) + remains;
-          if (left >= 2) {
-            S.left.push({
-              x: p.x,
-              y: p.y,
-              ti: tileOf(p.x, p.y),
-              t: S.tick,
-              food: left,
-              prey: kind,
-            });
-            S.leftN = (S.leftN || 0) + 1;
-            if (pre >= 90)
-              logEvent(
-                c,
-                'leftkill',
-                'Caught a ' + kind + ' when already full and left most of it',
-              );
-          }
-        } else if (p.rabbit) {
-          // they fight over no more than a bowl's worth and share the rest: a fight costs in proportion to the prize
-          resolveContest(grp, Math.min(pv, BOUT));
-          for (const g of grp) gain(g, Math.max(0, pv - BOUT) / grp.length);
-        } else resolveContest(grp, pv);
-        setEatingPalatability(PALATABILITY.kibble);
-        S.eaten++;
-        for (const g of grp) g.tgt = null;
-      }
-    }
-    if (P.voc && (S.tick + c.id) % 30 === 0) {
-      if (c.estrus > 0 && SR() < 0.08) view.say(c, 'yowl');
-      else if (c.age < WEAN_A && c.E < 35 && SR() < 0.25) view.say(c, 'mew');
-    }
-    if (c.cool > 0) c.cool--;
-    // heat, pregnancy and litters (rates and sources: docs/SOURCES.md, area 2)
-    if (
-      P.gens &&
-      c.fem &&
-      !c.neut &&
-      !c.litter &&
-      !c.estrus &&
-      !c.preg &&
-      c.age > ADULT &&
-      c.cool <= 0 &&
-      SR() <
-        ((seasonValue(climateProfile().breed, 1) * BREED * fertility(c)) / ((DAY * P.slen) / 10)) *
-          (1 - 0.8 * ((S.crowd || [])[tileOf(c.x, c.y)] || 0))
-    ) {
-      c.estrus = Math.round(0.02 * YEAR);
-      c.suitors = new Map();
-      S.heats = (S.heats || 0) + 1;
-      logEvent(c, 'heat', 'Came into heat');
-      view.say(c, 'yowl');
-    }
-    if (c.estrus > 0) {
-      c.estrus--;
-      // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
-      if ((S.tick + c.id) % 15 === 0) {
-        near(catGrid, c.x, c.y, 320, o => {
-          if (isTom(o) && !o.court && !(o.courtCool > S.tick) && !o.leaving) {
-            o.court = c;
-            o.dec = 0;
-          }
-        });
-        const close = [];
-        near(catGrid, c.x, c.y, 30, o => {
-          if (isTom(o) && o.court === c) close.push(o);
-        });
-        for (const o of close)
-          c.suitors.set(o, (c.suitors.get(o) || 0) + 1 + 0.3 * clamp(o.dom, 0, 5));
-        if (close.length >= 2 && (S.tick + c.id) % 30 === 0) tomFight(close, c);
-      }
-      if (c.estrus === 0) {
-        c.dads = [...c.suitors].filter(([o]) => !o.dead);
-        c.suitors = null;
-        if (c.dads.length || SR() < 0.5) {
-          c.preg = Math.round(0.17 * YEAR);
-          logEvent(c, 'preg', 'Pregnant');
-        } else c.cool = 400;
-      }
-    }
-    if (
-      c.preg > 0 &&
-      --c.preg === 0 &&
-      P.gens &&
-      !(P.dis && c.felv && SR() < 0.4 && felvLitterLoss(c))
-    ) {
-      // a litter of 2-4 kittens, born in a nest the mother picks for shelter
-      const n = Math.max(
-          1,
-          Math.round(
-            (2 + (SR() < 0.7) + (SR() < 0.45) + (SR() < 0.15)) * (0.7 + 0.3 * fertility(c)),
-          ),
-        ),
-        nest = findNest(c);
-      c.E -= 30;
-      c.cool = 500;
-      S.births += n;
-      const t = c.t;
-      c.dads = null;
-      S.litters = (S.litters || 0) + 1;
-      logEvent(c, 'kit', 'Had a litter of ' + n + ' kittens', 'kits');
-      if (c.mc) c.mc.st.kits += n - 1;
-      c.litter = [];
-      c.nestPos = nest;
-      c.lastNurse = -1e9;
-      const hid =
-        inShed(nest[0], nest[1]) || inPile(nest[0], nest[1])
-          ? true
-          : inHedge(nest[0], nest[1]) || inWoods(nest[0], nest[1])
-            ? SR() < 0.7
-            : false;
-      for (let i = 0; i < n; i++) {
-        const dad = pickDadFrom(c),
-          fem = SR() < 0.5,
-          k = newCat(
-            c.t,
-            nest[0],
-            nest[1],
-            60,
-            null,
-            kidGenes(c, dad),
-            kidCoat(c.cg, dad.cg, fem),
-            fem,
-          );
-        k.t = classify(k.tr);
-        k.dadName = dad.outside ? 'a tom from outside' : catName(dad);
-        k.momName = catName(c);
-        k.dadId = dad.outside ? null : dad.id;
-        k.mates = new Set((c.dads || []).map(([o]) => o.id));
-        k.line = c.line;
-        if (!dad.outside && dad.mc) logEvent(dad, 'sire', 'Fathered a kitten with ' + catName(c));
-        k.age = 0;
-        if (c.felv && SR() < 0.8) infectFeLV(k);
-        k.rf = c.rf * 0.5;
-        k.sk = clamp(0.08 + 0.08 * c.sk + gauss() * 0.03, 0.02, 0.25);
-        k.mom = c;
-        k.nest = nest;
-        k.nestHid = hid;
-        k.nOff = [rnd(-5, 5), rnd(-5, 5)];
-        k.para = 0.1;
-        k.fedT = S.tick;
-        k.sleep = true;
-        k.pose = 'curl';
-        const [hx, hy] = homeSpot(t, tileOf(c.hx, c.hy));
-        k.hx = (c.hx + hx) / 2;
-        k.hy = (c.hy + hy) / 2;
-        if (water(k.hx, k.hy)) {
-          k.hx = c.hx;
-          k.hy = c.hy;
-        }
-        k.fr.set(c.id, 0.8);
-        c.fr.set(k.id, 0.8);
-        for (const o of c.litter) {
-          k.fr.set(o.id, 0.6);
-          o.fr.set(k.id, 0.6);
-        }
-        c.litter.push(k);
-        S.cats.push(k);
-        archiveAdd(k);
-      }
-    }
+    beginCatTick(c);
+    if (updateHealth(c)) continue;
+    tomLeavesHome(c);
+    tomKillsKittens(c);
+    if (burnReserves(c)) continue;
+    moveOrLeaveWhenHungry(c);
+    if (rebuildReserves(c)) continue;
+    if (checkDisease(c)) continue;
+    if (kittenStages(c)) continue;
+    if (sleepOrWake(c, isNight)) continue;
+    if (checkTargetAndGroom(c, isNight)) continue;
+    chooseWhenDue(c, isNight);
+    const move = startMove(c);
+    if (actOnTarget(c, move)) continue;
+    play(c, move);
+    stalkPrey(c, move);
+    reactToThreats(c, move, isNight);
+    followRoute(c, move);
+    const goalDist = takeStep(c, move, isNight);
+    pounce(c, goalDist);
+    breed(c);
   }
-  if (
-    P.dis &&
-    S.cats.length &&
-    SR() <
-      ((K * K) / (2.5 * DAY)) *
-        (1 + S.wet + (seas() === 3 ? 1 : 0)) *
-        (1 + 2 * ((S.crowd || []).reduce((a, b) => a + b, 0) / tileCount))
-  ) {
-    const c = S.cats[Math.floor(rnd(0, S.cats.length))];
-    if (!c.nest) infectURI(c, null);
-  }
-  // meals at stations and scrap spots
-  for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
-    if (++s.clk < (s.stock > 40 ? 2 : s.stock > 20 ? 4 : 6)) continue;
-    s.clk = 0;
-    if (s.stock < 1) continue;
-    const grp = [];
-    near(catGrid, s.x, s.y, 32, c => {
-      if (c.tgt && c.tgt.s === s) {
-        if (c.E < 95) grp.push(c);
-        else if (s.stock > 40 && !s.dump) {
-          const a = Math.min(s.stock - 40, 6 * appetite(c, PALATABILITY.kibble));
-          s.stock -= a;
-          gain(c, a, 1);
-          c.tgt = null;
-          c.dec = 0;
-        }
-      }
-    });
-    if (!grp.length) continue;
-    s.mealT = S.tick; // last meal here; other cats can see it (catEatingAt in decisions.js)
-    let prize = Math.min(s.stock, BOUT);
-    s.stock -= prize;
-    if (P.dis && grp.length > 1 && grp.some(o => o.uri > 0 || o.felv))
-      for (let i = 0; i < grp.length; i++)
-        for (let j = i + 1; j < grp.length; j++) contact(grp[i], grp[j], 0.04);
-    {
-      const kids = grp.filter(k => k.age < WEAN_A * 1.5 && k.E < 90);
-      if (kids.length) {
-        for (const k of kids) {
-          const e = Math.min(BOUT * (k.mom && grp.includes(k.mom) ? 0.7 : 0.5), s.stock);
-          s.stock -= e;
-          gain(k, e);
-        }
-        for (const k of kids) grp.splice(grp.indexOf(k), 1);
-      }
-      if (!grp.length) {
-        s.stock += prize;
-        continue;
-      }
-    }
-    {
-      const hungry = grp.filter(
-        o => o.E < (o.fem && o.litter && litterOf(o).some(k => k.age < WEAN_A) ? 90 : 75),
-      );
-      if (hungry.length && hungry.length < grp.length) {
-        grp.length = 0;
-        grp.push(...hungry);
-      }
-    }
-    if (grp.length === 1) gain(grp[0], prize);
-    else {
-      resolveContest(grp, prize);
-      if (s.stock > 40 && !s.dump)
-        for (const o of grp)
-          if (o.E < 75 && !o.dead) {
-            const e = Math.min(BOUT * 0.4, s.stock - 40);
-            if (e <= 0) break;
-            s.stock -= e;
-            gain(o, e);
-          }
-    }
-  }
-  // rank fades; friendships grow among neighbors and fade over time
-  for (const c of S.cats) c.dom *= 0.9995;
-  if (S.tick % 60 === 0)
-    for (const a of S.cats) {
-      if (a.dead) continue;
-      near(catGrid, a.x, a.y, 30, b => {
-        if (b.id <= a.id) return;
-        const s = (a.tr.soc + b.tr.soc) / 2;
-        if (s > 0) bump(a, b, 0.03 * s);
-      });
-    }
-  if (S.tick % 300 === 0) {
-    const alive = new Set(S.cats.map(c => c.id));
-    for (const h of S.held) alive.add(h.c.id);
-    for (const c of S.cats)
-      for (let [k, v] of c.fr) {
-        if (!alive.has(k)) {
-          c.fr.delete(k);
-          continue;
-        }
-        if (k === c.kin) continue;
-        v *= 0.9;
-        v < 0.02 ? c.fr.delete(k) : c.fr.set(k, v);
-      }
-  }
-  if (S.tick % 30 === 0) S.prey = S.prey.filter(m => !m.gone);
-  if (S.cats.some(c => c.dead)) {
-    const T = {
-      Adopted: 'Adopted by a visitor. Happy ending.',
-      Starved: 'Starved',
-      'Hit by car': 'Hit by a car',
-      Coyote: 'Taken by a coyote',
-      'Fight injury': 'Died of a fight injury',
-      Disease: 'Died of illness',
-      'Cat flu': 'Died of cat flu',
-      FeLV: 'Died of FeLV',
-      'Killed by a tom': 'Killed by a tom as a kitten',
-      'Killed by a raccoon': 'Killed by a raccoon',
-      'Taken by a fox': 'Taken by a fox',
-      'Taken by a hawk or owl': 'Taken by a hawk or an owl',
-      'Killed by a dog': 'Killed by a dog',
-      'Old age': 'Died of old age',
-      Dispersed: 'Left the area to find a new colony',
-      Removed: 'Taken away by animal control',
-    };
-    for (const c of S.cats)
-      if (c.dead) {
-        archiveDeath(c);
-        if (
-          ![
-            'Adopted',
-            'Removed',
-            'Dispersed',
-            'Coyote',
-            'Taken by a fox',
-            'Taken by a hawk or owl',
-          ].includes(c.dead)
-        )
-          leaveBody(c);
-        if (
-          overlayGrids &&
-          overlayGrids.deaths.length < 5000 &&
-          !['Adopted', 'Removed', 'Dispersed'].includes(c.dead)
-        )
-          overlayGrids.deaths.push({ x: c.x, y: c.y, cause: c.dead, t: c.t, kit: c.age < ADULT });
-        if (S.carers)
-          for (const cr of S.carers) {
-            const m = cr.mem.get(c.id);
-            if (m) {
-              if (m.name)
-                caretakerLog(
-                  cr,
-                  m.name +
-                    (c.dead === 'Adopted'
-                      ? ' was adopted'
-                      : ' is gone (' + c.dead.toLowerCase() + ')'),
-                );
-              cr.mem.delete(c.id);
-            }
-          }
-        if (c.mc) {
-          c.mc.end = { d: dayNumber(), why: c.dead };
-          c.mc.log.unshift({ d: dayNumber(), text: T[c.dead] });
-        }
-        if (
-          c.age >= ADULT &&
-          c.dead !== 'Adopted' &&
-          c.dead !== 'Removed' &&
-          c.dead !== 'Dispersed'
-        ) {
-          S.adAge += c.age;
-          S.adDied++;
-        }
-        {
-          const T_ = c.age >= ADULT ? S.adD : S.kD;
-          T_[c.dead] = (T_[c.dead] || 0) + 1;
-        }
-        if (c.dead === 'Adopted') S.adopted[c.t]++;
-        else if (c.dead === 'Removed') {
-        } else if (c.dead === 'Dispersed') {
-          S.dispersed = (S.dispersed || 0) + 1;
-          if (c.emi) S.emig = (S.emig || 0) + 1;
-          else S.tomDebt = (S.tomDebt || 0) + 0.85;
-        } else {
-          S.deaths[c.dead] = (S.deaths[c.dead] || 0) + 1;
-          if (c.age < ADULT) S.kdead++;
-          if (c.nest && (!c.mom || c.mom.dead)) S.orphLost = (S.orphLost || 0) + 1;
-        }
-      }
-    S.cats = S.cats.filter(c => !c.dead);
-  }
+  startCatFlu(tileCount);
+  serveMeals();
+  updateRankAndFriendships();
+  if (S.tick % 30 === 0) S.prey = S.prey.filter(prey => !prey.gone);
+  recordDeaths();
   if (S.tick % 120 === 0) record();
 }

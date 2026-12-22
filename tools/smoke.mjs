@@ -73,7 +73,14 @@ for (const land of landscapes) {
   await page.click('#mapOptions');
   await page.locator('#lands button', { hasText: land }).first().click();
   await page.click('#gen');
-  for (let i = 0; i < 4; i++) await page.click('#spd');
+  // the speed slider: every stop from the fastest to the slowest, by number and by arrow key
+  for (const stop of (await page.locator('#spdStops span').all()).reverse()) {
+    await stop.click();
+    const chosen = await page.locator('#spdNow').textContent();
+    if (chosen !== await stop.textContent()) errors.push(`speed slider: clicked ${await stop.textContent()}, got ${chosen}`);
+  }
+  await page.locator('#spd').press('ArrowRight');
+  if (await page.locator('#spdNow').textContent() !== '1×') errors.push('speed slider: the right arrow key did not go from 0.5× to 1×');
   await page.waitForTimeout(4000);
   const box = await page.locator('#map').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

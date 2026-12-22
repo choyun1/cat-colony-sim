@@ -1,0 +1,33 @@
+A: before.jsonl
+B: after.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        48.6   48.6  +0.000 ± 0.000 
+Cats, average over the run             52.1   52.1  +0.000 ± 0.000 
+Cats, lowest                           26.8   26.8  +0.000 ± 0.000 
+Cats, highest                          82.1   82.1  +0.000 ± 0.000 
+Kittens born                            241    241  +0.000 ± 0.000 
+Kittens surviving to adulthood        0.246  0.246  +0.000 ± 0.000 
+Adults neutered at the end            0.643  0.643  +0.000 ± 0.000 
+Adopted                                48.8   48.8  +0.000 ± 0.000 
+Taken by animal control               1.656  1.656  +0.000 ± 0.000 
+Food eaten by bowl raiders            13717  13717  +0.000 ± 0.000 
+Litters per breeding queen per year   1.339  1.339  +0.000 ± 0.000 
+Average age at death, adults (years)  2.919  2.919  +0.000 ± 0.000 
+Average tameness                      0.568  0.568  +0.000 ± 0.000 
+Average aggression                    0.453  0.453  +0.000 ± 0.000 
+Deaths: illness (all kinds)           0.628  0.628  +0.000 ± 0.000 
+Deaths: predators                     0.217  0.217  +0.000 ± 0.000 
+Deaths: starvation                    0.085  0.085  +0.000 ± 0.000 
+Deaths: cars                          0.047  0.047  +0.000 ± 0.000 
+Deaths: fights and toms               0.015  0.015  +0.000 ± 0.000 
+Deaths: old age                       0.001  0.001  +0.000 ± 0.000 
+Share that are Bullys                 0.149  0.149  +0.000 ± 0.000 
+Share that are Gremlins               0.147  0.147  +0.000 ± 0.000 
+Share that are Bolds                  0.265  0.265  +0.000 ± 0.000 
+Share that are Mellows                0.155  0.155  +0.000 ± 0.000 
+Share that are Loners                 0.148  0.148  +0.000 ± 0.000 
+Share that are Hiders                 0.136  0.136  +0.000 ± 0.000 
+
+* |B - A| is at least 2 standard errors from zero
