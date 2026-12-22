@@ -162,7 +162,8 @@ export function drawCharts() {
 }
 // real-world figures: Nutter et al. 2004 (kitten survival, North Carolina colonies); Miller et al. 2014 model inputs from the literature (litters, litter size);
 // Warner 1985 (farm cats, Illinois: average survival 3 to 5 years); Burling et al. 2017 (FeLV and FIV in 62,301 cats in the US and Canada; feral subset);
-// Foley et al. 2005 and Andersen et al. 2004 (share neutered for a colony to decline)
+// Foley et al. 2005, as quoted by Wolf et al. 2021, who dispute the model (share neutered for a colony to decline); Andersen et al. 2004
+// (share neutered each year); docs/SOURCES.md, area 5
 export function realityRows() {
   const yr = 4 * P.slen * DAY,
     C = S.cats,
@@ -252,8 +253,8 @@ export function realityRows() {
       ad.length ? ad.filter(c => c.neut).length / ad.length : null,
       v => Math.round(v * 100) + '%',
       null,
-      'Models say 71% to 94% must be neutered for a colony to shrink',
-      'Foley et al. 2005; Andersen et al. 2004',
+      'One model needs 71% to 94% neutered for a colony to shrink (later authors dispute it); another needs over 75% of fertile cats neutered each year',
+      'Foley et al. 2005 (disputed by Wolf et al. 2021); Andersen et al. 2004',
     ],
   ];
 }

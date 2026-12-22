@@ -1521,7 +1521,8 @@ export function step() {
       y = e === 2 ? 8 : e === 3 ? H - 8 : rnd(20, H - 20);
     if (!water(x, y) && !inRoad(x, y)) {
       const k = newCat(t, x, y, 55, null, null, null, false);
-      k.age = Math.round(rnd(ADULT * 1.5, ADULT * 2.2));
+      // these stand for toms leaving home elsewhere, so they are as old as the ones that leave here
+      k.age = Math.round(rnd(1, 2) * YEAR);
       const [hx, hy] = homeSpot(t, tileOf(x, y));
       k.hx = hx;
       k.hy = hy;

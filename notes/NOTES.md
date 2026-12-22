@@ -771,9 +771,9 @@ each file's header for exactly what it does. No changes to
   their 2nd or 3rd year. Devillard et al. 2003 (as summarized in
   `docs/HANDOFF.md`): no male dispersal in a dense urban colony. The 20%
   is a tuning guess, the share the code already uses there for harassed
-  young males. Cho chose
-  the ages on 2026-12-22, and that young arrivals decide too (Liberg et
-  al. describe males switching between groups).
+  young males. Cho chose the ages on 2026-12-22, and that young
+  arrivals decide too (Liberg et al. describe males switching between
+  groups).
 - **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001
   to 1008 x 6 years; before = `results/no-feeding-2026-12-21/default.jsonl`,
   which one map re-run on the version before the change reproduced
@@ -796,7 +796,47 @@ each file's header for exactly what it does. No changes to
   100 adult-years (+2.4 ± 0.4); cats on average -1.3 ± 1.6 (null).
 - **Not changed:** the toms that arrive to replace leavers are still 8 to
   12 months old, which no longer matches the age at which toms leave.
+  (Changed later the same day; see the next entry.)
 - **Checks:** trace check fails as expected; traces re-recorded (33
   cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
   known `stalled` kind, 9 flags (18 before).
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — replacement toms arrive at 1 to 2 years, and the neutering row's wording
+
+- **What changed (`src/sim/step.js`):** a tom that arrives to replace a
+  male that left is now 1 to 2 years old by the sim's year (drawn
+  evenly), not 8 to 12 months. As with any male from elsewhere, one that
+  arrives before his own leaving age still decides once whether to move
+  on.
+- **Why and source:** these toms stand for males leaving home elsewhere,
+  so they should be the age at which males leave here (Liberg et al.
+  2000; `docs/SOURCES.md`, area 6, difference 1). Cho asked for it on
+  2026-12-22.
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001
+  to 1008 x 6 years; before = `results/leave-age-2026-12-22/after.jsonl`,
+  after = `results/replacement-tom-age-2026-12-22/after.jsonl`, full
+  table in `compare.txt` there), paired by map, after minus before,
+  mean ± SE:
+  - Cats, average over the run: 49.5 to 48.2, -1.3 ± 1.4 (null). Cats at
+    the end: 52.3 to 48.4, -3.8 ± 3.1 (null).
+  - Replacement toms arriving: 4.20 to 4.22 per 100 adult-years, +0.02 ±
+    0.35 (null). Males leaving on coming of age: 5.31 to 5.29, -0.03 ±
+    0.42 (null).
+  - Of the 25 measures in the standard comparison, two are past 2 SE:
+    litters per breeding queen per year, 1.35 to 1.32, -0.030 ± 0.012,
+    and the share of cats that are Hiders, 0.171 to 0.142, -0.029 ±
+    0.012. With 25 measures about one is expected by chance; whether
+    either is a real effect was not checked.
+- **Text only:** the reality-check panel's neutering row said "Models say
+  71% to 94% must be neutered for a colony to shrink" and cited two
+  papers that measure different things. Foley et al. 2005 give 71% to
+  94% as a standing share (read as quoted by Wolf et al. 2021, who
+  conclude that the model is not valid for TNR; Foley's own full text was
+  not read). Andersen et al. 2004 need over 75% of fertile cats neutered
+  each year. The row now says both. The help text credited "field
+  studies" for its three quarters; it now says "models".
+- **Checks:** trace check fails as expected; traces re-recorded (33
+  cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
+  known `stalled` kind, 9 flags (9 before).
 - Results are under review (produced with AI help).
