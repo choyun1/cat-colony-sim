@@ -82,13 +82,12 @@ node tools/build.mjs
 | [tools/](tools) and [tests/](tests) | Build, test and batch scripts, and the recorded runs they check against |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Project history up to 2026-12-19, and [what was lost](docs/MISSING.md) from that time |
 
-Version 74 is also on claude.ai as a
-[simulator page](https://claude.ai/artifact/XrW26k7ThLa1qCNXrfJH5o), with a
-[dashboard](https://claude.ai/artifact/AvESNM9EwFvTQKpq18Lwzh) of older batch
-results.
-
 ## Contributing
 
 Read [AGENTS.md](AGENTS.md) first: it has the rules for people and AI agents
 alike. Work on a branch, log changes in behavior in `notes/NOTES.md`, and open
 a pull request. Cho reviews and merges.
+
+## License
+
+[MIT](LICENSE)

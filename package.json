@@ -1,6 +1,7 @@
 {
   "name": "cat-colony-sim",
   "private": true,
+  "license": "MIT",
   "description": "Agent-based feral cat colony simulator: test and build tools",
   "type": "module",
   "scripts": {
