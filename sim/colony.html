@@ -396,10 +396,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <p><b>Fat and breeding.</b> A cat that keeps eating past full stores the surplus as fat, up to half again its normal reserves. How far past full it eats depends on the food: kibble and scraps are dense and tasty enough to override a full stomach, while a full cat that catches a mouse usually eats a little and leaves the rest lying there, where rats, raccoons, opossums, foxes or coyotes soon find it. Neutered cats burn less and eat more, so a well-fed neutered colony fattens up; a hunting colony stays lean. Fat is a buffer for hard times, but carrying it costs energy and makes a cat slower, a clumsier pouncer and worse at dodging cars. Queens come into heat at a daily rate set by season and climate (often in spring, rarely in autumn, almost never in a cold winter; much of the year in a Mediterranean climate), and a thin queen is less likely to come into heat and has smaller litters.</p>
     </details>
     <details><summary>Hunting rhythms</summary>
-      <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; they see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
+      <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; a hungry cat goes after prey much more than a fed one does; they see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
     </details>
     <details><summary>Bowl raiders</summary>
-      <p><b>Bowl raiders.</b> Raccoons, opossums and skunks (switch them off with Bowl raiders) come out at dusk from the woods, raccoons also from the scraps, and make for any bowl or scrap point that still has food in it, eating until full and heading home before dawn. Raccoons take over a bowl: cats keep clear, and one that won't give way gets wounded, while kittens can be killed. Opossums are mostly tolerated and end up sharing; only cautious cats avoid them. Cats give skunks a wide berth; one that gets too close is sprayed, and for a while no other cat will groom it or sleep next to it. Like the coyotes, their numbers grow when they eat well and shrink when they don't. A caretaker whose bowls get raided often starts taking them in at dusk, the standard advice, which starves the raiders out over the following weeks. There are none in the old city.</p>
+      <p><b>Bowl raiders.</b> Raccoons, opossums and skunks (switch them off with Bowl raiders) come out at dusk from the woods, raccoons also from the scraps, and make for any bowl or scrap point that still has food in it, eating until full or until about half the night has passed, then heading home. Raccoons take over a bowl: cats keep clear, and one that won't give way gets wounded, while kittens can be killed. Opossums are mostly tolerated and end up sharing; only cautious cats avoid them. Cats give skunks a wide berth; one that gets too close is sprayed, and for a while no other cat will groom it or sleep next to it. Like the coyotes, their numbers grow when they eat well and shrink when they don't. A caretaker whose bowls get raided often starts taking them in at dusk, the standard advice, which starves the raiders out over the following weeks. There are none in the old city.</p>
     </details>
     <details><summary>Rats</summary>
       <p><b>Rats.</b> Rats (switch them off with Rats) live around the trash, sheds, brush piles, the house and the cat bowls: most in the old city, then industrial lots and farms, fewest in the suburbs. They lie up by day and forage at night within a short range of home, breed quickly up to what the patch can hold (slower in winter), and raid the cat bowls. A young rat is a good meal; a grown one is worth more but bites back, and most cats won't take one on (in a New York study cats killed two rats in 79 days). Rats kill newborn kittens left alone in the nest.</p>
@@ -580,7 +580,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var TW = 1e3;
   var TH = 650;
   var RW = 40;
-  var DAY = 600;
+  var DAY = 1200;
   var PREY_V = 4;
   var RUSH_SPEED = 2.4;
   var BIRD_VALUE = 1.4;
@@ -3487,9 +3487,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       });
     }
   }
+  var RECORD_EVERY = clockTicks(120);
   function record() {
-    S.adT += S.cats.filter((cat) => cat.age >= ADULT).length * 120;
-    S.queenT += S.cats.filter((cat) => cat.fem && !cat.neut && cat.age >= ADULT).length * 120;
+    S.adT += S.cats.filter((cat) => cat.age >= ADULT).length * RECORD_EVERY;
+    S.queenT += S.cats.filter((cat) => cat.fem && !cat.neut && cat.age >= ADULT).length * RECORD_EVERY;
     const catsPerType = TY.map(() => 0);
     for (const cat of S.cats) catsPerType[cat.t]++;
     let mice = 0, rats = 0, rabbits = 0, fearSum = 0;
@@ -6471,6 +6472,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     });
     return seen;
   }
+  var FED_HUNTING = 0.1;
   function choose(cat, night2) {
     if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= 0.3 && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
       return;
@@ -6808,7 +6810,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         best = { k: "stn", s, x: s.x + rnd(-14, 14), y: s.y + rnd(-14, 14) };
       }
     }
-    if (S.traps.length && cat.E < 85 && !cat.trapShy && !cat.nest && SR() < 0.3 * (1 - 0.8 * traits.cau) * TICK_SCALE)
+    if (S.traps.length && cat.E < 85 && !cat.trapShy && !cat.nest && SR() < 0.22 * (1 - 0.8 * traits.cau))
       for (const t of S.traps) {
         if (t.caught) continue;
         const d = Math.hypot(t.x - cat.x, t.y - cat.y);
@@ -6819,7 +6821,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           best = { k: "trap", t, x: t.x, y: t.y };
         }
       }
-    const hearing = hearingRange(cat), reach = Math.max(sight, hearing * 1.5), basePounce = clamp(1 - P.dodge, 0.03, 0.97), catchOdds = clamp(
+    const hearing = hearingRange(cat), reach = Math.max(sight, hearing * 1.5), basePounce = clamp(1 - P.dodge, 0.03, 0.97), hungerToHunt = 1 - (1 - FED_HUNTING) * clamp((cat.E - 10) / 25, 0, 1), catchOdds = clamp(
       1 - P.dodge + (cat.sk - 0.55) * 0.5 - 0.25 * thinOf(cat) - 0.4 * fatOf(cat) - 0.2 * cat.wound - 0.15 * (cat.old || 0),
       0.03,
       0.97
@@ -6831,7 +6833,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         // half its worth, as a young one is harder to catch than a mouse; a grown one tempts only a strong, skilled
         // adult, and not much (tuning guesses; docs/design/rabbits.md)
         rabbitMeal(p) / PREY_V * (!p.grown ? 0.5 : cat.ab > 0.95 && cat.sk > 0.6 && cat.age >= ADULT ? 0.05 : 0)
-      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * catchOdds, dc = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
+      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, dc = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
       if (gross + keep - dc <= bestValue) return;
       const vis = p.bird ? night2 ? hearing : sight : p.run ? reach : stillPreyRange(cat, night2, p);
       if (d > vis) return;
@@ -6884,6 +6886,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var FEAR_LEFT = 0.998 ** TICK_SCALE;
   var EMPTY_PLACE_LEFT = 0.99985 ** TICK_SCALE;
   var RANK_LEFT = 0.9995 ** TICK_SCALE;
+  var NIGHT_OUT = 0.5;
+  var nightVisitTicks = () => NIGHT_OUT * rnd(0.7, 1.3) * (1 - nightStart()) * DAY;
   function updateWeatherAndGround() {
     if (P.wx) weatherStep();
     else S.wxs = 0;
@@ -7261,6 +7265,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           oy: originY,
           fb: rangeBottom,
           need: Math.round(6 * seasonValue(climateProfile().pred, 1)),
+          until: S.tick + nightVisitTicks(),
           wx: originX + rnd(150, 950),
           wy: originY + rnd(60, rangeBottom)
         });
@@ -7280,7 +7285,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         coyote.need <= 0 ? coyote.hy : coyote.wy,
         300
       );
-      if (coyote.need <= 0 || !isNight || !P.coyote) {
+      if (coyote.need <= 0 || S.tick > coyote.until || !isNight || !P.coyote) {
         goalX = coyote.hx;
         goalY = coyote.hy;
         speed = 2.4;
@@ -7408,14 +7413,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           for (let i = 0; i < S.wpop[tileIndex][kindIndex]; i++)
             if (SR() < (1 - 0.5 * wetNow()) * (1 - torpor)) {
               const [x, y] = denSpot(tileIndex, WILD_KINDS[kindIndex]);
-              spawnWild(WILD_KINDS[kindIndex], tileIndex, x, y);
+              spawnWild(WILD_KINDS[kindIndex], tileIndex, x, y, nightVisitTicks());
               outCount++;
               if (kindIndex === 0 && seas() === 2)
                 S.wild[S.wild.length - 1].full = -WILD.raccoon.need * 0.4;
             }
           if (kindIndex === 3 && foxFactor > 1 && SR() < foxFactor - 1) {
             const [x, y] = denSpot(tileIndex, "fox");
-            spawnWild("fox", tileIndex, x, y);
+            spawnWild("fox", tileIndex, x, y, nightVisitTicks());
           }
           if (kindIndex < 3) S.wweek[tileIndex].nights += outCount;
         }
@@ -8627,7 +8632,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.tgt = null;
       c.dec = 0;
     }
-    c.E -= (0.05 + (c.moving ? 0.012 * traits.spd : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1) * TICK_SCALE;
+    c.E -= (0.05 * TICK_SCALE + (c.moving ? 0.018 * traits.spd : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1);
     if (S.wet > 0.25 && !underCover(c)) {
       c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1) * TICK_SCALE;
       c.wetT = (c.wetT || 0) + 1;
@@ -9265,12 +9270,12 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (other) {
           c.head = Math.atan2(other.y - c.y, other.x - c.x);
           if (c.grRole === "give") {
-            other.para = Math.max(0, other.para - 9e-3);
+            other.para = Math.max(0, other.para - 6e-3);
             other.wc = Math.max(0, other.wc - 6e-3);
             bump(c, other, 12e-4);
           }
         } else {
-          c.para = Math.max(0, c.para - 6e-3);
+          c.para = Math.max(0, c.para - 4e-3);
           c.wc = Math.max(0, c.wc - 0.01);
         }
         if (!c.gr) c.grO = null;
@@ -9289,7 +9294,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           kitten.E += milk;
           if (c.E > 15) c.E -= cost;
           else c.bc = Math.max(0.01, c.bc - cost / BODY_RESERVE);
-          kitten.para = Math.max(0, kitten.para - 6e-3);
+          kitten.para = Math.max(0, kitten.para - 4e-3);
           kitten.fedT = S.tick;
           if (kitten.mom !== c) S.communal = (S.communal || 0) + milk;
           if ((S.tick + kitten.id) % 20 === 0) contact(c, kitten, 1);
@@ -9953,7 +9958,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         });
         for (const tom of close)
           c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
-        if (close.length >= 2 && (S.tick + c.id) % clockTicks(30) === 0)
+        if (close.length >= 2 && (S.tick + c.id) % clockTicks(60) === 0)
           tomFight(close, c);
       }
       if (c.estrus === 0) {
@@ -10277,7 +10282,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     updateRankAndFriendships();
     if (S.tick % 30 === 0) S.prey = S.prey.filter((prey) => !prey.gone);
     recordDeaths();
-    if (S.tick % clockTicks(120) === 0) record();
+    if (S.tick % RECORD_EVERY === 0) record();
   }
 
   // colony:ui/looks.js
@@ -12826,7 +12831,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = "rgba(255,255,255,.06)";
     ctx.fillRect(0, 0, width, height);
-    const shownSpan = 3 * DAY, lastSample = Math.floor(S.tick / 25) * 25, xAt = (t) => width * (1 - (S.tick - t) / shownSpan), yAt = (energy) => height - 2 - (height - 4) * clamp(energy / 100, 0, 1);
+    const shownSpan = 3 * DAY, sampleTicks = clockTicks(25), lastSample = Math.floor(S.tick / sampleTicks) * sampleTicks, xAt = (t) => width * (1 - (S.tick - t) / shownSpan), yAt = (energy) => height - 2 - (height - 4) * clamp(energy / 100, 0, 1);
     ctx.strokeStyle = "rgba(255,255,255,.18)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -12849,7 +12854,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       energyHistory.forEach((energy, i) => {
-        const x = xAt(lastSample - (energyHistory.length - 1 - i) * 25);
+        const x = xAt(lastSample - (energyHistory.length - 1 - i) * sampleTicks);
         i ? ctx.lineTo(x, yAt(energy)) : ctx.moveTo(x, yAt(energy));
       });
       ctx.stroke();

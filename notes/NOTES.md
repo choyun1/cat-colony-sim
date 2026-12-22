@@ -1250,6 +1250,70 @@ each file's header for exactly what it does. No changes to
   15 flags; run before merging PR 84.
 - Results are under review (produced with AI help).
 
+## 2026-12-22 — a day is 1,200 ticks
+
+- **What changed:** `DAY` goes from 600 to 1,200 ticks (step 4 of
+  `docs/design/longer-days.md`, accepted by Cho). A year is still 40 days, so
+  it is now 48,000 ticks. At 1x a day lasts 20 seconds instead of 10. Cats
+  and people walk at the same speed on screen, so they get about twice as far
+  in a day. The same seed gives a different story than before.
+- **Retuned**, because the change alone moved these too far:
+  - **Walking costs more energy:** 0.018 x speed for each tick of moving (was
+    0.012), about 8 energy a day on top of the 30 for rest. A first try
+    without this had 82 cats on average against 58, because cats spent less
+    of the day getting to food and almost none starved. Tuning guess.
+  - **Fed cats hunt less** (`FED_HUNTING` in `src/sim/decisions.js`): prey is
+    worth 0.1 as much to a cat with 35 energy or more as to one with 10 or
+    less. Direction from Silva-Rodríguez & Sieving 2011 (Conserv Biol
+    25:808-815, abstract read): poorly fed owned cats were more likely to
+    prey on wild vertebrates, odds ratio 4.7. The value is tuned to the 139
+    to 329 mammals per cat per year of Loss et al. 2013.
+  - **Coyotes, foxes, raccoons, opossums and skunks stay about half the
+    night** (`NIGHT_OUT` in `src/sim/step.js`), then head home. Staying all
+    night, coyotes killed about 7 times as many cats (16 maps x 1 year, 3.3
+    against 0.4 a year per map). Tuning guess.
+  - **Traps:** a cat near a baited trap is tempted 22% of the times it
+    chooses (was 30%, but it now chooses twice as often). Tuning guess.
+  - **Toms fighting over a queen** are checked half as often a day, and
+    grooming and nursing remove 2/3 as many parasites per tick, to keep both
+    near today's level per day.
+- **Numbers missed in part 2, fixed here:** the ticks lived by adults and by
+  unspayed queens (`S.adT`, `S.queenT`) added 120 per reading, which is now
+  240. Without it, litters per queen would have read twice too high. The
+  search for missed numbers did not catch them, because it looked for values
+  that change and these should have doubled but didn't. The energy chart in
+  the cat's panel had the same mistake.
+- **32-map Default test** (4 landscapes x seeds 1001 to 1008 x 6 years; files
+  in `results/longer-days-switch-2026-12-22/`), paired by map, 1,200 minus
+  600, mean ± SE:
+  - Cats, average over the run: 57.7 to 62.5, +4.8 ± 2.2. At the end: 59.2 to
+    61.7, +2.5 ± 4.2.
+  - Kittens that reach adulthood: 23.5% to 24.1%, +0.7 ± 1.2 points.
+  - Litters per breeding queen per year: 1.36 to 1.27, -0.09 ± 0.02 (source:
+    1.4, Nutter 2004).
+  - Mammals killed per adult per year: 217 to 263 (source: 139 to 329).
+  - Adults that starve, per 100 adult-years: 3.2 and 3.2. Killed by a coyote:
+    2.5 to 1.6. Hit by a car: 4.2 to 3.6. (Pooled over maps, no SE.)
+  - Cats adopted per map: 34.0 to 38.4, +4.3 ± 1.5.
+  - Food eaten by raiders: 13,502 to 10,840, -2,663 ± 658.
+- **32-map prey-only test** (no feeding, no people, no newcomers): cats on
+  average 18.5 to 20.7, +2.2 ± 0.9. Maps with no cats left after 6 years: 10
+  to 5 of 32.
+- **What else is different** (final version, 16 maps x 1 year, same paired
+  comparison): adults sleep 11.5 hours a day, was 9.6 (source: 8.9 to 12.2,
+  Guitterres-Rivas 1980), and walk about 1.5 times as far (458 to 685 px a
+  day, summed over 24-minute steps). They cross roads 1.8 times as often.
+  Contests over food changed by +1.3 ± 0.7 a day per map, from 12.5, which is
+  not clear. A caretaker's round takes about 6 hours instead of 13 (first
+  probe in the design note; not measured again).
+- **Run time:** 93 s per map in the Default test against 59 s, 1.6 times as
+  long, with 4 maps at once.
+- **Comparing with older results:** compare per day or per year, never per
+  tick. `adT` and ages count ticks, so divide by 48,000 for years, not 24,000.
+- **Checks:** traces re-recorded (33 cases). Smoke test `errors []`. Fuzz (16 x
+  20 days, seed 1): only the known `stalled` kind, 16 flags.
+- Results are under review (produced with AI help).
+
 ## 2026-12-22 — adopters come by day and leave before dark
 
 - **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of

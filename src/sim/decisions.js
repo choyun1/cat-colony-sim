@@ -73,6 +73,14 @@ function catEatingAt(cat, bowl, sight) {
   return seen;
 }
 
+// How much prey tempts a cat with 35 energy or more, compared with a starving
+// one. Fed cats still hunt, but less: owned cats that were poorly fed were more
+// likely to prey on wild vertebrates (odds ratio 4.7; Silva-Rodríguez & Sieving
+// 2011). The value is tuned so that mammals killed stay within the 139 to 329
+// per cat per year of Loss et al. 2013 at 1,200 ticks a day, when cats cover
+// more ground in a day (NOTES.md, 2026-12-22).
+const FED_HUNTING = 0.1;
+
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 // Sets the cat's next goal (cat.tgt). The checks run in order of
 // urgency, and the first that applies wins: stay in bed, nap, leave the
@@ -288,9 +296,9 @@ export function choose(cat, night) {
       return;
     }
   }
-  // How often a cat takes up a perch, a snack, play or a trap follows the
+  // How often a cat takes up a perch, a snack or play follows the
   // clock: in a longer day it makes more choices, so each chance is
-  // multiplied by TICK_SCALE (1 at 600 ticks a day).
+  // multiplied by TICK_SCALE (1/2 at 1,200 ticks a day).
   // by day, a fed, rested cat sometimes (12%) climbs a perch within 150
   // px for 80 to 220 ticks
   if (
@@ -649,14 +657,17 @@ export function choose(cat, night) {
     }
   }
   // A baited trap in sight (350 px at most) tempts a cat that is not
-  // trap-shy, 30% of the time (less if cautious): worth 1.3 feedings,
-  // more when hungry, minus 7 x caution, distance and hazards.
+  // trap-shy, 22% of the time (less if cautious): worth 1.3 feedings,
+  // more when hungry, minus 7 x caution, distance and hazards. The 22% is
+  // per choice. It was 30% at 600 ticks a day, where a cat chose half as
+  // often; 15% would give the same number of chances a day, but halved the
+  // cats trapped (NOTES.md, 2026-12-22).
   if (
     S.traps.length &&
     cat.E < 85 &&
     !cat.trapShy &&
     !cat.nest &&
-    SR() < 0.3 * (1 - 0.8 * traits.cau) * TICK_SCALE
+    SR() < 0.22 * (1 - 0.8 * traits.cau)
   )
     for (const t of S.traps) {
       if (t.caught) continue;
@@ -675,10 +686,12 @@ export function choose(cat, night) {
     }
   // Prey. catchOdds: its chance of catching, relative to an average cat:
   // skill helps; thin, fat, wounded and old cats do worse, and a thin
-  // cat also hunts less (x0.6 at most).
+  // cat also hunts less (x0.6 at most). hungerToHunt: 1 at 10 energy or
+  // less, falling to FED_HUNTING at 35 or more.
   const hearing = hearingRange(cat),
     reach = Math.max(sight, hearing * 1.5),
     basePounce = clamp(1 - P.dodge, 0.03, 0.97),
+    hungerToHunt = 1 - (1 - FED_HUNTING) * clamp((cat.E - 10) / 25, 0, 1),
     catchOdds =
       (clamp(
         1 -
@@ -718,6 +731,7 @@ export function choose(cat, night) {
               : 1) *
         huntMood *
         (1 + 0.3 * desperation(cat)) *
+        hungerToHunt *
         catchOdds,
       dc = (d / 300) * 4,
       // the prey a hungry cat is already after is worth up to 3 more (nothing extra for a well-fed cat, all 3 for a starving

@@ -59,7 +59,7 @@ own checks.
 
   ```
   node tools/trace.mjs check sim/colony.html tests/golden/traces.json
-                                         # about 3 min; "traces match" for
+                                         # about 4 min; "traces match" for
                                          # a change that must not move the sim
   node tools/smoke.mjs                   # a few minutes; expect errors []
   node tools/fuzz.mjs                    # a few minutes; see below
@@ -73,7 +73,7 @@ own checks.
   stuck; see `notes/NOTES.md`, 2026-12-21). A `stalled` flag means a thin
   cat stayed within 20 px of one spot for two days. Report any new kind of
   issue. For behavior changes, also run the 32-map Default test (about
-  10 minutes) on the version before and after the change and report the
+  15 minutes at 1,200 ticks a day) on the version before and after the change and report the
   paired differences ± SE:
 
   ```

@@ -14,8 +14,8 @@
 //#   {... | undefined} name  created with the value undefined (cats only)
 //#   {number} [name]        missing until some code first sets it
 //# "Tick" fields hold the tick at which something happened or will end;
-//# "ticks" fields hold a length of time. A day is 600 ticks (DAY), a year
-//# 24000 at the default season length (YEAR). Positions are in px on the
+//# "ticks" fields hold a length of time. A day is 1200 ticks (DAY), a year
+//# 48000 at the default season length (YEAR). Positions are in px on the
 //# whole map. Settings (P) and other short names are in docs/GLOSSARY.md.
 //#
 //# When you add, rename or remove a field, change it here too.

@@ -223,3 +223,12 @@ no clock number left behind. Reading the code did find one that part 1 missed,
 the caretakers' food, so the "Only `DAY` = 1,200" column above also had twice
 the caretaker food. Details: `notes/NOTES.md`, "part 2", and
 `results/longer-days-check-2026-12-22/`.
+
+**2026-12-22, step 4, the switch.** A day is 1,200 ticks. On the 32-map
+Default test cats average 62.5 against 57.7 (+4.8 ± 2.2), and 20.7 against
+18.5 (+2.2 ± 0.9) on prey alone. Retuning needed five changes: walking costs
+more energy, fed cats hunt less, night animals stay half the night, traps
+tempt less often per choice, and toms' fights and grooming were scaled back.
+One-year tests were too short to tune with: without the walking cost the
+colony looked fine after a year and averaged 82 cats over six. Details:
+`notes/NOTES.md`, "a day is 1,200 ticks".

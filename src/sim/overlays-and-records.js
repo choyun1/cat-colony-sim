@@ -4,7 +4,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { TY, DAY, P, clamp } from './constants.js';
+import { TY, DAY, P, clamp, clockTicks } from './constants.js';
 import { S } from './shared-state.js';
 import { W, H } from './map/tiles.js';
 import { SEAS, seas, dayNumber } from './weather.js';
@@ -154,15 +154,17 @@ function recordArchive() {
     });
   }
 }
-// Takes the colony's measurements; step calls it every 120 ticks.
+export const RECORD_EVERY = clockTicks(120);
+// Takes the colony's measurements; step calls it every
+// RECORD_EVERY ticks (5 times a day).
 // The history lists for the charts keep at most 400 points: when one gets
 // longer, every second point is dropped, so the chart always spans the
 // whole run at half the resolution.
 export function record() {
   // adult-ticks and intact-queen-ticks: the denominators for rates per
-  // adult-year (120 ticks per call)
-  S.adT += S.cats.filter(cat => cat.age >= ADULT).length * 120;
-  S.queenT += S.cats.filter(cat => cat.fem && !cat.neut && cat.age >= ADULT).length * 120;
+  // adult-year (RECORD_EVERY ticks per call)
+  S.adT += S.cats.filter(cat => cat.age >= ADULT).length * RECORD_EVERY;
+  S.queenT += S.cats.filter(cat => cat.fem && !cat.neut && cat.age >= ADULT).length * RECORD_EVERY;
   const catsPerType = TY.map(() => 0);
   for (const cat of S.cats) catsPerType[cat.t]++;
   // count living mice, rats and rabbits (birds are not counted), and the mice's

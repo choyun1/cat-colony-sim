@@ -1,0 +1,42 @@
+32
+AD Adopted /100ay                              10.31     10.54
+AD Cat flu /100ay                               3.80      3.34
+AD Coyote /100ay                                2.52      1.62
+AD Dehydration /100ay                           0.10      0.01
+AD Disease /100ay                               7.21      5.90
+AD Dispersed /100ay                            13.20     14.34
+AD FeLV /100ay                                  1.67      2.25
+AD Fight injury /100ay                          0.85      1.05
+AD Hit by car /100ay                            4.18      3.56
+AD Killed by a dog /100ay                       0.58      0.44
+AD Old age /100ay                               0.09      0.07
+AD Removed /100ay                               0.66      1.04
+AD Starved /100ay                               3.21      3.20
+K Adopted /100births                            2.95      3.72
+K Cat flu /100births                           26.38     28.55
+K Coyote /100births                             1.39      0.87
+K Dehydration /100births                        0.00      0.01
+K Disease /100births                           18.83     17.65
+K FeLV /100births                               2.82      4.59
+K Fight injury /100births                       0.04      0.06
+K Hit by car /100births                         0.91      0.86
+K Killed by a dog /100births                    0.55      0.42
+K Killed by a raccoon /100births                3.58      3.73
+K Killed by a rat /100births                    0.56      0.52
+K Killed by a tom /100births                    0.32      0.21
+K Removed /100births                            0.25      0.33
+K Starved /100births                            5.28      3.97
+K Taken by a fox /100births                     9.89      9.25
+K Taken by a hawk or owl /100births             4.38      3.50
+acRemoved/yr                                    0.33      0.52
+adopted/yr                                      5.67      6.40
+adult-years                                   279.89    299.60
+births/adult-yr                                 0.99      1.02
+kitAdopted/yr                                   0.70      1.10
+mammals/ay365                                 217.42    263.35
+neutered/100ay                                 26.20     25.89
+petsIn/yr                                       5.65      6.08
+queen-years share                               0.22      0.24
+trapCaught/yr                                   6.97      8.83
+trapsSet/yr                                    26.50     25.73
+vetTrips/yr                                     5.03      3.24

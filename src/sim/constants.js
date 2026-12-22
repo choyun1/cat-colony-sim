@@ -85,7 +85,7 @@ export const TY = [
 export const TW = 1000,
   TH = 650,
   RW = 40,
-  DAY = 600,
+  DAY = 1200, // 600 until 2026-12-22 (docs/design/longer-days.md)
   // energy from one mouse: about an eighth of what a resting adult uses in a day (30 energy), as a real
   // mouse (about 30 kcal) is of a real cat's 220 to 275 kcal a day (Bermingham 2010; docs/SOURCES.md,
   // area 3). It was 10 until 2026-12-21 (NOTES.md).
@@ -112,7 +112,7 @@ export const TW = 1000,
 // - clockTicks(n): a time that was n ticks of a 600-tick day, in ticks of the day as it is now. Use it for
 //   timers and for "every n ticks" checks.
 // Walking, chases and what an animal does on the spot (a pounce, a grooming session) stay in plain ticks, so
-// that they look the same on screen. With DAY at 600 both leave every number exactly as it was.
+// that they look the same on screen. With DAY at 600 both would leave every number exactly as written.
 export const TICK_SCALE = 600 / DAY,
   /** @type {(ticks: number) => number} */
   clockTicks = ticks => Math.round(ticks / TICK_SCALE);
