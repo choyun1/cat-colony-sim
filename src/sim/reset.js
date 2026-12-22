@@ -5,7 +5,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { DAY, P, PRESETS, SR, setSR, rnd, mulberry } from './constants.js';
+import { DAY, TICK_SCALE, P, PRESETS, SR, setSR, rnd, mulberry } from './constants.js';
 import { view } from './view-hooks.js';
 import { S, busy, setSEL, setS, setFloodBg } from './shared-state.js';
 import { LY, ROADS, K, buildMap } from './map/tiles.js';
@@ -274,7 +274,8 @@ export function reset() {
   // the others keep 30. Every bowl starts with water.
   if (P.care)
     for (const station of S.stn)
-      station.stock = station.q < P.st ? ((7 * P.food * P.share) / P.st) * DAY * 0.5 : 30;
+      station.stock =
+        station.q < P.st ? ((7 * P.food * P.share) / P.st) * DAY * TICK_SCALE * 0.5 : 30;
   for (const station of S.stn) station.water = 1;
   S.hw = 0;
   S.kills = { mouse: 0, bird: 0, rat: 0, rabbit: 0 };

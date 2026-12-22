@@ -1209,6 +1209,47 @@ each file's header for exactly what it does. No changes to
   `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
   16 flags.
 
+## 2026-12-22 — clock numbers follow the length of the day, part 2
+
+- **What changed:** nothing in how the sim behaves. `src/sim/step.js` now
+  follows `DAY` too, which finishes steps 2 and 3 of
+  `docs/design/longer-days.md`. A day is still 600 ticks.
+- **Sorted as the clock (same value per day at any day length):** weather,
+  mouse births and deaths, food for bowls, energy use, healing, disease,
+  cars and passers-by per day, dog visits, trap and street-dog times, fading
+  of rank and fear, and how often a cat starts to play, perch, groom a friend
+  or walk into a trap.
+- **Left in plain ticks:** walking, chases, bites, how long a meal, a
+  grooming, a nursing or a wait at a bowl lasts, and the checks animals make
+  on the way (each such number stays as written).
+- **Missed in part 1, fixed here:** the food a caretaker brings was
+  `7 * food * DAY`, a per-tick amount times the day, so 1,200 ticks would
+  have doubled it. The first probe in the design note had that doubled food.
+- **Check for missed numbers:** a test copy (`stretch.py` in
+  `results/longer-days-check-2026-12-22/`) sets 1,200 ticks a day, halves
+  every speed and doubles the length of every action. Daily results should
+  then equal the 600-tick sim, and any clock number still tied to the tick
+  shows up as doubled. 32 Default maps (4 landscapes x seeds 1001 to 1008) x
+  1 year, paired by map, 1,200 minus 600, mean ± SE:
+  - Cats on the map, average: 45.9 to 46.4, +0.4 ± 1.0.
+  - Births per day per map: 1.51 to 1.47, -0.03 ± 0.06.
+  - Mice caught per day per map: 19.6 to 19.0, -0.6 ± 0.9.
+  - Share of adults' time asleep: 40.6% to 40.0%, -0.5 ± 0.25 points.
+  - Of 265 quantities, 25 differ by 2 SE or more; about 13 would by chance.
+    Three are measured in ticks or seconds, so they should differ. Five are
+    counts that about double (tags in play, grooming starts, escapes from
+    dogs and coyotes, nursing starts, waits on a perch). From reading the
+    code, I think these are actions that can restart every tick, because
+    time spent grooming, energy and births don't move with them. The rest
+    are small or rare (for example wounds +0.001 ± 0.0004 on a 0 to 1 scale,
+    cats leaving the map 4.1 to 6.0 per map-year, +1.8 ± 0.8). I found no
+    missed number behind them, but rare events can't be ruled out with 32
+    map-years.
+- **Checks:** the 33 trace cases match the version before. Smoke test
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags; run before merging PR 84.
+- Results are under review (produced with AI help).
+
 ## 2026-12-22 — adopters come by day and leave before dark
 
 - **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of
@@ -1460,6 +1501,75 @@ each file's header for exactly what it does. No changes to
   Smoke test `errors []` on that merged version. Fuzz (16 x 20 days, seed
   1): only the known `stalled` kind, 14 flags, run before PRs 76, 83 and
   84 were merged in. The 32-map test was not repeated after merging.
+
+## 2026-12-22 — adopters can decide against a cat
+
+- **What changed (`src/sim/step.js`, `ADOPTER_TAKES`):** Cho asked whether
+  adopters always take a cat. They did whenever a cat out of its nest was
+  within 120 px, even a lone, nearly wild one, because tameness only set
+  which cat they picked. Now, having picked one, they take it with chance
+  0.59 x its tameness (about 53% for a typical Mellow, 21% for a Bully, 5%
+  for a Hider). Otherwise they leave without one. The adopter's info box
+  says which it was, and `S.adoptDeclined` counts them.
+- **Source:** 41% of shelter visitors who meant to adopt a dog and met one
+  did not adopt it (Protopopova & Wynne 2014, *Appl Anim Behav Sci*
+  157:109-116; read in a summary, not the paper). No such figure was found
+  for cats. Multiplying by tameness is a guess; tamer cats being adopted
+  more often is cited (Spehar 2019, `docs/SOURCES.md`).
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years; before = `results/adopter-visits-2026-12-22/after.jsonl`,
+  after and full tables in `results/adopter-declines-2026-12-22/`),
+  paired by map, after minus before, mean ± SE:
+  - Cats adopted per map over the 6 years, all routes: 51.5 to 28.0,
+    -23.5 ± 1.7. 20.4 adopters per map decided against a cat.
+  - Cats, average over the run: 54.1 to 55.1, +1.0 ± 1.9 (null). At the
+    end: 52.3 to 56.7, +4.4 ± 3.1 (null).
+  - Kittens surviving to adulthood: 0.267 to 0.234, -0.032 ± 0.013.
+    Share of deaths from starvation: 0.075 to 0.092, +0.017 ± 0.008. This
+    fits cats that stay instead of being adopted competing for the same
+    food, but that was not tested, and with 26 measures one or two would
+    pass 2 SE by chance.
+  - Share of cats that are Gremlins: 0.134 to 0.159, +0.025 ± 0.011. Old
+    age as a share of deaths also passed 2 SE, at 0.001 to 0.002.
+  - Average tameness: 0.571 to 0.584, +0.014 ± 0.013 (null).
+- **Against real programs:** cats adopted, as a share of cats adopted plus
+  adults that died or left, fell from 35.3% to 22.4%. Real programs: 27% to
+  45% (`docs/SOURCES.md`, area 5). So adoption is now somewhat low. The
+  number of visits (2 a week) is a guess; it is raised to 3 in the next
+  entry.
+- **Checks:** smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
+  known `stalled` kind, 16 flags. Traces re-recorded (33 cases);
+  they still match after merging `main` (gradual foliage, type checks).
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — adopters visit 3 times a week instead of 2
+
+- **What changed (`src/sim/constants.js`, `P.rate`):** the default number of
+  adopter visits per colony goes from 2 to 3 per 7 days. Since adopters can
+  decide against a cat (entry above), fewer cats were adopted than in real
+  programs. Cho asked for the increase.
+- **Source:** the number of visits is a tuning guess, checked against the
+  share of cats that real programs find homes for (27% to 45%,
+  `docs/SOURCES.md`, area 5).
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years, the same page with `--set rate=2` and with the default of
+  3; files and full tables in
+  `results/adopter-visits-3-a-week-2026-12-22/`; run before merging PR 85,
+  which lets toms on the map father kittens), paired by map, 3 minus 2
+  visits, mean ± SE:
+  - Cats adopted per map over the 6 years, all routes: 27.5 to 34.5,
+    +7.0 ± 1.3. As a share of cats adopted plus adults that died or left:
+    22.5% (880 of 3,913) to 25.7% (1,105 of 4,294), still just under the
+    lowest real program (27%).
+  - Cats, average over the run: 56.4 to 55.6, -0.8 ± 1.8 (null). At the
+    end: 58.4 to 56.3, -2.1 ± 2.8 (null).
+  - Fewest cats on any day: 30.3 to 27.8, -2.6 ± 1.2. Average age at death
+    of adults: 3.13 to 2.95 years, -0.17 ± 0.06. With 26 measures, one or
+    two would pass 2 SE by chance.
+  - Average tameness: 0.586 to 0.563, -0.023 ± 0.013 (null).
+- **Checks:** after merging PR 85: smoke test `errors []`; fuzz (16 x 20 days,
+  seed 1) only the known `stalled` kind, 15 flags; traces re-recorded (33
+  cases).
 - Results are under review (produced with AI help).
 ## 2026-12-22 — Names and comments for the page code (ui/, first part)
 

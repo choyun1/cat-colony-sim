@@ -391,11 +391,13 @@ function infoText(kind, thing) {
       thing.leaving
         ? thing.took
           ? 'Leaving with a cat'
-          : 'Leaving empty-handed'
+          : thing.declined
+            ? 'Leaving without a cat: decided against it'
+            : 'Leaving empty-handed: no cat came close'
         : thing.arriving
           ? 'Walking in from the road'
           : 'Looking for a cat to take home',
-      'Comes by day, looks around for about 4 hours, is gone by dark, and takes home one cat it can get near, favoring tame cats and the chosen preference.',
+      'Comes by day, looks around for about 4 hours, is gone by dark, and may take home one cat it can get near, favoring tame cats and the chosen preference. The less tame the cat, the more often the adopter decides against it.',
     ];
   if (kind === 'walk')
     return [

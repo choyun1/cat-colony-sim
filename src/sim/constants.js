@@ -147,7 +147,7 @@ export const P = {
   // hunting and scraps only)
   autoBowls: true,
   adopt: true,
-  rate: 2,
+  rate: 3,
   tnr: 4,
   tnrMode: 'Steady',
   tgt: 0.75,
