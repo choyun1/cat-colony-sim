@@ -17,7 +17,10 @@
       <div class="mapbox"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="x" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="cl">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="ia"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hudT" title="Show or hide the labels along the top of the map" aria-label="Show or hide map labels">Labels</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
       <div class="row runbar">
         <button id="play" class="on">Pause</button>
-        <button id="spd">Speed 1×</button>
+        <div class="speed">
+          <label for="spd">Speed <b id="spdNow"></b><small id="spdLag"></small></label>
+          <div><input type="range" id="spd" min="0" step="1"><div class="stops" id="spdStops" aria-hidden="true"></div></div>
+        </div>
         <button id="ff">Skip 10 days</button>
         <button id="reset" title="Replays this map and starting colony from day 1">Restart</button>
         <button id="hudb" title="Shows or hides the day, head count, time, weather and map labels along the top of the map">Map labels: on</button>
