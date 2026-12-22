@@ -9968,7 +9968,6 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.cool = 500;
       S.births += litterSize;
       const momType = c.t;
-      c.dads = null;
       S.litters = (S.litters || 0) + 1;
       logEvent(c, "kit", "Had a litter of " + litterSize + " kittens", "kits");
       if (c.mc) c.mc.st.kits += litterSize - 1;
@@ -10023,6 +10022,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         S.cats.push(kitten);
         archiveAdd(kitten);
       }
+      c.dads = null;
     }
   }
   function startCatFlu(tileCount) {

@@ -597,7 +597,7 @@ this problem.
 | Abandoned pets already neutered | `step` | 50% of single adults | | direction cited: 29% of socialized adults at first capture (9 of 31, Spehar 2019). See difference 2. |
 | Strays already neutered | `step` | none | | cited: 1.9% to 2.3% of free-roaming cats (Scott 2002, Wallace 2006). |
 | Strays' sex | `step` | 30% of strays are female; the young toms that replace dispersed males (`S.tomDebt`) are all male | strays 29.6% ± 1.2% female (343 of 1,159); with replacement toms 22.8% ± 1.1% (343 of 1,502); dumped pets 51.5% ± 1.4%; all arrivals 35.3% ± 1.0% (936 of 2,654); mean ± SE over maps | uncited: tuning guess (Cho, 2026-12-22). Small counts point the same way: on a university campus 4 of 15 unsocialized adult immigrants of known sex were female (Animals 2018, 8(5):77); in Brazil's Federal District all 7 immigrants were adult males (Animals 2024, 14(17):2478). But Devillard 2003 (*J Anim Ecol* 72:203, abstract) found females, not males, dispersing in an urban population, and 68% of long-distance movers on Catalina Island were female (Guttilla 2010). |
-| Adoption visits | `P.rate`, `step` | 2 per 7 `DAY` per colony; the visitor picks a cat by type, tameness squared, and 0.05 for a nursing queen | 1,512 adoptions of all kinds, 15 per 100 cat-years, 24% of them kittens (895 since adopters can decline, see the note under Comparison) | value: tuning guess, checked below. Tamer cats go first: cited (74% of socialized against 25% of feral adults, Spehar 2019). |
+| Adoption visits | `P.rate`, `step` | 3 per 7 `DAY` per colony (2 until 2026-12-22); the visitor picks a cat by type, tameness squared, and 0.05 for a nursing queen | 1,512 adoptions of all kinds, 15 per 100 cat-years, 24% of them kittens (895 since adopters can decline, see the note under Comparison) | value: tuning guess, checked below. Tamer cats go first: cited (74% of socialized against 25% of feral adults, Spehar 2019). |
 | Adopter takes the cat they picked | `ADOPTER_TAKES`, `step` | chance 0.59 x tameness (added 2026-12-22) | 652 adopters declined the cat they picked; 501 cats went with an adopter (kittens with their mother included) | 0.59: cited for dogs, 41% did not adopt (Protopopova 2014, read in summary). Multiplying by tameness: tuning guess; direction cited (Spehar 2019, above). |
 | Tame kittens adopted from traps | `P.kitadopt`, `step` | trapped kittens under 1.5 x weaning age (12 weeks), or with tameness above 0.45 | 148 kittens | direction cited: 46% of feral and all socialized kittens adopted (Spehar 2019). Cutoffs: tuning guess. |
 | Caretaker finds a home | `carerHands` | a cat with trust 0.7 or more, at most one per 16 to 40 `DAY` | 235 cats | direction cited: caretakers adopt feral adults that grew sociable (Spehar 2019). Values: tuning guess. |
@@ -639,7 +639,8 @@ this problem.
   - 2026-12-22: adopters can now decide against the cat they picked
     (`ADOPTER_TAKES`). On the 32-map test the same share fell from 35.3%
     (1,648 of 4,669) to 22.4% (895 of 3,987), which is below the lowest
-    real program (27%). See NOTES.md for that date.
+    real program (27%). With 3 visits a week instead of 2 it is 25.7%
+    (1,105 of 4,294). See NOTES.md for that date.
 
 ### Differences to decide
 
@@ -789,7 +790,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Harassed cats shift their range | `noteWin`, `step` | after about 2 lost contests, fading over 10 `DAY` | | direction cited before this audit (`docs/HANDOFF.md` section 8). Values: tuning guess. |
 | Young males leave home | `step` | once, at an age drawn between 1 and 2 YEAR (was 8.6 months): 60% of intact males, 20% of neutered ones and of all males in Old city; a male that arrived from elsewhere before that age decides too | 5.3 per 100 adult-years leave this way (7.0 before), 16.4 with the other reasons for leaving (17.7 before; means over maps, results/leave-age-2026-12-22) | direction cited: males leave, females mostly stay (Liberg 2000). See difference 1. |
 | Hungry cats leave | `step` | 0.5 a `DAY` after 0.8 `DAY` of steady hunger, 0.12 a `DAY` when very thin | 417 left with empty bowls (part of the 1,328) | direction cited: Liberg 2000 links females' leaving to food. Values: tuning guess. |
-| Several fathers per litter | `pickDadFrom`, `step` | each kitten's father is drawn separately, weighted by the matings each tom won | not measured | cited: common in towns, rare in the country (Say 1999). Whether the sim shows that contrast was not measured. |
+| Several fathers per litter | `pickDadFrom`, `step` | each kitten's father is drawn separately, weighted by the matings each tom won | litters with more than one father: Farmstead 69%, Suburban edge 36%, Industrial lot 63%, Old city 60% (290 litters, results/kitten-fathers-2026-12-22) | cited: 70% to 83% in a dense town, 0% to 22% in the country (Say 1999). The sim is a little low in town and does not show the contrast: Farmstead is far too high. |
 | Mothers move the nest after trouble | `kittenStages` (`sim/step.js`) | 25% per check (every 10 ticks), at most once in 1.5 `DAY`, when a strange tom is within 50 px, a fox, dog or raccoon within 60 px or a coyote within 90 px of her young | 1.5 moves per map in 2 years because of a coyote, 5% of all nest moves (24 maps without Old city, results/coyote-nest-moves-2026-12-22) | direction cited: cats move nests several times before weaning, and Feldman 1993 suggests this hides kittens from predators and infanticidal cats. No source found for moves triggered by a coyote. Values: tuning guess. |
 | Toms kill kittens | `step` | 0.0015 per check for an unguarded nest with unrelated kittens | 37 kittens, 0.5 per 100 born | direction cited: it happens (Pontier 1999), but no rate, and all cases seen were in the first week (the code allows it for the whole nest age, 3.9 weeks). Value: tuning guess. |
 | Cats against rats | `sim/decisions.js`, `step` | a grown rat is worth chasing mostly for bold, strong adults and is caught in at most about 1 pounce in 10; young rats more easily | 2,148 rats killed; 2.4 per adult a year at the daily rate x 365, 3.0 in Old city | cited for size: cats take young rats and avoid grown ones (Childs 1986, Glass 2009). For the number, sources disagree: "only occasionally" (Glass 2009) against about 28 a year (Jackson 1951, in Childs 1986). |
@@ -821,5 +822,4 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 - Rates of hostile encounters per cat (Finkler 2011's full text).
 - Hours of sleep in free-roaming cats; the laboratory figure is all that
   was found.
-- Share of litters with several fathers in the sim (needs a counter).
 - Neutering and rank for a single cat in a mostly intact colony.

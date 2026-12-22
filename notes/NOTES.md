@@ -1424,6 +1424,43 @@ each file's header for exactly what it does. No changes to
   `errors []`. Fuzz: only `stalled`, 14 flags. The comparison without
   `S.arch` was not repeated.
 
+## 2026-12-22 — toms on the map father kittens again
+
+- **The mistake:** in `breed` (`src/sim/step.js`) a mother's list of mates
+  (`c.dads`) was cleared just before her kittens were made, so
+  `pickDadFrom` always found it empty and made up a tom from outside. On 4
+  maps (one per landscape, seed 1001, 60 days) all 412 kittens had an
+  outside father, though 127 of the 130 litters had a mother who had mated
+  with a tom on the map. The published v74 has the same mistake. Two
+  things followed: kittens inherited nothing from the colony's toms, and
+  the rule that a tom spares the litters of queens he mated with never
+  applied. The type check of step.js (PR 79) found it.
+- **What changed:** the list is cleared after the kittens are made. Cho
+  said to fix and test it. This is what the help text already said, so the
+  help text and the rates are unchanged.
+- **Fathers now** (4 landscapes x 2 seeds x 80 days, 976 kittens in 290
+  litters): 74 kittens (8%) have a father from outside, because the queen
+  had no living mate from the map. Litters with several fathers:
+  Farmstead 44 of 64 (69%), Suburban edge 20 of 56 (36%), Industrial lot
+  37 of 59 (63%), Old city 67 of 111 (60%). Say 1999 found 70% to 83% in a
+  dense town and 0% to 22% in the country, so the town is a little low
+  and the farm far too high. Not changed; see docs/SOURCES.md, area 6.
+- **32-map Default test** (`results/kitten-fathers-2026-12-22/`, 6 years,
+  paired by map, both sides from before PR 80): cats on average over the
+  run 52.1 before, 53.2 after, +1.0 ± 1.4 (null); cats at the end 48.6 to
+  53.1, +4.5 ± 2.0; kittens born +0.7 ± 11.3 and kittens surviving to
+  adulthood -0.008 ± 0.015 (both null); kittens killed by a tom 0.8 to 1.1
+  per map, +0.3 ± 0.4 (null). Share of deaths from illness 0.628 to 0.659,
+  +0.031 ± 0.013, and from predators 0.217 to 0.193, -0.024 ± 0.011.
+  Mellows 0.155 to 0.120 of the cats, -0.035 ± 0.017; Hiders 0.136 to
+  0.177, +0.041 ± 0.019. No colony died out on either side. Of the 26
+  measures in the table 5 are at 2 SE or more, none above 2.4 SE; about 1
+  would be by chance alone, so treat each one as weak.
+- **Checks:** traces re-recorded, again after merging main up to PR 83.
+  Smoke test `errors []` on that merged version. Fuzz (16 x 20 days, seed
+  1): only the known `stalled` kind, 14 flags, run before PRs 76, 83 and
+  84 were merged in. The 32-map test was not repeated after merging.
+
 ## 2026-12-22 — adopters can decide against a cat
 
 - **What changed (`src/sim/step.js`, `ADOPTER_TAKES`):** Cho asked whether
@@ -1457,8 +1494,39 @@ each file's header for exactly what it does. No changes to
 - **Against real programs:** cats adopted, as a share of cats adopted plus
   adults that died or left, fell from 35.3% to 22.4%. Real programs: 27% to
   45% (`docs/SOURCES.md`, area 5). So adoption is now somewhat low. The
-  number of visits (2 a week) is a guess and could be raised; Cho to decide.
+  number of visits (2 a week) is a guess; it is raised to 3 in the next
+  entry.
 - **Checks:** smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
   known `stalled` kind, 16 flags. Traces re-recorded (33 cases);
   they still match after merging `main` (gradual foliage, type checks).
+- Results are under review (produced with AI help).
+
+## 2026-12-22 — adopters visit 3 times a week instead of 2
+
+- **What changed (`src/sim/constants.js`, `P.rate`):** the default number of
+  adopter visits per colony goes from 2 to 3 per 7 days. Since adopters can
+  decide against a cat (entry above), fewer cats were adopted than in real
+  programs. Cho asked for the increase.
+- **Source:** the number of visits is a tuning guess, checked against the
+  share of cats that real programs find homes for (27% to 45%,
+  `docs/SOURCES.md`, area 5).
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001 to
+  1008 x 6 years, the same page with `--set rate=2` and with the default of
+  3; files and full tables in
+  `results/adopter-visits-3-a-week-2026-12-22/`; run before merging PR 85,
+  which lets toms on the map father kittens), paired by map, 3 minus 2
+  visits, mean ± SE:
+  - Cats adopted per map over the 6 years, all routes: 27.5 to 34.5,
+    +7.0 ± 1.3. As a share of cats adopted plus adults that died or left:
+    22.5% (880 of 3,913) to 25.7% (1,105 of 4,294), still just under the
+    lowest real program (27%).
+  - Cats, average over the run: 56.4 to 55.6, -0.8 ± 1.8 (null). At the
+    end: 58.4 to 56.3, -2.1 ± 2.8 (null).
+  - Fewest cats on any day: 30.3 to 27.8, -2.6 ± 1.2. Average age at death
+    of adults: 3.13 to 2.95 years, -0.17 ± 0.06. With 26 measures, one or
+    two would pass 2 SE by chance.
+  - Average tameness: 0.586 to 0.563, -0.023 ± 0.013 (null).
+- **Checks:** after merging PR 85: smoke test `errors []`; fuzz (16 x 20 days,
+  seed 1) only the known `stalled` kind, 15 flags; traces re-recorded (33
+  cases).
 - Results are under review (produced with AI help).
