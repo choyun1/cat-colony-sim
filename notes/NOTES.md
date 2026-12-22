@@ -1209,6 +1209,47 @@ each file's header for exactly what it does. No changes to
   `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
   16 flags.
 
+## 2026-12-22 — clock numbers follow the length of the day, part 2
+
+- **What changed:** nothing in how the sim behaves. `src/sim/step.js` now
+  follows `DAY` too, which finishes steps 2 and 3 of
+  `docs/design/longer-days.md`. A day is still 600 ticks.
+- **Sorted as the clock (same value per day at any day length):** weather,
+  mouse births and deaths, food for bowls, energy use, healing, disease,
+  cars and passers-by per day, dog visits, trap and street-dog times, fading
+  of rank and fear, and how often a cat starts to play, perch, groom a friend
+  or walk into a trap.
+- **Left in plain ticks:** walking, chases, bites, how long a meal, a
+  grooming, a nursing or a wait at a bowl lasts, and the checks animals make
+  on the way (each such number stays as written).
+- **Missed in part 1, fixed here:** the food a caretaker brings was
+  `7 * food * DAY`, a per-tick amount times the day, so 1,200 ticks would
+  have doubled it. The first probe in the design note had that doubled food.
+- **Check for missed numbers:** a test copy (`stretch.py` in
+  `results/longer-days-check-2026-12-22/`) sets 1,200 ticks a day, halves
+  every speed and doubles the length of every action. Daily results should
+  then equal the 600-tick sim, and any clock number still tied to the tick
+  shows up as doubled. 32 Default maps (4 landscapes x seeds 1001 to 1008) x
+  1 year, paired by map, 1,200 minus 600, mean ± SE:
+  - Cats on the map, average: 45.9 to 46.4, +0.4 ± 1.0.
+  - Births per day per map: 1.51 to 1.47, -0.03 ± 0.06.
+  - Mice caught per day per map: 19.6 to 19.0, -0.6 ± 0.9.
+  - Share of adults' time asleep: 40.6% to 40.0%, -0.5 ± 0.25 points.
+  - Of 265 quantities, 25 differ by 2 SE or more; about 13 would by chance.
+    Three are measured in ticks or seconds, so they should differ. Five are
+    counts that about double (tags in play, grooming starts, escapes from
+    dogs and coyotes, nursing starts, waits on a perch). From reading the
+    code, I think these are actions that can restart every tick, because
+    time spent grooming, energy and births don't move with them. The rest
+    are small or rare (for example wounds +0.001 ± 0.0004 on a 0 to 1 scale,
+    cats leaving the map 4.1 to 6.0 per map-year, +1.8 ± 0.8). I found no
+    missed number behind them, but rare events can't be ruled out with 32
+    map-years.
+- **Checks:** the 33 trace cases match the version before. Smoke test
+  `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled` kind,
+  15 flags; run before merging PR 84.
+- Results are under review (produced with AI help).
+
 ## 2026-12-22 — adopters come by day and leave before dark
 
 - **What changed (`src/sim/step.js`, `sendAdopters` and the adopter part of

@@ -5,7 +5,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { DAY, P, SR, rnd } from './constants.js';
+import { DAY, TICK_SCALE, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
 import { dayNumber } from './weather.js';
 import { STOCK_CAP } from './disease-and-life-cycle.js';
@@ -85,7 +85,10 @@ export function caretakerLifeDay(carer) {
             Math.min(
               STOCK_CAP * 1.6,
               station.stock +
-                ((Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share) / P.st) * DAY * carer.gen,
+                ((Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share) / P.st) *
+                  DAY *
+                  TICK_SCALE *
+                  carer.gen,
             ),
           );
     }
