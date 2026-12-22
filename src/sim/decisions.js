@@ -36,6 +36,18 @@ import { perchNear, senseWater, exploreTo, findWater, findWaterNow } from './kno
 import { tameTo, strangerNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
 
+// can cat c, with sight range sr, see another cat eating at bowl s? Eating means standing within 32 px of the bowl it came for
+// while meals are being taken there (step.js sets s.mealT; 15 ticks is the time between a cat's choices)
+function catEatingAt(c, s, sr) {
+  if (s.mealT === undefined || S.tick - s.mealT > 15) return false;
+  if (Math.hypot(s.x - c.x, s.y - c.y) > sr + 32) return false;
+  let seen = false;
+  near(catGrid, s.x, s.y, 32, o => {
+    if (o !== c && o.tgt && o.tgt.s === s && Math.hypot(o.x - c.x, o.y - c.y) < sr) seen = true;
+  });
+  return seen;
+}
+
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 export function choose(c, nt) {
   if (
@@ -449,10 +461,22 @@ export function choose(c, nt) {
         }
       });
       stock = s.stock;
-      c.mem.set(s, { crowd, mxd, stock, t: S.tick, bully });
-    } else {
       const m = c.mem.get(s);
-      if (m && S.tick - m.t < 2 * DAY) {
+      // fed: this cat has seen food here at least once, or seen another cat eating here
+      const fed = stock >= 3 || (m && m.fed) || catEatingAt(c, s, sr);
+      c.mem.set(s, { crowd, mxd, stock, t: S.tick, bully, fed });
+    } else {
+      let m = c.mem.get(s);
+      // Following the crowd: a cat seen eating at a bowl remembered as never stocked means there is food there now.
+      // A tuning rule; the closest support is Chesler 1969 and the review by Fugazza et al. 2021 (NOTES.md, 2026-12-22).
+      if (m && !m.fed && !s.dump && catEatingAt(c, s, sr)) {
+        m = { crowd: m.crowd, mxd: m.mxd, stock: 30, t: S.tick, bully: m.bully, fed: true };
+        c.mem.set(s, m);
+        S.bowlTips = (S.bowlTips || 0) + 1;
+      }
+      // What a cat saw at a bowl holds for 2 days, then it assumes the bowl has been filled again. A bowl it has never
+      // seen stocked stays empty in its memory until it sees food there. Garbage piles always follow the 2-day rule.
+      if (m && (S.tick - m.t < 2 * DAY || (!m.fed && !s.dump))) {
         crowd = m.crowd;
         mxd = m.mxd;
         stock = m.stock;
@@ -531,17 +555,20 @@ export function choose(c, nt) {
         hm *
         (1 + 0.3 * desperation(c)) *
         odds,
-      dc = (d / 300) * 4;
-    if (gross - dc <= bv) return;
+      dc = (d / 300) * 4,
+      // the prey this cat is already after is worth 3 more, like the bowl it is heading for above, so it finishes more of its
+      // hunts (a tuning guess; NOTES.md, 2026-12-22)
+      keep = c.tgt && c.tgt.p === p && c.tgt.k === 'prey' ? 3 : 0;
+    if (gross + keep - dc <= bv) return;
     const vis = p.bird ? (nt ? hr : sr) : p.run ? far : stillPreyRange(c, nt, p);
     if (d > vis) return;
     const hv = hz(p.x, p.y);
-    if (gross - dc - hv <= bv) return;
+    if (gross + keep - dc - hv <= bv) return;
     let rivals = 0;
     near(catGrid, p.x, p.y, 60, o => {
       if (o !== c && o.tgt && o.tgt.p === p) rivals++;
     });
-    const v = gross / (1 + rivals * 1.5) - dc - hv;
+    const v = gross / (1 + rivals * 1.5) + keep - dc - hv;
     if (v > bv) {
       bv = v;
       best = { k: 'prey', p, x: p.x, y: p.y };

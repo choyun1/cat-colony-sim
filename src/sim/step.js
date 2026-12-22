@@ -3832,6 +3832,7 @@ export function step() {
       }
     });
     if (!grp.length) continue;
+    s.mealT = S.tick; // last meal here; other cats can see it (catEatingAt in decisions.js)
     let prize = Math.min(s.stock, BOUT);
     s.stock -= prize;
     if (P.dis && grp.length > 1 && grp.some(o => o.uri > 0 || o.felv))
