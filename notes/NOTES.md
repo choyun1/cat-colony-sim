@@ -1154,3 +1154,14 @@ each file's header for exactly what it does. No changes to
 - **Checks:** traces match (33 cases, so the simulation is unchanged). The
   smoke test now clicks every speed and tries the arrow key: `errors []`.
   Fuzz (16 x 20 days, seed 1): only the known `stalled` kind, 16 flags.
+
+## 2026-12-22 — the live site moves to commit f46626a
+
+- **What changed:** https://choyun1.github.io/cat-colony-sim/ shows the merge
+  of PR 74 instead of commit 3cb5189. It brings the speed slider and PR 71
+  (part of the simulation step split into named functions, same behavior).
+  The claude.ai artifact still shows v74. Cho said to update the live site.
+- **Checks:** the page's scripts are the ones checked for PR 74 (33 trace
+  cases match, smoke test `errors []`). The site built from it was opened at
+  1400 and 390 px: the slider works, no page errors, and it is never wider
+  than the screen.
