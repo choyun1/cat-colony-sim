@@ -755,6 +755,51 @@ each file's header for exactly what it does. No changes to
   maps from before. Not looked into further.
 - Results are under review (produced with AI help).
 
+## 2026-12-22 — young males leave home at 1 to 2 years, not 8.6 months
+
+- **What changed (`src/sim/step.js`, `src/sim/cats.js`):** each cat now
+  draws an age between 1 and 2 years of the sim's year
+  (`leaveHomeAge`), and a male decides once, at that age, whether to
+  leave home. Before, every male decided at 1.6 x `ADULT` (8.6 months).
+  The chance is still 60% for intact and 20% for neutered males, but in
+  Old city it is now 20% for all males. A male that arrives from
+  elsewhere before his leaving age gets the same single decision; one
+  that arrives older can still leave because of hunger, like any adult.
+- **Why and source:** citation audit, `docs/SOURCES.md`, area 6,
+  difference 1. Liberg et al. 2000: in one population all males left
+  between 1 and 2 years; in rural Sweden 16 of 19 barn toms left in
+  their 2nd or 3rd year. Devillard et al. 2003 (as summarized in
+  `docs/HANDOFF.md`): no male dispersal in a dense urban colony. The 20%
+  is a tuning guess, the share the code already uses there for harassed
+  young males. Cho chose
+  the ages on 2026-12-22, and that young arrivals decide too (Liberg et
+  al. describe males switching between groups).
+- **32-map Default test** (`tools/batch.mjs`, 4 landscapes x seeds 1001
+  to 1008 x 6 years; before = `results/no-feeding-2026-12-21/default.jsonl`,
+  which one map re-run on the version before the change reproduced
+  exactly; after = `results/leave-age-2026-12-22/after.jsonl`), paired by
+  map, after minus before, mean ± SE:
+  - Cats, average over the run: 51.5 to 49.5, -2.1 ± 2.7 (null). Kitten
+    survival 0.224 to 0.227, +0.004 ± 0.011 (null).
+  - Males leaving on coming of age (`dispersed` minus `emig`,
+    `leaving.py`): 7.0 to 5.3 per 100 adult-years, -1.7 ± 0.8. Old city
+    alone: 10.1 to 3.0, -7.1 ± 0.9.
+  - Replacement toms arriving: 5.7 to 4.2 per 100 adult-years, -1.5 ±
+    0.7, since each male that leaves brings in 0.85 of a new one.
+  - Fights over queens: 126 to 118 per 100 adult-years, -8 ± 7 (null).
+  - Of the 25 measures in the standard comparison, one is past 2 SE:
+    cats taken by animal control, 0.97 to 1.69 per map over 6 years,
+    +0.72 ± 0.33. With 25 measures, about one is expected by chance.
+- **First version, not kept:** only founders and males that grew up in the
+  colony could leave this way (`residents-only.jsonl`). Letting young
+  arrivals decide too raised leaving on coming of age from 2.9 to 5.3 per
+  100 adult-years (+2.4 ± 0.4); cats on average -1.3 ± 1.6 (null).
+- **Not changed:** the toms that arrive to replace leavers are still 8 to
+  12 months old, which no longer matches the age at which toms leave.
+- **Checks:** trace check fails as expected; traces re-recorded (33
+  cases). Smoke test `errors []`. Fuzz (16 x 20 days, seed 1): only the
+  known `stalled` kind, 9 flags (18 before).
+
 ## 2026-12-22 — prey-only cats: empty bowls, following other cats, finishing hunts
 
 - **What changed** (`src/sim/decisions.js`, `src/sim/step.js`; design note
@@ -848,4 +893,12 @@ each file's header for exactly what it does. No changes to
   kind, 21 flags (45 with the first version, 18 before today), 17 of them
   in run 15. Fuzz ran before the archive fix, which does not change what
   the cats do.
+
+## 2026-12-22 — prey-only fixes merged with the new leaving age
+
+- The two prey-only entries above were tested before young males' leaving
+  age changed (the entry before them). The 32-map tests were not rerun on
+  the two changes together. Traces were re-recorded on the merged version
+  (33 cases); smoke test `errors []`; fuzz (seed 1) only the `stalled`
+  kind, 35 flags (21 before the merge), not looked into further.
 - Results are under review (produced with AI help).

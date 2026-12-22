@@ -687,7 +687,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Rank after neutering | `step`, `carerHands` | rank score x0.5 | | uncited: tuning guess. Cafazzo 2019 found the same ranking after neutering, but the whole group was neutered together, and halving every score keeps the order too, so it does not test one neutered cat among intact ones. |
 | Winner's chance, fight cost, coalitions, tolerance of familiar cats | `sim/contests.js` | see code | | uncited: tuning guess. |
 | Harassed cats shift their range | `noteWin`, `step` | after about 2 lost contests, fading over 10 `DAY` | | direction cited before this audit (`docs/HANDOFF.md` section 8). Values: tuning guess. |
-| Young males leave home | `step` | once, at 1.6 x `ADULT` (8.6 months): 60% of intact, 20% of neutered males | with the other reasons for leaving, 1,328 adults left, 16.5 per 100 adult-years | direction cited: males leave, females mostly stay (Liberg 2000). See difference 1. |
+| Young males leave home | `step` | once, at an age drawn between 1 and 2 YEAR (was 8.6 months): 60% of intact males, 20% of neutered ones and of all males in Old city; a male that arrived from elsewhere before that age decides too | 5.3 per 100 adult-years leave this way (7.0 before), 16.4 with the other reasons for leaving (17.7 before; means over maps, results/leave-age-2026-12-22) | direction cited: males leave, females mostly stay (Liberg 2000). See difference 1. |
 | Hungry cats leave | `step` | 0.5 a `DAY` after 0.8 `DAY` of steady hunger, 0.12 a `DAY` when very thin | 417 left with empty bowls (part of the 1,328) | direction cited: Liberg 2000 links females' leaving to food. Values: tuning guess. |
 | Several fathers per litter | `pickDadFrom`, `step` | each kitten's father is drawn separately, weighted by the matings each tom won | not measured | cited: common in towns, rare in the country (Say 1999). Whether the sim shows that contrast was not measured. |
 | Toms kill kittens | `step` | 0.0015 per check for an unguarded nest with unrelated kittens | 37 kittens, 0.5 per 100 born | direction cited: it happens (Pontier 1999), but no rate, and all cases seen were in the first week (the code allows it for the whole nest age, 3.9 weeks). Value: tuning guess. |
@@ -711,6 +711,9 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
    code already uses there for harassed young males; keep 60% elsewhere,
    which lies between Liberg's two groups. This changes behavior, so it
    needs its own 32-map test.
+   *Changed 2026-12-22 (Cho):* as recommended. The number of cats did not
+   change measurably (-2.1 ± 2.7 on average). See `notes/NOTES.md`,
+   2026-12-22.
 
 ### Not yet checked
 
