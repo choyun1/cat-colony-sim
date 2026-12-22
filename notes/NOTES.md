@@ -1084,7 +1084,6 @@ each file's header for exactly what it does. No changes to
   the fuzz test.
 - Results are under review (produced with AI help).
 
-<<<<<<< HEAD
 ## 2026-12-22 — the page is redesigned: tabs, charts and grouped options
 
 - **What changed:** only the page. The map and its options fill the first
@@ -1108,7 +1107,7 @@ each file's header for exactly what it does. No changes to
   number of cats alive: `errors []`.
   Fuzz (16 x 20 days, seed 1): same output, line for line, as the
   version before (16 flags, all of the known `stalled` kind).
-=======
+
 ## 2026-12-22 — animal drawings: dogs, coyotes, foxes, raiders to scale
 
 - **What changed (`src/ui/draw.js`, drawing only):** Cho asked for dogs that
@@ -1131,4 +1130,3 @@ each file's header for exactly what it does. No changes to
 - **Checks:** traces match (33 cases, so the simulation is unchanged). Smoke
   test `errors []`. Fuzz (16 x 20 days, seed 1): only the known `stalled`
   kind, 16 flags.
->>>>>>> origin/main
