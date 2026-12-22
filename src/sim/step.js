@@ -2662,8 +2662,9 @@ export function step() {
         c.woke = S.tick;
         c.tgt = null;
         c.dec = 0;
-        c.pile = 0;
+        // woken in a pile, it may groom a pile-mate; decide before clearing the pile count (cleared first, this never happened; NOTES.md, 2026-12-22)
         c.grq = startle ? 'tense' : c.pile && SR() < 0.6 ? 'allo' : 'wake';
+        c.pile = 0;
         if (startle && startle !== 'a pile-mate waking')
           logEvent(c, 'startle', 'Woken by ' + startle);
       } else continue;
