@@ -1,7 +1,6 @@
 # Prey-only cats: empty bowls and shorter hunts
 
-Status: proposal, waiting for Cho's answers (2026-12-22). No sim code
-changed yet. Results here were produced with AI help and are under
+Status: 1A, 1b A and 2A built (2026-12-22); see "What came of it". Results here were produced with AI help and are under
 review.
 
 ## In short
@@ -213,4 +212,12 @@ real suburban cats rely on people.
 
 ## What came of it
 
-(Nothing yet.)
+- **2026-12-22 (PR #40):** Cho approved 1A, 1b A and 2A, and they are in
+  the sim. The goal is not met: 15 of 32 prey-only colonies still die out
+  within 6 years, although they hold more cats on average (13.6 to 15.6,
+  +2.0 ± 0.9). Fed Old city maps lost 15.5 ± 3.1 of 90.7 cats, mostly
+  because of 2A, whose bonus also goes to well-fed cats. Decision 3A made
+  no difference in a short trial. A faster final rush (decision 4) helped
+  most. Numbers and trials are in `notes/NOTES.md`, 2026-12-22.
+- Correction: the 11.1% of time on "empty bowls" above is 7.5% bowls and
+  3.6% emptied garbage piles.

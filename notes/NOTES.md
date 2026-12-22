@@ -754,3 +754,54 @@ each file's header for exactly what it does. No changes to
   draws that pick every later fuzz setting, so all 16 runs are different
   maps from before. Not looked into further.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — prey-only cats: empty bowls, following other cats, finishing hunts
+
+- **What changed** (`src/sim/decisions.js`, `src/sim/step.js`; design note
+  `docs/design/prey-only-hunting.md`, decisions 1A, 1b A and 2A, approved
+  by Cho 2026-12-22):
+  - A bowl a cat has never seen stocked stays empty in its memory. Before,
+    it counted as full again after 2 days. Bowls seen stocked keep the
+    2-day rule. So do garbage piles, which refill by themselves; the
+    design note did not say this.
+  - Seeing another cat eat at such a bowl marks it as stocked. A cat that
+    can see the bowl reads its stock anyway, so this matters only when the
+    eating cat is in sight and the bowl is just out of it: 0 to 3 times
+    per fed map in 6 years.
+  - The prey a cat is already after is worth 3 more, before distance and
+    danger are subtracted.
+- **Sources:** none gives a rate for any of these; all are tuning guesses.
+  Closest support for the second: Chesler 1969 (Science 166:901-903) and
+  the review by Fugazza et al. 2021 (Animal Cognition 24:121-131).
+- **Correction to the design note:** of the 11.1% of prey-only cats' time
+  spent going to "empty bowls", 7.5% was bowls and 3.6% was emptied
+  garbage piles. After the change the bowl part is 2.8%, all of it trips
+  to bowls the cat knows of but has not looked at yet.
+- **Hunting, prey-only** (6 rural maps, 10 days, one run each): mouse kills
+  per adult-day 1.8 to 2.5; hunting ticks per kill 64 to 59; share of
+  hunting ticks on hunts dropped halfway 41% to 24%, but on time-outs 21%
+  to 27%. A cat needs about 7.5 kills a day.
+- **32 maps, prey-only, 6 years** (`results/prey-only-fixes-2026-12-22/`):
+  cats on average 13.6 to 15.6, +2.0 ± 0.9. Colonies that died out: 15
+  before, 15 after. The main goal is not met.
+- **32 maps, fed:** cats on average 51.5 to 47.5, -4.1 ± 2.2. Old city
+  -15.5 ± 3.1 of 90.7; Industrial lot -7.5 ± 4.0; Farmstead +4.5 ± 4.5;
+  Suburban edge +2.2 ± 2.7. On Old city alone, the chase bonus by itself
+  gives -12.4 ± 3.9 and the bowl rules by themselves -5.3 ± 3.3. The
+  bonus applies to well-fed cats too, and 3 is large next to the value of
+  a mouse (4 before the time of day and skill are counted).
+- **Trials, not in the sim:** scaling the bonus by hunger
+  (`3 * desperation(c)`) gives Old city -0.8 ± 3.8 with the same prey-only
+  kills (2.15 against 2.16 per adult-day; 12 rural maps, 20 days). A final
+  rush at 2.4 instead of 1.6 times walking speed on top gives 3.08 kills
+  and 6.3 adults alive per map on day 20 (3.9 without it), and Old city
+  -7.4 ± 3.1. Raising hungry cats' interest in prey (decision 3A) changed
+  nothing (2.12 kills); halving the chase limit made it worse (1.66).
+- **Checks:** traces re-recorded (33 cases); smoke test `errors []`. Fuzz
+  (16 x 20 days, seed 1): only the `stalled` kind, but 45 flags (was 18).
+  In the two runs replayed (7 and 15; 38 of the 45), these are starving
+  cats lying down: below 15 energy a thin cat with no food in mind rests
+  where it is, and it no longer has an empty bowl to walk to. A trial in
+  which such cats sometimes get up to search changed little (32 maps,
+  prey-only: cats on average +0.8 ± 0.5, 13 colonies died out).
+- Results are under review (produced with AI help).
