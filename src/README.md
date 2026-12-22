@@ -100,7 +100,8 @@ controls); `styles.css` is its style sheet.
 | `sim/genetics.js` | Heritable traits, personality type from traits, coat color genes, choosing a father, starvation reserves. |
 | `sim/toms-and-queens.js` | Toms, queens in heat, rival toms, female lines. |
 | `sim/wildlife.js` | Bowl raiders and other predators: starting numbers, where they come from, cover. |
-| `sim/disease-and-life-cycle.js` | Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating, injuries, and the name lists. |
+| `sim/disease-and-life-cycle.js` | Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating and injuries. |
+| `sim/names.js` | The names given to people (HUMAN_NAMES) and to cats (CAT_NAMES), and nothing else. |
 | `sim/people.js` | Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
 | `sim/knowledge.js` | Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
 | `sim/rats.js` | Rats: where they live and their nightly foraging (ratStep). |
