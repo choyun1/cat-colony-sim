@@ -336,8 +336,7 @@
  * @property {Cat | null} grO the cat it grooms or is groomed by; null: itself
  * @property {'give' | 'get' | null} grRole which of the two it is
  * @property {'wake' | 'tense' | 'allo' | null} grq a reason to groom soon: just
- *   woken, after a fright, or woken in a pile and grooms a pile-mate (allo,
- *   which step() never sets now: it clears pile first)
+ *   woken, after a fright, or woken in a pile (allo: groom a pile-mate)
  * @property {number} para parasites, 0 to 1; grooming lowers it
  * @property {number} pl ticks of play left
  * @property {number} pcool ticks until it may play again
