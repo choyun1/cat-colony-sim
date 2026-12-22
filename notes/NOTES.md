@@ -1003,5 +1003,15 @@ each file's header for exactly what it does. No changes to
 - **Checks:** traces re-recorded (33 cases). Smoke test `errors []`. Fuzz
   (16 x 20 days, seed 1): only the known `stalled` kind, 44 flags against
   34 before. 35 of the 44 are in run 15, which had 18 before and ended with
-  43 cats against 100. That is one run and was not looked into.
+  43 cats against 100.
+- **Run 15 looked into:** it starts with 480 cats on 4 patches, and its
+  settings make the caretakers quit on day 6 with nobody taking over, so
+  most of the cats starve in either version. Before the fix, one caretaker
+  happened to move away on day 5, so a neighbor could start feeding on day
+  9; after it, all four quit and no food came back. Repeating the run with
+  20 random streams per version (after minus before, mean ± SE): flags 15.2
+  to 19.2, +4.0 ± 3.2; cats at the end 50.1 to 45.3, -4.8 ± 4.0; starved
+  451 to 453, +1.8 ± 3.3 (all null). Of 687 flagged cats 675 starved; they
+  spent 99% of the flagged time lying down with almost no energy, and none
+  of it grooming.
 - Results are under review (produced with AI help).
