@@ -7,6 +7,7 @@
 import { $ } from '../sim/constants.js';
 
 // ---------- tabs under the map ----------
+// Each tab button (data-tab) shows its pane (pane-<id>) and hides the others.
 const tabButtons = [...document.querySelectorAll('#tabs [data-tab]')];
 const TAB_IDS = tabButtons.map(button => button.dataset.tab);
 export let openTabId = TAB_IDS[0];
@@ -42,6 +43,7 @@ $('tabs').addEventListener('click', e => {
   const button = e.target.closest('[data-tab]');
   if (button) chooseTab(button.dataset.tab);
 });
+// left and right arrow keys move between tabs, wrapping around at the ends
 $('tabs').addEventListener('keydown', e => {
   const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (!move) return;
@@ -68,6 +70,7 @@ showOnePart('simGroups', 'group');
 showOnePart('chapters', 'chapter');
 
 // ---------- map options and sim options ----------
+// The Map options and Sim options buttons: one panel shows at a time.
 function showOptions(which) {
   for (const name of ['map', 'sim']) {
     $(name + 'Panel').hidden = name !== which;

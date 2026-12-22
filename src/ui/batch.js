@@ -14,11 +14,16 @@ import { ui } from './charts-and-panels.js';
 import { drawCharts } from './dashboard.js';
 
 // ---------- fast-forward and batch runs (no drawing) ----------
+// Runs work() in slices of about 35 ms, with a pause between slices so the
+// page can still redraw and take clicks, until work() returns true; then
+// calls done(). While it runs, the busy flag is set: the animation loop
+// stops stepping and most buttons do nothing. Clearing the flag (the Stop
+// button) ends it at the next slice without calling done().
 function chunked(work, done) {
   const tick = () => {
     if (!busy) return;
-    const t0 = performance.now();
-    while (performance.now() - t0 < 35) {
+    const sliceStart = performance.now();
+    while (performance.now() - sliceStart < 35) {
       if (work()) {
         setBusyFlag(null);
         done();
@@ -30,10 +35,12 @@ function chunked(work, done) {
   setBusyFlag(true);
   setTimeout(tick, 0);
 }
+// The note beside the map while the page is busy ('' hides it).
 function setBusy(txt) {
   $('hBusy').hidden = !txt;
   $('hBusy').textContent = txt || '';
 }
+// Skip 10 days: runs the sim 10 days ahead without drawing the map.
 $('ff').onclick = () => {
   if (busy) return;
   const target = S.tick + 10 * DAY;
@@ -54,21 +61,37 @@ $('ff').onclick = () => {
     },
   );
 };
+// mean and standard deviation (population form, dividing by n)
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length,
   sd = a => {
     const m = mean(a);
     return Math.sqrt(mean(a.map(v => (v - m) ** 2)));
   };
 // ---------- batch runs and A/B comparisons ----------
+// A batch runs the current settings P.bruns times for P.bdays days each,
+// with the map drawing off, and shows each outcome's average and spread.
+// An A/B batch saves one set of settings as A, lets the person change some,
+// and runs A and B in pairs on the same seeds, so each pair differs only
+// in the settings changed.
+//
+// setupA: the settings saved as A (a copy of P), or null.
+// sameMapEveryRun: every run uses the map seed; otherwise each round gets
+//   its own seed.
+// settingsBeforeBatch: P as it was before the batch, put back afterward.
 let setupA = null,
   sameMapEveryRun = true,
   settingsBeforeBatch = null;
+// settings left out when listing how B differs from A: the batch's own
+// settings, the random stream index, and two settings used only by test runs
+// (the year caretakers quit, caretakers' reliability)
 const BATCH_SKIP_SETTINGS = new Set(['bruns', 'bdays', 'rix', 'crQuit', 'crRel']);
-const setLabel = k => {
-  const t = TOG.find(x => x[0] === k);
-  if (t) return t[1];
-  const el = document.getElementById(k);
-  if (el && el.closest('label')) return el.closest('label').firstChild.textContent.trim();
+// The name a setting has on the page: its toggle's label, the label around
+// its slider, or a name from the list here; otherwise its key in P.
+const setLabel = key => {
+  const toggle = TOG.find(x => x[0] === key);
+  if (toggle) return toggle[1];
+  const input = document.getElementById(key);
+  if (input && input.closest('label')) return input.closest('label').firstChild.textContent.trim();
   return (
     {
       land: 'Landscape',
@@ -79,7 +102,7 @@ const setLabel = k => {
       tnrMode: 'TNR program',
       mc: 'Noki & Meko',
       rmap: 'Random map',
-    }[k] || k
+    }[key] || key
   );
 };
 const formatSettingValue = v =>
@@ -90,24 +113,30 @@ const formatSettingValue = v =>
     : typeof v === 'number'
       ? (+v.toFixed(2)).toString()
       : String(v);
+// Lists the settings where B (the current P) differs from A, as
+// "Name: value in A → value in B".
 function settingsDiffAB() {
   if (!setupA) return [];
-  const d = [];
-  for (const k in P) {
-    if (BATCH_SKIP_SETTINGS.has(k) || (k === 'armor' && !P.mc)) continue;
-    if (JSON.stringify(setupA[k]) !== JSON.stringify(P[k]))
-      d.push(setLabel(k) + ': ' + formatSettingValue(setupA[k]) + ' → ' + formatSettingValue(P[k]));
+  const changes = [];
+  for (const key in P) {
+    if (BATCH_SKIP_SETTINGS.has(key) || (key === 'armor' && !P.mc)) continue;
+    if (JSON.stringify(setupA[key]) !== JSON.stringify(P[key]))
+      changes.push(
+        setLabel(key) + ': ' + formatSettingValue(setupA[key]) + ' → ' + formatSettingValue(P[key]),
+      );
   }
-  return d;
+  return changes;
 }
+// Says whether A is saved and how B differs from it; the A/B button works
+// only when there is a difference. Checked every 0.8 s while A is saved.
 function showSetupA() {
-  const d = settingsDiffAB();
-  $('bab').disabled = !setupA || !d.length;
+  const changes = settingsDiffAB();
+  $('bab').disabled = !setupA || !changes.length;
   $('bclr').hidden = !setupA;
   $('bA').textContent = !setupA
     ? 'No setup saved as A yet.'
-    : d.length
-      ? 'B (the current settings) differs from A in: ' + d.join('; ') + '.'
+    : changes.length
+      ? 'B (the current settings) differs from A in: ' + changes.join('; ') + '.'
       : 'A is saved. Now change the settings you want to test; the current settings become B.';
 }
 setInterval(() => {
@@ -127,6 +156,7 @@ $('bclr').onclick = () => {
   showSetupA();
 };
 // what one run produced
+// causes of death grouped for the batch table (the names are S.deaths keys)
 const DGROUP = {
   'Illness (all kinds)': ['Disease', 'Cat flu', 'FeLV'],
   'Predators': [
@@ -141,26 +171,32 @@ const DGROUP = {
   'Fights and toms': ['Fight injury', 'Killed by a tom'],
   'Old age': ['Old age'],
 };
+// The outcomes of one finished run, from the state at its end. samples is
+// the number of cats at the start of each day. Death rows are shares of all
+// deaths (adoptions, removals and cats leaving are not deaths), and type rows
+// are shares of the cats alive at the end.
 function runStats(samples) {
-  const C = S.cats,
-    ad = C.filter(c => c.age >= ADULT),
-    n = TY.map(() => 0);
-  for (const c of C) n[c.t]++;
-  const tot = C.length || 1,
-    D = S.deaths,
-    dt = Object.values(D).reduce((a, b) => a + b, 0) || 1;
-  const o = {
-    'Cats at the end': C.length,
+  const cats = S.cats,
+    adults = cats.filter(c => c.age >= ADULT),
+    countByType = TY.map(() => 0);
+  for (const c of cats) countByType[c.t]++;
+  const catCount = cats.length || 1,
+    deaths = S.deaths,
+    totalDeaths = Object.values(deaths).reduce((a, b) => a + b, 0) || 1;
+  const stats = {
+    'Cats at the end': cats.length,
     'Cats, average over the run': mean(samples),
     'Cats, lowest': Math.min(...samples),
     'Cats, highest': Math.max(...samples),
     'Kittens born': S.births,
     'Kittens surviving to adulthood': (() => {
-      const still = C.filter(c => c.age < ADULT).length,
-        known = S.births - still;
-      return known > 0 ? clamp((known - S.kdead) / known, 0, 1) : 0;
+      const stillKittens = cats.filter(c => c.age < ADULT).length,
+        kittensWithFate = S.births - stillKittens;
+      return kittensWithFate > 0 ? clamp((kittensWithFate - S.kdead) / kittensWithFate, 0, 1) : 0;
     })(),
-    'Adults neutered at the end': ad.length ? ad.filter(c => c.neut).length / ad.length : 0,
+    'Adults neutered at the end': adults.length
+      ? adults.filter(c => c.neut).length / adults.length
+      : 0,
     'Adopted': S.adopted.reduce((a, b) => a + b, 0),
     'Taken by animal control': S.acRemoved || 0,
     'Food eaten by bowl raiders': Math.round(S.raided || 0),
@@ -168,43 +204,55 @@ function runStats(samples) {
       ? (S.litters || 0) / (S.queenT / (4 * P.slen * DAY))
       : 0,
     'Average age at death, adults (years)': S.adDied ? S.adAge / S.adDied / (4 * P.slen * DAY) : 0,
-    'Average tameness': ad.length ? mean(ad.map(c => c.tr.tame)) : 0,
-    'Average aggression': ad.length ? mean(ad.map(c => c.tr.esc)) : 0,
+    'Average tameness': adults.length ? mean(adults.map(c => c.tr.tame)) : 0,
+    'Average aggression': adults.length ? mean(adults.map(c => c.tr.esc)) : 0,
   };
-  for (const g in DGROUP)
-    o['Deaths: ' + g.toLowerCase()] = DGROUP[g].reduce((a, k) => a + (D[k] || 0), 0) / dt;
-  TY.forEach((t, i) => (o['Share that are ' + t.k + 's'] = n[i] / tot));
-  return o;
+  for (const group in DGROUP)
+    stats['Deaths: ' + group.toLowerCase()] =
+      DGROUP[group].reduce((a, k) => a + (deaths[k] || 0), 0) / totalDeaths;
+  TY.forEach((t, i) => (stats['Share that are ' + t.k + 's'] = countByType[i] / catCount));
+  return stats;
 }
-const isPercentMeasure = k =>
-    /share|surviving|neutered|Deaths:/i.test(k) && !/Kittens born/.test(k),
-  formatMeasure = (k, v) =>
-    isPercentMeasure(k)
-      ? Math.round(v * 100) + '%'
-      : /^Average t|^Average a|per year|years/.test(k)
-        ? v.toFixed(2)
-        : Math.abs(v) >= 10 || Number.isInteger(v)
-          ? Math.round(v).toString()
-          : v.toFixed(1);
-function runBatch(cfgs) {
+// how each outcome is printed: shares as percents, averages and yearly
+// rates with 2 decimals, counts as whole numbers
+const isPercentMeasure = measure =>
+    /share|surviving|neutered|Deaths:/i.test(measure) && !/Kittens born/.test(measure),
+  formatMeasure = (measure, value) =>
+    isPercentMeasure(measure)
+      ? Math.round(value * 100) + '%'
+      : /^Average t|^Average a|per year|years/.test(measure)
+        ? value.toFixed(2)
+        : Math.abs(value) >= 10 || Number.isInteger(value)
+          ? Math.round(value).toString()
+          : value.toFixed(1);
+// Runs a batch: setups holds one set of settings (a plain batch) or two
+// (A and B). Runs take turns, A then B in each round, and a round's A and
+// B share one seed: with the same map every run, the map seed with random
+// stream P.rix = round; otherwise a seed made from the round number (7919
+// is a prime, to spread the seeds out). At the end the settings are put
+// back, the table is filled in and the sim starts over.
+function runBatch(setups) {
   if (busy) return;
   P.rix = 0;
-  const R = P.bruns,
-    D = P.bdays,
-    keep = (settingsBeforeBatch = JSON.parse(JSON.stringify(P))),
-    base = P.seed,
-    res = cfgs.map(() => []),
-    jobs = R * cfgs.length;
-  let j = 0,
+  const runs = P.bruns,
+    days = P.bdays,
+    savedSettings = (settingsBeforeBatch = JSON.parse(JSON.stringify(P))),
+    baseSeed = P.seed,
+    results = setups.map(() => []),
+    totalRuns = runs * setups.length;
+  let runsDone = 0,
     samples = [],
-    doneT = 0;
-  const seedFor = r => (sameMapEveryRun ? base : 1 + ((base + r * 7919) % 99999));
+    ticksDone = 0;
+  const seedFor = round => (sameMapEveryRun ? baseSeed : 1 + ((baseSeed + round * 7919) % 99999));
   const start = () => {
-    const ci = j % cfgs.length,
-      r = Math.floor(j / cfgs.length);
-    Object.assign(P, cfgs[ci], { bruns: keep.bruns, bdays: keep.bdays });
-    P.seed = sameMapEveryRun ? cfgs[ci].seed : seedFor(r);
-    P.rix = sameMapEveryRun ? r : 0;
+    const setupIndex = runsDone % setups.length,
+      round = Math.floor(runsDone / setups.length);
+    Object.assign(P, setups[setupIndex], {
+      bruns: savedSettings.bruns,
+      bdays: savedSettings.bdays,
+    });
+    P.seed = sameMapEveryRun ? setups[setupIndex].seed : seedFor(round);
+    P.rix = sameMapEveryRun ? round : 0;
     reset();
     samples = [];
   };
@@ -218,85 +266,88 @@ function runBatch(cfgs) {
     () => {
       for (let i = 0; i < 50; i++) {
         step();
-        doneT++;
+        ticksDone++;
         if (S.tick % DAY === 0) samples.push(S.cats.length);
-        if (S.tick >= D * DAY) {
-          res[j % cfgs.length].push(runStats(samples));
-          j++;
-          if (j >= jobs) return true;
+        if (S.tick >= days * DAY) {
+          results[runsDone % setups.length].push(runStats(samples));
+          runsDone++;
+          if (runsDone >= totalRuns) return true;
           start();
         }
       }
       $('bprog').firstElementChild.style.width =
-        ((100 * doneT) / (jobs * D * DAY)).toFixed(1) + '%';
+        ((100 * ticksDone) / (totalRuns * days * DAY)).toFixed(1) + '%';
       $('bstat').textContent =
-        (cfgs.length > 1
-          ? (j % 2 ? 'B' : 'A') + ', run ' + (Math.floor(j / 2) + 1)
-          : 'Run ' + (j + 1)) +
+        (setups.length > 1
+          ? (runsDone % 2 ? 'B' : 'A') + ', run ' + (Math.floor(runsDone / 2) + 1)
+          : 'Run ' + (runsDone + 1)) +
         ' of ' +
-        R +
+        runs +
         ', day ' +
         dayNumber() +
         ' of ' +
-        D;
+        days;
       return false;
     },
     () => {
-      Object.assign(P, keep);
+      Object.assign(P, savedSettings);
       settingsBeforeBatch = null;
       $('bgo').hidden = $('bsave').hidden = $('bab').hidden = false;
       $('bstop').hidden = true;
       $('bprog').hidden = true;
       showSetupA();
-      const keys = Object.keys(res[0][0]),
-        ms = a => `${formatMeasure('', 0) === '' ? '' : ''}`;
-      const cell = (k, a) => {
-        const m = mean(a),
-          d = sd(a);
+      const measures = Object.keys(results[0][0]);
+      const cell = (measure, values) => {
+        const average = mean(values),
+          spread = sd(values);
         return (
-          formatMeasure(k, m) +
+          formatMeasure(measure, average) +
           ' <span style="color:var(--mute)">±' +
-          formatMeasure(k, d) +
+          formatMeasure(measure, spread) +
           '</span>'
         );
       };
-      if (cfgs.length === 1) {
+      if (setups.length === 1) {
         $('bstat').textContent =
-          `${R} runs of ${D} days, ${K === 1 ? '1 colony' : K * K + ' colonies'}, ${P.rmap ? (sameMapEveryRun ? 'map ' + P.seed : 'a different map each run') : 'classic map'}, current settings.`;
+          `${runs} runs of ${days} days, ${K === 1 ? '1 colony' : K * K + ' colonies'}, ${P.rmap ? (sameMapEveryRun ? 'map ' + P.seed : 'a different map each run') : 'classic map'}, current settings.`;
         $('bres').innerHTML =
-          `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${R} runs</th></tr></thead><tbody>${keys
+          `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures
             .map(
-              k =>
-                `<tr><td>${k}</td><td>${cell(
-                  k,
-                  res[0].map(o => o[k]),
+              measure =>
+                `<tr><td>${measure}</td><td>${cell(
+                  measure,
+                  results[0].map(run => run[measure]),
                 )}</td></tr>`,
             )
             .join('')}</tbody></table></div>`;
       } else {
         $('bstat').textContent =
-          `${R} paired runs of ${D} days each for A and B. ${settingsDiffAB().length ? 'B differs from A in: ' + settingsDiffAB().join('; ') + '.' : ''}`;
-        // paired comparison: the difference B minus A within each pair, and how large it is compared with its own run-to-run scatter
-        const verdict = k => {
-          const dd = res[1].map((o, i) => o[k] - res[0][i][k]),
-            m = mean(dd),
-            s_ = sd(dd) * Math.sqrt(dd.length / (dd.length - 1 || 1));
-          if (!s_) return m ? ['Clear', '#7fd1a3'] : ['No difference', 'var(--mute)'];
-          const t = Math.abs(m) / (s_ / Math.sqrt(dd.length));
-          return t >= 3
+          `${runs} paired runs of ${days} days each for A and B. ${settingsDiffAB().length ? 'B differs from A in: ' + settingsDiffAB().join('; ') + '.' : ''}`;
+        // Paired comparison: the difference B minus A within each round, and how
+        // large its mean is compared with its standard error (a paired t
+        // statistic; sdDiff is the sample standard deviation, dividing by n - 1).
+        // 3 or more is "Clear", 2 to 3 "Likely".
+        const verdict = measure => {
+          const differences = results[1].map((run, i) => run[measure] - results[0][i][measure]),
+            meanDiff = mean(differences),
+            sdDiff =
+              sd(differences) * Math.sqrt(differences.length / (differences.length - 1 || 1));
+          if (!sdDiff) return meanDiff ? ['Clear', '#7fd1a3'] : ['No difference', 'var(--mute)'];
+          const tScore = Math.abs(meanDiff) / (sdDiff / Math.sqrt(differences.length));
+          return tScore >= 3
             ? ['Clear', '#7fd1a3']
-            : t >= 2
+            : tScore >= 2
               ? ['Likely', '#ffd84d']
               : ["Can't tell", 'var(--mute)'];
         };
         $('bres').innerHTML =
-          `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${keys
-            .map(k => {
-              const a = res[0].map(o => o[k]),
-                b_ = res[1].map(o => o[k]),
-                dm = mean(b_) - mean(a),
-                [v, col] = verdict(k);
-              return `<tr><td>${k}</td><td>${cell(k, a)}</td><td>${cell(k, b_)}</td><td>${dm > 0 ? '+' : ''}${formatMeasure(k, dm)}</td><td style="color:${col}">${v}</td></tr>`;
+          `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${measures
+            .map(measure => {
+              const valuesA = results[0].map(run => run[measure]),
+                valuesB = results[1].map(run => run[measure]),
+                meanDiff = mean(valuesB) - mean(valuesA),
+                [label, color] = verdict(measure);
+              return `<tr><td>${measure}</td><td>${cell(measure, valuesA)}</td><td>${cell(measure, valuesB)}</td><td>${meanDiff > 0 ? '+' : ''}${formatMeasure(measure, meanDiff)}</td><td style="color:${color}">${label}</td></tr>`;
             })
             .join('')}</tbody></table></div>
         <p class="note">± is the spread across runs (standard deviation). "Real difference?" compares the gap between each pair of runs with how much that gap varies from pair to pair: Clear means it's very unlikely to be luck, Likely means probably real, Can't tell means more runs (or a bigger effect) are needed.</p>`;
@@ -311,6 +362,7 @@ $('bgo').onclick = () => runBatch([JSON.parse(JSON.stringify(P))]);
 $('bab').onclick = () => {
   if (setupA) runBatch([setupA, JSON.parse(JSON.stringify(P))]);
 };
+// Stop: ends the batch where it is, puts the settings back and starts over.
 $('bstop').onclick = () => {
   setBusyFlag(null);
   if (settingsBeforeBatch) {

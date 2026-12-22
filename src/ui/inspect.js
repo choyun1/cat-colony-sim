@@ -18,11 +18,18 @@ import { openTab } from './tabs.js';
 import { ACTIVITY_TEXT, FLEE_TEXT, ui } from './charts-and-panels.js';
 
 // ---------- inspect pane for the selected cat ----------
+// The pane that opens over the map when a cat is clicked (SEL): name, type,
+// what it is doing, meters, health and relations, its recent diary and a
+// 3-day energy chart. Redrawn about 4 times a second by the animation loop.
+
+// Text from the sim (names, causes) is escaped before it goes into HTML.
 export const escapeHtml = v =>
   String(v).replace(
     /[&<>"']/g,
     ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
   );
+// What the cat is doing, in words: nest, sleep and perch first, then
+// fleeing (c.fl), then what its current target is (c.tgt.k).
 function activityText(c) {
   if (c.nest) return 'In the nest';
   if (c.sleep) return c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep';
@@ -30,21 +37,22 @@ function activityText(c) {
   return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Looking around';
 }
 export function updateInsp() {
-  const el = $('insp'),
+  const pane = $('insp'),
     c = SEL;
   if (!c || !S) {
-    el.hidden = true;
+    pane.hidden = true;
     return;
   }
-  el.hidden = false;
-  const here = S.cats.includes(c),
+  pane.hidden = false;
+  const onMap = S.cats.includes(c),
     age = (c.age / DAY) | 0,
-    bar = (lab, v, col, txt) =>
-      `<div class="ib"><span>${lab}</span><i><b style="width:${Math.round(clamp(v, 0, 1) * 100)}%;background:${col}"></b></i><em>${txt}</em></div>`;
-  let st;
-  if (here) st = activityText(c);
+    // one labeled bar, value 0 to 1, with text at its end
+    meter = (label, value, color, text) =>
+      `<div class="ib"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
+  let status;
+  if (onMap) status = activityText(c);
   else if (c.dead)
-    st =
+    status =
       c.dead === 'Adopted'
         ? 'Adopted'
         : c.dead === 'Dispersed'
@@ -52,54 +60,63 @@ export function updateInsp() {
           : c.dead === 'Removed'
             ? 'Removed by animal control'
             : 'Died: ' + String(c.dead).toLowerCase();
-  else st = c.held ? 'Trapped for neutering; back soon' : 'Not on the map';
-  let h = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(st)}</div>`;
-  if (here) {
-    h +=
-      bar('Energy', c.E / 100, '#ffd84d', Math.round(c.E)) +
-      bar(
+  else status = c.held ? 'Trapped for neutering; back soon' : 'Not on the map';
+  let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(status)}</div>`;
+  if (onMap) {
+    html +=
+      meter('Energy', c.E / 100, '#ffd84d', Math.round(c.E)) +
+      meter(
         'Body',
         (c.bc ?? 1) / 1.3,
         (c.bc ?? 1) < 0.6 ? '#e0603a' : '#7fc46a',
         Math.round((c.bc ?? 1) * 100),
       );
     if (c.hyd != null)
-      h += bar('Water', c.hyd, c.hyd < 0.3 ? '#e0603a' : '#5aa9e0', Math.round(c.hyd * 100));
-    h += bar(
+      html += meter('Water', c.hyd, c.hyd < 0.3 ? '#e0603a' : '#5aa9e0', Math.round(c.hyd * 100));
+    html += meter(
       'Wakefulness',
       1 - c.sp,
       c.sd > 0.02 ? '#e0603a' : '#a58bd8',
       c.sd > 0.02 ? '−' + Math.round(c.sd * 24) + 'h' : Math.round((1 - c.sp) * 100),
     );
-    const byId = new Map(S.cats.map(o => [o.id, o])),
-      rk = [...S.cats].sort((a, b) => b.dom - a.dom).indexOf(c) + 1;
-    let bf = null,
-      bv = 0.15;
-    for (const [k, v] of c.fr)
-      if (v > bv) {
-        const o = byId.get(k);
-        if (o && o !== c.mom && o.mom !== c) {
-          bv = v;
-          bf = o;
+    // Rank: place in the colony by rank score (c.dom), 1 at the top.
+    // Best friend: the strongest friendship over 0.15, leaving out its
+    // mother and its own kittens. Rival: the cat it has been losing to most,
+    // with a standing (wins minus losses, fading over 8 days; contests.js)
+    // below -0.4.
+    const catsById = new Map(S.cats.map(other => [other.id, other])),
+      rank = [...S.cats].sort((a, b) => b.dom - a.dom).indexOf(c) + 1;
+    let bestFriend = null,
+      bestFriendship = 0.15;
+    for (const [id, friendship] of c.fr)
+      if (friendship > bestFriendship) {
+        const other = catsById.get(id);
+        if (other && other !== c.mom && other.mom !== c) {
+          bestFriendship = friendship;
+          bestFriend = other;
         }
       }
-    let rv = null,
-      rs = -0.4;
+    let rival = null,
+      worstStanding = -0.4;
     if (c.rec)
-      for (const [k] of c.rec) {
-        const o = byId.get(k);
-        if (!o) continue;
-        const x = standing(c, o);
-        if (x < rs) {
-          rs = x;
-          rv = o;
+      for (const [id] of c.rec) {
+        const other = catsById.get(id);
+        if (!other) continue;
+        const standingAgainst = standing(c, other);
+        if (standingAgainst < worstStanding) {
+          worstStanding = standingAgainst;
+          rival = other;
         }
       }
-    const kits = litterOf(c).length;
-    let kb = 0,
-      kw = 0;
-    for (const s of c.kn.keys()) Array.isArray(s) || s.kind ? kw++ : kb++;
-    const tags =
+    // Places it knows (c.kn): water spots are drips and saucers (they have a
+    // kind) and stream or pond edges (stored as [x, y]); everything else,
+    // bowls and garbage piles alike, counts as a bowl here.
+    const kittenCount = litterOf(c).length;
+    let bowlsKnown = 0,
+      waterSpotsKnown = 0;
+    for (const place of c.kn.keys())
+      Array.isArray(place) || place.kind ? waterSpotsKnown++ : bowlsKnown++;
+    const healthText =
       [
         c.neut ? 'neutered' : '',
         c.vacc ? 'vaccinated' : '',
@@ -115,80 +132,92 @@ export function updateInsp() {
       ]
         .filter(Boolean)
         .join(', ') || 'healthy';
-    const fam = [
+    const familyText = [
       c.mom && !c.mom.dead && S.cats.includes(c.mom) ? 'mom ' + catName(c.mom) : '',
-      kits ? kits + ' kitten' + (kits > 1 ? 's' : '') : '',
+      kittenCount ? kittenCount + ' kitten' + (kittenCount > 1 ? 's' : '') : '',
     ]
       .filter(Boolean)
       .join(' · ');
-    h += `<div class="kv"><span>Health</span><span>${escapeHtml(tags)}</span><span>Rank</span><span>${rk} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${fam ? `<span>Family</span><span>${escapeHtml(fam)}</span>` : ''}<span>Best friend</span><span>${bf ? escapeHtml(catName(bf)) : 'none'}</span><span>Rival</span><span>${rv ? escapeHtml(catName(rv)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${kb} bowl${kb === 1 ? '' : 's'} · ${kw} water spot${kw === 1 ? '' : 's'}</span></div>`;
+    html += `<div class="kv"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ''}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : 'none'}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${bowlsKnown} bowl${bowlsKnown === 1 ? '' : 's'} · ${waterSpotsKnown} water spot${waterSpotsKnown === 1 ? '' : 's'}</span></div>`;
   }
-  $('inspB').innerHTML = h;
+  $('inspB').innerHTML = html;
   $('inspL').innerHTML =
     c.lg && c.lg.length
       ? '<div class="cl">Lately</div><ol>' +
-        c.lg.map(l => `<li><span>Day ${l.d}</span>${escapeHtml(l.text)}</li>`).join('') +
+        c.lg
+          .map(entry => `<li><span>Day ${entry.d}</span>${escapeHtml(entry.text)}</li>`)
+          .join('') +
         '</ol>'
       : '';
-  $('inspTrack').hidden = !here || !!c.mc;
+  $('inspTrack').hidden = !onMap || !!c.mc;
   $('inspCard').hidden = !c.mc;
-  if (here && getComputedStyle(el).position === 'absolute') {
-    const pw = el.offsetWidth + 30,
-      ph = el.offsetHeight + 30,
-      cx = c.x * scale,
-      cy = c.y * scale,
-      W_ = map.clientWidth,
-      low = cy > map.clientHeight - ph,
-      R = el.classList.contains('r');
-    if (!R && low && cx < pw) el.classList.add('r');
-    else if (R && low && cx > W_ - pw) el.classList.remove('r');
+  // On a wide screen the pane floats over the map, in its lower left corner.
+  // If the cat walks under it, the pane moves to the right corner, and back
+  // again when the cat comes under it there.
+  if (onMap && getComputedStyle(pane).position === 'absolute') {
+    const paneWidth = pane.offsetWidth + 30,
+      paneHeight = pane.offsetHeight + 30,
+      catScreenX = c.x * scale,
+      catScreenY = c.y * scale,
+      mapWidth = map.clientWidth,
+      nearBottom = catScreenY > map.clientHeight - paneHeight,
+      onRight = pane.classList.contains('r');
+    if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add('r');
+    else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth) pane.classList.remove('r');
   }
-  // energy chart: one sample every 25 ticks, newest at the right; faint lines mark the start of each day
-  const cv = $('inspC'),
-    dpr_ = window.devicePixelRatio || 1,
-    w = cv.clientWidth || 270,
-    hh = 36;
-  if (cv.width !== Math.round(w * dpr_)) {
-    cv.width = Math.round(w * dpr_);
-    cv.height = Math.round(hh * dpr_);
+  // energy chart: one sample every 25 ticks, newest at the right; faint lines mark the start of each day,
+  // and a dashed line marks energy 40
+  const chart = $('inspC'),
+    pixelRatio = window.devicePixelRatio || 1,
+    width = chart.clientWidth || 270,
+    height = 36;
+  if (chart.width !== Math.round(width * pixelRatio)) {
+    chart.width = Math.round(width * pixelRatio);
+    chart.height = Math.round(height * pixelRatio);
   }
-  const g = cv.getContext('2d');
-  g.setTransform(dpr_, 0, 0, dpr_, 0, 0);
-  g.clearRect(0, 0, w, hh);
-  g.fillStyle = 'rgba(255,255,255,.06)';
-  g.fillRect(0, 0, w, hh);
-  const span = 3 * DAY,
-    last = Math.floor(S.tick / 25) * 25,
-    X = t => w * (1 - (S.tick - t) / span),
-    Y = v => hh - 2 - (hh - 4) * clamp(v / 100, 0, 1);
-  g.strokeStyle = 'rgba(255,255,255,.18)';
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let d = Math.ceil((S.tick - span) / DAY) * DAY; d <= S.tick; d += DAY) {
-    const x = Math.round(X(d)) + 0.5;
-    g.moveTo(x, 0);
-    g.lineTo(x, hh);
+  const ctx = chart.getContext('2d');
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = 'rgba(255,255,255,.06)';
+  ctx.fillRect(0, 0, width, height);
+  const shownSpan = 3 * DAY,
+    lastSample = Math.floor(S.tick / 25) * 25,
+    xAt = t => width * (1 - (S.tick - t) / shownSpan),
+    yAt = energy => height - 2 - (height - 4) * clamp(energy / 100, 0, 1);
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (
+    let dayStart = Math.ceil((S.tick - shownSpan) / DAY) * DAY;
+    dayStart <= S.tick;
+    dayStart += DAY
+  ) {
+    const x = Math.round(xAt(dayStart)) + 0.5;
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
   }
-  g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.12)';
-  g.setLineDash([3, 3]);
-  g.beginPath();
-  g.moveTo(0, Y(40));
-  g.lineTo(w, Y(40));
-  g.stroke();
-  g.setLineDash([]);
-  const e = c.eh || [];
-  if (e.length > 1) {
-    g.strokeStyle = '#ffd84d';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    e.forEach((v, i) => {
-      const x = X(last - (e.length - 1 - i) * 25);
-      i ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(0, yAt(40));
+  ctx.lineTo(width, yAt(40));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const energyHistory = c.eh || [];
+  if (energyHistory.length > 1) {
+    ctx.strokeStyle = '#ffd84d';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    energyHistory.forEach((energy, i) => {
+      const x = xAt(lastSample - (energyHistory.length - 1 - i) * 25);
+      i ? ctx.lineTo(x, yAt(energy)) : ctx.moveTo(x, yAt(energy));
     });
-    g.stroke();
+    ctx.stroke();
   }
 }
+// the pane's buttons: close, follow this cat, show its card in the Cats tab;
+// Escape closes the pane and the info card
 $('inspX').onclick = () => {
   setSEL(null);
   updateInsp();
@@ -215,6 +244,9 @@ document.addEventListener('keydown', e => {
   }
 });
 // ---------- info card for anything that isn't a cat ----------
+// A small card beside a clicked neighbor, body, leftover, wild animal,
+// person or prey animal: a title, what it is doing, and a line on what it
+// does in the sim. INFO is { k: kind of thing, o: the thing } or null.
 export let INFO = null;
 // setters for INFO,
 // which other files change (a module cannot assign another module's variable)
@@ -237,154 +269,157 @@ const WILDLIFE_INFO = {
     "Lives on the streets. Chases cats; one that can't reach cover in time can be killed.",
   ],
 };
-function infoText(k, o) {
-  const nt = night();
-  if (k === 'nbr') {
-    const f = annoyanceTotal(o) / complaintThreshold(o);
+// The card's three lines [title, status, description] for one thing.
+function infoText(kind, thing) {
+  const isNight = night();
+  if (kind === 'nbr') {
+    const annoyance = annoyanceTotal(thing) / complaintThreshold(thing);
     let cause = 'crowd',
-      m = -1;
-    for (const q in o.c)
-      if (o.c[q] > m) {
-        m = o.c[q];
-        cause = q;
+      topCount = -1;
+    for (const complaintCause in thing.c)
+      if (thing.c[complaintCause] > topCount) {
+        topCount = thing.c[complaintCause];
+        cause = complaintCause;
       }
     return [
-      'Neighbor: ' + o.name + (o.biz ? ' (warehouse manager)' : ''),
-      (o.tol * (1 - o.grudge) < 0.8
+      'Neighbor: ' + thing.name + (thing.biz ? ' (warehouse manager)' : ''),
+      (thing.tol * (1 - thing.grudge) < 0.8
         ? "can't stand the cats"
-        : o.tol * (1 - o.grudge) < 1.6
+        : thing.tol * (1 - thing.grudge) < 1.6
           ? 'puts up with the cats'
           : 'likes the cats') +
         ' · ' +
-        o.complaints +
+        thing.complaints +
         ' complaint' +
-        (o.complaints === 1 ? '' : 's') +
-        (o.talked ? ' · talked down ' + o.talked + '×' : ''),
+        (thing.complaints === 1 ? '' : 's') +
+        (thing.talked ? ' · talked down ' + thing.talked + '×' : ''),
       'Annoyance ' +
-        Math.round(100 * Math.min(f, 1)) +
+        Math.round(100 * Math.min(annoyance, 1)) +
         '% of the way to complaining' +
-        (m > 2 ? ', mostly about ' + COMPLAINT_CAUSES[cause] : '') +
-        (o.grudge > 0.1 ? '. Holds a grudge from past trouble.' : '.'),
+        (topCount > 2 ? ', mostly about ' + COMPLAINT_CAUSES[cause] : '') +
+        (thing.grudge > 0.1 ? '. Holds a grudge from past trouble.' : '.'),
     ];
   }
-  if (k === 'left')
+  if (kind === 'left')
     return [
-      'Leftover ' + o.prey,
+      'Leftover ' + thing.prey,
       'killed ' +
-        (S.tick - o.t < DAY / 4 ? 'just now' : 'earlier today') +
+        (S.tick - thing.t < DAY / 4 ? 'just now' : 'earlier today') +
         ' by a cat that was already full',
       'Rats, raccoons, opossums, foxes and coyotes will find it before it spoils.',
     ];
-  if (k === 'body') {
-    const a = S.arch && S.arch.get(o.id),
-      days = Math.floor((S.tick - o.t) / DAY);
+  if (kind === 'body') {
+    const record = S.arch && S.arch.get(thing.id),
+      days = Math.floor((S.tick - thing.t) / DAY);
     return [
-      'Dead ' + (o.kit ? 'kitten' : 'cat') + (a ? ': ' + archiveName(a) : ''),
-      (o.cause || '').toLowerCase() +
+      'Dead ' + (thing.kit ? 'kitten' : 'cat') + (record ? ': ' + archiveName(record) : ''),
+      (thing.cause || '').toLowerCase() +
         ' · ' +
         (days < 1 ? 'today' : days + ' day' + (days > 1 ? 's' : '') + ' ago') +
         ' · ' +
-        Math.round((100 * o.food) / (o.kit ? 6 : 22)) +
+        Math.round((100 * thing.food) / (thing.kit ? 6 : 22)) +
         '% left',
-      o.spot === 'road'
+      thing.spot === 'road'
         ? 'On the road: road crews or animal control usually collect it within a day, sooner in town.'
-        : o.spot === 'yard'
+        : thing.spot === 'yard'
           ? 'In the open near buildings: someone may report it, or a caretaker may bury it.'
           : 'Hidden in cover: likely left to scavengers and decay.',
     ];
   }
-  if (k === 'wild') {
-    const A = WILD[o.kind],
-      home = (o.kind !== 'dog' && !nt) || o.age > o.life;
-    let [t, d] = WILDLIFE_INFO[o.kind],
-      st;
-    if (o.kind === 'dog')
-      st =
-        (o.chase && !o.chase.dead
+  if (kind === 'wild') {
+    const wildKind = WILD[thing.kind],
+      home = (thing.kind !== 'dog' && !isNight) || thing.age > thing.life;
+    let [title, description] = WILDLIFE_INFO[thing.kind],
+      status;
+    if (thing.kind === 'dog')
+      status =
+        (thing.chase && !thing.chase.dead
           ? 'Chasing a cat'
-          : o.leave
+          : thing.leave
             ? 'Moving on'
-            : o.food && o.rest > 0
+            : thing.food && thing.rest > 0
               ? 'Guarding the scraps'
-              : o.rest > 0
+              : thing.rest > 0
                 ? 'Resting'
                 : 'Wandering the streets') +
         ' · ' +
-        (o.drive < 0.2
+        (thing.drive < 0.2
           ? 'mostly ignores cats'
-          : o.drive < 0.5
+          : thing.drive < 0.5
             ? 'chases cats that run'
             : 'keen chaser');
-    else if (home) st = 'Heading home';
-    else if (o.kind === 'fox') st = o.doing || 'Prowling for prey';
+    else if (home) status = 'Heading home';
+    else if (thing.kind === 'fox') status = thing.doing || 'Prowling for prey';
     else
-      st =
-        o.full >= A.need
+      status =
+        thing.full >= wildKind.need
           ? 'Full; wandering'
-          : S.tick - (o.ate || -1e9) < 5
+          : S.tick - (thing.ate || -1e9) < 5
             ? 'Eating at a bowl'
             : 'Looking for food at the bowls';
-    if (A.need && o.kind !== 'fox' && o.kind !== 'dog')
-      st +=
+    if (wildKind.need && thing.kind !== 'fox' && thing.kind !== 'dog')
+      status +=
         ' · has eaten ' +
-        Math.round(100 * Math.min(1, (o.full || 0) / A.need)) +
+        Math.round(100 * Math.min(1, (thing.full || 0) / wildKind.need)) +
         '% of what it wants tonight';
-    if (o.kind === 'fox')
-      d += ' Foxes here have taken ' + (S.foxMice || 0) + ' mice and rats so far.';
-    return [t, st, d];
+    if (thing.kind === 'fox')
+      description += ' Foxes here have taken ' + (S.foxMice || 0) + ' mice and rats so far.';
+    return [title, status, description];
   }
-  if (k === 'coy')
+  if (kind === 'coy')
     return [
       'Coyote',
-      o.need > 0
-        ? 'Hunting: wants ' + o.need + ' more meal' + (o.need > 1 ? 's' : '') + ' tonight'
+      thing.need > 0
+        ? 'Hunting: wants ' + thing.need + ' more meal' + (thing.need > 1 ? 's' : '') + ' tonight'
         : 'Heading back to the den',
       'Comes out of the woods at night, mostly hunting mice; it also takes kittens, and sometimes an adult cat caught in the open. Coyotes here have taken ' +
         (S.coyMice || 0) +
         ' mice and rats so far.',
     ];
-  if (k === 'hum' && o.kind === 'care')
+  if (kind === 'hum' && thing.kind === 'care')
     return [
-      o.name,
+      thing.name,
       'Caretaker of patch ' +
-        (o.ti + 1) +
+        (thing.ti + 1) +
         ' · ' +
-        (o.wait > 0 ? 'waiting at a bowl, hand-feeding' : 'on the feeding round'),
+        (thing.wait > 0 ? 'waiting at a bowl, hand-feeding' : 'on the feeding round'),
       'Fills the bowls each day and gets to know individual cats; see the Caretakers cards below the map.',
     ];
-  if (k === 'hum')
+  if (kind === 'hum')
     return [
       'Adopter',
-      o.leaving
-        ? o.took
+      thing.leaving
+        ? thing.took
           ? 'Leaving with a cat'
           : 'Leaving empty-handed'
-        : o.arriving
+        : thing.arriving
           ? 'Walking in from the road'
           : 'Looking for a cat to take home',
       'Comes by day, looks around for about 4 hours, is gone by dark, and takes home one cat it can get near, favoring tame cats and the chosen preference.',
     ];
-  if (k === 'walk')
+  if (kind === 'walk')
     return [
       'Passer-by',
       'Walking through town',
       'Most people stop to give a cat a bite if one comes up to them.',
     ];
-  if (o.rat)
+  if (thing.rat)
     return [
-      o.big ? 'Rat (grown)' : 'Rat (young)',
-      o.hid ? 'In its burrow' : o.run ? 'Running for home' : 'Foraging',
+      thing.big ? 'Rat (grown)' : 'Rat (young)',
+      thing.hid ? 'In its burrow' : thing.run ? 'Running for home' : 'Foraging',
       'Lives around trash, sheds and the cat bowls, eats cat food at night and kills newborn kittens left alone. Grown rats bite back; few cats take them on.',
     ];
-  if (o.rabbit)
+  if (thing.rabbit)
     return [
-      o.grown ? 'Rabbit (grown)' : 'Rabbit (young, about ' + Math.round(o.weight / 10) * 10 + ' g)',
-      o.run ? 'Dashing for cover' : o.nest ? 'Sitting tight in cover' : 'Grazing',
-      o.grown
+      thing.grown
+        ? 'Rabbit (grown)'
+        : 'Rabbit (young, about ' + Math.round(thing.weight / 10) * 10 + ' g)',
+      thing.run ? 'Dashing for cover' : thing.nest ? 'Sitting tight in cover' : 'Grazing',
+      thing.grown
         ? 'Rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it; only a strong, skilled cat tries, and it nearly always gets away.'
         : 'Not long out of the nest. Cats, foxes, coyotes, hawks and owls all take young rabbits; one is worth 4 to 11 mice to a cat.',
     ];
-  if (o.bird)
+  if (thing.bird)
     return [
       'Bird',
       'Visiting to peck around',
@@ -392,64 +427,71 @@ function infoText(k, o) {
     ];
   return [
     'Mouse',
-    o.nest
+    thing.nest
       ? 'Lying low in its nest'
-      : o.run
+      : thing.run
         ? 'Bolting'
-        : 'Foraging' + ((o.fear || 0) > 0.4 ? ', jumpy' : ''),
+        : 'Foraging' + ((thing.fear || 0) > 0.4 ? ', jumpy' : ''),
     'Breeds in the fields, meadow, hedges and woods. Hunted by cats, foxes, coyotes, owls and hawks.',
   ];
 }
+// Shows the info card for INFO next to the thing, kept inside the map. A
+// thing that has left the map keeps its title and description, with
+// "Gone from the map" as its status.
 export function showInfo() {
-  const el = $('info');
+  const card = $('info');
   if (!INFO) {
-    el.hidden = true;
+    card.hidden = true;
     return;
   }
-  const { k, o } = INFO,
+  const { k: kind, o: thing } = INFO,
     gone =
-      o.gone ||
-      (k === 'body' && !(S.bodies || []).includes(o)) ||
-      (k === 'left' && !(S.left || []).includes(o)) ||
-      (k === 'hum' && (o.done || o.inside)) ||
-      (k === 'coy' && !S.coys.includes(o)) ||
-      (k === 'wild' && !S.wild.includes(o));
-  const [t, st, d] = gone
-    ? [infoText(k, o)[0], 'Gone from the map', infoText(k, o)[2]]
-    : infoText(k, o);
-  el.replaceChildren();
-  const b = document.createElement('button');
-  b.textContent = '×';
-  b.setAttribute('aria-label', 'Close');
-  b.onclick = () => {
+      thing.gone ||
+      (kind === 'body' && !(S.bodies || []).includes(thing)) ||
+      (kind === 'left' && !(S.left || []).includes(thing)) ||
+      (kind === 'hum' && (thing.done || thing.inside)) ||
+      (kind === 'coy' && !S.coys.includes(thing)) ||
+      (kind === 'wild' && !S.wild.includes(thing));
+  const [title, status, description] = gone
+    ? [infoText(kind, thing)[0], 'Gone from the map', infoText(kind, thing)[2]]
+    : infoText(kind, thing);
+  card.replaceChildren();
+  const closeButton = document.createElement('button');
+  closeButton.textContent = '×';
+  closeButton.setAttribute('aria-label', 'Close');
+  closeButton.onclick = () => {
     INFO = null;
-    el.hidden = true;
+    card.hidden = true;
   };
-  const h = document.createElement('h4');
-  h.textContent = t;
-  const s1 = document.createElement('div');
-  s1.className = 'st';
-  s1.textContent = st;
-  const p = document.createElement('p');
-  p.textContent = d;
-  el.append(b, h, s1, p);
-  el.hidden = false;
-  const W_ = map.clientWidth,
-    H_ = map.clientHeight,
-    px_ = o.x * scale,
-    py_ = o.y * scale;
-  el.style.left = Math.min(Math.max(6, px_ + 14), W_ - el.offsetWidth - 6) + 'px';
-  el.style.top = Math.min(Math.max(6, py_ - 10), H_ - el.offsetHeight - 6) + 'px';
+  const heading = document.createElement('h4');
+  heading.textContent = title;
+  const statusLine = document.createElement('div');
+  statusLine.className = 'st';
+  statusLine.textContent = status;
+  const paragraph = document.createElement('p');
+  paragraph.textContent = description;
+  card.append(closeButton, heading, statusLine, paragraph);
+  card.hidden = false;
+  const mapWidth = map.clientWidth,
+    mapHeight = map.clientHeight,
+    screenX = thing.x * scale,
+    screenY = thing.y * scale;
+  card.style.left = Math.min(Math.max(6, screenX + 14), mapWidth - card.offsetWidth - 6) + 'px';
+  card.style.top = Math.min(Math.max(6, screenY - 10), mapHeight - card.offsetHeight - 6) + 'px';
 }
-export function followCat(best) {
+// Follows a cat: it gets a diary and a card in the Cats tab. The cats
+// followed are S.mcs (Noki & Meko, when on, plus one more); a new choice
+// replaces the last extra one (S.extra), which keeps its card only if its
+// story has ended.
+export function followCat(cat) {
   S.memo = null;
   if (S.extra && S.mcs.includes(S.extra)) {
     S.mcs.splice(S.mcs.indexOf(S.extra), 1);
     if (!S.extra.mc.end) S.extra.mc = null;
   }
-  makeMC(best, TY[best.t].k + ' #' + best.id, TY[best.t].col);
-  logEvent(best, 'start', 'You started following this cat');
-  S.extra = best;
-  S.mcs.push(best);
+  makeMC(cat, TY[cat.t].k + ' #' + cat.id, TY[cat.t].col);
+  logEvent(cat, 'start', 'You started following this cat');
+  S.extra = cat;
+  S.mcs.push(cat);
   ui();
 }

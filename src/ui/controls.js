@@ -15,6 +15,12 @@ import { drawCharts } from './dashboard.js';
 import { updateInsp, setINFO, showInfo } from './inspect.js';
 
 // ---------- controls ----------
+// The option panels beside the map. Sim settings (sliders, toggles, button
+// rows) write straight into P and take effect on the next tick. Map and
+// starting-colony settings wait in nextSetup until Generate map, since they
+// only mean something when a new map is built.
+
+// Starts the run over with the current settings (not while a batch runs).
 export const restart = () => {
   if (!busy) {
     reset();
@@ -22,6 +28,8 @@ export const restart = () => {
     drawCharts();
   }
 };
+// Each slider: the id of its input (also its key in P; its value is shown in
+// the element v_<id>) and how to print its value.
 const SLIDERS = [
   ['tnr', v => v],
   ['tgt', v => Math.round(v * 100) + '%'],
@@ -39,44 +47,52 @@ const SLIDERS = [
   ['bruns', v => v],
   ['bdays', v => v],
 ];
-SLIDERS.forEach(([id, f]) => {
-  const el = $(id);
-  el.value = P[id];
+SLIDERS.forEach(([id, format]) => {
+  const slider = $(id);
+  slider.value = P[id];
   const show = () => {
-    P[id] = +el.value;
-    $('v_' + id).textContent = f(P[id]);
+    P[id] = +slider.value;
+    $('v_' + id).textContent = format(P[id]);
   };
   show();
-  el.addEventListener('input', show);
+  slider.addEventListener('input', show);
 });
-const btnGroup = (id, obj, key, after, src = P) => {
-  $(id).innerHTML = Object.keys(obj)
-    .map(k => `<button data-v="${k}">${k}</button>`)
+// Fills element `id` with one button per key of `choices` and keeps
+// settings[key] (P unless given) set to the chosen one, lighting its button.
+// afterChoose runs after each choice.
+const btnGroup = (id, choices, key, afterChoose, settings = P) => {
+  $(id).innerHTML = Object.keys(choices)
+    .map(choice => `<button data-v="${choice}">${choice}</button>`)
     .join('');
-  const mark = () =>
+  const markChosen = () =>
     $(id)
       .querySelectorAll('button')
-      .forEach(b => b.classList.toggle('on', b.dataset.v === src[key]));
-  mark();
+      .forEach(button => button.classList.toggle('on', button.dataset.v === settings[key]));
+  markChosen();
   $(id).addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    src[key] = b.dataset.v;
-    mark();
-    after && after();
+    const button = e.target.closest('button');
+    if (!button) return;
+    settings[key] = button.dataset.v;
+    markChosen();
+    afterChoose && afterChoose();
   });
 };
 btnGroup('prefs', PREF, 'pref');
 btnGroup('tnrModes', { Off: 1, Steady: 1, Campaign: 1 }, 'tnrMode');
 btnGroup('priors', PRIOR, 'prior');
 // map and starting colony: changes wait in nextSetup until Generate map
+// (land: landscape; k: colonies per side; n0: cats at the start; preset:
+// starting mix of types; mc: follow Noki & Meko; season0: starting season)
 const SETUP = ['land', 'seed', 'k', 'n0', 'preset', 'mc', 'season0', 'climate'],
   nextSetup = {};
 SETUP.forEach(k => (nextSetup[k] = P[k]));
+// Shows "changes waiting" and lights Generate map when nextSetup differs
+// from the map in use. The Classic landscape is a fixed map, so its seed
+// can't be set.
 const markPendingSetup = () => {
-  const d = SETUP.some(k => nextSetup[k] !== P[k]);
-  $('pend').hidden = !d;
-  $('gen').classList.toggle('on', d);
+  const changed = SETUP.some(k => nextSetup[k] !== P[k]);
+  $('pend').hidden = !changed;
+  $('gen').classList.toggle('on', changed);
   $('mcBtn').classList.toggle('on', nextSetup.mc);
   $('seed').disabled = $('dice').disabled = nextSetup.land === 'Classic';
 };
@@ -88,24 +104,26 @@ btnGroup(
   markPendingSetup,
   nextSetup,
 );
+// The note under the climate buttons. With "Match landscape", a landscape
+// that has its own climate (CLIMDEF) names it; a mixed map has none.
 const climNote = () => {
-  const mx =
+  const mixedMapMatch =
     (!nextSetup.climate || nextSetup.climate === 'Match landscape') &&
     !CLIMDEF[LANDS[nextSetup.land]];
-  if (mx) {
+  if (mixedMapMatch) {
     $('climNote').textContent =
       'Matching the landscape: a mixed map takes the climate of whichever landscape covers most of it.';
     return;
   }
-  const n =
+  const climateName =
     nextSetup.climate && nextSetup.climate !== 'Match landscape'
       ? nextSetup.climate
       : CLIMDEF[LANDS[nextSetup.land]];
   $('climNote').textContent =
     (nextSetup.climate === 'Match landscape' ? 'Matching the landscape: ' : '') +
-    n +
+    climateName +
     '. ' +
-    CLIMS[n].note;
+    CLIMS[climateName].note;
 };
 btnGroup(
   'lands',
@@ -138,20 +156,21 @@ btnGroup(
 );
 climNote();
 const mapSizeText = v => (v === 1 ? '1 colony' : `${v}×${v} = ${v * v} colonies`);
-for (const [id, f] of [
+for (const [id, format] of [
   ['k', mapSizeText],
   ['n0', v => v],
 ]) {
-  const el = $(id);
-  el.value = nextSetup[id];
+  const slider = $(id);
+  slider.value = nextSetup[id];
   const show = () => {
-    nextSetup[id] = +el.value;
-    $('v_' + id).textContent = f(nextSetup[id]);
+    nextSetup[id] = +slider.value;
+    $('v_' + id).textContent = format(nextSetup[id]);
     markPendingSetup();
   };
   show();
-  el.addEventListener('input', show);
+  slider.addEventListener('input', show);
 }
+// map seed: a whole number from 1 to 99999; Enter builds the map
 $('seed').value = nextSetup.seed;
 $('seed').addEventListener('input', () => {
   const v = Math.round(+$('seed').value);
@@ -163,6 +182,8 @@ $('seed').addEventListener('input', () => {
 $('seed').addEventListener('keydown', e => {
   if (e.key === 'Enter') $('gen').click();
 });
+// the dice: a random seed (one of the few allowed uses of Math.random,
+// since it only picks which map to build)
 $('dice').onclick = () => {
   nextSetup.seed = 1 + Math.floor(Math.random() * 99999);
   $('seed').value = nextSetup.seed;
@@ -172,6 +193,8 @@ $('mcBtn').onclick = () => {
   nextSetup.mc = !nextSetup.mc;
   markPendingSetup();
 };
+// Generate map: copies nextSetup into P and starts over. Turning Noki &
+// Meko on also turns on Cat armor, which makes the two harder to hurt.
 $('gen').onclick = () => {
   if (busy) return;
   if (nextSetup.mc && !P.mc) P.armor = true;
@@ -182,6 +205,8 @@ $('gen').onclick = () => {
   markPendingSetup();
   restart();
 };
+// on/off toggles, one group per panel section; TOG lists each toggle's key
+// in P, its label and its group
 ['tg_world', 'tg_food', 'tg_cats', 'tg_people', 'tg_tnr'].forEach(id => {
   $(id).innerHTML = TOG.filter(t => 'tg_' + t[2] === id)
     .map(([k, l]) => `<button data-t="${k}" id="t_${k}">${l}</button>`)
@@ -196,58 +221,63 @@ $('gen').onclick = () => {
 const markToggles = () => TOG.forEach(([k]) => $('t_' + k).classList.toggle('on', P[k]));
 markToggles();
 markPendingSetup();
+// A click on the map picks the nearest cat within 20 px (more when zoomed
+// out) and shows it in the inspector; or, if something else is clearly
+// closer, shows a note about that (a body, a neighbor, leftover prey,
+// wildlife, a coyote, a person, a walker or prey). Map coordinates are
+// screen pixels divided by the scale.
 map.addEventListener('click', e => {
   if (busy) return;
-  const r = map.getBoundingClientRect(),
-    x = (e.clientX - r.left) / scale,
-    y = (e.clientY - r.top) / scale;
-  let best = null,
-    bd = Math.max(20, 10 / scale);
-  for (const c of S.cats) {
-    const d = Math.hypot(c.x - x, c.y - y);
-    if (d < bd) {
-      bd = d;
-      best = c;
+  const rect = map.getBoundingClientRect(),
+    x = (e.clientX - rect.left) / scale,
+    y = (e.clientY - rect.top) / scale;
+  let nearestCat = null,
+    nearestCatDist = Math.max(20, 10 / scale);
+  for (const cat of S.cats) {
+    const dist = Math.hypot(cat.x - x, cat.y - y);
+    if (dist < nearestCatDist) {
+      nearestCatDist = dist;
+      nearestCat = cat;
     }
   }
   // anything else nearby (wildlife, people, prey) wins only if it's clearly closer than the nearest cat
-  let ob = null,
-    od = Math.max(16, 8 / scale);
-  const look = (k, L) => {
-    for (const o of L || []) {
-      if (o.gone || (o.rat && o.hid)) continue;
-      const d = Math.hypot(o.x - x, o.y - y);
-      if (d < od) {
-        od = d;
-        ob = [k, o];
+  let nearestOther = null,
+    nearestOtherDist = Math.max(16, 8 / scale);
+  const checkList = (kind, list) => {
+    for (const thing of list || []) {
+      if (thing.gone || (thing.rat && thing.hid)) continue;
+      const dist = Math.hypot(thing.x - x, thing.y - y);
+      if (dist < nearestOtherDist) {
+        nearestOtherDist = dist;
+        nearestOther = [kind, thing];
       }
     }
   };
-  look('body', S.bodies);
-  if (P.ac) look('nbr', S.nbrs);
-  look('left', S.left);
-  look('wild', S.wild);
-  look('coy', S.coys);
-  look(
+  checkList('body', S.bodies);
+  if (P.ac) checkList('nbr', S.nbrs);
+  checkList('left', S.left);
+  checkList('wild', S.wild);
+  checkList('coy', S.coys);
+  checkList(
     'hum',
     S.hum.filter(h => !h.inside),
   );
-  look('walk', S.walk);
-  look('prey', S.prey);
-  if (ob && (!best || od < bd * 0.8)) {
-    setINFO({ k: ob[0], o: ob[1] });
+  checkList('walk', S.walk);
+  checkList('prey', S.prey);
+  if (nearestOther && (!nearestCat || nearestOtherDist < nearestCatDist * 0.8)) {
+    setINFO({ k: nearestOther[0], o: nearestOther[1] });
     showInfo();
     return;
   }
   setINFO(null);
   $('info').hidden = true;
-  if (!best) {
+  if (!nearestCat) {
     setSEL(null);
     updateInsp();
     return;
   }
-  setSEL(best);
-  setFamilyCatId(best.id);
+  setSEL(nearestCat);
+  setFamilyCatId(nearestCat.id);
   setFamilyShownT(-1e9);
   ui();
   updateInsp();

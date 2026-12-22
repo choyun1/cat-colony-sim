@@ -1461,3 +1461,22 @@ each file's header for exactly what it does. No changes to
   1): only the known `stalled` kind, 14 flags, run before PRs 76, 83 and
   84 were merged in. The 32-map test was not repeated after merging.
 - Results are under review (produced with AI help).
+## 2026-12-22 — Names and comments for the page code (ui/, first part)
+
+- **What changed:** the names-and-comments pass, done for `src/sim/` in
+  PRs 42 to 77, now covers ten of the thirteen files in `src/ui/` (all
+  but the map drawing: `paint.js`, `draw.js`, `looks.js`, which wait for
+  the foliage work to merge). Unclear local names are renamed (for example
+  `bf`, `bv`, `rv` in the inspector became `bestFriend`,
+  `bestFriendship`, `rival`), each function has a header comment, and
+  blocks say what they do. Two unused locals were deleted (`ms` in the
+  batch results, `lv` in the caretaker cards), and one unused lookup
+  (`live` in the family tree).
+- **Behavior:** unchanged. The page code draws no random numbers and
+  changes no sim state differently; golden traces match (33 cases) and
+  the smoke test gives `errors []`.
+- **Also found, not changed:** the inspector's "Knows N bowls" and the
+  cards' "Places known: bowls" count garbage piles and city scraps as
+  bowls (anything a cat knows that is not water). The Reality check's
+  "Kittens surviving to adulthood" counts a kitten that was adopted or
+  removed as a survivor, since `S.kdead` counts only deaths.
