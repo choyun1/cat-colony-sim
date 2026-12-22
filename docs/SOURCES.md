@@ -39,7 +39,7 @@ out.
 | 1. Disease: cat flu, FeLV, FIV, wounds | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/cats.js` | done (this page) |
 | 2. Life cycle and breeding | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/toms-and-queens.js` | done (this page) |
 | 3. Food, hunting and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | done (this page) |
-| 4. Deaths from cars, predators, weather | `sim/step.js`, `sim/wildlife.js`, `sim/weather.js` | not yet |
+| 4. Deaths from cars, predators, weather | `sim/step.js`, `sim/wildlife.js`, `sim/weather.js` | done (this page) |
 | 5. People: caretakers, neighbors, TNR, adoption | `sim/people.js`, `sim/trust.js`, `sim/caretaker-lives.js`, `sim/step.js` | not yet |
 | 6. Behavior: senses, fights, movement, rats | `sim/cats.js`, `sim/contests.js`, `sim/movement.js`, `sim/rats.js` | not yet |
 
@@ -331,3 +331,69 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 - A primary source for mouse energy content, and one for how long a
   free-roaming cat survives without food or water.
 - Hunting success by prey type (birds, rats).
+
+## Area 4: deaths from cars, predators and weather
+
+Cars, coyotes, foxes, hawks and owls, raccoons and dogs are agents on the
+map, so most of their numbers are speeds, ranges and the chance of a kill
+on contact, not death rates. This area therefore checks the outcome, the
+causes of death, against field studies, and lists the contact rules.
+
+### Sources read
+
+- **[Grieco 2021]** Grieco V, Crepaldi P, Giudice C, et al. Causes of
+  death in stray cat colonies of Milan: a five-year report. *Animals*
+  11(11):3308. https://pmc.ncbi.nlm.nih.gov/articles/PMC8614475/ .
+  Read: results. 186 necropsied colony cats, 2014 to 2018: infectious or
+  inflammatory disease 38%, organ failure 25%, trauma 14%, other 23%.
+  Kittens: infectious or inflammatory 81% (26 of 32), trauma 9%. Adults:
+  trauma 25% (11 of 44), infectious 27%. Old cats: mostly organ failure.
+  These are cats found dead and brought in, in a city without large
+  predators, so deaths that leave no body (predation) are missing.
+- **[Nutter 2004]** (area 2): trauma was the most common cause of death
+  of kittens in North Carolina colonies; 75% died or disappeared before
+  6 months.
+- **[Grubbs 2009]** Grubbs SE, Krausman PR. Observations of coyote–cat
+  interactions. *J Wildl Manage* 73(5). Read: abstract. Eight
+  radio-collared coyotes in Tucson, 790 hours: 36 coyote–cat
+  interactions, 19 ended in a kill (53%), mostly at night in residential
+  areas during pup rearing.
+
+### Causes of death in the 32-map test
+
+From `results/hunting-2026-12-21/after.jsonl` (current defaults; exits
+such as adoption and dispersal left out). Adult deaths per 100
+adult-years: illness 11.9 (Disease 6.9, cat flu 3.5, FeLV 1.5), car 3.1,
+starvation 2.2, coyote 1.8, fight injury 1.1, dog 0.9, old age 0.1;
+about 21 in all. Illness is 56% of adult deaths and trauma (car,
+predators, dogs, fights) 33%. Kitten deaths per 100 kittens born:
+illness 51 (cat flu 27, Disease 21, FeLV 3), trauma 16 (fox 5.7, hawk or
+owl 3.8, raccoon 2.5, car 1.0, dog 1.0, coyote 0.7, rat 0.7, tom 0.5),
+starvation 4. Illness is about 72% of kitten deaths and trauma 22%.
+
+### Contact rules
+
+| Rule | Code | Value | Status and source |
+|---|---|---|---|
+| Coyote reaching a cat | `step` | a coyote within 7 px of a cat it is chasing kills it (plot-armor cats escape 85%) | direction cited: coyotes kill cats, at night, more while raising pups (Grubbs 2009, 53% of interactions). Whether the sim's chases end in a kill as often was not measured. |
+| Car hitting a cat | `step` | a cat struck survives badly hurt with chance 0.6 (main road) to 0.85 (lane or alley), +0.25 in the city, at most 0.95, halved if already badly wounded; otherwise dies | uncited: tuning guess. |
+| Foxes, hawks and owls, raccoons, dogs | `step`, `sim/wildlife.js` | kill chances on contact, mostly kittens; numbers per predator in the code | uncited: tuning guesses (predation on kittens is consistent with Nutter 2004's trauma finding, but no source gives per-predator rates). |
+| Cold, wet and heat | `step` | energy costs (area 3); no direct weather death | uncited: tuning guess. |
+| Dehydration | `step` | death after 2.5 DAY without water | uncited: tuning guess; it caused no deaths in the 32-map test. |
+
+### Comparison
+
+- **Kittens:** the sim's split, illness 72% and trauma 22% of kitten
+  deaths, lies between the two sources: Grieco 2021 (81% infectious,
+  but predation leaves no body to necropsy) and Nutter 2004 (trauma the
+  most common cause). No change recommended.
+- **Adults:** trauma 33% of adult deaths against 25% in Grieco 2021's
+  adults; illness 56% against 27% infectious plus some organ failure.
+  The sim has no cancer or kidney failure except through "Disease", so
+  the categories do not line up one to one. No change recommended.
+
+### Not yet checked
+
+- Nutter 2004's full breakdown of kitten deaths.
+- Car-strike survival and road mortality rates for free-roaming cats.
+- Predation rates by foxes, raptors and raccoons on kittens.
