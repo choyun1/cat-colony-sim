@@ -456,7 +456,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   </div>
   <div class="topics" data-chapter-of="people" hidden>
     <details><summary>People</summary>
-      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, pick one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. They don't always take the cat home: the chance is 59% times its tameness, so about 53% for a typical Mellow and 5% for a typical Hider. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
+      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats, a round of about 3 hours. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, pick one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. They don't always take the cat home: the chance is 59% times its tameness, so about 53% for a typical Mellow and 5% for a typical Hider. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
     </details>
     <details><summary>Trust</summary>
       <p><b>Trust.</b> Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
@@ -2051,7 +2051,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       rel: between(0.75, 1),
       start: between(0.04, 0.12),
       punct: between(0, 1),
-      pat: Math.round(between(30, 90)),
+      pat: Math.round(between(10, 30)),
       fav: between(0, 1),
       taste: TY.map(() => Math.exp((personRandom() - 0.5) * 0.9)),
       mem: /* @__PURE__ */ new Map(),
@@ -8290,6 +8290,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
   }
+  var CARER_WALK = 6;
+  var CARER_STUCK = 32;
+  var CARER_LOOK_EVERY = 3;
+  var CARER_HANDS_EVERY = 13;
+  var TRUST_IN_VIEW = 0.025;
+  var TRUST_CLOSE = 0.07;
+  var TRUST_TREAT = 0.04;
   var ADOPTER_LOOK = DAY / 6;
   var ADOPTER_WALK = 2.4;
   var ADOPTER_SPARE = DAY / 60;
@@ -8341,7 +8348,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function moveCaretakersAndAdopters(dayShare) {
     const typePreference = PREF[P.pref];
     for (const person of S.hum) {
-      let goalX, goalY, speed = person.kind === "care" ? 2.4 : ADOPTER_WALK;
+      let goalX, goalY, speed = person.kind === "care" ? CARER_WALK : ADOPTER_WALK;
       if (person.kind === "adopt" && ++person.age > 2400) {
         person.done = true;
         S.hTimeout = (S.hTimeout || 0) + 1;
@@ -8358,7 +8365,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           person.wait--;
           goalX = person.x;
           goalY = person.y;
-          if (person.clk % 8 === 4) {
+          if (person.clk % CARER_LOOK_EVERY === 1) {
             if (!person.seen2) person.seen2 = /* @__PURE__ */ new Set();
             near(catGrid, person.x, person.y, 250, (cat) => {
               if (person.seen2.has(cat.id) || cat.nest) return;
@@ -8368,11 +8375,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 memory = { aff: 0, seen: 0, lastDay: 0, t: cat.t, tr: 0 };
                 person.mem.set(cat.id, memory);
               }
-              trustAdd(cat, memory, 0.025);
+              trustAdd(cat, memory, TRUST_IN_VIEW);
             });
           }
-          if (person.clk % 40 === 20) carerHands(person);
-          if (++person.clk % 8 === 0) {
+          if (person.clk % CARER_HANDS_EVERY === 6) carerHands(person);
+          if (++person.clk % CARER_LOOK_EVERY === 0) {
             let weightTotal = 0;
             const candidates = [];
             near(catGrid, person.x, person.y, 80, (cat) => {
@@ -8386,7 +8393,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 person.seenToday.add(cat.id);
                 memory.seen++;
                 memory.lastDay = dayNumber();
-                trustAdd(cat, memory, 0.07);
+                trustAdd(cat, memory, TRUST_CLOSE);
                 memory.aff = Math.min(1, memory.aff + 0.04 * tameness);
               }
               const weight = typePreference[cat.t] * person.taste[cat.t] * tameness * (cat.E < 85 ? 1 : 0.3) * Math.pow(1 + 3 * memory.aff, person.fav);
@@ -8406,7 +8413,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                   S.treats++;
                   logEvent(cat, "treat", "Hand-fed by " + person.name, "treats");
                   memory.aff = Math.min(1, memory.aff + 0.03);
-                  trustAdd(cat, memory, 0.04);
+                  trustAdd(cat, memory, TRUST_TREAT);
                   if (memory.aff > 0.6 && !memory.name) {
                     const usedNames = new Set([...person.mem.values()].map((entry) => entry.name));
                     let nameIndex = (cat.id * 7 + person.ti) % CAT_NAMES.length;
@@ -8450,7 +8457,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             person.best = stopDist;
             person.bt = 0;
           } else person.bt++;
-          if (stopDist < 3 || stopDist < 40 && person.bt > 80) {
+          if (stopDist < 3 || stopDist < 40 && person.bt > CARER_STUCK) {
             person.best = null;
             const bowl = person.route[0][2];
             if (bowl && P.care && bowl.q < P.st) {
@@ -13590,7 +13597,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           cr.gen > 1.1 ? "Generous" : cr.gen < 0.9 ? "Thrifty" : "Steady with food",
           cr.rel > 0.93 ? "never misses a day" : cr.rel > 0.85 ? "rarely misses a day" : "sometimes skips",
           cr.punct > 0.6 ? "punctual" : "keeps loose hours",
-          cr.pat > 65 ? "patient at the bowls" : cr.pat < 45 ? "brisk" : "",
+          cr.pat > 22 ? "patient at the bowls" : cr.pat < 15 ? "brisk" : "",
           cr.fav > 0.66 ? "plays favorites" : cr.fav < 0.33 ? "treats cats evenly" : "has soft spots"
         ].filter(Boolean).join(", ");
         const tastesRanked = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), status = cr.vacant ? "Gone: " + cr.why.toLowerCase() : cr.away >= dayNumber() ? "Away" : cr.inside ? cr.went ? "Home, rounds done" : "Home" : "On rounds";

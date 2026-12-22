@@ -281,7 +281,7 @@ export function makeCarer(tileIndex, generation = 0) {
     rel: between(0.75, 1),
     start: between(0.04, 0.12),
     punct: between(0, 1),
-    pat: Math.round(between(30, 90)),
+    pat: Math.round(between(10, 30)),
     fav: between(0, 1),
     taste: TY.map(() => Math.exp((personRandom() - 0.5) * 0.9)),
     mem: new Map(),

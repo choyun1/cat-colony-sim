@@ -631,6 +631,7 @@ this problem.
 | Vet care | `carerHands` | sick or hurt cat with trust 0.65: 50% per check, cured, back in 1.5 to 3 `DAY` | 907 trips | uncited: tuning guess. (Kreisler 2019 describes trapping sick cats for care.) |
 | Food put out | `step` (7 x `P.food` x `P.share` per tick), `makeCarer` | caretakers differ by a factor of 0.7 to 1.3, x1.2 on farms and in suburbs | | uncited: tuning guess. |
 | Daily rounds | `makeCarer`, `step` | made on 75% to 100% of days by caretaker, less in rain | | uncited: tuning guess. |
+| Length of a round | `CARER_WALK` (`sim/step.js`), `pat` in `makeCarer` | walk 6 px a tick, wait 10 to 30 ticks at each bowl (of a 1,200-tick day) | about 3 hours on average | uncited: tuning guess. |
 | Caretakers' ages | `makeCarer` | 30 to 75 years, uniform (new ones 25 to 65) | | cited: median 45, range 19 to 74 (Centonze 2002). The code's median, 52, is a little old. |
 | Moving away | `caretakerLifeDay` | 8% a year | 13 in 192 caretaker-years | uncited: tuning guess. |
 | Giving up or dying | `caretakerLifeDay` | 1% a year under 60, 5% from 60, 15% from 75 | 1 | uncited: tuning guess. |
