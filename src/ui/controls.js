@@ -10,7 +10,8 @@ import { CLIMS, CLIMDEF } from '../sim/weather.js';
 import { reset } from '../sim/reset.js';
 import { setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js';
 import { map, scale } from './looks.js';
-import { drawCharts, ui } from './charts-and-panels.js';
+import { ui } from './charts-and-panels.js';
+import { drawCharts } from './dashboard.js';
 import { updateInsp, setINFO, showInfo } from './inspect.js';
 
 // ---------- controls ----------

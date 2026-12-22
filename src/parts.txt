@@ -29,7 +29,10 @@ sim/overlays-and-records.js
 ui/looks.js
 ui/paint.js
 ui/draw.js
+ui/tabs.js
+ui/reality-check.js
 ui/charts-and-panels.js
+ui/dashboard.js
 ui/batch.js
 ui/controls.js
 ui/inspect.js

@@ -1083,3 +1083,27 @@ each file's header for exactly what it does. No changes to
   cases) and the smoke test (`errors []`) were rerun, not the 32 maps or
   the fuzz test.
 - Results are under review (produced with AI help).
+
+## 2026-12-22 — the page is redesigned: tabs, charts and grouped options
+
+- **What changed:** only the page. The map and its options fill the first
+  screen, and the rest is in six tabs: Dashboard, Cats and caretakers,
+  Families, Reality check, Experiments, How it works. Map options are green
+  and sim options yellow. Charts replace most of the colony ledger, whose
+  full list stays under Dashboard, All numbers. The help text is the same,
+  split into topics, apart from two renamed topics and three places that
+  named a part of the page that moved. Cho asked for it and approved a
+  mockup; see `docs/design/webpage-redesign.md`.
+- **Length:** on a 1400 px wide screen the page was 14,408 px tall. After 45
+  simulated days it is now 1,250 to 1,900 px, and 2,500 px for Cats and
+  caretakers with both main characters.
+- **Where the numbers come from:** joined, left and causes of death are
+  counted from the archive of every cat (`S.arch`); lines over time from the
+  daily table (`S.daily`), which the CSV export also uses. The ends of the
+  reality check lines were picked for looks and have no source.
+- **Checks:** the 33 trace cases match the version before, so the simulation
+  is unchanged. The smoke test now opens every tab, view and chapter on a
+  computer screen and at 390 px, and checks that joined minus left gives the
+  number of cats alive: `errors []`.
+  Fuzz (16 x 20 days, seed 1): same output, line for line, as the
+  version before (16 flags, all of the known `stalled` kind).
