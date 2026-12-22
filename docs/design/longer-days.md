@@ -79,8 +79,8 @@ closer but still short, so real distances don't argue against longer days.
    ticks means twice the checks a day.
 4. **Clock times written as tick numbers.** Street dogs come and go at tick
    450, three quarters of the way through the day and after dark. At 1,200
-   ticks that would be in the middle of the daylight. Neighbors are checked every 300 ticks, twice a day now
-   and four times a day then.
+   ticks that would be in the middle of the daylight. Neighbors are checked
+   every 300 ticks, twice a day now and four times a day then.
 5. **How long an action takes.** Self-grooming lasts 30 to 70 ticks, which
    is 1.2 to 2.8 hours. A caretaker waits 30 to 90 ticks at each bowl, 1.2
    to 3.6 hours.
