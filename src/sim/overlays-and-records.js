@@ -47,118 +47,146 @@ export function setFamilyShownT(value) {
 export function setLastRows(value) {
   lastRows = value;
 }
+// Empty overlay grids for the current map, one value per 20 px cell:
+// eat (where cats ate), sleep (where they slept), home (one grid per
+// personality type, where cats of that type were) and a list of deaths.
 export function newOverlayGrids() {
-  const w = Math.ceil(W / OVERLAY_CELL),
-    h = Math.ceil(H / OVERLAY_CELL);
+  const cols = Math.ceil(W / OVERLAY_CELL),
+    rows = Math.ceil(H / OVERLAY_CELL);
   return {
-    w,
-    h,
-    eat: new Float32Array(w * h),
-    sleep: new Float32Array(w * h),
-    home: TY.map(() => new Float32Array(w * h)),
+    w: cols,
+    h: rows,
+    eat: new Float32Array(cols * rows),
+    sleep: new Float32Array(cols * rows),
+    home: TY.map(() => new Float32Array(cols * rows)),
     deaths: [],
   };
 }
-export function addToOverlay(A, x, y, v) {
-  if (!overlayGrids || !A) return;
-  const i =
+// Adds amount to the cell under (x, y) of one overlay grid (positions off
+// the map count in the nearest edge cell). Does nothing while the
+// overlays are off.
+export function addToOverlay(grid, x, y, amount) {
+  if (!overlayGrids || !grid) return;
+  const cellIndex =
     clamp((y / OVERLAY_CELL) | 0, 0, overlayGrids.h - 1) * overlayGrids.w +
     clamp((x / OVERLAY_CELL) | 0, 0, overlayGrids.w - 1);
-  A[i] += v;
+  grid[cellIndex] += amount;
 }
+// Called from record(). Brings every living cat's archive entry up to
+// date and adds it to the sleep and home overlays. Once a day (on a tick
+// that is a whole day) it also adds a row to S.daily, the daily table
+// that the CSV export writes out.
 function recordArchive() {
-  for (const c of S.cats) {
-    const a = archiveAdd(c);
-    a.neut = !!c.neut;
-    if (c.nick) a.nick = c.nick;
-    if (c.mc && !a.name) a.name = c.mc.name;
-    a.age = c.age;
+  for (const cat of S.cats) {
+    const entry = archiveAdd(cat);
+    entry.neut = !!cat.neut;
+    if (cat.nick) entry.nick = cat.nick;
+    if (cat.mc && !entry.name) entry.name = cat.mc.name;
+    entry.age = cat.age;
     if (overlayGrids) {
-      if (c.sleep) addToOverlay(overlayGrids.sleep, c.x, c.y, 1);
-      addToOverlay(overlayGrids.home[c.t], c.x, c.y, 1);
+      if (cat.sleep) addToOverlay(overlayGrids.sleep, cat.x, cat.y, 1);
+      addToOverlay(overlayGrids.home[cat.t], cat.x, cat.y, 1);
     }
   }
   if (S.tick % DAY === 0) {
-    const C = S.cats,
-      ad = C.filter(c => c.age >= ADULT),
-      lines = {},
-      yl = 4 * P.slen,
-      d = dayNumber() - 1;
-    for (const c of C) lines[c.line] = (lines[c.line] || 0) + 1;
-    const tc = TY.map(() => 0);
-    for (const c of C) tc[c.t]++;
+    const cats = S.cats,
+      adults = cats.filter(cat => cat.age >= ADULT),
+      catsPerLine = {},
+      daysPerYear = 4 * P.slen,
+      daysDone = dayNumber() - 1; // days before today, counting from 0
+    for (const cat of cats) catsPerLine[cat.line] = (catsPerLine[cat.line] || 0) + 1;
+    const catsPerType = TY.map(() => 0);
+    for (const cat of cats) catsPerType[cat.t]++;
     (S.daily = S.daily || []).push({
-      day: d + 1,
-      year: Math.floor(d / yl) + 1,
-      day_of_year: (d % yl) + 1,
+      day: daysDone + 1,
+      year: Math.floor(daysDone / daysPerYear) + 1,
+      day_of_year: (daysDone % daysPerYear) + 1,
       season: seas() >= 0 ? SEAS[seas()] : '',
-      cats: C.length,
-      adults: ad.length,
-      kittens: C.length - ad.length,
-      toms: ad.filter(c => !c.fem).length,
-      queens: ad.filter(c => c.fem).length,
-      neutered: ad.filter(c => c.neut).length,
-      ...Object.fromEntries(TY.map((t, i) => [t.k.toLowerCase(), tc[i]])),
+      cats: cats.length,
+      adults: adults.length,
+      kittens: cats.length - adults.length,
+      toms: adults.filter(cat => !cat.fem).length,
+      queens: adults.filter(cat => cat.fem).length,
+      neutered: adults.filter(cat => cat.neut).length,
+      ...Object.fromEntries(TY.map((type, i) => [type.k.toLowerCase(), catsPerType[i]])),
       mice: S.mice || 0,
       rats: S.rats || 0,
-      felv: C.filter(c => c.felv).length,
-      fiv: C.filter(c => c.fiv).length,
-      cat_flu: C.filter(c => c.uri > 0).length,
-      starving: C.filter(c => c.bc < 1 && c.E < 5).length,
-      thirsty: C.filter(c => c.hyd != null && c.hyd < 0.2).length,
-      body_condition: C.length
-        ? +(C.reduce((a, c) => a + (c.bc ?? 1), 0) / C.length).toFixed(3)
+      felv: cats.filter(cat => cat.felv).length,
+      fiv: cats.filter(cat => cat.fiv).length,
+      cat_flu: cats.filter(cat => cat.uri > 0).length,
+      starving: cats.filter(cat => cat.bc < 1 && cat.E < 5).length, // out of energy and living off reserves
+      thirsty: cats.filter(cat => cat.hyd != null && cat.hyd < 0.2).length,
+      body_condition: cats.length
+        ? +(cats.reduce((sum, cat) => sum + (cat.bc ?? 1), 0) / cats.length).toFixed(3)
         : '',
+      // running totals since the start
       births_total: S.births,
-      deaths_total: Object.values(S.deaths).reduce((a, b) => a + (b || 0), 0),
-      adopted_total: S.adopted.reduce((a, b) => a + b, 0),
+      deaths_total: Object.values(S.deaths).reduce((sum, count) => sum + (count || 0), 0),
+      adopted_total: S.adopted.reduce((sum, count) => sum + count, 0),
       mice_killed_total: S.kills ? S.kills.mouse : 0,
       rats_killed_total: S.kills ? S.kills.rat : 0,
       birds_killed_total: S.kills ? S.kills.bird : 0,
       rain: S.wet > 0.2 ? 'yes' : 'no',
       heatwave: S.hw > 0 ? 'yes' : 'no',
-      caretakers_away: (S.carers || []).filter(c => c.away >= dayNumber() && !c.vacant).length,
-      houses_empty: (S.carers || []).filter(c => c.vacant).length,
-      lines,
+      caretakers_away: (S.carers || []).filter(carer => carer.away >= dayNumber() && !carer.vacant)
+        .length,
+      houses_empty: (S.carers || []).filter(carer => carer.vacant).length,
+      lines: catsPerLine,
     });
   }
 }
+// Takes the colony's measurements; step calls it every 120 ticks.
+// The history lists for the charts keep at most 400 points: when one gets
+// longer, every second point is dropped, so the chart always spans the
+// whole run at half the resolution.
 export function record() {
-  S.adT += S.cats.filter(c => c.age >= ADULT).length * 120;
-  S.queenT += S.cats.filter(c => c.fem && !c.neut && c.age >= ADULT).length * 120;
-  const n = TY.map(() => 0);
-  for (const c of S.cats) n[c.t]++;
+  // adult-ticks and intact-queen-ticks: the denominators for rates per
+  // adult-year (120 ticks per call)
+  S.adT += S.cats.filter(cat => cat.age >= ADULT).length * 120;
+  S.queenT += S.cats.filter(cat => cat.fem && !cat.neut && cat.age >= ADULT).length * 120;
+  const catsPerType = TY.map(() => 0);
+  for (const cat of S.cats) catsPerType[cat.t]++;
+  // count living mice and rats (birds are not counted), and the mice's
+  // average fear
   let mice = 0,
     rats = 0,
-    fs = 0;
-  for (const m of S.prey) {
-    if (m.bird || m.gone) continue;
-    if (m.rat) {
+    fearSum = 0;
+  for (const prey of S.prey) {
+    if (prey.bird || prey.gone) continue;
+    if (prey.rat) {
       rats++;
       continue;
     }
     mice++;
-    fs += m.fear || 0;
+    fearSum += prey.fear || 0;
   }
   S.mice = mice;
   S.rats = rats;
-  S.mfear = mice ? fs / mice : null;
+  S.mfear = mice ? fearSum / mice : null;
+  // average traits of the adults: tameness, escalation, caution, playfulness
   {
-    const C = S.cats.filter(c => c.age >= ADULT),
-      m = k => (C.length ? C.reduce((a, c) => a + c.tr[k], 0) / C.length : null);
-    S.thist.push([m('tame'), m('esc'), m('cau'), m('play')]);
+    const adults = S.cats.filter(cat => cat.age >= ADULT),
+      adultMean = trait =>
+        adults.length ? adults.reduce((sum, cat) => sum + cat.tr[trait], 0) / adults.length : null;
+    S.thist.push([adultMean('tame'), adultMean('esc'), adultMean('cau'), adultMean('play')]);
     if (S.thist.length > 400) S.thist = S.thist.filter((_, i) => i % 2 === 0);
   }
+  // share of adults neutered, and the number of cats
   {
-    const ad = S.cats.filter(c => c.age >= ADULT);
-    S.nhist.push([ad.length ? ad.filter(c => c.neut).length / ad.length : 0, S.cats.length]);
+    const adults = S.cats.filter(cat => cat.age >= ADULT);
+    S.nhist.push([
+      adults.length ? adults.filter(cat => cat.neut).length / adults.length : 0,
+      S.cats.length,
+    ]);
     if (S.nhist.length > 400) S.nhist = S.nhist.filter((_, i) => i % 2 === 0);
   }
   S.mhist.push(mice);
   if (S.mhist.length > 400) S.mhist = S.mhist.filter((_, i) => i % 2 === 0);
-  S.hist.push(n);
+  S.hist.push(catsPerType);
   if (S.hist.length > 400) S.hist = S.hist.filter((_, i) => i % 2 === 0);
   recordArchive();
+  // once a day: the share of the prizes contested that day that was lost
+  // to the cost of fighting (contests.js adds to S.win), kept for 200 days
   if (S.tick % DAY === 0 && S.tick) {
     S.lastLost = S.win.prize ? S.win.lost / S.win.prize : 0;
     S.lostHist.push(S.lastLost);
