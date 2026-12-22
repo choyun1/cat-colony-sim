@@ -179,6 +179,24 @@ export function archiveDeath(cat) {
   }
 }
 
+// What became of the kittens born here: how many grew up, and how many died
+// before that. Kittens still growing are left out, and so are those that were
+// adopted, removed or left first.
+export function kittenFates() {
+  let grewUp = 0,
+    died = 0;
+  for (const entry of S.arch ? S.arch.values() : []) {
+    if (entry.origin !== 'born here') continue;
+    if ((entry.died ?? S.tick) - entry.born >= ADULT) grewUp++;
+    else if (
+      entry.died != null &&
+      !['Adopted', 'Removed', 'Dispersed'].includes(/** @type {string} */ (entry.cause))
+    )
+      died++;
+  }
+  return { grewUp, died };
+}
+
 // The name shown for an archived cat: its story name, its nickname in
 // quotes, or its type and number ("Hider #12").
 /** @param {ArchivedCat | null | undefined} entry */

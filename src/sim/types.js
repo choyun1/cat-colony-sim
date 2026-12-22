@@ -1069,7 +1069,8 @@
  * @property {number[][]} hist history for the charts: cats of each type
  * @property {number[]} mhist history: mice
  * @property {(number | null)[][]} thist history: adults' average tameness,
- *   escalation, caution and playfulness; null when there are no adults
+ *   escalation, caution and playfulness (null when there are no adults), then
+ *   the day
  * @property {[number, number][]} nhist history: share of adults neutered, and
  *   number of cats
  * @property {Map<number, ArchivedCat>} arch every cat so far, by id
