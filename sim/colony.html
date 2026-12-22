@@ -471,7 +471,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <p><b>TNR and newcomers.</b> Traps near the stations catch intact cats at the set weekly rate, favoring aggressive, less wary ones. A neutered cat has a tipped left ear, never breeds, and escalates 40% less often. Newcomers (strays, dumped pets, roaming toms) walk in from the field edges and the woods at the set rate, intact, with a type drawn from the chosen likelihoods: Equal; Dumped pets (mostly mellow and bold); Roaming toms (mostly bully and bold); Feral-born (mostly hider and loner).</p>
     </details>
     <details><summary>Neighbors and animal control</summary>
-      <p><b>Neighbors and animal control.</b> Each colony has a few neighbors (the houses on a suburban street, the warehouse managers on an industrial lot, the nearest buildings in the old city, a farm or two out in the country), shown as a small house badge by the door that turns from green to red as they lose patience; tap one to see who they are. Annoyance builds from what happens near their house: a dead cat in the yard or on the road out front (the quickest way to a complaint), toms yowling and fighting and queens calling at night, spraying, kittens under the porch and raccoons drawn to the bowls, and simply too many cats around. It fades over a few days. Some neighbors like the cats and some can't stand them, and every complaint leaves a grudge. A managed colony draws fewer complaints for real reasons: neutered toms rarely fight or spray, and spayed queens don't call or raise kittens. When a neighbor is about to call, the caretaker may talk them down; if they call anyway, the caretaker moves the nearest bowl away from their house, clears away dead cats and traps more cats for neutering for a few days. Animal control doesn't always come (rural counties least often) and sets its traps (orange-edged) mostly by the complaining house. What happens to a caught cat depends on where: in the old city the shelter neuters, ear-tips and returns healthy adults and adopts out kittens; on suburban and industrial land it removes cats but lets ear-tipped ones go; in the country it removes everything it catches. Removal opens up space and food, so more newcomers drift in over the following weeks (the vacuum effect).</p>
+      <p><b>Neighbors and animal control.</b> Each colony has a few neighbors (the houses on a suburban street, the warehouse managers on an industrial lot, the nearest buildings in the old city, a farm or two out in the country), shown as a small house badge by the door that turns from green to red as they lose patience; tap one to see who they are. Annoyance builds from what happens near their house: a dead cat in the yard or on the road out front (the quickest way to a complaint), toms yowling and fighting and queens calling at night, spraying, kittens under the porch and raccoons drawn to the bowls, and simply too many cats around. It fades over a few days. Some neighbors like the cats and some can't stand them, and every complaint leaves a grudge. A managed colony draws fewer complaints for real reasons: neutered toms rarely fight or spray, and spayed queens don't call or raise kittens. When a neighbor is about to call, the caretaker may talk them down; if they call anyway, the caretaker moves the nearest bowl away from their house, clears away dead cats and, unless the TNR program is off, traps more cats for neutering for a few days. Animal control doesn't always come (rural counties least often) and sets its traps (orange-edged) mostly by the complaining house. What happens to a caught cat depends on where: in the old city the shelter neuters, ear-tips and returns healthy adults and adopts out kittens; on suburban and industrial land it removes cats but lets ear-tipped ones go; in the country it removes everything it catches. Removal opens up space and food, so more newcomers drift in over the following weeks (the vacuum effect).</p>
     </details>
     <details><summary>Abandoned pets</summary>
       <p><b>Abandoned pets.</b> About once a season per colony by default (set it with Abandoned pets), someone dumps a pet cat by the roadside, sometimes a whole box of kittens: dumped pets are tame, poor hunters and naive about roads, and adult ones are often already neutered.</p>
@@ -2866,6 +2866,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       moveNest: void 0,
       carryKit: void 0,
       carryP: void 0,
+      carryKind: void 0,
       badW: void 0,
       vocT: void 0
     };
@@ -3194,17 +3195,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var isTom = (cat) => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
   var sameLine = (a, b) => a.line != null && a.line === b.line;
   function pickDadFrom(mother) {
-    const livingDads = (mother.dads || []).filter(([tom]) => !tom.dead);
-    if (!livingDads.length) {
+    const dads = mother.dads || [];
+    if (!dads.length) {
       const outsideType = Math.floor(rnd(0, 6));
       return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
     }
-    let totalMatings = livingDads.reduce((sum2, [, matings]) => sum2 + matings, 0), remaining = SR() * totalMatings;
-    for (const [tom, matings] of livingDads) {
+    let totalMatings = dads.reduce((sum2, [, matings]) => sum2 + matings, 0), remaining = SR() * totalMatings;
+    for (const [tom, matings] of dads) {
       remaining -= matings;
       if (remaining <= 0) return tom;
     }
-    return livingDads[0][0];
+    return dads[0][0];
   }
   function tomFight(toms, queen) {
     addNoise(toms[0].x, toms[0].y, 5);
@@ -3569,7 +3570,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       [a, b],
       [b, a]
     ]) {
-      if (sick.uri > 0 && SR() < 0.08 * catFluRateScale() * closeness * (other.age < ADULT ? 2 : 1) * (other.vacc ? 0.4 : 1) * (0.6 + 0.8 * (1 - other.bc)) * immunityFactor(other))
+      if (sick.uri > 0 && SR() < 0.08 * catFluRateScale() * closeness * (other.age < ADULT ? 2 : 1) * (other.vacc ? 0.4 : 1) * (0.6 + 0.8 * thinOf(other)) * immunityFactor(other))
         infectURI(other, sick);
       if (sick.felv && SR() < 0.012 * (closeness >= 1 ? 1 : closeness >= 0.5 ? 0.5 : closeness >= 0.2 ? 0.1 : closeness))
         infectFeLV(other);
@@ -3739,6 +3740,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     eatingPalatability = palatability;
   }
   var appetite = (cat, palatability) => Math.min(1, palatability * (cat.neut ? 1.3 : 1));
+  var MEAL_ENERGY = 3.5;
   var gain = (cat, energy, palatability = eatingPalatability) => {
     const overFull = cat.E + energy - 100;
     if (overFull > 0) {
@@ -3747,7 +3749,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         cat.bc = Math.min(1.5, cat.bc + eatenPastFull * FAT_CONVERSION / BODY_RESERVE);
     }
     cat.E = Math.min(100, cat.E + energy);
-    if (energy >= 5) {
+    if (energy >= MEAL_ENERGY) {
       cat.ateT = S.tick;
       addToOverlay(overlayGrids && overlayGrids.eat, cat.x, cat.y, 1);
     }
@@ -7248,7 +7250,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (S.tick % (7 * DAY) === 0) {
       const week = S.coyWeek, fedShare = week.nights ? week.fed / week.nights : 0, change = Math.max(1, Math.round(S.coyN * 0.25));
       if (fedShare > 0.6 && SR() < 0.5) S.coyN = Math.min(4 * tileCount, S.coyN + change);
-      else if (fedShare < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - change);
+      else if (week.nights && fedShare < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - change);
       if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
       S.coyWeek = { nights: 0, fed: 0 };
     }
@@ -7271,7 +7273,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         });
         coyoteWaypoint(S.coys[S.coys.length - 1]);
       }
-      S.coyWeek.nights += S.coyN;
+      S.coyWeek.nights += S.coys.length;
     }
     if (!isNight) S.coyOut = false;
     for (const coyote of S.coys) {
@@ -7386,7 +7388,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               kindIndex === 0 ? 4 : 3,
               S.wpop[tileIndex][kindIndex] + 1
             );
-          else if (fedShare < 0.3 && S.wpop[tileIndex][kindIndex] > 0) S.wpop[tileIndex][kindIndex]--;
+          else if (week.nights && fedShare < 0.3 && S.wpop[tileIndex][kindIndex] > 0)
+            S.wpop[tileIndex][kindIndex]--;
           else if (!S.wpop[tileIndex][kindIndex] && SR() < 0.25) S.wpop[tileIndex][kindIndex] = 1;
         }
         const caretaker = S.carers && S.carers[tileIndex];
@@ -7399,7 +7402,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (isNight && !S.wildOut && dayShare < nightStart() + 0.02) {
       S.wildOut = true;
       for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
-        if (S.carers && S.carers[tileIndex] && S.carers[tileIndex].pickup) {
+        const caretaker = S.carers && S.carers[tileIndex];
+        if (P.care && caretaker && caretaker.pickup && !caretaker.vacant && !(caretaker.away >= dayNumber())) {
           for (const bowl of S.act)
             if (bowl.ti === tileIndex) {
               bowl.stash = (bowl.stash || 0) + bowl.stock * 0.8;
@@ -7434,15 +7438,38 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
     }
     if (!isNight) S.wildOut = false;
+    const daylightTicks = (nightStart() + 0.03) * DAY;
     if (P.pred && !isNight)
       for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
         const landscape = LY[tileIndex].kind;
-        if ((landscape === "suburb" || landscape === "ind") && SR() < 0.3 / DAY) {
+        if ((landscape === "suburb" || landscape === "ind") && SR() < 0.3 / daylightTicks) {
           const [originX, originY] = tileOrigin(tileIndex), edge = Math.floor(rnd(0, 4)), x = edge === 0 ? originX + 5 : edge === 1 ? originX + TW - 5 : originX + rnd(50, 950), y = edge === 2 ? originY + 5 : edge === 3 ? originY + TH - 5 : originY + rnd(50, 600);
           if (!water(x, y) && !inRoad(x, y))
             spawnWild("dog", tileIndex, x, y, rnd(clockTicks(300), clockTicks(700)));
         }
       }
+  }
+  function dogLooksForCat(animal, range) {
+    if ((S.tick + animal.id) % clockTicks(10) === 0) {
+      const drive = animal.drive ?? 0.3, pack = S.wild.some(
+        (other) => other !== animal && other.kind === "dog" && Math.abs(other.x - animal.x) < 80 && Math.abs(other.y - animal.y) < 80
+      ), guard = !!animal.food && animal.rest > 0;
+      near(catGrid, animal.x, animal.y, range, (cat, d2) => {
+        if (cat.dead || cat.nest || safeSpot(cat) || crossesWater(animal.x, animal.y, cat.x, cat.y) || wallBetween(animal.x, animal.y, cat.x, cat.y) || animal.scared > S.tick && cat.age < WEAN_A * 1.5)
+          return;
+        const dist = Math.sqrt(d2), running = cat.fl || cat.v > cat.tr.spd * 1.2, trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? dist < 50 ? 0.5 : 0.12 : 0.05;
+        let chaseChance = drive * trigger * (1 - 0.85 * (animal.known?.get(cat.id) || 0)) * (pack ? 1.4 : 1);
+        if (guard) chaseChance = Math.max(chaseChance, 0.25 + 0.6 * drive);
+        if (SR() < chaseChance * 0.6) {
+          animal.chase = cat;
+          animal.ct = 0;
+          animal.rest = 0;
+          (cat.dogFear || (cat.dogFear = /* @__PURE__ */ new Map())).set(animal.id, S.tick + 10 * DAY);
+          logEvent(cat, "dogchase", "Chased by a dog");
+          return false;
+        }
+      });
+    }
   }
   function moveWildAnimals(isNight) {
     for (const animal of S.wild) {
@@ -7665,6 +7692,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           animal.rest--;
           goalX = animal.x;
           goalY = animal.y;
+          if (animal.food && Math.hypot(animal.x - animal.food.x, animal.y - animal.food.y) < 40)
+            dogLooksForCat(animal, 40);
         } else {
           if (!animal.known) animal.known = /* @__PURE__ */ new Map();
           if (animal.drive == null) animal.drive = 0.3;
@@ -7679,26 +7708,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
                 if (animal.known.size <= 80) break;
               }
           }
-          if ((S.tick + animal.id) % clockTicks(10) === 0) {
-            const pack = S.wild.some(
-              (other) => other !== animal && other.kind === "dog" && Math.abs(other.x - animal.x) < 80 && Math.abs(other.y - animal.y) < 80
-            ), guard = animal.food && animal.rest > 0;
-            near(catGrid, animal.x, animal.y, 110, (cat, d2) => {
-              if (cat.dead || cat.nest || safeSpot(cat) || crossesWater(animal.x, animal.y, cat.x, cat.y) || wallBetween(animal.x, animal.y, cat.x, cat.y) || animal.scared > S.tick && cat.age < WEAN_A * 1.5)
-                return;
-              const dist2 = Math.sqrt(d2), running = cat.fl || cat.v > cat.tr.spd * 1.2, trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? dist2 < 50 ? 0.5 : 0.12 : 0.05;
-              let chaseChance = animal.drive * trigger * (1 - 0.85 * (animal.known.get(cat.id) || 0)) * (pack ? 1.4 : 1);
-              if (guard && dist2 < 40) chaseChance = Math.max(chaseChance, 0.25 + 0.6 * animal.drive);
-              if (SR() < chaseChance * 0.6) {
-                animal.chase = cat;
-                animal.ct = 0;
-                animal.rest = 0;
-                (cat.dogFear || (cat.dogFear = /* @__PURE__ */ new Map())).set(animal.id, S.tick + 10 * DAY);
-                logEvent(cat, "dogchase", "Chased by a dog");
-                return false;
-              }
-            });
-          }
+          dogLooksForCat(animal, 110);
           if (Math.hypot(animal.x - animal.wx, animal.y - animal.wy) < 12) {
             if (animal.goFood) {
               animal.food = animal.goFood;
@@ -7856,7 +7866,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           if (S.tnrPush[tileIndex] > 0) {
             const count2 = Math.min(2, S.tnrPush[tileIndex]);
             S.tnrPush[tileIndex] -= count2;
-            for (let i = 0; i < count2; i++) setTrap(tileIndex, "tnr");
+            if (P.tnrMode !== "Off") for (let i = 0; i < count2; i++) setTrap(tileIndex, "tnr");
           }
       }
       for (const due of S.acDue) {
@@ -7870,8 +7880,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function updateNeighbors() {
-    if (P.ac && S.nbrs && S.tick % (DAY / 2) === 0) {
-      const isNight = night(), fade = Math.exp(-(DAY / 2) / (4 * DAY)), dayCheck = S.tick % DAY === DAY / 2;
+    if (P.ac && S.nbrs && S.tick % (DAY / 2) === DAY * 0.3) {
+      const isNight = night(), fade = Math.exp(-(DAY / 2) / (4 * DAY)), dayCheck = !isNight;
       for (const neighbor of S.nbrs) {
         const range = NEIGHBOR_RANGE[LY[neighbor.ti].kind];
         for (const kind in neighbor.c) neighbor.c[kind] *= fade;
@@ -7898,7 +7908,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         for (const caretaker of S.carers)
           if (caretaker.clean >= dayNumber() && !caretaker.vacant) {
             for (const body of S.bodies)
-              if (!body.gone && body.ti === caretaker.ti && SR() < 0.3) {
+              if (!body.gone && body.ti === caretaker.ti && SR() < 0.5) {
                 body.gone = 1;
                 S.bodyBuried = (S.bodyBuried || 0) + 1;
               }
@@ -9344,9 +9354,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
               return false;
             }
           });
-          if (!bossNearby || !S.act.includes(bowl) || bowl.stock <= 3 * BOUT) {
+          const stillThere = S.act.includes(bowl) || P.scraps && S.dumps.some((dump) => dump === bowl);
+          if (!bossNearby || !stillThere || bowl.stock <= 3 * BOUT) {
             c.perchOn = 0;
-            c.tgt = S.act.includes(bowl) && bowl.stock > 3 * BOUT ? { k: "stn", s: bowl, x: bowl.x + rnd(-12, 12), y: bowl.y + rnd(-12, 12) } : null;
+            c.tgt = stillThere && bowl.stock > 3 * BOUT ? { k: "stn", s: bowl, x: bowl.x + rnd(-12, 12), y: bowl.y + rnd(-12, 12) } : null;
             c.dec = c.tgt ? 15 : 0;
           }
         }
@@ -9468,8 +9479,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           gain(kitten, (c.carryV || 10) * 0.9);
           kitten.sk += 0.04 * (1 - kitten.sk);
           S.carried = (S.carried || 0) + 1;
-          logEvent(c, "carry", "Brought a mouse back for the kittens");
-          logEvent(kitten, "gift", catName(c) + " brought back a mouse to practice on");
+          const preyName = c.carryKind || "mouse";
+          logEvent(c, "carry", "Brought a " + preyName + " back for the kittens");
+          logEvent(kitten, "gift", catName(c) + " brought back a " + preyName + " to practice on");
           c.carryK = null;
           c.tgt = null;
           c.dec = 0;
@@ -9822,7 +9834,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   }
   function pounce(c, goalDist) {
     if (c.tgt && c.tgt.k === "prey" && goalDist < 7) {
-      const prey = c.tgt.p, fresh = prey.stam > 30, catchChance = prey.hid ? 0 : clamp(
+      const prey = c.tgt.p;
+      if (Math.hypot(prey.x - c.x, prey.y - c.y) >= 7) return;
+      const fresh = prey.stam > 30, catchChance = prey.hid ? 0 : clamp(
         1 - P.dodge - (prey.bird ? 0.2 : prey.rat ? prey.big ? 0.7 : 0.55 : prey.rabbit ? 0.15 : 0) + (c.amb ? 0.25 : 0) - (fresh && !c.amb ? 0.15 : 0) + (c.sk - 0.55) * 0.5 - 0.25 * thinOf(c) - 0.4 * fatOf(c) - 0.2 * c.wound - 0.15 * (c.old || 0) - 0.15 * tiredness(c) - (!prey.bird && !prey.rat && !prey.rabbit ? 0.3 * (S.snow || 0) : 0) - (c._wd ? 0.12 * (1 - woodsCover()) : 0),
         0.03,
         0.97
@@ -9907,6 +9921,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (kittenToFeed) {
           c.carryK = kittenToFeed;
           c.carryV = mealValue;
+          c.carryKind = kind;
           c.carryP = eatingPalatability;
           c.carryT = 0;
           logEvent(c, "catch", null, "caught");
@@ -10056,7 +10071,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   }
   function startCatFlu(tileCount) {
-    if (P.dis && S.cats.length && SR() < K * K / (2.5 * DAY) * (1 + S.wet + (seas() === 3 ? 1 : 0)) * (1 + 2 * ((S.crowd || []).reduce(
+    if (P.dis && S.cats.length && SR() < K * K / (2.5 * DAY) * catFluRateScale() * (1 + S.wet + (seas() === 3 ? 1 : 0)) * (1 + 2 * ((S.crowd || []).reduce(
       (sum2, crowding) => sum2 + crowding,
       0
     ) / tileCount))) {
@@ -10064,6 +10079,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (!cat.nest) infectURI(cat, null);
     }
   }
+  var eatsWithKittens = (cat) => cat.age < WEAN_A * 1.5 && cat.E < 90;
   function serveMeals() {
     for (const bowl of P.scraps ? S.act.concat(S.dumps) : S.act) {
       if (++bowl.clk < (bowl.stock > 40 ? 2 : bowl.stock > 20 ? 4 : 6)) continue;
@@ -10084,13 +10100,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       });
       if (!eaters.length) continue;
       bowl.mealT = S.tick;
-      let prize = Math.min(bowl.stock, BOUT);
+      let prize = eaters.some((eater) => !eatsWithKittens(eater)) ? Math.min(bowl.stock, BOUT) : 0;
       bowl.stock -= prize;
       if (P.dis && eaters.length > 1 && eaters.some((eater) => eater.uri > 0 || eater.felv))
         for (let i = 0; i < eaters.length; i++)
           for (let j = i + 1; j < eaters.length; j++) contact(eaters[i], eaters[j], 0.04);
       {
-        const kittens = eaters.filter((kitten) => kitten.age < WEAN_A * 1.5 && kitten.E < 90);
+        const kittens = eaters.filter(eatsWithKittens);
         if (kittens.length) {
           for (const kitten of kittens) {
             const share = Math.min(
@@ -10163,6 +10179,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         Adopted: "Adopted by a visitor. Happy ending.",
         Starved: "Starved",
         "Hit by car": "Hit by a car",
+        Dehydration: "Died of thirst",
+        "Killed by a rat": "Killed by a rat",
         Coyote: "Taken by a coyote",
         "Fight injury": "Died of a fight injury",
         Disease: "Died of illness",

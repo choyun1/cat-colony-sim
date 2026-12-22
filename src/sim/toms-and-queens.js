@@ -26,26 +26,27 @@ export const sameLine = (a, b) => a.line != null && a.line === b.line;
 
 // Picks the father of a kitten. A queen remembers each tom that mated with
 // her and how often (mother.dads, a list of [tom, matings]); one is drawn at
-// random, weighted by matings. If none of them is still alive, the father
-// is an unseen tom from outside the map, with random founder genes and coat.
+// random, weighted by matings, also if he has died or left since. If she
+// met none, the father is an unseen tom from outside the map, with random
+// founder genes and coat.
 /**
  * @param {Cat} mother
  * @returns {Cat | OutsideTom}
  */
 export function pickDadFrom(mother) {
-  const livingDads = (mother.dads || []).filter(([tom]) => !tom.dead);
-  if (!livingDads.length) {
+  const dads = mother.dads || [];
+  if (!dads.length) {
     const outsideType = Math.floor(rnd(0, 6));
     return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
   }
   // weighted draw: walk down the list until the random number runs out
-  let totalMatings = livingDads.reduce((sum, [, matings]) => sum + matings, 0),
+  let totalMatings = dads.reduce((sum, [, matings]) => sum + matings, 0),
     remaining = SR() * totalMatings;
-  for (const [tom, matings] of livingDads) {
+  for (const [tom, matings] of dads) {
     remaining -= matings;
     if (remaining <= 0) return tom;
   }
-  return livingDads[0][0];
+  return dads[0][0];
 }
 
 // rival toms around a queen in heat: the ones that escalate fight, and the winner gets most of the matings

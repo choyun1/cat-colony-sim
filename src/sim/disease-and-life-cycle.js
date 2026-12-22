@@ -109,7 +109,7 @@ export function contact(a, b, closeness) {
           closeness *
           (other.age < ADULT ? 2 : 1) *
           (other.vacc ? 0.4 : 1) *
-          (0.6 + 0.8 * (1 - other.bc)) *
+          (0.6 + 0.8 * thinOf(other)) *
           immunityFactor(other)
     )
       infectURI(other, sick);
@@ -408,11 +408,14 @@ export function setEatingPalatability(palatability) {
  * @param {number} palatability
  */
 export const appetite = (cat, palatability) => Math.min(1, palatability * (cat.neut ? 1.3 : 1));
+// the least energy that counts as a meal: just under a mouse (PREY_V, 4), also
+// when a mother carries it to a kitten (0.9 of its value)
+const MEAL_ENERGY = 3.5;
 // A cat eats food worth energy. Energy is capped at 100; of the part past
 // full, the share it still eats (appetite) is stored as body condition, at
 // FAT_CONVERSION per unit and BODY_RESERVE per point of condition, but
-// only once it is at normal weight (up to 1.5). A meal of 5 or more is
-// noted (ateT) and drawn on the "where cats eat" overlay.
+// only once it is at normal weight (up to 1.5). A meal of MEAL_ENERGY
+// or more is noted (ateT) and drawn on the "where cats eat" overlay.
 /**
  * @param {Cat} cat
  * @param {number} energy
@@ -426,7 +429,7 @@ export const gain = (cat, energy, palatability = eatingPalatability) => {
       cat.bc = Math.min(1.5, cat.bc + (eatenPastFull * FAT_CONVERSION) / BODY_RESERVE);
   }
   cat.E = Math.min(100, cat.E + energy);
-  if (energy >= 5) {
+  if (energy >= MEAL_ENERGY) {
     cat.ateT = S.tick;
     addToOverlay(overlayGrids && overlayGrids.eat, cat.x, cat.y, 1);
   }

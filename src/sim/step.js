@@ -751,7 +751,7 @@ function updateCoyotes(isNight, dayShare, tileCount) {
       fedShare = week.nights ? week.fed / week.nights : 0,
       change = Math.max(1, Math.round(S.coyN * 0.25));
     if (fedShare > 0.6 && SR() < 0.5) S.coyN = Math.min(4 * tileCount, S.coyN + change);
-    else if (fedShare < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - change);
+    else if (week.nights && fedShare < 0.3 && !S.coys.length) S.coyN = Math.max(0, S.coyN - change);
     if (S.coyN === 0 && SR() < 0.35) S.coyN = 1;
     S.coyWeek = { nights: 0, fed: 0 };
   }
@@ -787,7 +787,9 @@ function updateCoyotes(isNight, dayShare, tileCount) {
       });
       coyoteWaypoint(S.coys[S.coys.length - 1]);
     }
-    S.coyWeek.nights += S.coyN;
+    // only those out tonight count: rain keeps some in, which says nothing
+    // about food
+    S.coyWeek.nights += S.coys.length;
   }
   if (!isNight) S.coyOut = false;
   // Each coyote, each tick. It walks 1.6 px a tick on wild ground and 2.4
@@ -833,8 +835,9 @@ function updateCoyotes(isNight, dayShare, tileCount) {
       }
     } else {
       // Otherwise it hunts the nearest cat or prey within 170 px, by distance
-      // weighted x1.5 for cats and x0.6 for prey, so prey is preferred. It
-      // passes over a cat within 45 px of a building, on a road, in a safe spot,
+      // weighted x1.5 for cats and x0.6 for prey, so prey is preferred. For a
+      // cat every limit below is on the weighted distance, so 170, 50 and 30 px
+      // mean 113, 33 and 20 px of ground. It passes over a cat within 45 px of a building, on a road, in a safe spot,
       // across a road, water or wall, in a hedge (unless within 30 px), beyond
       // 50 px when the coyote is off wild ground, or in the woods beyond 170 x
       // (1 - 0.45 x the woods' leaf cover). It skips birds and rabbits that
@@ -948,8 +951,8 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
       // Kinds 0 to 2 are raccoon, opossum and skunk (WILD_KINDS). In each
       // patch, if over 60% of last week's animal-nights ended fed, each kind
       // the patch has gains one half the time (at most 4 raccoons, 3 of the
-      // others); under 30%, it loses one; at zero it comes back a quarter of
-      // the time.
+      // others); under 30%, it loses one (not if weather or winter kept them
+      // all in); at zero it comes back a quarter of the time.
       for (const kindIndex of [0, 1, 2]) {
         if (!(WILD_START_COUNTS[LY[tileIndex].kind] || WILD_START_COUNTS.farm)[kindIndex]) continue;
         if (fedShare > 0.6 && SR() < 0.5)
@@ -957,7 +960,8 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
             kindIndex === 0 ? 4 : 3,
             S.wpop[tileIndex][kindIndex] + 1,
           );
-        else if (fedShare < 0.3 && S.wpop[tileIndex][kindIndex] > 0) S.wpop[tileIndex][kindIndex]--;
+        else if (week.nights && fedShare < 0.3 && S.wpop[tileIndex][kindIndex] > 0)
+          S.wpop[tileIndex][kindIndex]--;
         else if (!S.wpop[tileIndex][kindIndex] && SR() < 0.25) S.wpop[tileIndex][kindIndex] = 1;
       }
       // a caretaker whose bowls get raided a lot starts taking them in at dusk
@@ -971,9 +975,16 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
   if (isNight && !S.wildOut && dayShare < nightStart() + 0.02) {
     S.wildOut = true;
     for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
-      // At dusk: a caretaker who takes the bowls in holds back 80% of each
-      // bowl's food until morning.
-      if (S.carers && S.carers[tileIndex] && S.carers[tileIndex].pickup)
+      // At dusk: a caretaker who takes the bowls in, and is there to do it,
+      // holds back 80% of each bowl's food until morning.
+      const caretaker = S.carers && S.carers[tileIndex];
+      if (
+        P.care &&
+        caretaker &&
+        caretaker.pickup &&
+        !caretaker.vacant &&
+        !(/** @type {number} */ (caretaker.away) >= dayNumber())
+      )
         for (const bowl of S.act)
           if (bowl.ti === tileIndex) {
             bowl.stash = (bowl.stash || 0) + bowl.stock * 0.8;
@@ -1022,10 +1033,11 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
   // a loose dog now and then in the suburbs and industrial lots, by day
   // by day, a loose dog appears in a suburb or industrial patch with chance
   // 0.3 per day, at a patch edge, for 300 to 700 ticks
+  const daylightTicks = (nightStart() + 0.03) * DAY;
   if (P.pred && !isNight)
     for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
       const landscape = LY[tileIndex].kind;
-      if ((landscape === 'suburb' || landscape === 'ind') && SR() < 0.3 / DAY) {
+      if ((landscape === 'suburb' || landscape === 'ind') && SR() < 0.3 / daylightTicks) {
         const [originX, originY] = tileOrigin(tileIndex),
           edge = Math.floor(rnd(0, 4)),
           x = edge === 0 ? originX + 5 : edge === 1 ? originX + TW - 5 : originX + rnd(50, 950),
@@ -1034,6 +1046,55 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
           spawnWild('dog', tileIndex, x, y, rnd(clockTicks(300), clockTicks(700)));
       }
     }
+}
+// A dog looks for a cat to chase. Every 10 ticks it may give chase to a cat
+// within range px (not nesting, safe, or across water or a wall). Chance
+// x0.6 of: drive (0.3 to start) x trigger (1 if the cat runs, 0.5 if it
+// walks within 50 px, else 0.12; 0.05 sitting, 0.03 asleep) x (1 - 0.85 x
+// familiarity), x1.4 with another dog within 80 px. A dog resting at food
+// guards it: at least 0.25 + 0.6 x drive, whatever the cat does. A chased
+// cat fears that dog for 10 days.
+/**
+ * @param {any} animal the dog
+ * @param {number} range
+ */
+function dogLooksForCat(animal, range) {
+  if ((S.tick + animal.id) % clockTicks(10) === 0) {
+    const drive = animal.drive ?? 0.3,
+      pack = S.wild.some(
+        other =>
+          other !== animal &&
+          other.kind === 'dog' &&
+          Math.abs(other.x - animal.x) < 80 &&
+          Math.abs(other.y - animal.y) < 80,
+      ),
+      guard = !!animal.food && animal.rest > 0;
+    near(catGrid, animal.x, animal.y, range, (cat, d2) => {
+      if (
+        cat.dead ||
+        cat.nest ||
+        safeSpot(cat) ||
+        crossesWater(animal.x, animal.y, cat.x, cat.y) ||
+        wallBetween(animal.x, animal.y, cat.x, cat.y) ||
+        (animal.scared > S.tick && cat.age < WEAN_A * 1.5)
+      )
+        return;
+      const dist = Math.sqrt(d2),
+        running = cat.fl || cat.v > cat.tr.spd * 1.2,
+        trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? (dist < 50 ? 0.5 : 0.12) : 0.05;
+      let chaseChance =
+        drive * trigger * (1 - 0.85 * (animal.known?.get(cat.id) || 0)) * (pack ? 1.4 : 1);
+      if (guard) chaseChance = Math.max(chaseChance, 0.25 + 0.6 * drive);
+      if (SR() < chaseChance * 0.6) {
+        animal.chase = cat;
+        animal.ct = 0;
+        animal.rest = 0;
+        (cat.dogFear || (cat.dogFear = new Map())).set(animal.id, S.tick + 10 * DAY);
+        logEvent(cat, 'dogchase', 'Chased by a dog');
+        return false;
+      }
+    });
+  }
 }
 // One tick for each wild animal (raiders, foxes, dogs): where it heads,
 // what it eats or attacks, and its step there.
@@ -1320,6 +1381,10 @@ function moveWildAnimals(isNight) {
         animal.rest--;
         goalX = animal.x;
         goalY = animal.y;
+        // resting at a scrap pile it guards the food from cats within 40 px
+        // (this never ran before: notes/2026-12-22-simulation-bug-fixes.md)
+        if (animal.food && Math.hypot(animal.x - animal.food.x, animal.y - animal.food.y) < 40)
+          dogLooksForCat(animal, 40);
       } else {
         if (!animal.known) animal.known = new Map();
         if (animal.drive == null) animal.drive = 0.3;
@@ -1337,58 +1402,7 @@ function moveWildAnimals(isNight) {
               if (animal.known.size <= 80) break;
             }
         }
-        // Every 10 ticks it may give chase to a cat within 110 px (not nesting,
-        // safe, or across water or a wall). Chance x0.6 of: drive (0.3 to start)
-        // x trigger (1 if the cat runs, 0.5 if it walks within 50 px, else 0.12;
-        // 0.05 sitting, 0.03 asleep) x (1 - 0.85 x familiarity), x1.4 with
-        // another dog within 80 px; at least 0.25 + 0.6 x drive within 40 px when
-        // guarding food. A chased cat fears that dog for 10 days.
-        if ((S.tick + animal.id) % clockTicks(10) === 0) {
-          const pack = S.wild.some(
-              other =>
-                other !== animal &&
-                other.kind === 'dog' &&
-                Math.abs(other.x - animal.x) < 80 &&
-                Math.abs(other.y - animal.y) < 80,
-            ),
-            guard = animal.food && animal.rest > 0;
-          near(catGrid, animal.x, animal.y, 110, (cat, d2) => {
-            if (
-              cat.dead ||
-              cat.nest ||
-              safeSpot(cat) ||
-              crossesWater(animal.x, animal.y, cat.x, cat.y) ||
-              wallBetween(animal.x, animal.y, cat.x, cat.y) ||
-              (animal.scared > S.tick && cat.age < WEAN_A * 1.5)
-            )
-              return;
-            const dist = Math.sqrt(d2),
-              running = cat.fl || cat.v > cat.tr.spd * 1.2,
-              trigger = running
-                ? 1
-                : cat.sleep
-                  ? 0.03
-                  : cat.moving
-                    ? dist < 50
-                      ? 0.5
-                      : 0.12
-                    : 0.05;
-            let chaseChance =
-              animal.drive *
-              trigger *
-              (1 - 0.85 * (animal.known.get(cat.id) || 0)) *
-              (pack ? 1.4 : 1);
-            if (guard && dist < 40) chaseChance = Math.max(chaseChance, 0.25 + 0.6 * animal.drive);
-            if (SR() < chaseChance * 0.6) {
-              animal.chase = cat;
-              animal.ct = 0;
-              animal.rest = 0;
-              (cat.dogFear || (cat.dogFear = new Map())).set(animal.id, S.tick + 10 * DAY);
-              logEvent(cat, 'dogchase', 'Chased by a dog');
-              return false;
-            }
-          });
-        }
+        dogLooksForCat(animal, 110);
         // at its waypoint: eat at a scrap pile it went to (rest 60 to 200 ticks),
         // or 25% of the time head for one with food, else wander up to 300 px
         // (resting 60 to 240 ticks 30% of the time)
@@ -1638,12 +1652,13 @@ function setTraps(tileCount) {
     }
     // traps caretakers asked for (at most 2 a day per patch), then animal
     // control's: 5 traps per visit, 3 of them at the spot complained about
+    // (with TNR off nobody traps for neutering, and the requests lapse)
     if (S.tnrPush)
       for (let tileIndex = 0; tileIndex < tileCount; tileIndex++)
         if (S.tnrPush[tileIndex] > 0) {
           const count = Math.min(2, S.tnrPush[tileIndex]);
           S.tnrPush[tileIndex] -= count;
-          for (let i = 0; i < count; i++) setTrap(tileIndex, 'tnr');
+          if (P.tnrMode !== 'Off') for (let i = 0; i < count; i++) setTrap(tileIndex, 'tnr');
         }
     for (const due of S.acDue) {
       const tileIndex = due.ti ?? due;
@@ -1655,14 +1670,14 @@ function setTraps(tileCount) {
     S.acDue = [];
   }
 }
-// Every 300 ticks: each neighbor's annoyance at cats, kittens, mating
-// noise, raiders and crowding near their house; a complaint when it
-// passes their tolerance. Caretakers who clean up bury bodies.
+// Twice a day, once by day and once at night: each neighbor's annoyance at
+// cats, kittens, mating noise, raiders and crowding near their house; a
+// complaint when it passes their tolerance. Caretakers who clean up bury bodies.
 function updateNeighbors() {
   // neighbors: annoyance builds from what they see, hear and smell near their house, fades over a few days, and past their tolerance they complain
-  if (P.ac && S.nbrs && S.tick % (DAY / 2) === 0) {
-    // Annoyance fades with a 4-day time constant. Every 300 ticks it builds
-    // from the cats within the neighbor's range (75 px city to 180 px
+  if (P.ac && S.nbrs && S.tick % (DAY / 2) === DAY * 0.3) {
+    // Annoyance fades with a 4-day time constant. At 0.3 and 0.8 of
+    // each day (always in daylight and always at night) it builds from the cats within the neighbor's range (75 px city to 180 px
     // farm): 0.4 for an adult tom, 0.12 for other adults, 0.6 for a cat in
     // a nest, 2.5 for a female in heat at night; and 0.8 for each raider. Once a day: crowding, +4 for
     // each 100% that adults living within 1.6x range exceed 6 x tolerance (at
@@ -1670,7 +1685,7 @@ function updateNeighbors() {
     // tolerance x (1 - grudge), at most once in 5 days.
     const isNight = night(),
       fade = Math.exp(-(DAY / 2) / (4 * DAY)),
-      dayCheck = S.tick % DAY === DAY / 2;
+      dayCheck = !isNight;
     for (const neighbor of S.nbrs) {
       const range = NEIGHBOR_RANGE[LY[neighbor.ti].kind];
       for (const kind in neighbor.c) neighbor.c[kind] *= fade;
@@ -1706,12 +1721,12 @@ function updateNeighbors() {
         neighborComplains(neighbor);
     }
     // a caretaker who cleans up buries each body in their patch with chance
-    // 30% every 300 ticks by day
+    // 50% a day
     if (S.bodies && S.carers && !isNight)
       for (const caretaker of S.carers)
         if (/** @type {number} */ (caretaker.clean) >= dayNumber() && !caretaker.vacant)
           for (const body of S.bodies)
-            if (!body.gone && body.ti === caretaker.ti && SR() < 0.3) {
+            if (!body.gone && body.ti === caretaker.ti && SR() < 0.5) {
               body.gone = 1;
               S.bodyBuried = (S.bodyBuried || 0) + 1;
             }
@@ -3962,10 +3977,13 @@ function actOnTarget(c, move) {
             return false;
           }
         });
-        if (!bossNearby || !S.act.includes(bowl) || bowl.stock <= 3 * BOUT) {
+        const stillThere =
+          S.act.includes(bowl) ||
+          (P.scraps && S.dumps.some(dump => dump === /** @type {any} */ (bowl)));
+        if (!bossNearby || !stillThere || bowl.stock <= 3 * BOUT) {
           c.perchOn = 0;
           c.tgt =
-            S.act.includes(bowl) && bowl.stock > 3 * BOUT
+            stillThere && bowl.stock > 3 * BOUT
               ? { k: 'stn', s: bowl, x: bowl.x + rnd(-12, 12), y: bowl.y + rnd(-12, 12) }
               : /** @type {any} */ (null);
           c.dec = c.tgt ? 15 : 0;
@@ -4120,8 +4138,9 @@ function actOnTarget(c, move) {
         gain(kitten, (c.carryV || 10) * 0.9);
         kitten.sk += 0.04 * (1 - kitten.sk);
         S.carried = (S.carried || 0) + 1;
-        logEvent(c, 'carry', 'Brought a mouse back for the kittens');
-        logEvent(kitten, 'gift', catName(c) + ' brought back a mouse to practice on');
+        const preyName = c.carryKind || 'mouse';
+        logEvent(c, 'carry', 'Brought a ' + preyName + ' back for the kittens');
+        logEvent(kitten, 'gift', catName(c) + ' brought back a ' + preyName + ' to practice on');
         c.carryK = null;
         c.tgt = /** @type {any} */ (null);
         c.dec = 0;
@@ -4643,8 +4662,11 @@ function takeStep(c, move, isNight) {
 function pounce(c, goalDist) {
   // the pounce
   if (c.tgt && c.tgt.k === 'prey' && goalDist < 7) {
-    const prey = /** @type {Prey} */ (c.tgt.p),
-      fresh = prey.stam > 30,
+    const prey = /** @type {Prey} */ (c.tgt.p);
+    // goalDist is the distance to where the cat is heading, which is not the
+    // prey when it flees, takes a detour or stays put
+    if (Math.hypot(prey.x - c.x, prey.y - c.y) >= 7) return;
+    const fresh = prey.stam > 30,
       catchChance = prey.hid
         ? 0
         : clamp(
@@ -4778,6 +4800,7 @@ function pounce(c, goalDist) {
       if (kittenToFeed) {
         c.carryK = kittenToFeed;
         c.carryV = mealValue;
+        c.carryKind = kind;
         c.carryP = eatingPalatability;
         c.carryT = 0;
         logEvent(c, 'catch', null, 'caught');
@@ -4989,8 +5012,8 @@ function heatAndPregnancy(c) {
   }
 }
 // Cat flu also starts on its own: one random cat (not in a nest) catches
-// it with chance K x K / 2.5 days per tick, more in rain and winter and
-// where cats go hungry.
+// it with chance K x K / 2.5 days per tick (scaled to the season length), more in rain
+// and winter and where cats go hungry.
 /** @param {number} tileCount */
 function startCatFlu(tileCount) {
   if (
@@ -4998,6 +5021,7 @@ function startCatFlu(tileCount) {
     S.cats.length &&
     SR() <
       ((K * K) / (2.5 * DAY)) *
+        catFluRateScale() *
         (1 + S.wet + (seas() === 3 ? 1 : 0)) *
         (1 +
           2 *
@@ -5011,6 +5035,9 @@ function startCatFlu(tileCount) {
     if (!cat.nest) infectURI(cat, null);
   }
 }
+// Kittens under 1.5x weaning age eat first at a bowl, unless nearly full.
+/** @param {Cat} cat */
+const eatsWithKittens = cat => cat.age < WEAN_A * 1.5 && cat.E < 90;
 // Meals at bowls and scrap piles: who eats, and fights over the food.
 function serveMeals() {
   // meals at stations and scrap spots
@@ -5042,13 +5069,15 @@ function serveMeals() {
     });
     if (!eaters.length) continue;
     bowl.mealT = S.tick; // last meal here; other cats can see it (catEatingAt in decisions.js)
-    let prize = Math.min(bowl.stock, BOUT);
+    // the bout for the grown cats is set aside first; kittens alone at a bowl
+    // eat from all of it
+    let prize = eaters.some(eater => !eatsWithKittens(eater)) ? Math.min(bowl.stock, BOUT) : 0;
     bowl.stock -= prize;
     if (P.dis && eaters.length > 1 && eaters.some(eater => eater.uri > 0 || eater.felv))
       for (let i = 0; i < eaters.length; i++)
         for (let j = i + 1; j < eaters.length; j++) contact(eaters[i], eaters[j], 0.04);
     {
-      const kittens = eaters.filter(kitten => kitten.age < WEAN_A * 1.5 && kitten.E < 90);
+      const kittens = eaters.filter(eatsWithKittens);
       if (kittens.length) {
         for (const kitten of kittens) {
           const share = Math.min(
@@ -5133,6 +5162,8 @@ function recordDeaths() {
       Adopted: 'Adopted by a visitor. Happy ending.',
       Starved: 'Starved',
       'Hit by car': 'Hit by a car',
+      Dehydration: 'Died of thirst',
+      'Killed by a rat': 'Killed by a rat',
       Coyote: 'Taken by a coyote',
       'Fight injury': 'Died of a fight injury',
       Disease: 'Died of illness',
