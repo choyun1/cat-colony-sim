@@ -262,5 +262,5 @@ export function mulberry(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// how fast the simulation runs, in steps per frame, for the Speed button
+// how fast the simulation runs, in steps per frame, for the Speed slider
 export const SPEEDS = [0.5, 1, 3, 8, 20];
