@@ -12,6 +12,13 @@ import { ADULT } from './disease-and-life-cycle.js';
 // ---------- genetics ----------
 // each personality trait has a genetic value per cat; what the cat shows is that plus its own environment (heritability about 0.45).
 // a kitten's genes are the average of its mother's and father's plus random scatter; its type is whichever profile it most resembles
+//
+// For each trait: [spread of the genetic value between cats (SD), lowest
+// shown value, highest shown value].
+// esc: willingness to escalate a fight; cau: caution; soc: sociability
+// (-1 loner to 1 social); tame: tameness toward people; spd: walking speed
+// (px a tick); sen: keenness of the senses; learn: how fast it learns;
+// play: playfulness; ab: fighting ability. (docs/GLOSSARY.md)
 export const TRAITS = {
   esc: [0.08, 0, 1],
   cau: [0.07, 0, 1],
@@ -23,49 +30,80 @@ export const TRAITS = {
   play: [0.08, 0, 1.3],
   ab: [0.12, 0.45, 1.7],
 };
+// The environment adds scatter with SD = genetic SD * sqrt((1 - h) / h).
+// Then genetic variance / total variance = h, the heritability.
 const HERITABILITY = 0.45,
   ENV_NOISE = Math.sqrt((1 - HERITABILITY) / HERITABILITY);
-const typeMean = (t, k) => (k === 'play' ? TYPE_PLAYFULNESS[t] : k === 'ab' ? 1 : TY[t][k]);
-export function express(c) {
-  const tr = {};
-  for (const k in TRAITS) {
-    const [sd, lo, hi] = TRAITS[k];
-    tr[k] = clamp(c.G[k] + gauss() * sd * ENV_NOISE, lo, hi);
+
+// The average value of a trait for personality type typeIndex (TY lists
+// the types). Playfulness has its own table; ability averages 1 for all.
+const typeMean = (typeIndex, trait) =>
+  trait === 'play' ? TYPE_PLAYFULNESS[typeIndex] : trait === 'ab' ? 1 : TY[typeIndex][trait];
+
+// The traits a cat shows: its genetic value plus environmental scatter,
+// kept within each trait's range.
+export function express(cat) {
+  const shown = {};
+  for (const trait in TRAITS) {
+    const [geneticSd, lowest, highest] = TRAITS[trait];
+    shown[trait] = clamp(cat.G[trait] + gauss() * geneticSd * ENV_NOISE, lowest, highest);
   }
-  return tr;
+  return shown;
 }
-export function classify(tr) {
-  let best = 0,
-    bd = 1e9;
-  TY.forEach((T, i) => {
-    let d = 0;
-    for (const k of ['esc', 'cau', 'soc', 'tame', 'spd', 'sen', 'play'])
-      d += ((tr[k] - typeMean(i, k)) / TRAITS[k][0]) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = i;
+
+// The personality type a cat's shown traits are closest to: the type
+// with the smallest sum of squared differences, each difference measured
+// in units of that trait's genetic SD (ability is left out).
+export function classify(shown) {
+  let closestType = 0,
+    closestDistance = 1e9;
+  TY.forEach((type, typeIndex) => {
+    let distance = 0;
+    for (const trait of ['esc', 'cau', 'soc', 'tame', 'spd', 'sen', 'play'])
+      distance += ((shown[trait] - typeMean(typeIndex, trait)) / TRAITS[trait][0]) ** 2;
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestType = typeIndex;
     }
   });
-  return best;
+  return closestType;
 }
-export const founderGenes = t => {
-  const G = {};
-  for (const k in TRAITS) G[k] = typeMean(t, k) + gauss() * TRAITS[k][0];
-  return G;
+
+// Genes of a founding cat (or a tom from outside) of type typeIndex: the
+// type's average plus one genetic SD of scatter.
+export const founderGenes = typeIndex => {
+  const genes = {};
+  for (const trait in TRAITS)
+    genes[trait] = typeMean(typeIndex, trait) + gauss() * TRAITS[trait][0];
+  return genes;
 };
-export const kidGenes = (m, f) => {
-  const G = {};
-  for (const k in TRAITS) G[k] = (m.G[k] + f.G[k]) / 2 + (gauss() * TRAITS[k][0]) / Math.SQRT2;
-  return G;
+
+// A kitten's genes: the parents' average plus scatter with SD / sqrt(2),
+// the spread expected between siblings.
+export const kidGenes = (mother, father) => {
+  const genes = {};
+  for (const trait in TRAITS)
+    genes[trait] =
+      (mother.G[trait] + father.G[trait]) / 2 + (gauss() * TRAITS[trait][0]) / Math.SQRT2;
+  return genes;
 };
+
 // coat color genes: orange is on the X chromosome (toms carry one copy, queens two, so a queen with one of each is a tortie);
 // dilute turns black to blue and orange to cream; agouti makes non-orange cats tabby (orange always shows stripes);
 // mackerel stripes are dominant over classic blotches; white spotting adds a white chest and paws (one copy) or mostly white (two)
+//
+// Each gene is a list of alleles, 1 or 0. O: orange (1 = orange). A:
+// agouti (1 = tabby). D: dense color (two 0s = dilute). S: white spotting
+// (count of 1s). T: tabby pattern (1 = mackerel). ALLELE_FREQ is the
+// chance that a founder's allele is 1 (tuning guesses).
 const ALLELE_FREQ = { O: 0.3, A: 0.45, D: 0.7, S: 0.3, T: 0.55 },
-  randomAllele = f => (SR() < f ? 1 : 0),
-  pickAllele = p => p[SR() < 0.5 ? 0 : p.length - 1];
-export const founderCoat = fem => ({
-  O: fem
+  randomAllele = frequency => (SR() < frequency ? 1 : 0),
+  // one of a parent's two alleles at random (a tom's single O allele always)
+  pickAllele = pair => pair[SR() < 0.5 ? 0 : pair.length - 1];
+
+// Coat genes of a founding cat, drawn at the frequencies above.
+export const founderCoat = female => ({
+  O: female
     ? [randomAllele(ALLELE_FREQ.O), randomAllele(ALLELE_FREQ.O)]
     : [randomAllele(ALLELE_FREQ.O)],
   A: [randomAllele(ALLELE_FREQ.A), randomAllele(ALLELE_FREQ.A)],
@@ -73,71 +111,93 @@ export const founderCoat = fem => ({
   S: [randomAllele(ALLELE_FREQ.S), randomAllele(ALLELE_FREQ.S)],
   T: [randomAllele(ALLELE_FREQ.T), randomAllele(ALLELE_FREQ.T)],
 });
-export const kidCoat = (m, f, fem) => {
-  const g = k => [pickAllele(m[k]), pickAllele(f[k])];
+
+// A kitten's coat genes: one allele from each parent. Orange is X-linked:
+// a son gets one of his mother's O alleles only; a daughter gets one of
+// her mother's and her father's single one.
+export const kidCoat = (mother, father, female) => {
+  const fromBoth = gene => [pickAllele(mother[gene]), pickAllele(father[gene])];
   return {
-    O: fem ? [pickAllele(m.O), f.O[0]] : [pickAllele(m.O)],
-    A: g('A'),
-    D: g('D'),
-    S: g('S'),
-    T: g('T'),
+    O: female ? [pickAllele(mother.O), father.O[0]] : [pickAllele(mother.O)],
+    A: fromBoth('A'),
+    D: fromBoth('D'),
+    S: fromBoth('S'),
+    T: fromBoth('T'),
   };
 };
-export function coatOf(cg) {
-  const orange = cg.O.every(x => x),
-    tort = cg.O.length === 2 && cg.O[0] !== cg.O[1],
-    dil = !cg.D[0] && !cg.D[1],
-    tabby = !!(cg.A[0] || cg.A[1]),
-    white = cg.S[0] + cg.S[1],
-    mack = !!(cg.T[0] || cg.T[1]);
-  const blk = dil ? '#7f8a95' : '#2b2623',
-    org = dil ? '#eccf9c' : '#dd8636';
+
+// Turns coat genes into drawing colors and a name, such as "brown mackerel
+// tabby and white". base: main color; stripe: tabby stripes; patch: the
+// orange patches of a tortie; white: 0, 1 or 2 copies of white spotting.
+export function coatOf(coatGenes) {
+  const orange = coatGenes.O.every(allele => allele),
+    tortie = coatGenes.O.length === 2 && coatGenes.O[0] !== coatGenes.O[1],
+    dilute = !coatGenes.D[0] && !coatGenes.D[1],
+    tabby = !!(coatGenes.A[0] || coatGenes.A[1]),
+    white = coatGenes.S[0] + coatGenes.S[1],
+    mackerel = !!(coatGenes.T[0] || coatGenes.T[1]);
+  const blackColor = dilute ? '#7f8a95' : '#2b2623',
+    orangeColor = dilute ? '#eccf9c' : '#dd8636';
   let base,
     stripe = null,
     patch = null,
     name;
   if (orange) {
-    base = org;
-    stripe = dil ? '#cfa46a' : '#a9541f';
-    name = (dil ? 'cream ' : 'orange ') + (mack ? 'mackerel' : 'classic') + ' tabby';
-  } else if (tort) {
-    base = tabby ? (dil ? '#9aa3ac' : '#7a5f45') : blk;
-    stripe = tabby ? (dil ? '#66707a' : '#33261b') : null;
-    patch = org;
-    name = (dil ? 'dilute ' : '') + (tabby ? 'torbie' : white ? 'calico' : 'tortie');
+    // orange (or cream) cats always show tabby stripes
+    base = orangeColor;
+    stripe = dilute ? '#cfa46a' : '#a9541f';
+    name = (dilute ? 'cream ' : 'orange ') + (mackerel ? 'mackerel' : 'classic') + ' tabby';
+  } else if (tortie) {
+    // a queen with one orange and one non-orange allele: orange patches on
+    // a black (or tabby, "torbie") coat; with white she is a calico
+    base = tabby ? (dilute ? '#9aa3ac' : '#7a5f45') : blackColor;
+    stripe = tabby ? (dilute ? '#66707a' : '#33261b') : null;
+    patch = orangeColor;
+    name = (dilute ? 'dilute ' : '') + (tabby ? 'torbie' : white ? 'calico' : 'tortie');
   } else if (tabby) {
-    base = dil ? '#9aa3ac' : '#86684a';
-    stripe = dil ? '#5f6973' : '#2f2419';
-    name = (dil ? 'blue ' : 'brown ') + (mack ? 'mackerel' : 'classic') + ' tabby';
+    base = dilute ? '#9aa3ac' : '#86684a';
+    stripe = dilute ? '#5f6973' : '#2f2419';
+    name = (dilute ? 'blue ' : 'brown ') + (mackerel ? 'mackerel' : 'classic') + ' tabby';
   } else {
-    base = blk;
-    name = dil ? 'solid blue' : 'solid black';
+    base = blackColor;
+    name = dilute ? 'solid blue' : 'solid black';
   }
+  // a calico's name already says it has white
   if (white === 2) name += ', mostly white';
-  else if (white === 1 && !(tort && !tabby)) name += ' and white';
-  return { base, stripe, patch, white, mack, name };
+  else if (white === 1 && !(tortie && !tabby)) name += ' and white';
+  return { base, stripe, patch, white, mack: mackerel, name };
 }
+
 // the father: an unneutered tom nearby, more often a dominant one; with none around, a tom from outside the colony
-function pickDad(m) {
-  let tot = 0;
-  const cand = [];
-  for (const o of S.cats)
-    if (!o.dead && !o.fem && !o.neut && o.age > ADULT && Math.hypot(o.x - m.x, o.y - m.y) < 350) {
-      const w = Math.exp(0.4 * clamp(o.dom, -2, 2)) * (o.E > 30 ? 1 : 0.3);
-      cand.push([o, w]);
-      tot += w;
+// (Not called anywhere: kittens' fathers come from pickDadFrom in
+// toms-and-queens.js, which uses the queen's recorded matings.)
+function pickDad(mother) {
+  let totalWeight = 0;
+  const candidates = [];
+  for (const tom of S.cats)
+    if (
+      !tom.dead &&
+      !tom.fem &&
+      !tom.neut &&
+      tom.age > ADULT &&
+      Math.hypot(tom.x - mother.x, tom.y - mother.y) < 350
+    ) {
+      const weight = Math.exp(0.4 * clamp(tom.dom, -2, 2)) * (tom.E > 30 ? 1 : 0.3);
+      candidates.push([tom, weight]);
+      totalWeight += weight;
     }
-  if (!tot) {
-    const t = Math.floor(rnd(0, 6));
-    return { G: founderGenes(t), cg: founderCoat(false), outside: true };
+  if (!totalWeight) {
+    const outsideType = Math.floor(rnd(0, 6));
+    return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
   }
-  let r = SR() * tot;
-  for (const [o, w] of cand) {
-    r -= w;
-    if (r <= 0) return o;
+  let remaining = SR() * totalWeight;
+  for (const [tom, weight] of candidates) {
+    remaining -= weight;
+    if (remaining <= 0) return tom;
   }
-  return cand[0][0];
+  return candidates[0][0];
 }
+
 // starvation: once energy runs out a cat lives off its body reserves (about a week for an adult, a few days for a kitten), getting weaker, until it eats enough to rebuild them, or dies
 // (values and sources: docs/SOURCES.md, area 3)
 export const BODY_RESERVE = 180,
