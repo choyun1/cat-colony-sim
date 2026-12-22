@@ -737,6 +737,9 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
   environmental conditions. *Proc R Soc B* 266:2071–2074. Read: abstract.
   70% to 83% of litters had more than one father in a dense urban
   population, 0% to 22% in a rural one.
+- **[Feldman 1993]** Feldman HN. Maternal care and differences in the use
+  of nests in the domestic cat. *Anim Behav* 45, 13-23. Read: a summary of
+  the abstract. Two groups of semi-feral cats in a large outdoor enclosure.
 - **[Pontier 1999]** Pontier D, Natoli E. Infanticide in rural male cats
   (*Felis catus* L.) as a reproductive mating tactic. *Aggr Behav*
   25(6):445–449. Read: abstract. Six cases seen, all by adult males
@@ -775,6 +778,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Young males leave home | `step` | once, at an age drawn between 1 and 2 YEAR (was 8.6 months): 60% of intact males, 20% of neutered ones and of all males in Old city; a male that arrived from elsewhere before that age decides too | 5.3 per 100 adult-years leave this way (7.0 before), 16.4 with the other reasons for leaving (17.7 before; means over maps, results/leave-age-2026-12-22) | direction cited: males leave, females mostly stay (Liberg 2000). See difference 1. |
 | Hungry cats leave | `step` | 0.5 a `DAY` after 0.8 `DAY` of steady hunger, 0.12 a `DAY` when very thin | 417 left with empty bowls (part of the 1,328) | direction cited: Liberg 2000 links females' leaving to food. Values: tuning guess. |
 | Several fathers per litter | `pickDadFrom`, `step` | each kitten's father is drawn separately, weighted by the matings each tom won | litters with more than one father: Farmstead 69%, Suburban edge 36%, Industrial lot 63%, Old city 60% (290 litters, results/kitten-fathers-2026-12-22) | cited: 70% to 83% in a dense town, 0% to 22% in the country (Say 1999). The sim is a little low in town and does not show the contrast: Farmstead is far too high. |
+| Mothers move the nest after trouble | `kittenStages` (`sim/step.js`) | 25% per check (every 10 ticks), at most once in 1.5 `DAY`, when a strange tom is within 50 px, a fox, dog or raccoon within 60 px or a coyote within 90 px of her young | 1.5 moves per map in 2 years because of a coyote, 5% of all nest moves (24 maps without Old city, results/coyote-nest-moves-2026-12-22) | direction cited: cats move nests several times before weaning, and Feldman 1993 suggests this hides kittens from predators and infanticidal cats. No source found for moves triggered by a coyote. Values: tuning guess. |
 | Toms kill kittens | `step` | 0.0015 per check for an unguarded nest with unrelated kittens | 37 kittens, 0.5 per 100 born | direction cited: it happens (Pontier 1999), but no rate, and all cases seen were in the first week (the code allows it for the whole nest age, 3.9 weeks). Value: tuning guess. |
 | Cats against rats | `sim/decisions.js`, `step` | a grown rat is worth chasing mostly for bold, strong adults and is caught in at most about 1 pounce in 10; young rats more easily | 2,148 rats killed; 2.4 per adult a year at the daily rate x 365, 3.0 in Old city | cited for size: cats take young rats and avoid grown ones (Childs 1986, Glass 2009). For the number, sources disagree: "only occasionally" (Glass 2009) against about 28 a year (Jackson 1951, in Childs 1986). |
 | Rats' numbers and behavior | `RAT_CAPACITY` (`sim/weather.js`), `sim/rats.js` | 8 to 45 per map by landscape; see code | | uncited: tuning guess; the papers on wariness are listed under "Sources already cited". |

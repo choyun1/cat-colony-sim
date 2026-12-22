@@ -26,6 +26,11 @@
 //    the panels and the charts after every tick, and compares the full
 //    state hashes (tools/lib/fingerprint.js). They must be equal: drawing
 //    must never change the simulation.
+// 6. Dashboard sum, tick by tick: steps one map for 20 days with many
+//    abandoned pets and immigrants, and after every tick that changes who
+//    is on the map checks the sum from step 4 again. Fails too if the run
+//    had no arrivals, litters or cats picked up by a caretaker, because
+//    then it checked nothing.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -174,6 +179,39 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   }
   if (hashes[0] !== hashes[1]) errors.push(`drawing changed the simulation: ${land} seed ${seed} (paused ${hashes[0].slice(0, 12)}, drawing ${hashes[1].slice(0, 12)})`);
   console.error(`drawing check ${land}: ${hashes[0] === hashes[1] ? 'same state' : 'DIFFERENT'}`);
+}
+
+// 6: joined minus left is the number of cats after every tick
+{
+  const p = await openPage();
+  const { wrong, seen } = await p.evaluate(() => {
+    const c = window.__colony, S = () => c.S;
+    c.pauseUi();
+    Object.assign(c.P, { land: 'Suburban edge', seed: 3003, rix: 0, dump: 8, imm: 4 });
+    c.reset();
+    document.querySelector('#dashViews [data-view="overview"]').click();
+    document.querySelector('#dashViews [data-days="0"]').click();
+    const wrong = [], seen = { arrivals: 0, litters: 0, pickups: 0 };
+    let before = '';
+    for (let t = 0; t < 20 * c.DAY; t++) {
+      c.step();
+      const now = [S().cats.map((cat) => cat.id), S().held.map((stay) => stay.c.id), S().arch.size].join('|');
+      if (now === before) continue;
+      before = now;
+      c.drawCharts();
+      const note = [...document.querySelectorAll('#dash .note')].find((n) => n.textContent.includes('joined'));
+      const total = Number(note.textContent.match(/= (\d+) cats now/)[1]);
+      if (total !== S().cats.length) wrong.push(`tick ${S().tick}: ${total}, not ${S().cats.length}`);
+    }
+    seen.arrivals = S().petsIn + S().arrived.reduce((a, b) => a + b, 0);
+    seen.litters = S().litters || 0;
+    seen.pickups = (S().handTNR || 0) + (S().vetTrips || 0);
+    return { wrong, seen };
+  });
+  console.error(`dashboard sum: ${JSON.stringify(seen)}, wrong after ${wrong.length} changes`);
+  if (wrong.length) errors.push(`joined minus left is wrong after ${wrong.length} changes, first at ${wrong[0]}`);
+  for (const [what, count] of Object.entries(seen)) if (!count) errors.push(`dashboard sum check saw no ${what}`);
+  await p.close();
 }
 
 await browser.close();
