@@ -443,7 +443,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <p><b>Coyotes</b> forage the woods, meadows, fields and overgrown ground and cross yards and streets quickly without hunting there. They take mice first and rarely go after a cat close to a house, shed or other building, so cats that keep near buildings are fairly safe from them.</p>
     </details>
     <details><summary>Contagious disease</summary>
-      <p><b>Contagious disease.</b> Three infections spread between cats (switch them off with Contagious disease). Cat flu (an upper respiratory infection) passes through sleeping piles, grooming, nursing and shared bowls; sick cats sneeze, lose energy and are ill for one to three weeks (measured, like ages, on the shortened year), it kills mostly kittens and weak cats, and survivors are immune for a while; outbreaks start more often in winter and wet weather. FeLV passes through grooming, bowls and from mother to kittens; most infected adults clear it, but kittens usually don't, and a progressive infection is fatal within a couple of weeks and weakens the immune system along the way. FIV passes through bites, so it spreads mainly through tom fights; it's slow and weakens immunity a little later in life. TNR vaccinates as well as neuters, protecting against FeLV and reducing cat flu.</p>
+      <p><b>Contagious disease.</b> Three infections spread between cats (switch them off with Contagious disease). Cat flu (an upper respiratory infection) passes through sleeping piles, grooming, nursing and shared bowls; sick cats sneeze, lose energy and are ill for one to three weeks (measured, like ages, on the shortened year), it kills mostly kittens and weak cats, and survivors are immune for three months of that year, then only partly protected: meeting it again makes them ill about one time in five; outbreaks start more often in winter and wet weather. FeLV passes through grooming, bowls and from mother to kittens; most infected adults clear it, but kittens usually don't, and a progressive infection is fatal within a couple of weeks and weakens the immune system along the way. FIV passes through bites, so it spreads mainly through tom fights; it's slow and weakens immunity a little later in life. TNR vaccinates as well as neuters, protecting against FeLV and reducing cat flu.</p>
     </details>
     <details><summary>Injuries and old age</summary>
       <p><b>Injuries and old age.</b> Losing a fight leaves a wound (a red mark) instead of a flat chance of death. Wounded cats limp: they're slower, worse at pouncing and weaker in the next fight. Wounds heal over a day or so, faster when the cat grooms and is well fed, but they can turn into abscesses (an amber mark), which drain energy, heal slowly and occasionally kill. Some cats hit by a car survive, badly hurt. In the last stretch of its life a cat ages: slower, weaker in fights, losing rank, sleepier, and more prone to illness.</p>
@@ -3559,8 +3559,14 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   // colony:sim/disease-and-life-cycle.js
   var DEFAULT_YEAR_TICKS = 40 * DAY;
   var catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
+  var REPEAT_CAT_FLU_CHANCE = 6 / 28;
+  var catFluImmunityTicks = () => Math.round(0.25 * YEAR);
   function infectURI(cat, source) {
     if (cat.uri > 0 || cat.uriImm > S.tick || cat.dead) return;
+    if (cat.uriImm > 0 && SR() >= REPEAT_CAT_FLU_CHANCE) {
+      cat.uriImm = S.tick + catFluImmunityTicks();
+      return;
+    }
     cat.uri = Math.round(rnd(clockTicks(500), clockTicks(1200)) * (YEAR / DEFAULT_YEAR_TICKS));
     S.uriCases = (S.uriCases || 0) + 1;
     logEvent(cat, "uri", "Caught cat flu" + (source ? " from " + catName(source) : ""));
@@ -8705,7 +8711,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       c.uri--;
       c.E -= 0.015 * catFluRateScale() * TICK_SCALE;
       if (c.uri === 0) {
-        c.uriImm = S.tick + Math.round(0.25 * YEAR);
+        c.uriImm = S.tick + catFluImmunityTicks();
         logEvent(c, "uriok", "Got over cat flu");
       }
       if (SR() < (c.age < ADULT ? 7e-4 : 2e-5) * catFluRateScale() * TICK_SCALE * (1 + S.wet) * (0.5 + c.para) * (1 + 2 * thinOf(c)) * immunityFactor(c) * (1 + 2 * c.old) * (hasPlotArmor(c) ? 0.1 : 1)) {

@@ -1,0 +1,33 @@
+A: results/lasting-cat-flu-immunity-2026-12-22/default-before.jsonl
+B: results/lasting-cat-flu-immunity-2026-12-22/default-after.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        65.9   76.9   +11.0 ± 3.432 *
+Cats, average over the run             67.1   76.1  +9.046 ± 2.067 *
+Cats, lowest                           28.6   31.4  +2.813 ± 1.482 
+Cats, highest                           101    113   +12.1 ± 2.424 *
+Kittens born                            369    420    +50.9 ± 14.7 *
+Kittens surviving to adulthood        0.278  0.309  +0.031 ± 0.009 *
+Adults neutered at the end            0.611  0.601  -0.011 ± 0.022 
+Adopted                                39.3   43.3  +3.938 ± 1.898 *
+Taken by animal control               4.500  6.156  +1.656 ± 0.715 *
+Food eaten by bowl raiders             9373   9077      -296 ± 545 
+Litters per breeding queen per year   1.452  1.404  -0.048 ± 0.019 *
+Average age at death, adults (years)  2.783  2.643  -0.140 ± 0.067 *
+Average tameness                      0.520  0.508  -0.012 ± 0.014 
+Average aggression                    0.418  0.434  +0.016 ± 0.014 
+Deaths: illness (all kinds)           0.661  0.628  -0.033 ± 0.011 *
+Deaths: predators                     0.209  0.222  +0.013 ± 0.009 
+Deaths: starvation                    0.069  0.089  +0.021 ± 0.009 *
+Deaths: cars                          0.042  0.042  -0.000 ± 0.004 
+Deaths: fights and toms               0.014  0.014  +0.000 ± 0.002 
+Deaths: old age                       0.000  0.001  +0.001 ± 0.000 
+Share that are Bullys                 0.159  0.190  +0.031 ± 0.022 
+Share that are Gremlins               0.116  0.099  -0.018 ± 0.012 
+Share that are Bolds                  0.250  0.238  -0.013 ± 0.022 
+Share that are Mellows                0.116  0.112  -0.005 ± 0.014 
+Share that are Loners                 0.166  0.161  -0.005 ± 0.017 
+Share that are Hiders                 0.192  0.201  +0.009 ± 0.020 
+
+* |B - A| is at least 2 standard errors from zero

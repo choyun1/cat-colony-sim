@@ -108,6 +108,7 @@ import {
   infectURI,
   catFluRateScale,
   infectFeLV,
+  catFluImmunityTicks,
   immunityFactor,
   contact,
   felvLitterLoss,
@@ -2856,16 +2857,17 @@ function updateHealth(c) {
   c.para = Math.min(1, c.para + 1 / (2.5 * DAY));
   c.old = c.life ? clamp((c.age / c.life - 0.7) / 0.3, 0, 1) : 0;
   if (c.old > 0) c.dom *= 1 - 0.0006 * c.old * TICK_SCALE;
-  // cat flu (rates and sources: docs/SOURCES.md, area 1): one to three weeks of the year ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while
+  // cat flu (rates and sources: docs/SOURCES.md, area 1): one to three weeks of the year ill, energy drain, mostly dangerous to kittens and weak or immune-suppressed cats; then immune for a while, and partly protected for life
   // Cat flu costs 0.015 energy a tick. Death chance per tick: 7e-4 for a
   // kitten, 2e-5 for an adult, x(1 + rain) x(0.5 + parasites) x(1 + 2 x
   // thinness) x immunity x(1 + 2 x old age) x0.1 with plot armor. On
-  // recovery the cat is immune for a quarter of a year.
+  // recovery the cat is immune for a quarter of a year, and partly protected
+  // after that (infectURI).
   if (c.uri > 0 && P.dis) {
     c.uri--;
     c.E -= 0.015 * catFluRateScale() * TICK_SCALE;
     if (c.uri === 0) {
-      c.uriImm = S.tick + Math.round(0.25 * YEAR);
+      c.uriImm = S.tick + catFluImmunityTicks();
       logEvent(c, 'uriok', 'Got over cat flu');
     }
     if (
