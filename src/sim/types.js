@@ -665,7 +665,8 @@
  * @property {number} wound 0 none to 1
  * @property {boolean} abscess a wound has turned into an abscess
  * @property {number} uri cat flu: ticks of illness left; 0 if well
- * @property {number} uriImm immune to cat flu until this tick
+ * @property {number} uriImm immune to cat flu until this tick, and partly
+ *   protected after it; 0 if it never got over cat flu
  * @property {number} felv FeLV: tick when infected (below 0 if before the
  *   run); 0 if not
  * @property {number} felvEnd tick when it will die of FeLV

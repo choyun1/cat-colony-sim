@@ -169,6 +169,17 @@ colonies still did not shrink without it. Numbers and limits:
   with fever and loss of appetite; sick cats shed virus for up to 3
   weeks; most become lifelong latent carriers; spread needs direct
   contact with a shedding cat.
+- **[Povey 1975]** Povey C, Ingersoll J. Cross-protection among feline
+  caliciviruses. *Infect Immun* 11(5):877–885.
+  https://pubmed.ncbi.nlm.nih.gov/1173064/ . Read: abstract. 58 cats
+  infected with one calicivirus strain and exposed to another or the same
+  one 3 months later: 6 of 28 conventionally reared cats showed any signs,
+  and none of 30 specific-pathogen-free cats did.
+- **[Scott 1999]** Scott FW, Geissinger CM. Long-term immunity in cats
+  vaccinated with an inactivated trivalent vaccine. *Am J Vet Res*
+  60(5):652–658. https://pubmed.ncbi.nlm.nih.gov/10328440/ . Read:
+  abstract. 7.5 years after vaccination, signs were still reduced by 63%
+  (calicivirus) and 52% (herpesvirus).
 
 ### Rates
 
@@ -184,7 +195,7 @@ colonies still did not shrink without it. Numbers and limits:
 | FIV from fights | `bite` | 12% winner to loser, 3% loser to winner per fight bite | the only way FIV spreads in the code | cited for the route: bites are the main route, sexual spread unusual (AAFP 2020). Values: tuning guess. |
 | Immune weakening | `immunityFactor` | x3 for FeLV after 0.3 YEAR; x1.2 for FIV after 3 YEAR | multiplies cat flu, illness and abscess death chances | FeLV: direction cited (FeLV-associated disease, AAFP 2020); size a tuning guess. FIV: cited, 6.0 / 4.9 years median survival, negative against positive cats (AAFP 2020); was x2, changed 2026-12-21 (difference 2 below). |
 | Cat flu length | `infectURI` | 500 to 1,200 ticks at the default year of 24,000 ticks, scaled with YEAR: 1.1 to 2.6 weeks of the sim's year | how long a cat is ill | cited: sick cats shed for up to 3 weeks (Thiry 2009). |
-| Cat flu immunity | `step` | 0.25 YEAR (10 days at default) after recovery | | uncited: tuning guess. (Thiry 2009: most cats stay latent carriers, so immunity is partial.) |
+| Cat flu immunity | `step`, `infectURI` | full for 0.25 YEAR (10 days at default) after recovery; after that an exposure that would infect a new cat makes this one ill with chance 6/28 (21%), otherwise it stays well and the 0.25 YEAR starts again | how often cat flu comes back | cited: 6 of 28 conventionally reared cats showed signs when exposed again after 3 months (Povey 1975). Limits: one virus, one time point; protection fades slowly over years (Scott 1999, for a vaccine), which the code leaves out. The full 0.25 YEAR is a tuning guess. Until 2026-12-22 a cat had no protection after it (`notes/2026-12-22-lasting-cat-flu-immunity.md`). |
 | Cat flu spread | `contact` | 8% x catFluRateScale() x closeness per check, x2 for kittens, x0.4 if vaccinated, x0.6 at normal body condition rising to x1.4 when very thin, x immune weakening | | direction cited: direct contact with a shedding cat (Thiry 2009). Values: tuning guess. |
 | Cat flu energy cost | `step` | 0.015 x catFluRateScale() energy per tick | | uncited: tuning guess. |
 | Cat flu death | `step` | 7e-4 per tick for kittens, 2e-5 for adults, both x catFluRateScale(), raised by wet weather, parasites, thinness, age and immune weakening | | uncited: tuning guess. |

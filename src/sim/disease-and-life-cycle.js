@@ -28,15 +28,27 @@ import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 // exactly 1 at the default.
 const DEFAULT_YEAR_TICKS = 40 * DAY;
 export const catFluRateScale = () => DEFAULT_YEAR_TICKS / YEAR;
+// A cat that got over cat flu cannot catch it for a quarter of a year. After that, an exposure that would
+// infect a cat that never had it makes this one ill with chance 6 in 28: of 28 conventionally reared cats
+// exposed to calicivirus again 3 months after a first infection, 6 showed any signs (Povey & Ingersoll 1975;
+// docs/SOURCES.md, area 1). Otherwise it stays well and its quarter of a year starts again.
+// (notes/2026-12-22-lasting-cat-flu-immunity.md)
+const REPEAT_CAT_FLU_CHANCE = 6 / 28;
+export const catFluImmunityTicks = () => Math.round(0.25 * YEAR);
 // Gives a cat cat flu (an upper respiratory infection, c.uri = ticks of
 // illness left), unless it is already sick, still immune from a past bout
-// (uriImm) or dead. source: the cat it caught it from, for the log.
+// (uriImm, 0 if it never got over one), protected as above, or dead.
+// source: the cat it caught it from, for the log.
 /**
  * @param {Cat} cat
  * @param {Cat | null} [source]
  */
 export function infectURI(cat, source) {
   if (cat.uri > 0 || cat.uriImm > S.tick || cat.dead) return;
+  if (cat.uriImm > 0 && SR() >= REPEAT_CAT_FLU_CHANCE) {
+    cat.uriImm = S.tick + catFluImmunityTicks();
+    return;
+  }
   cat.uri = Math.round(rnd(clockTicks(500), clockTicks(1200)) * (YEAR / DEFAULT_YEAR_TICKS));
   S.uriCases = (S.uriCases || 0) + 1;
   logEvent(cat, 'uri', 'Caught cat flu' + (source ? ' from ' + catName(source) : ''));
