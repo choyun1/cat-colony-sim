@@ -650,6 +650,7 @@ this problem.
 | Trust | `sim/trust.js` | ceiling 0.3 + 1.1 x tameness; +0.07 for each day met, +0.04 per hand-fed treat, +0.025 for being near; halved after a trapping | | uncited: tuning guess. |
 | Vet care | `carerHands` | sick or hurt cat with trust 0.65: 50% per check, cured, back in 1.5 to 3 `DAY` | 907 trips | uncited: tuning guess. (Kreisler 2019 describes trapping sick cats for care.) |
 | Food put out | `step` (7 x `P.food` x `P.share` per tick), `makeCarer` | caretakers differ by a factor of 0.7 to 1.3, x1.2 on farms and in suburbs | | uncited: tuning guess. |
+| Food by colony size | `updateFoodScale` (`sim/caretaker-lives.js`) | (cats seen on the last 7 rounds / 54)^0.83 x a normal fill, at most 1.5 | dry food per cat per day 62, 55, 50 and 38 g at 3.3, 8.4, 15 and 54.9 cats fed on average | Gunther et al. 2016, *Front Vet Sci* 3:21 (222 feeders, one city, self-reported; Table 1). The power is our arithmetic from the averages. Uncited: the 1.5 limit, the 7 rounds, and the normal fill itself, which is more generous than the survey. |
 | Daily rounds | `makeCarer`, `step` | made on 75% to 100% of days by caretaker, less in rain | | uncited: tuning guess. |
 | Length of a round | `CARER_WALK` (`sim/step.js`), `pat` in `makeCarer` | walk 6 px a tick, wait 10 to 30 ticks at each bowl (of a 1,200-tick day) | about 3 hours on average | uncited: tuning guess. |
 | Caretakers' ages | `makeCarer` | 30 to 75 years, uniform (new ones 25 to 65) | | cited: median 45, range 19 to 74 (Centonze 2002). The code's median, 52, is a little old. |
@@ -729,7 +730,7 @@ this problem.
   births and arrivals in Centonze 2002's full text.
 - Catches per trap-day for free-roaming cats.
 - How many pet cats are abandoned per year in a given area.
-- How often caretakers stop or move, and how much they feed.
+- How often caretakers stop or move.
 
 ## Area 6: behavior (senses, sleep, fights, movement, personality, rats)
 

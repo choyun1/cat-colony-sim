@@ -1,0 +1,14 @@
+Farmstead                days   292 present   60.6 not nesting   56.3 seen/round  39.4 seen/week   56.0 ratio 0.92
+Suburban edge            days   292 present   60.8 not nesting   55.9 seen/round  44.8 seen/week   59.3 ratio 0.97
+Industrial lot           days   292 present   62.3 not nesting   57.1 seen/round  33.9 seen/week   54.7 ratio 0.88
+Old city                 days   292 present  105.8 not nesting   95.3 seen/round  61.0 seen/week   82.6 ratio 0.78
+0-40                     days    39 present   36.1 not nesting   34.5 seen/round  22.9 seen/week   32.5 ratio 0.90
+40-55                    days   259 present   48.4 not nesting   45.7 seen/round  31.3 seen/week   46.1 ratio 0.95
+55-65                    days   269 present   59.2 not nesting   54.1 seen/round  38.0 seen/week   53.6 ratio 0.91
+65-80                    days   301 present   70.5 not nesting   64.1 seen/round  41.8 seen/week   60.3 ratio 0.86
+80-110                   days   155 present   89.4 not nesting   80.6 seen/round  56.1 seen/week   74.1 ratio 0.83
+110-400                  days   145 present  135.1 not nesting  122.4 seen/round  77.7 seen/week  113.7 ratio 0.84
+season 0                 days   208 present   64.3 not nesting   58.5 seen/round  37.9 seen/week   54.6 ratio 0.85
+season 1                 days   320 present   75.2 not nesting   65.3 seen/round  41.9 seen/week   57.1 ratio 0.76
+season 2                 days   320 present   72.1 not nesting   67.3 seen/round  45.2 seen/week   67.4 ratio 0.93
+season 3                 days   320 present   75.1 not nesting   70.8 seen/round  50.0 seen/week   70.5 ratio 0.94

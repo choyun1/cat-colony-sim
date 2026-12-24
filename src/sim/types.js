@@ -880,6 +880,10 @@
  * @property {number} [treats] treats left in their pocket
  * @property {Set<number>} [seenToday] ids of cats met within 80 px
  * @property {Set<number>} [seen2] ids of cats seen within 250 px
+ * @property {Map<number, number>} [lastSeen] number of the round when each
+ *   cat was last seen within 250 px, by cat id; only the last 7 rounds
+ * @property {number} [foodScale] food put out, as a multiple of a normal
+ *   fill (updateFoodScale)
  * @property {number | null} [best] closest they have come to this stop, px
  * @property {number} [bt] ticks since they last got closer
  * @property {number} [av] going around water, as for a cat

@@ -1,7 +1,7 @@
 # Caretakers who feed by colony size
 
-Status: proposed 2026-12-23, waiting for Cho's answers. No code yet. Written
-with AI help and under review.
+Status: accepted and built (2026-12-24); see "What came of it". Written with
+AI help and under review.
 
 ## In short
 
@@ -188,3 +188,18 @@ Recommendation: **A**. A friend is told how much to put out.
 3. Report to Cho, and only then put it in the sim.
 
 This comes before the big 100-map run, because it changes the numbers.
+
+## What came of it
+
+**2026-12-23, Cho's answer: test the recommended version** (option A
+everywhere), on a copy. Two details were settled while building it:
+
+- Caretakers see about 54 cats in a week when 60 are there (16 maps x 2
+  years), so 54 cats seen gives today's amount.
+- "The last week" counts the last 7 rounds, not 7 days. With days, skipped
+  rounds in rain looked like missing cats, and food once fell to 16%.
+
+**2026-12-24, built** after the test, with Cho's go. The colonies barely
+change: cats on average +1.8 ± 2.3 (32 maps x 6 years). The bigger colonies
+in Old city and less summer hunger expected above did not show clearly in
+the counts. See `notes/2026-12-24-feeding-by-colony-size.md`.
