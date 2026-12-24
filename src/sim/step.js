@@ -155,7 +155,7 @@ import {
   loseRabbit,
   catchRabbit,
 } from './rabbits.js';
-import { caretakerLifeDay, vacateHouse, caretakerLog } from './caretaker-lives.js';
+import { caretakerLifeDay, vacateHouse, caretakerLog, updateFoodScale } from './caretaker-lives.js';
 import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
 import { woodsCover } from './season-looks.js';
 import { standing, resolveContest } from './contests.js';
@@ -2203,8 +2203,12 @@ function runCaretakerDay(dayShare) {
         for (const bowl of S.act)
           if (bowl.ti === caretaker.ti && bowl.q < P.st) {
             bowl.stock = Math.min(
-              STOCK_CAP,
-              bowl.stock + ((fillShare * 7 * P.food * P.share) / P.st) * DAY * TICK_SCALE,
+              STOCK_CAP * Math.max(1, caretaker.foodScale ?? 1),
+              bowl.stock +
+                ((fillShare * 7 * P.food * P.share) / P.st) *
+                  DAY *
+                  TICK_SCALE *
+                  (caretaker.foodScale ?? 1),
             );
             bowl.water = 1;
           }
@@ -2232,12 +2236,13 @@ function runCaretakerDay(dayShare) {
         if (lowBowls.length && SR() < caretaker.rel) {
           for (const bowl of lowBowls)
             bowl.stock = Math.min(
-              STOCK_CAP * 1.4,
+              STOCK_CAP * 1.4 * Math.max(1, caretaker.foodScale ?? 1),
               bowl.stock +
                 ((0.45 * 7 * P.food * P.share) / P.st) *
                   DAY *
                   TICK_SCALE *
                   caretaker.gen *
+                  (caretaker.foodScale ?? 1) *
                   seasonValue([1, 1, 1.15, 1.4], 1),
             );
           S.extraFeeds = (S.extraFeeds || 0) + 1;
@@ -2280,6 +2285,7 @@ function runCaretakerDay(dayShare) {
               }),
             [caretaker.home[0], caretaker.home[1], null],
           ];
+          updateFoodScale(caretaker);
           caretaker.seenToday = new Set();
           caretaker.seen2 = new Set();
           S.hum.push(caretaker);
@@ -2433,6 +2439,7 @@ function moveCaretakersAndAdopters(dayShare) {
           near(catGrid, person.x, person.y, 250, cat => {
             if (person.seen2.has(cat.id) || cat.nest) return;
             person.seen2.add(cat.id);
+            person.lastSeen?.set(cat.id, person.rounds);
             let memory = person.mem.get(cat.id);
             if (!memory) {
               memory = { aff: 0, seen: 0, lastDay: 0, t: cat.t, tr: 0 };
@@ -2562,12 +2569,13 @@ function moveCaretakersAndAdopters(dayShare) {
           const bowl = person.route[0][2];
           if (bowl && P.care && bowl.q < P.st) {
             bowl.stock = Math.min(
-              STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1),
+              STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1) * Math.max(1, person.foodScale ?? 1),
               bowl.stock +
                 ((7 * P.food * P.share) / P.st) *
                   DAY *
                   TICK_SCALE *
                   person.gen *
+                  (person.foodScale ?? 1) *
                   seasonValue([1, 1, 1.15, 1.4], 1),
             );
             bowl.water = 1;

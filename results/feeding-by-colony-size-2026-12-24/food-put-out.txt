@@ -1,0 +1,44 @@
+16 maps, food 1 share 0.6 st 2
+Farmstead                  days  480 cats  53.9 bowls 2.0 fed days 0.86 put out/day   1833 per cat  34.0 | raiders   30 rats    5 rain   55 cats ate  1723 = 32.0/cat | left before refill  1516 | bowls empty 12.3% of time | thin  5.7%
+   spring                  days  120 cats  44.4 bowls 2.0 fed days 0.79 put out/day   1320 per cat  29.8 | raiders   31 rats    4 rain   41 cats ate  1254 = 28.3/cat | left before refill  1258 | bowls empty 16.4% of time | thin  4.7%
+   summer                  days  120 cats  59.1 bowls 2.0 fed days 0.80 put out/day   1468 per cat  24.8 | raiders   31 rats    5 rain   17 cats ate  1416 = 24.0/cat | left before refill  1147 | bowls empty 15.5% of time | thin  6.6%
+   fall                    days  120 cats  57.9 bowls 2.0 fed days 0.94 put out/day   2151 per cat  37.2 | raiders   50 rats    6 rain   63 cats ate  1925 = 33.3/cat | left before refill  1688 | bowls empty  6.8% of time | thin  2.7%
+   winter                  days  120 cats  54.2 bowls 2.0 fed days 0.93 put out/day   2394 per cat  44.2 | raiders    8 rats    5 rain  100 cats ate  2296 = 42.4/cat | left before refill  1881 | bowls empty 10.6% of time | thin  8.8%
+Suburban edge              days  480 cats  62.0 bowls 2.0 fed days 0.83 put out/day   2269 per cat  36.6 | raiders   69 rats    1 rain   49 cats ate  2138 = 34.5/cat | left before refill  1762 | bowls empty 13.9% of time | thin  4.3%
+   spring                  days  120 cats  52.9 bowls 2.0 fed days 0.68 put out/day   1499 per cat  28.3 | raiders   61 rats    1 rain   92 cats ate  1434 = 27.1/cat | left before refill  1217 | bowls empty 18.0% of time | thin  2.6%
+   summer                  days  120 cats  69.5 bowls 2.0 fed days 0.74 put out/day   1879 per cat  27.0 | raiders   65 rats    0 rain   20 cats ate  1718 = 24.7/cat | left before refill   906 | bowls empty 23.7% of time | thin  8.2%
+   fall                    days  120 cats  63.5 bowls 2.0 fed days 0.94 put out/day   2731 per cat  43.0 | raiders  124 rats    1 rain   38 cats ate  2462 = 38.8/cat | left before refill  2183 | bowls empty  6.6% of time | thin  2.7%
+   winter                  days  120 cats  62.0 bowls 2.0 fed days 0.94 put out/day   2967 per cat  47.9 | raiders   25 rats    0 rain   46 cats ate  2937 = 47.4/cat | left before refill  2409 | bowls empty  7.5% of time | thin  3.2%
+Industrial lot             days  480 cats  60.5 bowls 2.0 fed days 0.85 put out/day   1987 per cat  32.8 | raiders   45 rats    8 rain   82 cats ate  1839 = 30.4/cat | left before refill  1465 | bowls empty 11.8% of time | thin  6.9%
+   spring                  days  120 cats  53.9 bowls 2.0 fed days 0.80 put out/day   1525 per cat  28.3 | raiders   40 rats    8 rain   78 cats ate  1468 = 27.2/cat | left before refill  1190 | bowls empty 15.3% of time | thin  4.9%
+   summer                  days  120 cats  65.9 bowls 2.0 fed days 0.79 put out/day   1673 per cat  25.4 | raiders   38 rats    7 rain   58 cats ate  1553 = 23.5/cat | left before refill   874 | bowls empty 19.0% of time | thin  9.8%
+   fall                    days  120 cats  62.3 bowls 2.0 fed days 0.91 put out/day   2265 per cat  36.4 | raiders   67 rats    9 rain   71 cats ate  2012 = 32.3/cat | left before refill  1665 | bowls empty  4.8% of time | thin  5.5%
+   winter                  days  120 cats  59.9 bowls 2.0 fed days 0.89 put out/day   2483 per cat  41.4 | raiders   34 rats    9 rain  120 cats ate  2323 = 38.8/cat | left before refill  2031 | bowls empty  7.9% of time | thin  7.1%
+Old city                   days  480 cats 120.9 bowls 2.0 fed days 0.79 put out/day   1950 per cat  16.1 | raiders    0 rats   16 rain   77 cats ate  1835 = 15.2/cat | left before refill  1921 | bowls empty  2.8% of time | thin  6.4%
+   spring                  days  120 cats 101.5 bowls 2.0 fed days 0.78 put out/day   1479 per cat  14.6 | raiders    0 rats   15 rain   62 cats ate  1431 = 14.1/cat | left before refill  1801 | bowls empty  3.3% of time | thin  5.1%
+   summer                  days  120 cats 125.6 bowls 2.0 fed days 0.74 put out/day   1871 per cat  14.9 | raiders    0 rats   16 rain   17 cats ate  1879 = 15.0/cat | left before refill  1332 | bowls empty  3.4% of time | thin  8.4%
+   fall                    days  120 cats 125.2 bowls 2.0 fed days 0.78 put out/day   2042 per cat  16.3 | raiders    0 rats   17 rain   61 cats ate  1904 = 15.2/cat | left before refill  1817 | bowls empty  4.1% of time | thin  6.8%
+   winter                  days  120 cats 131.5 bowls 2.0 fed days 0.84 put out/day   2406 per cat  18.3 | raiders    0 rats   18 rain  168 cats ate  2124 = 16.2/cat | left before refill  2648 | bowls empty  0.4% of time | thin  5.2%
+
+0-29 cats                  days    5 cats  28.2 bowls 2.0 fed days 1.00 put out/day   1301 per cat  46.1 | raiders    7 rats   10 rain   22 cats ate  1198 = 42.5/cat | left before refill  1408 | bowls empty  0.0% of time | thin  0.0%
+30-44 cats                 days  341 cats  37.4 bowls 2.0 fed days 0.83 put out/day   1371 per cat  36.6 | raiders   33 rats    9 rain   60 cats ate  1181 = 31.5/cat | left before refill  1466 | bowls empty  8.1% of time | thin  4.8%
+45-59 cats                 days  516 cats  52.4 bowls 2.0 fed days 0.88 put out/day   1844 per cat  35.2 | raiders   46 rats    5 rain   57 cats ate  1733 = 33.1/cat | left before refill  1634 | bowls empty  9.8% of time | thin  6.5%
+60-79 cats                 days  514 cats  68.6 bowls 2.0 fed days 0.80 put out/day   2066 per cat  30.1 | raiders   49 rats    5 rain   64 cats ate  1939 = 28.3/cat | left before refill  1651 | bowls empty 14.0% of time | thin  4.7%
+80-109 cats                days  246 cats  90.7 bowls 2.0 fed days 0.78 put out/day   2591 per cat  28.6 | raiders   35 rats    8 rain   84 cats ate  2510 = 27.7/cat | left before refill  1833 | bowls empty 13.3% of time | thin  4.2%
+110-299 cats               days  298 cats 151.6 bowls 2.0 fed days 0.84 put out/day   2462 per cat  16.2 | raiders    0 rats   13 rain   76 cats ate  2347 = 15.5/cat | left before refill  1812 | bowls empty  4.4% of time | thin  7.8%
+Farmstead 1001 gen [1.12] -> [1.12] cats [35, 61, 59, 76] starved 25 left 38
+Farmstead 1002 gen [1.5] -> [0.95] cats [36, 33, 45, 42] starved 8 left 37
+Farmstead 1003 gen [1.18] -> [1.18] cats [36, 32, 50, 62] starved 0 left 18
+Farmstead 1004 gen [0.97] -> [0.97] cats [35, 47, 46, 52] starved 6 left 32
+Suburban edge 1001 gen [1.12] -> [1.12] cats [36, 42, 56, 54] starved 19 left 17
+Suburban edge 1002 gen [1.5] -> [1.5] cats [36, 76, 85, 85] starved 1 left 19
+Suburban edge 1003 gen [1.18] -> [1.18] cats [36, 53, 57, 49] starved 0 left 9
+Suburban edge 1004 gen [0.97] -> [1.07] cats [36, 63, 64, 46] starved 13 left 25
+Industrial lot 1001 gen [0.93] -> [0.93] cats [36, 83, 92, 76] starved 5 left 34
+Industrial lot 1002 gen [1.25] -> [1.25] cats [36, 53, 67, 50] starved 11 left 39
+Industrial lot 1003 gen [0.98] -> [0.98] cats [35, 58, 48, 46] starved 16 left 21
+Industrial lot 1004 gen [0.8] -> [0.8] cats [35, 54, 33, 37] starved 5 left 25
+Old city 1001 gen [0.93] -> [0.93] cats [36, 124, 217, 165] starved 68 left 44
+Old city 1002 gen [1.25] -> [1.25] cats [37, 125, 164, 105] starved 48 left 54
+Old city 1003 gen [0.98] -> [0.98] cats [35, 70, 130, 149] starved 15 left 12
+Old city 1004 gen [0.8] -> [0.8] cats [37, 75, 124, 145] starved 0 left 11

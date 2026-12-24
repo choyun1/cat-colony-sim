@@ -518,7 +518,7 @@ export function ui() {
                     : 'On rounds';
             return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${status}</div></div></header>
        <div class="st">${manner}. Has a soft spot for ${TY[tastesRanked[0][1]].k.toLowerCase()}s, less taken with ${TY[tastesRanked[5][1]].k.toLowerCase()}s.</div>
-       <div class="kv"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Usual start</span><span>${(() => {
+       <div class="kv"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Food for colony size</span><span>${(cr.foodScale ?? 1).toFixed(2)}× normal</span><span>Usual start</span><span>${(() => {
          // cr.start is the time of day as a fraction of a day from 6 am
          // (0.04 to 0.12: about 7 to 9 am), rounded to 5 minutes
          const minutes = Math.round((((6 + cr.start * 24) % 24) * 60) / 5) * 5;

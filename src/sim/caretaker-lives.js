@@ -83,12 +83,13 @@ export function caretakerLifeDay(carer) {
           station.stock = Math.max(
             station.stock,
             Math.min(
-              STOCK_CAP * 1.6,
+              STOCK_CAP * 1.6 * Math.max(1, carer.foodScale ?? 1),
               station.stock +
                 ((Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share) / P.st) *
                   DAY *
                   TICK_SCALE *
-                  carer.gen,
+                  carer.gen *
+                  (carer.foodScale ?? 1),
             ),
           );
     }
@@ -126,6 +127,37 @@ export function vacateHouse(carer, why) {
       const cat = S.cats.find(other => other.id === catId);
       if (cat && cat.nick === memory.name) cat.nick = null;
     }
+}
+
+// How much food a caretaker puts out follows the number of cats they have
+// seen on their last SEEN_ROUNDS rounds: (cats seen / FOOD_SCALE_CATS) to the
+// power FOOD_SCALE_POWER, times a normal fill, at most FOOD_SCALE_MAX.
+// The power is from the 222 feeders in Gunther et al. 2016 (Front Vet Sci
+// 3:21): dry food per cat falls from 62 g a day at 3.3 cats to 38 g at 55,
+// so total food rises as cats^0.83. 54 cats seen in a week is a colony of
+// about 60 (measured), which gets what every colony got before. The limit
+// and the 7 rounds are guesses (docs/design/caretaker-food.md). Rounds are
+// counted, not days, so a week of rain does not look like a week without cats.
+const SEEN_ROUNDS = 7,
+  FOOD_SCALE_CATS = 54,
+  FOOD_SCALE_POWER = 0.83,
+  FOOD_SCALE_MAX = 1.5,
+  FEWEST_CATS = 3; // someone who sees fewer still feeds for this many
+// Sets caretaker.foodScale at the start of a round (caretaker.rounds already
+// counts it). Before 7 rounds a caretaker does not know the colony yet and
+// puts out a normal fill.
+/** @param {Caretaker} carer */
+export function updateFoodScale(carer) {
+  carer.lastSeen ??= new Map();
+  for (const [catId, round] of carer.lastSeen)
+    if (carer.rounds - round > SEEN_ROUNDS) carer.lastSeen.delete(catId);
+  carer.foodScale =
+    carer.rounds <= SEEN_ROUNDS
+      ? 1
+      : Math.min(
+          FOOD_SCALE_MAX,
+          Math.pow(Math.max(FEWEST_CATS, carer.lastSeen.size) / FOOD_SCALE_CATS, FOOD_SCALE_POWER),
+        );
 }
 
 // Adds a line to the caretaker's diary shown in the page (the 7 latest).
