@@ -1,7 +1,7 @@
 # How many cats can share a spot
 
-Status: proposal (2026-12-24), waiting for Cho's answers. Nothing in the sim
-has changed. Written with AI help and under review.
+Status: accepted and built (2026-12-24); see "What came of it". Written with
+AI help and under review.
 
 ## In short
 
@@ -161,3 +161,16 @@ already limit who eats.
 
 It is best done before the 100-map run, because it will probably change the
 numbers.
+
+## What came of it
+
+**2026-12-24, Cho's answer: build and test the recommended version** (option A
+everywhere) on a copy, then, after the results, put it in the sim.
+
+- Sleeping cats in groups of 10 or more fell from 16% to 1%, and average cat
+  numbers did not clearly change (+0.8 ± 3.5).
+- There was less FeLV and cat flu, but more adults left because of hunger.
+- The big groups that remain are mostly litters, because several mothers can
+  nest at the center of the same building.
+
+Numbers: `notes/2026-12-24-cats-sharing-a-spot.md`.

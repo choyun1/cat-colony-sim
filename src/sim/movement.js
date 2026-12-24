@@ -14,58 +14,55 @@ import { inShed, atTree, refuge } from './weather.js';
 import { catGrid, near } from './spatial-grid.js';
 import { friend } from './cats.js';
 import { perchNear } from './knowledge.js';
+import { freeSpot, placeBeside, roomAt } from './resting-spots.js';
 
 // where to sleep: next to a sleeping friend (sociable cats), in a tree or shed (cautious cats), a hedgerow, or just at home
 //
 // Each option gets a score and the highest wins; walking distance costs
-// 1 point per 600 px. Returns [x, y, the friend slept beside or null].
+// 1 point per 600 px. Returns [x, y, the friend slept beside or null, whether
+// the place is only for a cat that finds room there (home always has room)].
 /**
  * @param {Cat} cat
- * @returns {[number, number, Cat | null]}
+ * @returns {[number, number, Cat | null, boolean]}
  */
 export function findBed(cat) {
   const traits = cat.tr;
   // home: 0.25, less the walk back
-  /** @type {[number, number, Cat | null]} */
-  let best = [cat.hx, cat.hy, null],
+  /** @type {[number, number, Cat | null, boolean]} */
+  let best = [cat.hx, cat.hy, null, false],
     bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600;
   // beside a sleeping friend within 250 px (sociable cats only; not if
-  // the pile already has 4 or either cat smells of skunk):
+  // its group is full or either cat smells of skunk):
   // 0.4 + 1.5 * sociability * friendship
   near(catGrid, cat.x, cat.y, 250, other => {
-    if (
-      other === cat ||
-      !other.sleep ||
-      other.pile >= 4 ||
-      other.sprayed > S.tick ||
-      cat.sprayed > S.tick
-    )
-      return;
+    if (other === cat || !other.sleep || other.sprayed > S.tick || cat.sprayed > S.tick) return;
     const friendship = friend(cat, other);
     if (friendship < 0.15 || traits.soc <= 0) return;
     const score =
       0.4 + traits.soc * friendship * 1.5 - Math.hypot(other.x - cat.x, other.y - cat.y) / 600;
     if (score > bestScore) {
+      const place = placeBeside(cat, other);
+      if (!place) return;
       bestScore = score;
-      best = [other.x + rnd(-7, 7), other.y + rnd(-7, 7), other];
+      best = [place[0], place[1], other, true];
     }
   });
-  // a refuge (tree, shed) within 250 px: 0.2 + 0.9 * caution
-  const refugeSpot = refuge(cat, 250);
+  // a perch, tree or building with room within 250 px: 0.2 + 0.9 * caution
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250);
   if (refugeSpot) {
     const score =
       0.2 + traits.cau * 0.9 - Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600;
     if (score > bestScore) {
       bestScore = score;
-      best = [refugeSpot[0], refugeSpot[1], null];
+      best = [refugeSpot[0], refugeSpot[1], null, true];
     }
   }
   // right here, if already in a hedgerow: 0.15 + 0.6 * caution
-  if (cat.inH) {
+  if (cat.inH && roomAt(cat, cat.x, cat.y)) {
     const score = 0.15 + traits.cau * 0.6;
     if (score > bestScore) {
       bestScore = score;
-      best = [cat.x, cat.y, null];
+      best = [cat.x, cat.y, null, true];
     }
   }
   return best;
@@ -101,16 +98,18 @@ export const underCover = cat => {
   envOf(cat);
   return cat._sh || cat._tr || cat.inH || cat._wd;
 };
-// Where to go for shelter: a refuge within 300 px if there is one;
+// Where to go for shelter: a refuge with room within 300 px if there is one;
 // otherwise, if the patch's woods are within 450 px, the point on the
 // way there that is just inside them (60% of the woods' x radius from
-// their center); otherwise null.
+// their center); otherwise, with `squeeze`, the nearest refuge although it is
+// full; otherwise null.
 /**
  * @param {Cat} cat
+ * @param {boolean} [squeeze]
  * @returns {Point | null}
  */
-export function shelterFor(cat) {
-  const refugeSpot = refuge(cat, 300);
+export function shelterFor(cat, squeeze) {
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 300);
   if (refugeSpot) return refugeSpot;
   const layout = patchAt(cat.x, cat.y),
     [originX, originY] = tileOrigin(tileOf(cat.x, cat.y)),
@@ -122,7 +121,7 @@ export function shelterFor(cat) {
     const shareOfWay = Math.max(0, 1 - (woods.rx * 0.6) / distance);
     return [cat.x + (woodsX - cat.x) * shareOfWay, cat.y + (woodsY - cat.y) * shareOfWay];
   }
-  return null;
+  return squeeze ? refuge(cat, 300) : null;
 }
 // last-resort rescue: nearest dry, road-free spot (spiral search on the 10 px grid)
 // Checks rings of radius 1 to 39 grid steps, 8 points per step of

@@ -840,6 +840,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Rats' numbers and behavior | `RAT_CAPACITY` (`sim/weather.js`), `sim/rats.js` | 8 to 45 per map by landscape; see code | | uncited: tuning guess; the papers on wariness are listed under "Sources already cited". |
 | Rats kill kittens | `ratStep` | 1% (grown rat) or 0.3% per check for a newborn left alone | 52 kittens, 0.7 per 100 born | uncited: tuning guess. |
 | Walking speeds, steering, beds, perches | `sim/movement.js`, `sim/knowledge.js` | see code | | uncited: tuning guess (no scale in meters). |
+| Most cats that rest together | `sim/resting-spots.js` | `GROUP_LIMIT` 5, `PERCH_LIMIT` 2 | room for 3 to 5 cats in an outdoor shelter ([Alley Cat Allies](https://www.alleycat.org/outdoor-cat-cold-weather-tips/), advice, not a study); farm cats were asleep alone in 31.7% of observations and in bodily contact in 16% (Macdonald et al. 1987, as reported in Vitale 2022, *Animals* 12:126) | 5 is the top of the advice; 2 is a guess. See `docs/design/cats-sharing-a-spot.md`. |
 
 ### Differences to decide
 

@@ -46,9 +46,10 @@ import {
   litterOf,
   playAge,
 } from './disease-and-life-cycle.js';
-import { perchNear, senseWater, exploreTo, findWater, findWaterNow } from './knowledge.js';
+import { senseWater, exploreTo, findWater, findWaterNow } from './knowledge.js';
 import { tameTo, strangerNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
+import { freePerch } from './resting-spots.js';
 
 // can this cat, with its sight range, see another cat eating at the bowl? Eating means standing within 32 px of the bowl it came for
 // while meals are being taken there (step.js sets s.mealT; 15 ticks is the time between a cat's choices)
@@ -310,9 +311,9 @@ export function choose(cat, night) {
     !cat.nestPos &&
     SR() < 0.12 * TICK_SCALE
   ) {
-    const p = perchNear(cat.x, cat.y, 150);
+    const p = freePerch(cat, cat.x, cat.y, 150);
     if (p) {
-      cat.tgt = { k: 'perch', x: p.x + rnd(-2, 2), y: p.y + rnd(-2, 2) };
+      cat.tgt = { k: 'perch', x: p[0], y: p[1] };
       cat.perchT = Math.round(rnd(80, 220));
       return;
     }
@@ -337,7 +338,7 @@ export function choose(cat, night) {
   }
   // rain: get under cover
   if (wetness > 0.25 && cat.E > 45 && !underCover(cat)) {
-    const r = shelterFor(cat);
+    const r = shelterFor(cat, true);
     if (r) {
       cat.tgt = { k: 'shelter', x: r[0], y: r[1] };
       return;
@@ -386,7 +387,7 @@ export function choose(cat, night) {
       !(cat.bc < 0.8 && cat.E < 92 && cat.sp < 0.97)
     ) {
       const b = findBed(cat);
-      cat.tgt = { k: 'bed', x: b[0], y: b[1], with: b[2], t0: S.tick };
+      cat.tgt = { k: 'bed', x: b[0], y: b[1], with: b[2], t0: S.tick, room: b[3] };
       return;
     }
   }
