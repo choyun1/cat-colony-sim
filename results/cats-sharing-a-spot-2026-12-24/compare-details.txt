@@ -1,0 +1,66 @@
+adult-years                          358.914   355.531    -3.383 ± 16.507 
+extinct                                0.031     0.000    -0.031 ± 0.031 
+lowest                                30.812    29.125    -1.688 ± 2.011 
+uriCases per adult-yr                  1.227     0.937    -0.289 ± 0.056 *
+felvCases per adult-yr                 0.240     0.116    -0.124 ± 0.025 *
+coalWin per adult-yr                   0.193     0.111    -0.082 ± 0.018 *
+refuges per adult-yr                  11.120    10.540    -0.580 ± 0.993 
+fights per adult-yr                    1.829     2.338    +0.510 ± 0.135 *
+contests per adult-yr                 22.357    23.307    +0.949 ± 1.166 
+dispersed per adult-yr                 0.180     0.259    +0.079 ± 0.022 *
+catnaps per adult-yr                  32.325    34.984    +2.659 ± 1.493 
+plays per adult-yr                   211.174   133.379   -77.795 ± 7.043 *
+alloGr per adult-yr                   25.387    21.278    -4.108 ± 0.631 *
+cross per adult-yr                    56.481    71.822   +15.341 ± 5.189 *
+nestMoves per adult-yr                 0.339     0.401    +0.062 ± 0.018 *
+spotsFull per adult-yr                 0.000    22.455   +22.455 ± 1.862 *
+perchWaits per adult-yr                0.971     0.992    +0.021 ± 0.110 
+soak per adult-yr                      0.000     0.000    -0.000 ± 0.000 
+adD Adopted /100 ad-yr                 9.360     9.693    +0.333 ± 0.700 
+adD Cat flu /100 ad-yr                 0.943     0.978    +0.035 ± 0.122 
+adD Coyote /100 ad-yr                  3.082     2.408    -0.674 ± 1.449 
+adD Dehydration /100 ad-yr             0.000     0.011    +0.011 ± 0.011 
+adD Disease /100 ad-yr                 6.454     6.366    -0.088 ± 0.418 
+adD Dispersed /100 ad-yr              18.029    25.924    +7.895 ± 2.222 *
+adD FeLV /100 ad-yr                    3.220     1.280    -1.941 ± 0.342 *
+adD Fight injury /100 ad-yr            1.307     1.302    -0.005 ± 0.188 
+adD Hit by car /100 ad-yr              3.848     4.462    +0.615 ± 0.382 
+adD Killed by a dog /100 ad-yr         0.793     0.569    -0.224 ± 0.133 
+adD Old age /100 ad-yr                 0.088     0.054    -0.033 ± 0.036 
+adD Removed /100 ad-yr                 1.737     2.254    +0.516 ± 0.311 
+adD Starved /100 ad-yr                 4.160     5.599    +1.439 ± 0.917 
+kD Adopted /100 ad-yr                  4.176     4.320    +0.144 ± 0.280 
+kD Cat flu /100 ad-yr                 23.953    19.700    -4.253 ± 1.479 *
+kD Coyote /100 ad-yr                   1.836     0.982    -0.853 ± 0.541 
+kD Dehydration /100 ad-yr              0.000     0.028    +0.028 ± 0.021 
+kD Disease /100 ad-yr                 21.305    23.671    +2.367 ± 1.085 *
+kD FeLV /100 ad-yr                     8.164     5.130    -3.034 ± 0.982 *
+kD Fight injury /100 ad-yr             0.048     0.184    +0.136 ± 0.052 *
+kD Hit by car /100 ad-yr               0.760     0.903    +0.143 ± 0.150 
+kD Killed by a dog /100 ad-yr          1.003     1.006    +0.003 ± 0.121 
+kD Killed by a raccoon /100 ad-yr      3.532     2.808    -0.724 ± 0.269 *
+kD Killed by a rat /100 ad-yr          0.435     0.682    +0.247 ± 0.129 
+kD Killed by a tom /100 ad-yr          0.211     0.479    +0.268 ± 0.110 *
+kD Removed /100 ad-yr                  0.633     0.800    +0.167 ± 0.135 
+kD Starved /100 ad-yr                  5.131     4.858    -0.273 ± 1.152 
+kD Taken by a fox /100 ad-yr          10.989    11.719    +0.730 ± 1.302 
+kD Taken by a hawk or owl /100 ad-yr     3.764     3.933    +0.170 ± 0.327 
+Farmstead Cats, average o             68.164    66.802    -1.362 ± 5.328 
+Farmstead Cats at the end             73.250    64.875    -8.375 ± 9.785 
+Industrial lot Cats, average o        53.220    54.006    +0.786 ± 9.635 
+Industrial lot Cats at the end        56.750    43.625   -13.125 ± 12.163 
+Old city Cats, average o             131.374   134.432    +3.057 ± 4.102 
+Old city Cats at the end             138.125   148.750   +10.625 ± 8.498 
+Suburban edge Cats, average o         58.870    59.426    +0.556 ± 8.484 
+Suburban edge Cats at the end         54.625    46.500    -8.125 ± 10.239 
+[38.2, 54.5, 60.8, 65.2, 69.7, 70.5, 39.0, 58.9, 65.1, 65.1, 64.3, 63.2]
+---
+emig /100 ad-yr                       12.215    19.844    +7.629 ± 2.187 *
+pushLeft /100 ad-yr                    0.873     0.948    +0.075 ± 0.162 
+famLeft /100 ad-yr                     8.723    13.892    +5.169 ± 1.995 *
+pushMoves /100 ad-yr                  64.158    75.066   +10.908 ± 5.611 
+homeMoves /100 ad-yr                  84.718   108.103   +23.385 ± 7.072 *
+cmpCrowd /100 ad-yr                    1.961     3.033    +1.072 ± 0.477 *
+adoptDeclined /100 ad-yr              11.016    11.633    +0.617 ± 0.546 
+adults present, year 3                60.841    65.100    +4.259 ± 3.987 
+adults present, year 6                70.517    63.178    -7.339 ± 4.461 

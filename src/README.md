@@ -128,6 +128,7 @@ controls); `styles.css` is its style sheet.
 | `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
 | `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |
 | `sim/movement.js` | Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
+| `sim/resting-spots.js` | How many cats fit at a perch, a tree, a building or beside a friend, and where a cat goes when a spot is full. |
 | `sim/step.js` | step(): one tick of the whole world. |
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |

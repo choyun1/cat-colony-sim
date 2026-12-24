@@ -504,6 +504,7 @@
  * @property {Cat | null} [with] bed: the cat it will sleep beside
  * @property {number} [t0] bed, explore: tick when chosen
  * @property {number} [nap] bed: 1 for a short catnap
+ * @property {boolean} [room] bed: a picked place, given up if it fills first
  * @property {number} [urgent] drink: 1 when badly thirsty
  * @property {number} [bd] drink: closest it has come so far, px
  * @property {number} [bt] drink: tick when it last got closer

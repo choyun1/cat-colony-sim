@@ -22,6 +22,7 @@ sim/season-looks.js
 sim/reset.js
 sim/contests.js
 sim/decisions.js
+sim/resting-spots.js
 sim/movement.js
 sim/step.js
 sim/archive.js

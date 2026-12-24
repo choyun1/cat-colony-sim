@@ -145,7 +145,7 @@ import {
   annoyanceTotal,
   neighborComplains,
 } from './people.js';
-import { perchNear, wallBetween, learnAll, look, dailyPrune } from './knowledge.js';
+import { wallBetween, learnAll, look, dailyPrune } from './knowledge.js';
 import { spawnRat, ratStep } from './rats.js';
 import {
   rabbitStep,
@@ -161,6 +161,7 @@ import { woodsCover } from './season-looks.js';
 import { standing, resolveContest } from './contests.js';
 import { choose } from './decisions.js';
 import { envOf, underCover, nearestDry, unstick, moveAround } from './movement.js';
+import { freePerch, roomAt } from './resting-spots.js';
 import { archiveAdd, leaveBody, bodyNear, archiveDeath } from './archive.js';
 import { overlayGrids, record, RECORD_EVERY } from './overlays-and-records.js';
 
@@ -3639,12 +3640,24 @@ function checkTargetAndGroom(c, isNight) {
     c.tgt = null;
     c.dec = 0;
   }
-  // At its bed (within 6 px) it lies down, unless it is an intact, well
-  // fed adult in the mood for mating.
+  // Others may have taken the place it was heading for: then it chooses again.
   if (
     c.tgt &&
     c.tgt.k === 'bed' &&
-    Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < 6 &&
+    c.tgt.room &&
+    Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < 16 &&
+    !roomAt(c, c.tgt.x, c.tgt.y)
+  ) {
+    c.tgt = null;
+    c.dec = 0;
+    S.spotsFull = (S.spotsFull || 0) + 1;
+  }
+  // At its bed (within 6 px, or 2 px if it picked a place between other cats)
+  // it lies down, unless it is an intact, well fed adult in the mood for mating.
+  if (
+    c.tgt &&
+    c.tgt.k === 'bed' &&
+    Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < (c.tgt.room ? 2 : 6) &&
     !(
       P.gens &&
       !c.neut &&
@@ -3699,7 +3712,7 @@ function checkTargetAndGroom(c, isNight) {
     c.pl = 0;
     c.pcool = clockTicks(250);
     c.dec = 0;
-    if (tired && !c.fl && !inRoad(c.x, c.y) && !water(c.x, c.y)) {
+    if (tired && !c.fl && !inRoad(c.x, c.y) && !water(c.x, c.y) && roomAt(c, c.x, c.y)) {
       c.sleep = true;
       c.pose = poseFor(c, true);
       c.naps = (c.naps || 0) + 1;
@@ -3961,7 +3974,7 @@ function actOnTarget(c, move) {
     // bowl it is waiting for: once no stronger, hungry, unfriendly cat is
     // there (or the bowl is nearly empty) it goes down to eat or gives up.
   } else if (c.tgt.k === 'perch') {
-    if (Math.hypot(move.x - c.x, move.y - c.y) < 6) {
+    if (Math.hypot(move.x - c.x, move.y - c.y) < 2) {
       move.speed = 0;
       move.x = c.x;
       move.y = c.y;
@@ -4029,9 +4042,9 @@ function actOnTarget(c, move) {
     })()
   ) {
     const bowl = /** @type {FoodSpot} */ (c.tgt.s),
-      perch = perchNear(bowl.x, bowl.y, 75);
+      perch = freePerch(c, bowl.x, bowl.y, 75);
     if (perch) {
-      c.tgt = { k: 'perch', x: perch.x, y: perch.y, wait: bowl };
+      c.tgt = { k: 'perch', x: perch[0], y: perch[1], wait: bowl };
       c.perchT = 150;
       c.perchOn = 0;
       S.perchWaits = (S.perchWaits || 0) + 1;

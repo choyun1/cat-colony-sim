@@ -10,19 +10,11 @@ import { TY, DAY, P, SR, rnd, clamp, clockTicks, gauss } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, K } from './map/tiles.js';
 import { tileOf, tileOrigin, inRoad, inMeadow, patchAt, inWoods, water } from './routing.js';
-import {
-  wetNow,
-  inCrop,
-  safeSpot,
-  refuge,
-  seasonValue,
-  night,
-  dayNumber,
-  fieldSpot,
-} from './weather.js';
+import { wetNow, inCrop, safeSpot, seasonValue, night, dayNumber, fieldSpot } from './weather.js';
 import { express, founderGenes, founderCoat, coatOf } from './genetics.js';
 import { YEAR, WEAN_A, ADULT, poseFor } from './disease-and-life-cycle.js';
 import { underCover } from './movement.js';
+import { freeSpot, roomAt } from './resting-spots.js';
 
 // ---------- senses ----------
 // How far a cat sees, in px: 220 times its senses trait, x0.75 at night,
@@ -87,12 +79,15 @@ export const threatRange = (cat, night) =>
 // catnaps: an hour or two dozing somewhere fairly safe, for a cat that won't or can't go to bed properly
 // a nap lasts 4% to 9% of a day
 export const napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
-// Tries to take a nap: here and now if the spot is safe, on a perch, or
-// under cover by day; otherwise it heads for a refuge within 120 px to
-// nap there. Returns false if neither is possible.
+// Tries to take a nap: here and now if there is room and the spot is safe, on
+// a perch, or under cover by day; otherwise it heads for a refuge with room
+// within 120 px to nap there. Returns false if neither is possible.
 /** @param {Cat} cat */
 export function napTry(cat) {
-  if (safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) {
+  if (
+    (safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) &&
+    roomAt(cat, cat.x, cat.y)
+  ) {
     cat.sleep = true;
     cat.napT = S.tick + napLen(); // when it wakes
     cat.pose = poseFor(cat, false);
@@ -102,9 +97,17 @@ export function napTry(cat) {
     S.catnaps = (S.catnaps || 0) + 1;
     return true;
   }
-  const refugeSpot = refuge(cat, 120);
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 120);
   if (refugeSpot) {
-    cat.tgt = { k: 'bed', x: refugeSpot[0], y: refugeSpot[1], with: null, t0: S.tick, nap: 1 };
+    cat.tgt = {
+      k: 'bed',
+      x: refugeSpot[0],
+      y: refugeSpot[1],
+      with: null,
+      t0: S.tick,
+      nap: 1,
+      room: true,
+    };
     return true;
   }
   return false;
