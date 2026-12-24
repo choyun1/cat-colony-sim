@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feral colony simulator: results</title>
+<meta name="description" content="What usually happens to simulated feral cat colonies: results from many maps, by landscape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* colors and shapes follow the simulator page (src/styles.css) */
+:root{color-scheme:dark;--bg:#10181a;--panel:#18242a;--line:#2a3a40;--ink:#eef2ee;--mute:#9fb0ae;--acc:#ffd84d;--blue:#338ced;--orange:#e76624;--teal:#00a888;--violet:#9887ef;--good:#5fa777}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;padding:18px max(4vw,16px) 40px}
+main,header,footer{max-width:1320px;margin:0 auto}
+a{color:var(--acc)}
+h1{font:700 26px/1.1 Outfit,system-ui,sans-serif;margin:0 0 6px}
+h2{font:700 20px/1.2 Outfit,system-ui,sans-serif;margin:28px 0 10px}
+h3{font-size:15px;line-height:1.25;font-weight:600;margin:0 0 2px}
+header p{max-width:78ch;margin:0 0 6px}
+.mute,.about{color:var(--mute)}
+.about{font-size:13px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;grid-column:span 6}
+.w3{grid-column:span 3}.w4{grid-column:span 4}.w12{grid-column:span 12}.w12 table{min-width:660px}
+.tile b{display:block;font:700 32px/1.1 Outfit,system-ui,sans-serif}
+.tile span{font-size:13px;color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:4;background:var(--bg);padding:10px 0;margin-top:14px}
+.filters button{font:inherit;font-size:13px;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:#0003;color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:#e4ebe8;color:#14201d}
+button:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.small{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.small h4{margin:0;font-size:13px;font-weight:600}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+.gridline{stroke:var(--line)}.axis{stroke:#4a5c62}.cursor{stroke:var(--ink)}.zero{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
+.key{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13px;margin-top:8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.bars{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:13px}
+.bars i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:2px}
+.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.bars .head{grid-column:1/-1;font-weight:600;margin-top:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{font-weight:600}
+th:first-child,td:first-child,.text{text-align:left}
+details{margin-top:10px;font-size:13px}
+summary{cursor:pointer;color:var(--mute)}
+details .scroll{max-height:320px;overflow:auto;margin-top:6px}
+.in::before{content:"✓ ";color:var(--good)}
+.out::before{content:"! ";color:#fbb315;font-weight:700}
+#tip{position:fixed;z-index:9;background:#0b1214;border:1px solid #4a5c62;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.4;pointer-events:none;max-width:260px;white-space:pre-line}
+footer{margin-top:28px;font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media(max-width:1000px){.card{grid-column:span 12}.w3{grid-column:span 6}.small{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.small{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>What usually happens to a colony</h1>
+  <p id="summary"></p>
+  <p class="mute" id="run"></p>
+  <p><a href="../">Run the simulator</a></p>
+</header>
+<main>
+  <div class="grid" id="tiles"></div>
+  <h2>Cats over time</h2>
+  <div class="card" id="population"></div>
+  <div class="filters" id="lands" role="group" aria-label="Landscape for the charts below"></div>
+  <div id="sections"></div>
+</main>
+<footer id="notes"></footer>
+<div id="tip" hidden></div>
+<script type="application/json" id="data">/* @include data */</script>
+<script>
+/* @include charts.js */
+</script>
+</body>
+</html>

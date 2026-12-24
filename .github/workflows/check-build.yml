@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: node tools/build.mjs --check
+      # The same for the results page and the batch it shows.
+      - run: node tools/build-results.mjs --check
       # Files already reformatted (all but those in .prettierignore) must
       # stay in Prettier's format.
       - run: npm run format:check

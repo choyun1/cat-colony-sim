@@ -9,9 +9,11 @@
 // in the text can show as garbage. This script adds the same shell
 // (copied from what the artifact server sends, read 2026-12-20) so the
 // page looks the same on GitHub Pages as on claude.ai. The simulator text
-// itself is copied unchanged.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+// itself is copied unchanged. The results page (dashboard/index.html, from
+// tools/build-results.mjs) is a whole page already and goes to results/.
+import { copyFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [inputPath, outputDir] = process.argv.slice(2);
 if (!inputPath || !outputDir) {
@@ -38,6 +40,8 @@ const shellTail = '\n</body></html>\n';
 
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(join(outputDir, 'index.html'), shellHead + simulatorHtml + shellTail);
+mkdirSync(join(outputDir, 'results'), { recursive: true });
+copyFileSync(fileURLToPath(new URL('../dashboard/index.html', import.meta.url)), join(outputDir, 'results', 'index.html'));
 // GitHub Pages runs Jekyll on uploaded files unless this marker is present.
 writeFileSync(join(outputDir, '.nojekyll'), '');
 console.log(`wrote ${join(outputDir, 'index.html')} from ${inputPath}`);
