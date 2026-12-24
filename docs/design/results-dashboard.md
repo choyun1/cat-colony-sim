@@ -1,7 +1,7 @@
 # A results dashboard
 
-Status: proposed 2026-12-24, waiting for Cho's answers. No code yet. Written
-with AI help and under review.
+Status: accepted and built (2026-12-24); see "What came of it". Written with
+AI help and under review.
 
 ## In short
 
@@ -99,8 +99,8 @@ computing per map per simulated year, 4 maps at a time).
 - B. 100 maps per landscape, 400 in all: about 4 hours.
 
 The average number of cats differs between maps with a standard deviation of
-9 to 27 cats, by landscape (32-map test, years 3 to 6). So the standard error of a landscape's average
-would be about 2 to 5 cats with A and 1 to 3 with B.
+9 to 27 cats, by landscape (32-map test, years 3 to 6). So the standard error
+of a landscape's average would be about 2 to 5 cats with A and 1 to 3 with B.
 
 Recommendation: **A** first. The run can be extended to B later without
 repeating a map, since the script skips maps that are done.
@@ -113,3 +113,13 @@ repeating a map, since the script skips maps that are done.
    version. Pull request for Cho's review.
 3. The 100-map run, on the version that is on the site then. Before it starts,
    Cho gets the exact plan. Then the page is rebuilt with it.
+
+## What came of it
+
+**2026-12-24, Cho's answer: build it as recommended** (option A everywhere).
+Built the same day: `dashboard/` holds the page and `tools/build-results.mjs`
+fills it. Two things differ from the plan. The four numbers at the top are the
+cats at the end on each landscape. And the page checks itself: the script
+stops if cats at the start, plus those that joined, minus those that left or
+died, do not give the cats at the end on every map (cats away at the clinic
+to be neutered are allowed for).

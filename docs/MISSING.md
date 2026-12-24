@@ -17,5 +17,7 @@ the originals:
   by `make-test-page.mjs`, `smoke.mjs`, `fuzz.mjs` and `trace.mjs` in `tools/`.
 - `batch_default.js` and the paired comparison in `cmp.py`: replaced on
   2026-12-21 by `tools/batch.mjs`. Its output format differs; see its header.
+- The dashboard: replaced on 2026-12-24 by a new page, `dashboard/index.html`,
+  built by `tools/build-results.mjs` (`docs/design/results-dashboard.md`).
 - The `ftAJ/` baseline: version 74 was run again on 32 maps on 2026-12-21, in
   `results/v74-vs-current-2026-12-21/v74.jsonl`.

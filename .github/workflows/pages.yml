@@ -62,6 +62,8 @@ jobs:
           node tools/build.mjs --check
           npx playwright install --with-deps chromium
           node tools/smoke.mjs /tmp/colony.html
+      - name: Check that the results page matches its batch
+        run: node tools/build-results.mjs --check
       - name: Build the site
         run: node tools/build-pages.mjs /tmp/colony.html site
       - uses: actions/configure-pages@v5

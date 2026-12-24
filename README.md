@@ -102,6 +102,7 @@ node tools/build.mjs
 | [docs/design/](docs/design) | Design notes for the larger changes |
 | [notes/](notes/README.md) | Lab notebook: every change, test and result |
 | [results/](results) | Data from the test batches |
+| [dashboard/](dashboard) | The [results page](https://choyun1.github.io/cat-colony-sim/results/): what usually happens to a colony, built from one batch by `tools/build-results.mjs` |
 | [tools/](tools) and [tests/](tests) | Build, test and batch scripts, and the recorded runs they check against |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Project history up to 2026-12-19, and [what was lost](docs/MISSING.md) from that time |
 

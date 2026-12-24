@@ -10,8 +10,9 @@
     "smoke": "node tools/smoke.mjs",
     "fuzz": "node tools/fuzz.mjs",
     "batch": "node tools/batch.mjs",
+    "results": "node tools/build-results.mjs",
     "types:check": "tsc -p .",
-    "format:check": "prettier --check \"src/**/*.{js,css,html}\" tools/same-code.mjs"
+    "format:check": "prettier --check \"src/**/*.{js,css,html}\" dashboard/charts.js tools/same-code.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

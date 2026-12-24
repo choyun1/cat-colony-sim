@@ -38,7 +38,14 @@
 //            They are CUMULATIVE since the start, as in the old format:
 //            years 3 to 6 is years[5] minus years[2];
 //   seas     one snapshot per season: cats, adults, kittens, neutered
-//            adults, and cats of each personality type;
+//            adults, and cats of each personality type; since 2026-12-24
+//            also adult toms, adults with FeLV, with FIV and thin ones (body
+//            condition under 0.8), cats away at the clinic to be neutered
+//            (atClinic; the other counts leave them out), mice on the map, the adults' average
+//            traits, cats by coat color (black or blue, tabby, orange or
+//            cream, tortie or calico; "white" counts those with any white,
+//            whatever the color), and foodOut, the food put out in bowls
+//            since the start, in energy points;
 //   minC, maxC (fewest and most cats on any day), extinct (day the last
 //            cat died, or null).
 //
@@ -89,6 +96,7 @@ async function runMap(page, { land, seed, set, years }) {
       Object.assign(colony.P, { rix: 0 }, set, { land, seed });
       colony.reset();
       const S = () => colony.S;
+      const TRAITS = ['esc', 'cau', 'soc', 'tame', 'play', 'spd', 'sen', 'learn', 'ab'];
       const counters = () => {
         const out = {};
         for (const [key, value] of Object.entries(S())) {
@@ -104,14 +112,39 @@ async function runMap(page, { land, seed, set, years }) {
         const adults = cats.filter((c) => c.age >= colony.adultAge);
         const ty = colony.TY.map(() => 0);
         for (const c of cats) ty[c.t]++;
-        return { cats: cats.length, adults: adults.length, kits: cats.length - adults.length, neut: adults.filter((c) => c.neut).length, ty };
+        const count = (list, test) => list.filter(test).length;
+        const traits = {};
+        for (const trait of TRAITS) traits[trait] = adults.length ? adults.reduce((sum, c) => sum + c.tr[trait], 0) / adults.length : null;
+        const coats = { black: 0, tabby: 0, orange: 0, tortie: 0, white: 0 };
+        for (const c of cats) {
+          const name = c.coat.name;
+          coats[/tortie|torbie|calico/.test(name) ? 'tortie' : /orange|cream/.test(name) ? 'orange' : /tabby/.test(name) ? 'tabby' : 'black']++;
+          if (c.coat.white) coats.white++;
+        }
+        return {
+          cats: cats.length, adults: adults.length, kits: cats.length - adults.length, neut: count(adults, (c) => c.neut), ty,
+          toms: count(adults, (c) => !c.fem), felv: count(adults, (c) => c.felv), fiv: count(adults, (c) => c.fiv), thin: count(adults, (c) => c.bc < 0.8),
+          atClinic: (S().held || []).length, mice: S().mice || 0, foodOut: Math.round(foodOut), traits, coats,
+        };
+      };
+      // Food put out: every rise of more than 5 energy in one tick in all
+      // bowls together, with the food taken in for the night counted as
+      // still there. What was eaten in that same tick is missed.
+      let foodOut = 0;
+      const inBowls = () => S().act.reduce((sum, bowl) => sum + bowl.stock + (bowl.stash || 0), 0);
+      let bowlsBefore = inBowls();
+      const step = () => {
+        colony.step();
+        const now = inBowls();
+        if (now - bowlsBefore > 5) foodOut += now - bowlsBefore;
+        bowlsBefore = now;
       };
       const daysPerSeason = colony.P.slen;
       const totalDays = years * 4 * daysPerSeason;
       const samples = [];
       const out = { years: [], seas: [season()], minC: S().cats.length, maxC: S().cats.length, extinct: null };
       for (let day = 1; day <= totalDays; day++) {
-        for (let t = 0; t < colony.DAY; t++) colony.step();
+        for (let t = 0; t < colony.DAY; t++) step();
         const n = S().cats.length;
         samples.push(n);
         out.minC = Math.min(out.minC, n);
