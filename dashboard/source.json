@@ -1,5 +1,5 @@
 {
-  "batch": "results/default-2026-12-24/runs.jsonl",
-  "simulator": "28bc45e",
+  "batch": "results/default-100-maps-2026-12-24/runs.jsonl.gz",
+  "simulator": "ecee37d",
   "date": "2026-12-24"
 }
