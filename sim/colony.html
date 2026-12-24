@@ -174,7 +174,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   </div>
   <div class="stage">
     <div>
-      <div class="mapbox"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="x" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="cl">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="ia"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hudT" title="Show or hide the labels along the top of the map" aria-label="Show or hide map labels">Labels</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
+      <div class="mapbox"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="x" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="cl">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="ia"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hudT" title="Show or hide the sim info along the top of the map" aria-label="Show or hide sim info">Info</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
       <div class="row runbar">
         <button id="play" class="on">Pause</button>
         <div class="speed">
@@ -183,7 +183,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         </div>
         <button id="ff">Skip 10 days</button>
         <button id="reset" title="Replays this map and starting colony from day 1">Restart</button>
-        <button id="hudb" title="Shows or hides the day, head count, time, weather and map labels along the top of the map">Map labels: on</button>
+        <button id="hudb" title="Shows or hides the strip along the top of the map: day, head count, time, weather, and the map's seed and climate">Sim info: on</button>
         <button id="eco" title="Draws the map less often and gives the simulation less time per frame, so the computer runs cooler; high speeds will lag">Low power: off</button>
       </div>
       <div class="row runbar ovbar" id="ovbar"><span class="lab">Overlay</span>
@@ -14936,11 +14936,11 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   } catch (e) {
   }
   var hudLabel = () => {
-    $("hudb").textContent = hudOn ? "Map labels: on" : "Map labels: off";
+    $("hudb").textContent = hudOn ? "Sim info: on" : "Sim info: off";
     $("hudb").classList.toggle("on", hudOn);
     $("hud").classList.toggle("off", !hudOn);
     $("hudT").classList.toggle("off", !hudOn);
-    $("hudT").textContent = hudOn ? "Hide labels" : "Labels";
+    $("hudT").textContent = hudOn ? "Hide info" : "Info";
   };
   $("hudb").onclick = $("hudT").onclick = () => {
     hudOn = !hudOn;
