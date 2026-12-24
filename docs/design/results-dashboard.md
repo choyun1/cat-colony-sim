@@ -123,3 +123,8 @@ cats at the end on each landscape. And the page checks itself: the script
 stops if cats at the start, plus those that joined, minus those that left or
 died, do not give the cats at the end on every map (cats away at the clinic
 to be neutered are allowed for).
+
+**2026-12-24, the 100-map run:** 25 maps per landscape, 10 years. Cho said to
+stop there, because a limit on how many cats share a spot may change the
+numbers. The page shows this run until then
+(`notes/2026-12-24-100-map-run.md`).
