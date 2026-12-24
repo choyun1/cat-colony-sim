@@ -143,4 +143,4 @@ controls); `styles.css` is its style sheet.
 | `ui/inspect.js` | The inspect pane for the selected cat, info cards, following a cat. |
 | `ui/family.js` | Family tree and female lines over time. |
 | `ui/overlay-controls.js` | Overlay buttons. |
-| `ui/export-and-loop.js` | CSV export, map labels and low-power mode, the animation loop and startup. |
+| `ui/export-and-loop.js` | CSV export, the sim info strip and low-power mode, the animation loop and startup. |

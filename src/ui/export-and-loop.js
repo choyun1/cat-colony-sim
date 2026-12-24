@@ -1,4 +1,4 @@
-//# CSV export, map labels and low-power mode, the animation loop and startup.
+//# CSV export, the sim info strip and low-power mode, the animation loop and startup.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -274,18 +274,18 @@ function loop(now) {
     drawCharts();
   }
 }
-// ---------- map labels and low power ----------
+// ---------- sim info strip and low power ----------
 // Both choices are kept in the browser (localStorage) between visits.
 let hudOn = true;
 try {
   hudOn = localStorage.getItem('colonyHud') !== '0';
 } catch (e) {}
 const hudLabel = () => {
-  $('hudb').textContent = hudOn ? 'Map labels: on' : 'Map labels: off';
+  $('hudb').textContent = hudOn ? 'Sim info: on' : 'Sim info: off';
   $('hudb').classList.toggle('on', hudOn);
   $('hud').classList.toggle('off', !hudOn);
   $('hudT').classList.toggle('off', !hudOn);
-  $('hudT').textContent = hudOn ? 'Hide labels' : 'Labels';
+  $('hudT').textContent = hudOn ? 'Hide info' : 'Info';
 };
 $('hudb').onclick = $('hudT').onclick = () => {
   hudOn = !hudOn;
