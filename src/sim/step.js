@@ -43,6 +43,7 @@ import {
   patchAt,
   inWoods,
   water,
+  deepWater,
 } from './routing.js';
 import {
   weatherStep,
@@ -2713,12 +2714,16 @@ function moveCaretakersAndAdopters(dayShare) {
     if (person.id == null) person.id = S.nid++;
     if (!(person.kind === 'care' && person.wait > 0)) unstick(person, goalX, goalY, 200);
     const dist = Math.hypot(goalX - person.x, goalY - person.y) || 1;
+    // An adopter plans the walk around the water that is always there, and
+    // wades a flood's shallow edge. Blocked by it, they paced the bank until
+    // after dark (notes/2026-12-25-adopters-wade-floods.md).
     const [nextX, nextY] = moveAround(
       person.x,
       person.y,
       person.x + ((goalX - person.x) / dist) * Math.min(speed, dist),
       person.y + ((goalY - person.y) / dist) * Math.min(speed, dist),
       person,
+      person.kind === 'adopt' ? deepWater : water,
     );
     person.x = nextX;
     person.y = nextY;

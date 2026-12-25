@@ -458,3 +458,9 @@ export const inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), local
  * @param {number} y
  */
 export const water = (x, y) => gridAt(S && S.flood ? FM : WM, x, y) === 1;
+// in water that is there without a flood too: a flood's shallow edge does not count
+/**
+ * @param {number} x
+ * @param {number} y
+ */
+export const deepWater = (x, y) => gridAt(WM, x, y) === 1;
