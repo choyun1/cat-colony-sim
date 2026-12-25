@@ -174,3 +174,6 @@ everywhere) on a copy, then, after the results, put it in the sim.
   nest at the center of the same building.
 
 Numbers: `notes/2026-12-24-cats-sharing-a-spot.md`.
+
+**2026-12-25, litters.** At most 2 litters now share a nest, and only if their
+mothers are related or friends (`notes/2026-12-25-litters-per-nest.md`).

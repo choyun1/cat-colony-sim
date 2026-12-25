@@ -1,0 +1,33 @@
+A: results/adopters-wade-floods-2026-12-25/default-after.jsonl.gz
+B: default-after.jsonl.gz
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        90.2   83.9  -6.281 ± 5.996 
+Cats, average over the run             80.2   80.8  +0.553 ± 3.343 
+Cats, lowest                           31.3   28.7  -2.688 ± 2.296 
+Cats, highest                           123    125  +2.125 ± 4.963 
+Kittens born                            447    444   -3.531 ± 18.9 
+Kittens surviving to adulthood        0.347  0.365  +0.018 ± 0.014 
+Adults neutered at the end            0.564  0.592  +0.029 ± 0.030 
+Adopted                                46.2   47.5  +1.250 ± 1.874 
+Taken by animal control               7.906  9.281  +1.375 ± 1.623 
+Food eaten by bowl raiders             9936   9595      -341 ± 557 
+Litters per breeding queen per year   1.392  1.402  +0.010 ± 0.017 
+Average age at death, adults (years)  2.619  2.471  -0.148 ± 0.049 *
+Average tameness                      0.533  0.561  +0.028 ± 0.017 
+Average aggression                    0.426  0.447  +0.021 ± 0.016 
+Deaths: illness (all kinds)           0.559  0.527  -0.032 ± 0.016 
+Deaths: predators                     0.247  0.253  +0.005 ± 0.013 
+Deaths: starvation                    0.111  0.140  +0.030 ± 0.012 *
+Deaths: cars                          0.056  0.053  -0.003 ± 0.004 
+Deaths: fights and toms               0.020  0.021  +0.001 ± 0.002 
+Deaths: old age                       0.001  0.001  +0.000 ± 0.000 
+Share that are Bullys                 0.155  0.170  +0.014 ± 0.022 
+Share that are Gremlins               0.092  0.099  +0.008 ± 0.010 
+Share that are Bolds                  0.332  0.331  -0.001 ± 0.021 
+Share that are Mellows                0.110  0.118  +0.009 ± 0.019 
+Share that are Loners                 0.133  0.126  -0.008 ± 0.013 
+Share that are Hiders                 0.179  0.156  -0.023 ± 0.022 
+
+* |B - A| is at least 2 standard errors from zero

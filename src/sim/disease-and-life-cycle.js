@@ -285,10 +285,39 @@ export function momConfront(mother, intruder) {
     'Drove a ' + (animal.kind === 'raccoon' ? 'raccoon' : animal.kind) + ' away from her kittens',
   );
 }
+// Room for litters (notes/2026-12-25-litters-per-nest.md). At most 2 litters
+// share a nest, and only if their mothers are of one female line or friends:
+// queens were seen sharing nests and nursing in pairs, mostly mother and
+// daughter or littermates (Macdonald et al. 1987 and Izawa & Ono 1986, both as
+// reported in Vitale 2022, Animals 12:126).
+const LITTERS_PER_NEST = 2,
+  // nests closer than this, px, count as one. It is just over the 22 px within
+  // which a mother nurses, and makes a cat house (22 x 16 px) a single nest.
+  NEST_GAP = 24;
+
+// The nests that other mothers have kittens in now, or are moving them to.
+/**
+ * @param {Cat} mother
+ * @returns {{ owner: Cat, at: Point }[]}
+ */
+function nestsInUse(mother) {
+  /** @type {{ owner: Cat, at: Point }[]} */
+  const nests = [];
+  for (const other of S.cats) {
+    if (other === mother || other.dead || !other.nestPos) continue;
+    if (!litterOf(other).some(kitten => kitten.nest)) continue;
+    nests.push({ owner: other, at: other.nestPos });
+    if (other.moveNest && other.moveNest.to) nests.push({ owner: other, at: other.moveNest.to });
+  }
+  return nests;
+}
+
 // Picks a nest site for a mother, as [x, y], or null. Each candidate has a
 // value, less 1 point per 900 px from her: a nest of a queen of her own
 // female line within 260 px 1.4 (shared nests), a shed 1, a brush pile
 // 0.8, the woods' edge 0.7 (0.55 in the city), a hedgerow 0.6, home -0.1.
+// A place with no room for another litter is passed over. Home is the last
+// resort: if it is full, she nests up to 60 px from it.
 // avoid: a spot (an old nest) to keep at least 70 px from.
 /**
  * @param {Cat} mother
@@ -298,10 +327,29 @@ export function momConfront(mother, intruder) {
 export function findNest(mother, avoid) {
   const tileIndex = tileOf(mother.x, mother.y),
     [originX, originY] = tileOrigin(tileIndex),
-    layout = LY[tileIndex];
+    layout = LY[tileIndex],
+    inUse = nestsInUse(mother);
+  /** @type {(x: number, y: number) => boolean} */
+  const hasRoom = (x, y) => {
+    /** @type {Set<Cat>} */
+    const sharing = new Set();
+    for (const { owner, at } of inUse)
+      if (Math.hypot(at[0] - x, at[1] - y) < NEST_GAP) {
+        if (!sameLine(owner, mother) && friend(mother, owner) <= 0.1) return false;
+        sharing.add(owner);
+      }
+    return sharing.size < LITTERS_PER_NEST;
+  };
   /** @type {Point | null} */
-  let best = [mother.hx, mother.hy],
-    bestScore = -0.1 - Math.hypot(mother.hx - mother.x, mother.hy - mother.y) / 900;
+  let best = [mother.hx, mother.hy];
+  for (let attempt = 0; attempt < 12 && !hasRoom(best[0], best[1]); attempt++) {
+    const angle = SR() * 6.283,
+      distance = rnd(NEST_GAP, 60),
+      x = clamp(mother.hx + Math.cos(angle) * distance, 12, W - 12),
+      y = clamp(mother.hy + Math.sin(angle) * distance, 12, H - 12);
+    if (!water(x, y) && !inRoad(x, y)) best = [x, y];
+  }
+  let bestScore = -0.1 - Math.hypot(mother.hx - mother.x, mother.hy - mother.y) / 900;
   if (avoid && Math.hypot(best[0] - avoid[0], best[1] - avoid[1]) < 70) {
     best = null;
     bestScore = -1e9;
@@ -316,7 +364,7 @@ export function findNest(mother, avoid) {
     y = clamp(y, 12, H - 12);
     if (avoid && Math.hypot(x - avoid[0], y - avoid[1]) < 70) return;
     const score = value - Math.hypot(x - mother.x, y - mother.y) / 900;
-    if (score > bestScore && !water(x, y) && !inRoad(x, y)) {
+    if (score > bestScore && !water(x, y) && !inRoad(x, y) && hasRoom(x, y)) {
       bestScore = score;
       best = [x, y];
     }
@@ -329,12 +377,16 @@ export function findNest(mother, avoid) {
       Math.hypot(other.nestPos[0] - mother.x, other.nestPos[1] - mother.y) < 260
     )
       consider(other.nestPos[0] + rnd(-4, 4), other.nestPos[1] + rnd(-4, 4), 1.4);
+  // anywhere inside a building, at least 6 px from its walls so that the whole
+  // litter is inside; up to 12 tries to find a place with room
   for (const shed of layout.sheds)
-    consider(
-      originX + shed.x + shed.w / 2 + rnd(-shed.w * 0.25, shed.w * 0.25),
-      originY + shed.y + shed.h / 2 + rnd(-shed.h * 0.25, shed.h * 0.25),
-      1,
-    );
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const x = originX + shed.x + rnd(6, shed.w - 6),
+        y = originY + shed.y + rnd(6, shed.h - 6);
+      if (attempt < 11 && !hasRoom(x, y)) continue;
+      consider(x, y, 1);
+      break;
+    }
   for (const pile of layout.piles)
     consider(originX + pile[0] + pile[2] + 4, originY + pile[1], 0.8);
   // the point on the woods' ellipse (80% of the way out) facing her

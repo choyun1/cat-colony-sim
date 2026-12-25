@@ -1,0 +1,16 @@
+starved-before.jsonl 8 maps
+  female, no litter    starved  122  cat-years    1922  per 100 cat-years 6.3
+  kitten in nest       starved    8  cat-years     423  per 100 cat-years 1.9
+  kitten weaned        starved   61  cat-years     893  per 100 cat-years 6.8
+  kitten weaning       starved   40  cat-years     378  per 100 cat-years 10.6
+  mother, nest         starved   64  cat-years     143  per 100 cat-years 44.7
+  mother, weaning      starved  120  cat-years     138  per 100 cat-years 86.8
+  tom                  starved   65  cat-years    2436  per 100 cat-years 2.7
+starved-after.jsonl 8 maps
+  female, no litter    starved  209  cat-years    1901  per 100 cat-years 11.0
+  kitten in nest       starved   68  cat-years     426  per 100 cat-years 15.9
+  kitten weaned        starved  134  cat-years     980  per 100 cat-years 13.7
+  kitten weaning       starved  126  cat-years     380  per 100 cat-years 33.2
+  mother, nest         starved   87  cat-years     142  per 100 cat-years 61.1
+  mother, weaning      starved  177  cat-years     130  per 100 cat-years 135.9
+  tom                  starved  136  cat-years    2549  per 100 cat-years 5.3
