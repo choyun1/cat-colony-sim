@@ -446,7 +446,7 @@ function writeSummary() {
   byId('summary').textContent =
     `${all.maps} maps ran for ${YEARS} simulated years each, ${DATA.lands[LANDS[0]].maps} on each of ${LANDS.length} landscapes. ` +
     `Colonies started with about ${whole(fates.start)} cats and ended with a median of ${whole(fates.median)}. ` +
-    `${fates.grew} grew by more than a quarter, ${fates.shrank} shrank by more than a quarter, and ${fates.diedOut || 'none'} had no cats left at some point (strays can move in again).`;
+    `${fates.grew} grew by more than a quarter, ${fates.shrank} shrank by more than a quarter, and ${fates.diedOut || 'none'} ran out of cats${fates.diedOut ? ' at some point (strays can move in again)' : ''}.`;
   byId('run').textContent =
     `Every map used the simulator's default settings: caretakers feeding, steady trap-neuter-return, and animal control on. Simulator version ${DATA.source.simulator}, run on ${DATA.source.date}. Made with AI help and under review.`;
   byId('tiles').append(
