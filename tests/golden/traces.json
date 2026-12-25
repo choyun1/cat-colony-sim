@@ -1,6 +1,6 @@
 {
- "recordedFrom": "sim/colony.html at commit d6531b7 with uncommitted edits",
- "recordedAt": "2026-12-25T07:44:48.258Z",
+ "recordedFrom": "sim/colony.html at commit e3a877b with uncommitted edits",
+ "recordedAt": "2026-12-25T12:38:06.152Z",
  "checkpointEvery": 5,
  "cases": [
   {
@@ -1609,45 +1609,45 @@
     },
     {
      "day": 10,
-     "hash": "92cb965fe5d702adce9c8b90cacf4e54e954663f3650fceeded362cca71ff295",
-     "draws": 10291408,
+     "hash": "9642d7ab77186d6bd4a7954ddcbd4d5f548391cc6dbcdc33e9afe68e45733413",
+     "draws": 10853869,
      "cats": 52
     },
     {
      "day": 15,
-     "hash": "48a291c7a51cbaacf42e529fbf9cf84e4da1dbcda0a1976f0e9be69534466c2d",
-     "draws": 15540296,
-     "cats": 85
+     "hash": "125140233b1ca95088c6e33f73ee48df393144180d47f1577d4a2943169d0a3d",
+     "draws": 15988804,
+     "cats": 79
     },
     {
      "day": 20,
-     "hash": "08fc95b8ee916380466b462948f2f65bd6effbd8f988d548253b79a3d6a538d5",
-     "draws": 20743407,
-     "cats": 68
+     "hash": "5eada3962e26fc6c1eb1f5eb5223049cecf45acd4802af0bc9944de8ea9ef3de",
+     "draws": 21157411,
+     "cats": 70
     },
     {
      "day": 25,
-     "hash": "b58b3f49c6ebaf384057c1975dedb09d11dd871c363d6c8ca67ee51c25848e20",
-     "draws": 24978732,
-     "cats": 75
+     "hash": "503decdc5832de9176deea0c1603a557c8dc3d2b78decb218d08fd506ae43f70",
+     "draws": 25496523,
+     "cats": 71
     },
     {
      "day": 30,
-     "hash": "76a392211eea1311675051a2c8ddcb15c20d0954f9f36e0e886aa9d44a0c2e53",
-     "draws": 29039116,
-     "cats": 76
+     "hash": "499b45f641f0bb33794897961d753929a6e493f6ae9359bd08d493a8180a3588",
+     "draws": 29632946,
+     "cats": 74
     },
     {
      "day": 35,
-     "hash": "78e1ad54d6f8263eb50a0cd811a8253e284278eda5d214fe95a4941c15911467",
-     "draws": 31037178,
-     "cats": 94
+     "hash": "86793e269d4f2af724393320e358eef6dde166e33ee6f4523c3431102b47213e",
+     "draws": 32712787,
+     "cats": 79
     },
     {
      "day": 40,
-     "hash": "9fe7d15e9e8e5bbeb11120d67fde2a6f1ac4d7617969d7f849a8ff9b48b3a6e8",
-     "draws": 32375494,
-     "cats": 80
+     "hash": "8f849ce4e055dfeb7e888662fffb20dbc287226075faec83539e961698421bec",
+     "draws": 34015139,
+     "cats": 76
     }
    ]
   },

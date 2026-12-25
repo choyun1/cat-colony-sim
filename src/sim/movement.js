@@ -192,17 +192,19 @@ export function unstick(walker, goalX, goalY, every) {
 // av: side (1 or -1, 0 = none chosen); avN: wet steps on this side;
 // avL: how many before turning back; avT: dry steps to keep the side after
 // reaching dry ground. walker may be null (no memory: always side 1).
+// blocked says which points count as water: all of it, unless given.
 /**
  * @param {number} x
  * @param {number} y
  * @param {number} nextX
  * @param {number} nextY
  * @param {Walker | null} walker
+ * @param {(x: number, y: number) => boolean} [blocked]
  * @returns {Point}
  */
-export function moveAround(x, y, nextX, nextY, walker) {
-  if (water(x, y)) return [nextX, nextY]; // already wet (shouldn't happen): always allowed to wade out
-  if (!water(nextX, nextY)) {
+export function moveAround(x, y, nextX, nextY, walker, blocked = water) {
+  if (blocked(x, y)) return [nextX, nextY]; // already wet (shouldn't happen): always allowed to wade out
+  if (!blocked(nextX, nextY)) {
     // dry step: keep the chosen side for 60 more dry steps, then forget it
     if (walker) {
       if (/** @type {number} */ (walker.avT) > 0) /** @type {number} */ (walker.avT)--;
@@ -232,7 +234,7 @@ export function moveAround(x, y, nextX, nextY, walker) {
       sin = Math.sin(angle),
       turnedX = x + stepX * cos - stepY * sin,
       turnedY = y + stepX * sin + stepY * cos;
-    if (!water(turnedX, turnedY)) {
+    if (!blocked(turnedX, turnedY)) {
       if (walker) walker.avT = 60;
       return [turnedX, turnedY];
     }

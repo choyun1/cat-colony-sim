@@ -992,6 +992,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   var patchAt = (x, y) => LY[tileOf(x, y)];
   var inWoods = (x, y) => inEllipse(patchAt(x, y).woods, localX(x), localY(y));
   var water = (x, y) => gridAt(S && S.flood ? FM : WM, x, y) === 1;
+  var deepWater = (x, y) => gridAt(WM, x, y) === 1;
 
   // colony:sim/genetics.js
   var TRAITS = {
@@ -2729,9 +2730,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     S.rescues = (S.rescues || 0) + 1;
     return true;
   }
-  function moveAround(x, y, nextX, nextY, walker) {
-    if (water(x, y)) return [nextX, nextY];
-    if (!water(nextX, nextY)) {
+  function moveAround(x, y, nextX, nextY, walker, blocked = water) {
+    if (blocked(x, y)) return [nextX, nextY];
+    if (!blocked(nextX, nextY)) {
       if (walker) {
         if (walker.avT > 0) walker.avT--;
         else {
@@ -2752,7 +2753,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const side = walker ? walker.av : 1;
     for (let turn = 1; turn <= 8; turn++) {
       const angle = side * turn * 0.4, cos = Math.cos(angle), sin = Math.sin(angle), turnedX = x + stepX * cos - stepY * sin, turnedY = y + stepX * sin + stepY * cos;
-      if (!water(turnedX, turnedY)) {
+      if (!blocked(turnedX, turnedY)) {
         if (walker) walker.avT = 60;
         return [turnedX, turnedY];
       }
@@ -8706,7 +8707,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         person.y,
         person.x + (goalX - person.x) / dist * Math.min(speed, dist),
         person.y + (goalY - person.y) / dist * Math.min(speed, dist),
-        person
+        person,
+        person.kind === "adopt" ? deepWater : water
       );
       person.x = nextX;
       person.y = nextY;
