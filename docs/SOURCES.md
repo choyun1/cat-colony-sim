@@ -397,6 +397,13 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
   quoted (for example in a Canadian Veterinary Medical Association talk
   on multi-cat feeding, 2021). No primary measurement was read, so this
   is a soft figure.
+- **[Ruscoe 2023]** Ruscoe WA, et al. Effects of harvesting and stubble
+  management on abundance of pest rodents (*Mus musculus*) in a
+  conservation agriculture system. *Pest Manag Sci*.
+  https://doi.org/10.1002/ps.7670 . Read: the abstract and the passages on
+  burrows. At least 18 of 20 radio-tracked house mice that survived the
+  harvest kept burrows out in the paddocks; a fix taken by day was used to
+  find each mouse's home burrow.
 - Prey killed per cat per year is already checked by the reality-check
   panel against Loss et al. 2013 (139 to 329 mammals a year for unowned
   cats).
@@ -409,6 +416,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Energy use moving | `step` | + 0.018 x type speed per tick of moving (was 0.012) | about 8 energy a day for an adult that moves 30% of the day | uncited: tuning guess. |
 | Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
 | Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
+| Mice in the nest by day | `updatePrey` (`sim/step.js`) | a mouse out by day goes to its nest with chance 0.01 per 600-a-day tick, anywhere but on a road (in cover only until 2026-12-25), and stays until dusk unless scared | about 27% to 38% of mice are in a nest at a given moment of the day | open ground cited: house mice keep home burrows out in harvested paddocks (Ruscoe 2023). The chance is a tuning guess. |
 | Bird, rat | `BIRD_VALUE`, `RAT_VALUE`, `BIG_RAT_VALUE` | 1.4, 1.5 and 2.5 mice | | uncited: tuning guess. Written as multiples of a mouse since 2026-12-21, so they scale with it. |
 | Scared bird's flight | `BIRD_FLIGHT` (`sim/step.js`) | 170 px on average, spread like an exponential; then it lands again | nearly 3 times the 60 px at which it can take off | ratio cited: city birds flew about 23 m (preprint, doi 10.21203/rs.3.rs-3677253/v1) and took off about 8 m from a person (8.7 m, Díaz et al. 2022, doi 10.1016/j.scitotenv.2022.154401); search excerpts read. Applying it to cats is an assumption. Added 2026-12-25. |
 | Young rabbit | `rabbitMeal`, `YOUNG_WEIGHT` (`sim/rabbits.js`) | 75 to 220 g at 0.2 energy per gram, so 15 to 44 energy (4 to 11 mice) | up to a day and a half of a resting adult's use | size limit cited: cats rarely bring in cottontails over about 220 g (Paul & Friend 2020, abstract read). Energy per gram is a mouse's. Added 2026-12-22. |
