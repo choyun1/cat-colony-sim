@@ -1,0 +1,205 @@
+== base: 8 maps
+state                 %time starve*  %starv reserve   %<70%  Edelta      in      out  nurse
+male                   49.3     9.4    20.7    0.92     9.2 -0.0075    45.4    47.7     0.0
+no litter              18.9    11.3     9.5    0.94     8.4 +0.0018    38.8    39.8     0.0
+pregnant               13.1     3.9     2.3    0.96     5.3 -0.0043    38.4    40.0     0.0
+kittens in nest         5.1    85.2    19.4    0.70    47.1 -0.1243    48.7    81.2    15.7
+kittens weaning         4.6   148.7    30.6    0.64    55.4 -0.0013    50.8    46.3     2.8
+just after a litter     6.3    62.2    17.5    0.74    38.5 +0.0174    45.8    40.7     0.5
+neutered female         2.8     0.0     0.0    0.98     1.7 -0.0002    27.7    29.0     0.0
+* starvation deaths per 100 cat-years spent in that state; reserve = mean body reserve (max 1); Edelta = change in reserve per day
+
+starved intact females 524 of 661
+state when reserves last fell below 90% {'kittens in nest': 70, 'pregnant': 21, 'no litter': 6, 'kittens weaning': 2, 'just after a litter': 1, None: 0}
+state at death {'kittens weaning': 39, 'kittens in nest': 24, 'just after a litter': 22, 'no litter': 12, 'pregnant': 3}
+reserve lost, by state (average share) {'kittens in nest': 61, 'kittens weaning': 15, 'pregnant': 11, 'no litter': 7, 'just after a litter': 7}
+days from <90% to death, median 4 ; never had a litter/pregnancy % 2 ; FeLV % 7
+
+no litter
+
+== all: 8 maps
+state                 %time starve*  %starv reserve   %<70%  Edelta      in      out  nurse
+male                   44.1     8.3    25.6    0.93     8.6 -0.0079    46.2    49.0     0.0
+no litter              18.6     7.0     9.1    0.93     9.2 -0.0009    39.3    41.3     0.0
+pregnant               15.8     4.2     4.6    0.96     4.9 -0.0047    51.6    46.6     0.0
+kittens in nest         6.1    50.0    21.2    0.88    16.8 -0.0469    63.4    91.0    16.9
+kittens weaning         5.8    55.9    22.7    0.85    22.3 -0.0076    46.9    46.8     3.8
+just after a litter     8.4    28.6    16.7    0.88    17.1 +0.0036    42.2    42.0     0.6
+neutered female         1.3     0.0     0.0    0.99     1.0 -0.0001    27.7    28.8     0.0
+* starvation deaths per 100 cat-years spent in that state; reserve = mean body reserve (max 1); Edelta = change in reserve per day
+
+starved intact females 432 of 581
+state when reserves last fell below 90% {'kittens in nest': 52, 'pregnant': 25, 'no litter': 11, 'kittens weaning': 6, 'just after a litter': 4, None: 1}
+state at death {'kittens weaning': 31, 'kittens in nest': 28, 'just after a litter': 22, 'no litter': 12, 'pregnant': 6}
+reserve lost, by state (average share) {'kittens in nest': 47, 'pregnant': 18, 'kittens weaning': 17, 'no litter': 10, 'just after a litter': 8}
+days from <90% to death, median 4 ; never had a litter/pregnancy % 5 ; FeLV % 4
+
+no litter
+
+base
+  adults                        92.5 +/- 3.7
+  died /100 ay                  49.6 +/- 2.4
+  starved /100 ay               22.3 +/- 2.2
+  illness /100 ay               16.7 +/- 1.4
+  left /100 ay                  38.7 +/- 2.7
+  female starved /100           35.1 +/- 3.8
+  male starved /100              9.4 +/- 1.4
+  births a year                210.9 +/- 8.0
+  litters a year                65.2 +/- 2.3
+  litters /intact fem-yr         1.5 +/- 0.0
+  kittens died /100 born        69.7 +/- 2.8
+  kittens starved /100 born      2.8 +/- 0.5
+
+eatfirst.jsonl 8 pairs
+  adults                        92.5 ->    96.2     +3.7 +/- 3.8
+  died /100 ay                  49.6 ->    51.4     +1.8 +/- 2.6
+  starved /100 ay               22.3 ->    22.3     -0.0 +/- 3.5
+  illness /100 ay               16.7 ->    17.0     +0.3 +/- 2.1
+  left /100 ay                  38.7 ->    37.9     -0.8 +/- 4.2
+  female starved /100           35.1 ->    31.5     -3.6 +/- 5.2
+  male starved /100              9.4 ->    12.9     +3.5 +/- 2.8
+  births a year                210.9 ->   225.8    +14.9 +/- 10.4
+  litters a year                65.2 ->    69.0     +3.8 +/- 3.1
+  litters /intact fem-yr         1.5 ->     1.5     -0.0 +/- 0.0
+  kittens died /100 born        69.7 ->    71.6     +1.9 +/- 3.2
+  kittens starved /100 born      2.8 ->     4.1     +1.2 +/- 0.7
+
+eatfar.jsonl 8 pairs
+  adults                        92.5 ->    96.9     +4.4 +/- 3.6
+  died /100 ay                  49.6 ->    48.0     -1.6 +/- 3.6
+  starved /100 ay               22.3 ->    19.4     -3.0 +/- 2.6
+  illness /100 ay               16.7 ->    18.2     +1.6 +/- 1.5
+  left /100 ay                  38.7 ->    35.6     -3.1 +/- 3.8
+  female starved /100           35.1 ->    28.2     -6.9 +/- 3.4 *
+  male starved /100              9.4 ->     9.8     +0.4 +/- 1.5
+  births a year                210.9 ->   222.1    +11.2 +/- 12.8
+  litters a year                65.2 ->    68.3     +3.1 +/- 3.8
+  litters /intact fem-yr         1.5 ->     1.4     -0.1 +/- 0.0
+  kittens died /100 born        69.7 ->    72.2     +2.5 +/- 2.3
+  kittens starved /100 born      2.8 ->     3.8     +0.9 +/- 0.7
+
+store.jsonl 8 pairs
+  adults                        92.5 ->    93.6     +1.1 +/- 3.9
+  died /100 ay                  49.6 ->    50.9     +1.3 +/- 3.0
+  starved /100 ay               22.3 ->    22.3     -0.1 +/- 2.6
+  illness /100 ay               16.7 ->    17.0     +0.3 +/- 0.9
+  left /100 ay                  38.7 ->    36.6     -2.1 +/- 3.8
+  female starved /100           35.1 ->    32.2     -3.0 +/- 2.5
+  male starved /100              9.4 ->    12.6     +3.3 +/- 2.3
+  births a year                210.9 ->   205.7     -5.2 +/- 9.9
+  litters a year                65.2 ->    62.8     -2.4 +/- 3.1
+  litters /intact fem-yr         1.5 ->     1.4     -0.1 +/- 0.0 *
+  kittens died /100 born        69.7 ->    69.6     -0.1 +/- 0.9
+  kittens starved /100 born      2.8 ->     3.2     +0.3 +/- 0.9
+
+storeeat.jsonl 8 pairs
+  adults                        92.5 ->    92.7     +0.2 +/- 5.3
+  died /100 ay                  49.6 ->    50.0     +0.4 +/- 3.0
+  starved /100 ay               22.3 ->    21.9     -0.4 +/- 2.9
+  illness /100 ay               16.7 ->    15.6     -1.0 +/- 0.7
+  left /100 ay                  38.7 ->    40.7     +2.0 +/- 4.8
+  female starved /100           35.1 ->    30.2     -4.9 +/- 3.1
+  male starved /100              9.4 ->    13.5     +4.1 +/- 2.7
+  births a year                210.9 ->   212.6     +1.7 +/- 13.0
+  litters a year                65.2 ->    65.3     +0.1 +/- 3.8
+  litters /intact fem-yr         1.5 ->     1.4     -0.0 +/- 0.0
+  kittens died /100 born        69.7 ->    72.5     +2.8 +/- 0.6 *
+  kittens starved /100 born      2.8 ->     5.0     +2.2 +/- 0.8 *
+
+nomoves.jsonl 8 pairs
+  adults                        92.5 ->    96.8     +4.3 +/- 2.5
+  died /100 ay                  49.6 ->    53.0     +3.4 +/- 2.7
+  starved /100 ay               22.3 ->    25.6     +3.3 +/- 4.2
+  illness /100 ay               16.7 ->    15.9     -0.7 +/- 1.8
+  left /100 ay                  38.7 ->    37.4     -1.3 +/- 5.2
+  female starved /100           35.1 ->    40.2     +5.0 +/- 6.3
+  male starved /100              9.4 ->    12.3     +2.9 +/- 3.3
+  births a year                210.9 ->   217.0     +6.1 +/- 5.6
+  litters a year                65.2 ->    66.5     +1.2 +/- 1.4
+  litters /intact fem-yr         1.5 ->     1.5     -0.0 +/- 0.0
+  kittens died /100 born        69.7 ->    67.6     -2.1 +/- 3.7
+  kittens starved /100 born      2.8 ->     3.1     +0.2 +/- 1.0
+
+freemilk.jsonl 8 pairs
+  adults                        92.5 ->   102.8    +10.3 +/- 4.3 *
+  died /100 ay                  49.6 ->    51.9     +2.3 +/- 3.2
+  starved /100 ay               22.3 ->    24.2     +1.8 +/- 3.8
+  illness /100 ay               16.7 ->    15.4     -1.2 +/- 1.5
+  left /100 ay                  38.7 ->    43.7     +5.0 +/- 4.0
+  female starved /100           35.1 ->    31.5     -3.7 +/- 4.7
+  male starved /100              9.4 ->    15.7     +6.3 +/- 2.9 *
+  births a year                210.9 ->   253.1    +42.2 +/- 5.0 *
+  litters a year                65.2 ->    77.7    +12.4 +/- 2.1 *
+  litters /intact fem-yr         1.5 ->     1.4     -0.1 +/- 0.0
+  kittens died /100 born        69.7 ->    67.8     -1.9 +/- 3.1
+  kittens starved /100 born      2.8 ->     2.6     -0.2 +/- 0.8
+
+fewer.jsonl 8 pairs
+  adults                        92.5 ->    92.6     +0.1 +/- 4.3
+  died /100 ay                  49.6 ->    50.1     +0.5 +/- 4.0
+  starved /100 ay               22.3 ->    24.6     +2.2 +/- 4.7
+  illness /100 ay               16.7 ->    15.3     -1.3 +/- 1.4
+  left /100 ay                  38.7 ->    42.0     +3.3 +/- 6.3
+  female starved /100           35.1 ->    38.5     +3.4 +/- 6.0
+  male starved /100              9.4 ->    12.1     +2.7 +/- 3.1
+  births a year                210.9 ->   187.3    -23.6 +/- 9.8 *
+  litters a year                65.2 ->    58.1     -7.2 +/- 2.9 *
+  litters /intact fem-yr         1.5 ->     1.4     -0.1 +/- 0.0 *
+  kittens died /100 born        69.7 ->    64.6     -5.1 +/- 3.1
+  kittens starved /100 born      2.8 ->     3.8     +1.0 +/- 1.1
+
+morefood.jsonl 8 pairs
+  adults                        92.5 ->    99.8     +7.3 +/- 3.0 *
+  died /100 ay                  49.6 ->    47.9     -1.7 +/- 2.3
+  starved /100 ay               22.3 ->    20.1     -2.2 +/- 2.7
+  illness /100 ay               16.7 ->    17.3     +0.6 +/- 2.0
+  left /100 ay                  38.7 ->    32.0     -6.7 +/- 4.5
+  female starved /100           35.1 ->    32.9     -2.3 +/- 3.9
+  male starved /100              9.4 ->     8.9     -0.5 +/- 2.1
+  births a year                210.9 ->   214.9     +4.0 +/- 6.2
+  litters a year                65.2 ->    65.8     +0.6 +/- 1.8
+  litters /intact fem-yr         1.5 ->     1.4     -0.0 +/- 0.0
+  kittens died /100 born        69.7 ->    70.2     +0.5 +/- 3.2
+  kittens starved /100 born      2.8 ->     2.5     -0.3 +/- 0.5
+
+bowls4.jsonl 8 pairs
+  adults                        92.5 ->   104.0    +11.5 +/- 4.5 *
+  died /100 ay                  49.6 ->    46.8     -2.8 +/- 3.1
+  starved /100 ay               22.3 ->    19.6     -2.8 +/- 3.1
+  illness /100 ay               16.7 ->    18.0     +1.4 +/- 1.7
+  left /100 ay                  38.7 ->    30.6     -8.1 +/- 5.2
+  female starved /100           35.1 ->    31.7     -3.4 +/- 5.0
+  male starved /100              9.4 ->     8.6     -0.8 +/- 1.3
+  births a year                210.9 ->   229.7    +18.8 +/- 11.5
+  litters a year                65.2 ->    69.9     +4.7 +/- 3.5
+  litters /intact fem-yr         1.5 ->     1.5     +0.0 +/- 0.0
+  kittens died /100 born        69.7 ->    72.3     +2.6 +/- 2.8
+  kittens starved /100 born      2.8 ->     2.0     -0.8 +/- 0.6
+
+brave.jsonl 8 pairs
+  adults                        92.5 ->    94.8     +2.3 +/- 3.6
+  died /100 ay                  49.6 ->    51.4     +1.8 +/- 3.2
+  starved /100 ay               22.3 ->    25.0     +2.7 +/- 3.2
+  illness /100 ay               16.7 ->    15.5     -1.2 +/- 1.2
+  left /100 ay                  38.7 ->    42.7     +4.0 +/- 7.2
+  female starved /100           35.1 ->    40.3     +5.1 +/- 4.7
+  male starved /100              9.4 ->     9.9     +0.5 +/- 1.4
+  births a year                210.9 ->   214.2     +3.3 +/- 11.9
+  litters a year                65.2 ->    66.2     +1.0 +/- 3.3
+  litters /intact fem-yr         1.5 ->     1.5     +0.0 +/- 0.0
+  kittens died /100 born        69.7 ->    67.9     -1.8 +/- 2.0
+  kittens starved /100 born      2.8 ->     4.0     +1.1 +/- 1.0
+
+all.jsonl 8 pairs
+  adults                        92.5 ->   126.8    +34.3 +/- 5.9 *
+  died /100 ay                  49.6 ->    41.4     -8.2 +/- 1.8 *
+  starved /100 ay               22.3 ->    13.9     -8.4 +/- 2.9 *
+  illness /100 ay               16.7 ->    16.6     -0.1 +/- 1.6
+  left /100 ay                  38.7 ->    38.3     -0.3 +/- 4.9
+  female starved /100           35.1 ->    18.0    -17.1 +/- 3.5 *
+  male starved /100              9.4 ->     8.5     -0.9 +/- 2.3
+  births a year                210.9 ->   349.6   +138.8 +/- 22.2 *
+  litters a year                65.2 ->   107.1    +41.9 +/- 6.6 *
+  litters /intact fem-yr         1.5 ->     1.5     +0.1 +/- 0.0 *
+  kittens died /100 born        69.7 ->    74.3     +4.6 +/- 3.0
+  kittens starved /100 born      2.8 ->     3.1     +0.3 +/- 1.2
