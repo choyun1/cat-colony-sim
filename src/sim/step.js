@@ -475,8 +475,9 @@ function updatePrey(isNight, tileCount) {
         born.push([prey.x + rnd(-10, 10), prey.y + rnd(-10, 10), prey.fear * 0.5]);
       // Fear and fleeing. It checks for the nearest cat within 45 px every
       // other tick (every tick while running). Fear fades 0.2% a tick. By
-      // day it may rest in a nest (not in the open). It moves 0.3 px a tick
-      // by day and 0.55 at night.
+      // day it may rest in a nest, anywhere but on a road
+      // (notes/2026-12-25-mice-nest-on-open-ground.md). It moves 0.3 px a
+      // tick by day and 0.55 at night.
       let threat = /** @type {Cat | null} */ (null),
         threatDistSq = 1e9;
       const looksAround = prey.run || (S.tick + prey.id) % 2 === 0;
@@ -490,7 +491,7 @@ function updatePrey(isNight, tileCount) {
       prey.fear = (prey.fear || 0) * FEAR_LEFT;
       const dayShareNow = (S.tick % DAY) / DAY;
       if (isNight || dayShareNow < 0.08 || dayShareNow > nightStart() - 0.09) prey.nest = false;
-      else if (!prey.run && !prey.nest && habitatOf(prey) !== 2 && SR() < 0.01 * TICK_SCALE)
+      else if (!prey.run && !prey.nest && !inRoad(prey.x, prey.y) && SR() < 0.01 * TICK_SCALE)
         prey.nest = true;
       let speed = prey.nest ? 0 : isNight ? 0.55 : 0.3,
         goalX = prey.wx,
