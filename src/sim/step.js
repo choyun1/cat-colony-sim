@@ -287,6 +287,39 @@ function refillUntendedFood(supply) {
   if (P.scraps)
     for (const pile of S.dumps) pile.stock = Math.min(30, pile.stock + 0.4 * TICK_SCALE);
 }
+// How far a scared bird flies, on average, in px. City birds flew about 23 m
+// (standard deviation 26; preprint, doi 10.21203/rs.3.rs-3677253/v1), nearly 3
+// times the 8 m or so at which they take off from a person (8.7 m in Madrid,
+// doi 10.1016/j.scitotenv.2022.154401). The sim has no scale in meters, so
+// this keeps the ratio: they take off up to 60 px from a cat.
+const BIRD_FLIGHT = 170;
+// A bird scared by a cat flies away from it, give or take 0.8 radians, and
+// lands on dry ground off the road. Flights vary like an exponential, whose
+// standard deviation equals its mean, as in the study. Cats hunting it lose
+// it. False if the flight leaves the map
+// (notes/2026-12-25-scared-birds-land-again.md).
+/**
+ * @param {Prey} bird
+ * @param {Cat} cat
+ */
+function birdLandsAgain(bird, cat) {
+  const away = Math.atan2(bird.y - cat.y, bird.x - cat.x);
+  let landed = false;
+  for (let tries = 0; tries < 6 && !landed; tries++) {
+    const flight = -Math.log(1 - SR()) * BIRD_FLIGHT,
+      angle = away + rnd(-0.8, 0.8),
+      x = bird.x + Math.cos(angle) * flight,
+      y = bird.y + Math.sin(angle) * flight;
+    if (x < 5 || y < 5 || x > W - 5 || y > H - 5) break;
+    if (water(x, y) || inRoad(x, y)) continue;
+    bird.x = bird.wx = x;
+    bird.y = bird.wy = y;
+    landed = true;
+  }
+  for (const hunter of S.cats)
+    if (hunter.tgt && hunter.tgt.k === 'prey' && hunter.tgt.p === bird) hunter.tgt = null;
+  return landed;
+}
 // Mice, birds and rabbits for one tick: each moves, flees, breeds or
 // dies; mice wander in from the map edge; new birds arrive by day.
 /**
@@ -348,17 +381,19 @@ function updatePrey(isNight, tileCount) {
       // A bird stays 200 to 500 ticks, hopping 0.3 px a tick between spots
       // within 20 px. It flies off when a fast-moving cat (over 1.3 px a
       // tick, not in a hedge) comes within 16 to 60 px, or, 8% of the time
-      // each tick, when any cat is within 16 px.
+      // each tick, when any cat is within 16 px. It lands again nearby, or
+      // leaves for good if its flight takes it off the map.
       if (prey.bird) {
         prey.life--;
-        let threat = false;
+        let threat = /** @type {Cat | null} */ (null);
         near(catGrid, prey.x, prey.y, 60, (c, d2) => {
           const fast = (c.v || 0) > 1.3 && !c.inH;
           if (fast ? d2 > 256 && d2 < 3600 : d2 < 256 && SR() < 0.08) {
-            threat = true;
+            threat = c;
             return false;
           }
         });
+        if (threat && prey.life > 0 && birdLandsAgain(prey, threat)) continue;
         if (threat || prey.life <= 0) {
           prey.gone = 1;
           if (threat) S.birdsGone++;

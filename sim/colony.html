@@ -388,7 +388,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <p><b>Food.</b> The supply is split between caretaker stations (concentrated, predictable) and live mice. Mice wander, breed toward a carrying capacity in each habitat (half of it in the meadow across the road, a fifth in the woods), and bolt when they notice a cat. They notice a running cat from far off but a stalking one only up close, so cautious cats creep in and pounce while impulsive ones sprint and often lose the mouse. A mouse that sits still is hard to spot, especially in the meadow's tall grass, and only becomes visible from afar once it runs. When a cat pounces, the mouse may dodge (the dodge slider sets the base chance); an ambush on an unaware mouse cuts its odds, and a fresh mouse being chased raises them. Mice are wary too. Each mouse has a wariness that rises when it escapes a chase or a pounce, or when a neighbor is caught nearby, and fades over a few days; kittens of wary mice start half as wary. A wary mouse spots cats from farther off, sticks to cover (meadow, woods, hedgerows), and is less likely to dash into the open. Mice are mostly active at night and keep still by day, flee coyotes as well as cats, avoid the road, almost never cross it on purpose, swerve away from it when fleeing, and get run over if they do end up on it. The map is a window onto a larger countryside, not a walled box: a mouse that runs off the edge is gone, and another wanders in somewhere else along the edge, so prey can't be cornered against a wall. Each patch can hold mice in proportion to how much of each habitat it has, by area (grain fields densest, then meadow, cover, and open field), so roads and ponds that eat up land leave room for fewer mice. Mice also die of old age and other causes (about an eight-day lifespan here), and more of them die when a habitat is over capacity. Hunting cats deplete mice locally, which can set up predator-prey cycles. Hungry cats pick the best option they can see, weighing amount, distance, crowding, and the risk of crossing the road or entering the woods at night.</p>
     </details>
     <details><summary>Other food</summary>
-      <p><b>Other food.</b> Birds fly in during the day, peck around and leave; they don't breed here, so they are a steady inflow. They spot cats from farther than mice do and dodge more often, but are worth more. A trash spot by the house trickles out scraps that any cat can contest. Mice also drift in from outside, so a crashed population recovers. Hungry cats take more risks: the road and night woods count for less as their energy drops. With Caretakers and passers-by off, the bowls refill by themselves; switch off Bowls refill without caretakers as well and they stay empty, so the cats live only on what they hunt and scavenge.</p>
+      <p><b>Other food.</b> Birds fly in during the day, peck around and leave; they don't breed here, so they are a steady inflow. They spot cats from farther than mice do and dodge more often, but are worth more. A bird scared by a passing cat flies off and usually lands again elsewhere on the map; one that dodges a pounce leaves for good. A trash spot by the house trickles out scraps that any cat can contest. Mice also drift in from outside, so a crashed population recovers. Hungry cats take more risks: the road and night woods count for less as their energy drops. With Caretakers and passers-by off, the bowls refill by themselves; switch off Bowls refill without caretakers as well and they stay empty, so the cats live only on what they hunt and scavenge.</p>
     </details>
     <details><summary>Starvation</summary>
       <p><b>Starvation.</b> Running out of energy isn't instantly fatal. A cat then lives off its body reserves (about two days' worth for an adult, less for a kitten) and gets steadily weaker as they drain: slower, worse at pouncing, weaker in fights, more prone to illness and to cold. It dies only if the reserves run out. Hunger also changes behavior: a hungry cat values prey more, braves roads and people it would normally avoid, and is far more willing to escalate over food, bold and aggressive cats much more so than cautious ones. When there's nothing to eat in sight, a starving cat lies still to save energy rather than wandering. Once it eats well again it rebuilds its reserves, which takes extra food, so a recovering cat eats more than usual for a while.</p>
@@ -7089,6 +7089,22 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (P.scraps)
       for (const pile of S.dumps) pile.stock = Math.min(30, pile.stock + 0.4 * TICK_SCALE);
   }
+  var BIRD_FLIGHT = 170;
+  function birdLandsAgain(bird, cat) {
+    const away = Math.atan2(bird.y - cat.y, bird.x - cat.x);
+    let landed = false;
+    for (let tries = 0; tries < 6 && !landed; tries++) {
+      const flight = -Math.log(1 - SR()) * BIRD_FLIGHT, angle = away + rnd(-0.8, 0.8), x = bird.x + Math.cos(angle) * flight, y = bird.y + Math.sin(angle) * flight;
+      if (x < 5 || y < 5 || x > W - 5 || y > H - 5) break;
+      if (water(x, y) || inRoad(x, y)) continue;
+      bird.x = bird.wx = x;
+      bird.y = bird.wy = y;
+      landed = true;
+    }
+    for (const hunter of S.cats)
+      if (hunter.tgt && hunter.tgt.k === "prey" && hunter.tgt.p === bird) hunter.tgt = null;
+    return landed;
+  }
   function updatePrey(isNight, tileCount) {
     {
       const capacityScale = MK * P.food * (1 - P.share) / 0.4, miceCount = new Float32Array(tileCount * 4), habitatNow = (prey) => inCrop(prey.x, prey.y) ? 3 : inMeadow(prey.x, prey.y) ? 0 : inWoods(prey.x, prey.y) || prey.hedge || prey.hid ? 1 : 2, habitatOf = (prey) => prey.z ?? (prey.z = habitatNow(prey));
@@ -7116,14 +7132,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         if (prey.gone) continue;
         if (prey.bird) {
           prey.life--;
-          let threat2 = false;
+          let threat2 = null;
           near(catGrid, prey.x, prey.y, 60, (c, d2) => {
             const fast = (c.v || 0) > 1.3 && !c.inH;
             if (fast ? d2 > 256 && d2 < 3600 : d2 < 256 && SR() < 0.08) {
-              threat2 = true;
+              threat2 = c;
               return false;
             }
           });
+          if (threat2 && prey.life > 0 && birdLandsAgain(prey, threat2)) continue;
           if (threat2 || prey.life <= 0) {
             prey.gone = 1;
             if (threat2) S.birdsGone++;

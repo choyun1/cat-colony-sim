@@ -1,0 +1,33 @@
+A: /tmp/cf/before32.jsonl
+B: /tmp/cf/lands32.jsonl
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        75.9   77.1  +1.156 ± 6.067 
+Cats, average over the run             78.7   79.3  +0.670 ± 2.923 
+Cats, lowest                           29.3   27.2  -2.188 ± 1.807 
+Cats, highest                           126    129  +2.313 ± 4.340 
+Kittens born                            454    455   +1.938 ± 17.5 
+Kittens surviving to adulthood        0.361  0.358  -0.003 ± 0.008 
+Adults neutered at the end            0.547  0.552  +0.005 ± 0.026 
+Adopted                                46.4   46.3  -0.063 ± 1.901 
+Taken by animal control               8.438  9.000  +0.563 ± 1.348 
+Food eaten by bowl raiders             9414   9077      -337 ± 616 
+Litters per breeding queen per year   1.394  1.390  -0.004 ± 0.018 
+Average age at death, adults (years)  2.475  2.461  -0.014 ± 0.063 
+Average tameness                      0.546  0.542  -0.004 ± 0.013 
+Average aggression                    0.429  0.436  +0.007 ± 0.016 
+Deaths: illness (all kinds)           0.568  0.546  -0.022 ± 0.009 *
+Deaths: predators                     0.247  0.249  +0.001 ± 0.010 
+Deaths: starvation                    0.105  0.125  +0.020 ± 0.011 
+Deaths: cars                          0.052  0.056  +0.004 ± 0.003 
+Deaths: fights and toms               0.020  0.018  -0.002 ± 0.002 
+Deaths: old age                       0.001  0.000  -0.000 ± 0.000 
+Share that are Bullys                 0.167  0.159  -0.008 ± 0.019 
+Share that are Gremlins               0.085  0.099  +0.015 ± 0.018 
+Share that are Bolds                  0.312  0.321  +0.009 ± 0.020 
+Share that are Mellows                0.137  0.113  -0.024 ± 0.018 
+Share that are Loners                 0.153  0.125  -0.029 ± 0.022 
+Share that are Hiders                 0.145  0.182  +0.037 ± 0.021 
+
+* |B - A| is at least 2 standard errors from zero
