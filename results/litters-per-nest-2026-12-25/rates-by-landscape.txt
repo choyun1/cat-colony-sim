@@ -1,0 +1,85 @@
+adult-years per map                     All              366.12  368.01   +1.90 ± 15.32
+adult-years per map                     Farmstead        329.29  297.84  -31.45 ± 25.57
+adult-years per map                     Industrial lot   260.98  276.89  +15.91 ± 43.48
+adult-years per map                     Old city         580.26  590.64  +10.38 ± 22.69
+adult-years per map                     Suburban edge    293.93  306.68  +12.75 ± 29.78
+adult deaths /100 adult-yr              All               22.89   24.39   +1.50 ± 1.25
+adult deaths /100 adult-yr              Farmstead         19.01   20.37   +1.36 ± 2.36
+adult deaths /100 adult-yr              Industrial lot    23.27   25.77   +2.50 ± 3.05
+adult deaths /100 adult-yr              Old city          26.74   31.65   +4.90 ± 1.78
+adult deaths /100 adult-yr              Suburban edge     22.54   19.78   -2.75 ± 2.29
+adults starved /100 adult-yr            All                5.37    6.92   +1.55 ± 0.86
+adults starved /100 adult-yr            Farmstead          2.99    4.18   +1.19 ± 0.89
+adults starved /100 adult-yr            Industrial lot     5.07    5.99   +0.93 ± 1.90
+adults starved /100 adult-yr            Old city           7.89   12.86   +4.97 ± 1.75
+adults starved /100 adult-yr            Suburban edge      5.53    4.65   -0.88 ± 1.75
+adults ill /100 adult-yr                All                9.11    8.83   -0.28 ± 0.55
+adults ill /100 adult-yr                Farmstead          8.72    8.94   +0.22 ± 1.23
+adults ill /100 adult-yr                Industrial lot     8.51    9.62   +1.11 ± 1.35
+adults ill /100 adult-yr                Old city          11.73   10.22   -1.51 ± 0.93
+adults ill /100 adult-yr                Suburban edge      7.49    6.54   -0.95 ± 0.69
+adults left /100 adult-yr               All               23.15   25.67   +2.52 ± 2.11
+adults left /100 adult-yr               Farmstead         24.66   32.55   +7.88 ± 3.14
+adults left /100 adult-yr               Industrial lot    31.02   28.37   -2.65 ± 6.65
+adults left /100 adult-yr               Old city          14.63   18.43   +3.80 ± 2.54
+adults left /100 adult-yr               Suburban edge     22.28   23.34   +1.06 ± 3.18
+kittens starved /100 born               All                4.89    5.78   +0.89 ± 0.60
+kittens starved /100 born               Farmstead          4.18    4.97   +0.78 ± 0.77
+kittens starved /100 born               Industrial lot     6.42    6.73   +0.31 ± 1.28
+kittens starved /100 born               Old city           1.65    5.02   +3.37 ± 0.82
+kittens starved /100 born               Suburban edge      7.30    6.38   -0.92 ± 1.41
+kittens ill /100 born                   All               37.54   34.99   -2.55 ± 1.32
+kittens ill /100 born                   Farmstead         33.91   33.90   -0.01 ± 1.91
+kittens ill /100 born                   Industrial lot    32.19   33.95   +1.76 ± 1.75
+kittens ill /100 born                   Old city          51.85   40.89  -10.96 ± 2.41
+kittens ill /100 born                   Suburban edge     32.22   31.23   -0.99 ± 2.05
+kittens killed by predators /100 born   All               18.59   18.52   -0.07 ± 1.35
+kittens killed by predators /100 born   Farmstead         21.62   27.86   +6.24 ± 3.57
+kittens killed by predators /100 born   Industrial lot    23.86   21.36   -2.50 ± 2.40
+kittens killed by predators /100 born   Old city           3.35    4.12   +0.77 ± 0.35
+kittens killed by predators /100 born   Suburban edge     25.54   20.75   -4.79 ± 1.91
+kittens killed by toms /100 born        All                0.31    0.39   +0.08 ± 0.07
+kittens killed by toms /100 born        Farmstead          0.18    0.24   +0.06 ± 0.15
+kittens killed by toms /100 born        Industrial lot     0.04    0.14   +0.10 ± 0.09
+kittens killed by toms /100 born        Old city           0.98    1.10   +0.13 ± 0.20
+kittens killed by toms /100 born        Suburban edge      0.06    0.08   +0.03 ± 0.09
+kittens killed by rats /100 born        All                0.52    0.43   -0.09 ± 0.10
+kittens killed by rats /100 born        Farmstead          0.52    0.45   -0.07 ± 0.10
+kittens killed by rats /100 born        Industrial lot     0.42    0.39   -0.03 ± 0.33
+kittens killed by rats /100 born        Old city           1.03    0.75   -0.28 ± 0.23
+kittens killed by rats /100 born        Suburban edge      0.12    0.13   +0.01 ± 0.12
+FeLV cases /adult-yr                    All                0.12    0.04   -0.09 ± 0.03
+FeLV cases /adult-yr                    Farmstead          0.07    0.03   -0.03 ± 0.02
+FeLV cases /adult-yr                    Industrial lot     0.01    0.01   +0.00 ± 0.00
+FeLV cases /adult-yr                    Old city           0.38    0.08   -0.29 ± 0.08
+FeLV cases /adult-yr                    Suburban edge      0.04    0.02   -0.02 ± 0.01
+flu cases /adult-yr                     All                0.93    0.85   -0.08 ± 0.04
+flu cases /adult-yr                     Farmstead          0.89    0.83   -0.06 ± 0.06
+flu cases /adult-yr                     Industrial lot     0.85    0.84   -0.01 ± 0.14
+flu cases /adult-yr                     Old city           1.20    1.01   -0.19 ± 0.04
+flu cases /adult-yr                     Suburban edge      0.77    0.70   -0.07 ± 0.06
+milk to other litters /litter           All               34.00    9.76  -24.24 ± 2.80
+milk to other litters /litter           Farmstead         40.96   12.71  -28.26 ± 3.51
+milk to other litters /litter           Industrial lot    15.25    6.08   -9.17 ± 1.73
+milk to other litters /litter           Old city          55.93   10.64  -45.29 ± 2.64
+milk to other litters /litter           Suburban edge     23.86    9.62  -14.23 ± 2.14
+nest moves /litter                      All                1.11    1.09   -0.02 ± 0.02
+nest moves /litter                      Farmstead          1.15    1.09   -0.06 ± 0.04
+nest moves /litter                      Industrial lot     1.14    1.10   -0.04 ± 0.05
+nest moves /litter                      Old city           1.21    1.20   -0.02 ± 0.05
+nest moves /litter                      Suburban edge      0.93    0.97   +0.04 ± 0.06
+litters                                 All              136.06  135.28   -0.78 ± 5.49
+litters                                 Farmstead        117.62  101.50  -16.12 ± 7.74
+litters                                 Industrial lot    89.75  106.62  +16.88 ± 14.23
+litters                                 Old city         245.38  245.88   +0.50 ± 11.86
+litters                                 Suburban edge     91.50   87.12   -4.38 ± 7.04
+cats end                                All               90.19   83.91   -6.28 ± 6.00
+cats end                                Farmstead         82.25   59.75  -22.50 ± 13.29
+cats end                                Industrial lot    62.75   60.38   -2.38 ± 10.11
+cats end                                Old city         148.62  152.12   +3.50 ± 15.54
+cats end                                Suburban edge     67.12   63.38   -3.75 ± 7.86
+cats mean                               All               79.53   80.02   +0.50 ± 3.24
+cats mean                               Farmstead         70.25   62.59   -7.65 ± 5.49
+cats mean                               Industrial lot    55.38   60.16   +4.78 ± 8.93
+cats mean                               Old city         130.84  133.83   +2.99 ± 5.39
+cats mean                               Suburban edge     61.65   63.51   +1.86 ± 5.80
