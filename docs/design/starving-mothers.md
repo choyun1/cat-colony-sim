@@ -15,7 +15,7 @@ and sim mothers eat a quarter more. They also store nothing during pregnancy,
 which real cats do.
 
 Fixing the mothers alone does not lower starvation. Ten changes were tried one
-at a time, and none clearly lowered the total. Eight of them together halved
+at a time, and none clearly lowered the total. Six of them together halved
 starvation among females, with 37% more adults.
 
 Proposal: build the two mother changes that have sources, add more bowls for
