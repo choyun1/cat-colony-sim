@@ -385,7 +385,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   </div>
   <div class="topics" data-chapter-of="food-and-hunting" hidden>
     <details><summary>Food</summary>
-      <p><b>Food.</b> The supply is split between caretaker stations (concentrated, predictable) and live mice. Mice wander, breed toward a carrying capacity in each habitat (half of it in the meadow across the road, a fifth in the woods), and bolt when they notice a cat. They notice a running cat from far off but a stalking one only up close, so cautious cats creep in and pounce while impulsive ones sprint and often lose the mouse. A mouse that sits still is hard to spot, especially in the meadow's tall grass, and only becomes visible from afar once it runs. When a cat pounces, the mouse may dodge (the dodge slider sets the base chance); an ambush on an unaware mouse cuts its odds, and a fresh mouse being chased raises them. Mice are wary too. Each mouse has a wariness that rises when it escapes a chase or a pounce, or when a neighbor is caught nearby, and fades over a few days; kittens of wary mice start half as wary. A wary mouse spots cats from farther off, sticks to cover (meadow, woods, hedgerows), and is less likely to dash into the open. Mice are mostly active at night and keep still by day, flee coyotes as well as cats, avoid the road, almost never cross it on purpose, swerve away from it when fleeing, and get run over if they do end up on it. The map is a window onto a larger countryside, not a walled box: a mouse that runs off the edge is gone, and another wanders in somewhere else along the edge, so prey can't be cornered against a wall. Each patch can hold mice in proportion to how much of each habitat it has, by area (grain fields densest, then meadow, cover, and open field), so roads and ponds that eat up land leave room for fewer mice. Mice also die of old age and other causes (about an eight-day lifespan here), and more of them die when a habitat is over capacity. Hunting cats deplete mice locally, which can set up predator-prey cycles. Hungry cats pick the best option they can see, weighing amount, distance, crowding, and the risk of crossing the road or entering the woods at night.</p>
+      <p><b>Food.</b> The supply is split between caretaker stations (concentrated, predictable) and live mice. Mice wander, breed toward a carrying capacity in each habitat (half of it in the meadow across the road, a fifth in the woods), and bolt when they notice a cat. They notice a running cat from far off but a stalking one only up close, so cautious cats creep in and pounce while impulsive ones sprint and often lose the mouse. A mouse that sits still is hard to spot, especially in the meadow's tall grass, and only becomes visible from afar once it runs. The map shows mice the way you might see them: one in its nest or under a brush pile is not drawn, and one in tall grass, grain, a hedgerow or the woods is drawn faintly until it runs, so there are more mice than you see (the dashboard counts them all). Other animals in cover, cats included, are drawn a little faintly too; a followed or selected cat never is. When a cat pounces, the mouse may dodge (the dodge slider sets the base chance); an ambush on an unaware mouse cuts its odds, and a fresh mouse being chased raises them. Mice are wary too. Each mouse has a wariness that rises when it escapes a chase or a pounce, or when a neighbor is caught nearby, and fades over a few days; kittens of wary mice start half as wary. A wary mouse spots cats from farther off, sticks to cover (meadow, woods, hedgerows), and is less likely to dash into the open. Mice are mostly active at night and keep still by day, flee coyotes as well as cats, avoid the road, almost never cross it on purpose, swerve away from it when fleeing, and get run over if they do end up on it. The map is a window onto a larger countryside, not a walled box: a mouse that runs off the edge is gone, and another wanders in somewhere else along the edge, so prey can't be cornered against a wall. Each patch can hold mice in proportion to how much of each habitat it has, by area (grain fields densest, then meadow, cover, and open field), so roads and ponds that eat up land leave room for fewer mice. Mice also die of old age and other causes (about an eight-day lifespan here), and more of them die when a habitat is over capacity. Hunting cats deplete mice locally, which can set up predator-prey cycles. Hungry cats pick the best option they can see, weighing amount, distance, crowding, and the risk of crossing the road or entering the woods at night.</p>
     </details>
     <details><summary>Other food</summary>
       <p><b>Other food.</b> Birds fly in during the day, peck around and leave; they don't breed here, so they are a steady inflow. They spot cats from farther than mice do and dodge more often, but are worth more. A bird scared by a passing cat flies off and usually lands again elsewhere on the map; one that dodges a pounce leaves for good. A trash spot by the house trickles out scraps that any cat can contest. Mice also drift in from outside, so a crashed population recovers. Hungry cats take more risks: the road and night woods count for less as their energy drops. With Caretakers and passers-by off, the bowls refill by themselves; switch off Bowls refill without caretakers as well and they stay empty, so the cats live only on what they hunt and scavenge.</p>
@@ -6351,12 +6351,15 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
   };
   var lookOf = () => LOOKS[climName()] || LOOKS["New England"];
+  var woodsCoverNow = () => {
+    const yearShare = S ? yearPhase() : -1, look2 = lookOf();
+    return yearShare < 0 ? 1 : look2.ever + (1 - look2.ever) * kfAt(look2.den, yearShare);
+  };
   var woodsCover = () => {
     if (!S) return 1;
     if (S._wcT === S.tick) return S._wc;
-    const yearShare = yearPhase(), look2 = lookOf();
     S._wcT = S.tick;
-    return S._wc = yearShare < 0 ? 1 : look2.ever + (1 - look2.ever) * kfAt(look2.den, yearShare);
+    return S._wc = woodsCoverNow();
   };
 
   // colony:sim/reset.js
@@ -11712,6 +11715,37 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     g.fill();
   }
+  var mouseOutOfSight = (mouse) => mouse.hid || mouse.nest && !mouse.run;
+  var meadowCover = () => seasonValue([0.85, 1, 0.45, 0], 0.85);
+  var SMALL_FADE = 0.65;
+  var LARGE_FADE = 0.45;
+  function mouseOpacity(mouse) {
+    if (mouse.run) return 1;
+    const cover = mouse.z === 0 ? meadowCover() : mouse.z === 1 ? mouse.hedge ? 1 : woodsCoverNow() : mouse.z === 3 && !S.harvested ? 1 : 0;
+    return 1 - SMALL_FADE * cover;
+  }
+  function coverAt(x, y, large) {
+    if (inPile(x, y) || inHedge(x, y) || inShed(x, y)) return 1;
+    if (inWoods(x, y)) return woodsCoverNow();
+    const growth = inMeadow(x, y) ? meadowCover() : inCrop(x, y) && !S.harvested ? 1 : 0;
+    return large ? growth / 2 : growth;
+  }
+  var smallOpacity = (animal) => animal.run ? 1 : 1 - SMALL_FADE * coverAt(animal.x, animal.y, false);
+  var largeOpacity = (animal) => 1 - LARGE_FADE * coverAt(animal.x, animal.y, true);
+  var catOpacity = (cat) => cat.mc || cat === SEL || cat.perchOn ? 1 : largeOpacity(cat);
+  function drawFadedDots(g, list, color, radius, opacityOf) {
+    const byOpacity = /* @__PURE__ */ new Map();
+    for (const animal of list) {
+      const opacity = opacityOf(animal);
+      if (!byOpacity.has(opacity)) byOpacity.set(opacity, []);
+      byOpacity.get(opacity).push(animal);
+    }
+    for (const [opacity, animals] of byOpacity) {
+      g.globalAlpha = opacity;
+      drawDots(g, animals, color, radius);
+    }
+    g.globalAlpha = 1;
+  }
   var DEATH_COLORS = {
     Starved: "#d9a441",
     Dehydration: "#6ec1f0",
@@ -12201,37 +12235,42 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
       }
     if (zoomedOut) {
-      drawDots(
+      drawFadedDots(
         g,
-        S.prey.filter((p) => !p.bird && !p.rat && !p.rabbit && !p.gone),
+        S.prey.filter((p) => !p.bird && !p.rat && !p.rabbit && !p.gone && !mouseOutOfSight(p)),
         "#c9b79c",
-        markerSize(2.6)
+        markerSize(2.6),
+        mouseOpacity
       );
-      drawDots(
+      drawFadedDots(
         g,
         S.prey.filter((p) => p.rat && !p.gone && !p.hid),
         "#5b4a3f",
-        markerSize(3.4)
+        markerSize(3.4),
+        smallOpacity
       );
-      drawDots(
+      drawFadedDots(
         g,
         S.prey.filter((p) => p.rabbit && !p.gone),
         "#a8763e",
-        markerSize(4)
+        markerSize(4),
+        smallOpacity
       );
-      drawDots(
+      drawFadedDots(
         g,
         S.prey.filter((p) => p.bird && !p.gone),
         "#c4462f",
-        markerSize(3)
+        markerSize(3),
+        smallOpacity
       );
     } else {
       g.strokeStyle = "#5c5148";
       g.lineWidth = 1;
       for (const p of S.prey) {
-        if (p.gone) continue;
+        const isMouse = !p.bird && !p.rat && !p.rabbit;
+        if (p.gone || p.rat && p.hid || isMouse && mouseOutOfSight(p)) continue;
+        g.globalAlpha = isMouse ? mouseOpacity(p) : smallOpacity(p);
         if (p.rat) {
-          if (p.hid) continue;
           const z = p.big ? 1.5 : 1.1, cx2 = Math.cos(p.h), sx2 = Math.sin(p.h);
           g.fillStyle = p.run ? "#7d6a5c" : "#5b4a3f";
           g.beginPath();
@@ -12307,6 +12346,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         g.quadraticCurveTo(p.x - cx * 7 + sx * 2, p.y - sx * 7 - cx * 2, p.x - cx * 9, p.y - sx * 9);
         g.stroke();
       }
+      g.globalAlpha = 1;
     }
     if (!zoomedOut && !ovMode && P.ac && S.nbrs)
       for (const n of S.nbrs) {
@@ -12393,16 +12433,24 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     }
     if (zoomedOut)
       TY.forEach(
-        (t, i) => drawDots(
+        (t, i) => drawFadedDots(
           g,
           S.cats.filter((c) => c.t === i && !c.mc),
           t.col,
-          markerSize(5)
+          markerSize(5),
+          catOpacity
         )
       );
-    else for (const c of S.cats) if (!c.mc) drawCat(g, c);
-    if (!zoomedOut)
+    else
+      for (const c of S.cats)
+        if (!c.mc) {
+          g.globalAlpha = catOpacity(c);
+          drawCat(g, c);
+        }
+    g.globalAlpha = 1;
+    if (!zoomedOut) {
       for (const c of S.cats) {
+        g.globalAlpha = catOpacity(c);
         const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8, hx = c.x + Math.cos(c.head) * s * 1.25, hy = c.y + Math.sin(c.head) * s * 1.25;
         if (c.gr > 0 && !c.sleep) {
           const a = c.head + Math.sin(S.tick * 0.6 + c.id) * 0.9;
@@ -12449,6 +12497,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           g.stroke();
         }
       }
+      g.globalAlpha = 1;
+    }
     for (const c of S.mcs)
       if (!c.mc.end) zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c);
     drawScuffles(g, zoomedOut, markerSize);
@@ -12669,12 +12719,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           g.restore();
         }
     }
-    if (zoomedOut) drawDots(g, S.coys, "#c9a57a", markerSize(7));
-    else for (const k of S.coys) drawCoyote(g, k);
+    if (zoomedOut) drawFadedDots(g, S.coys, "#c9a57a", markerSize(7), largeOpacity);
+    else
+      for (const k of S.coys) {
+        g.globalAlpha = largeOpacity(k);
+        drawCoyote(g, k);
+      }
     if (zoomedOut) {
-      for (const a of S.wild) drawDots(g, [a], WILD[a.kind].col, markerSize(6));
+      for (const a of S.wild) drawFadedDots(g, [a], WILD[a.kind].col, markerSize(6), largeOpacity);
     } else
       for (const a of S.wild) {
+        g.globalAlpha = largeOpacity(a);
         if (a.kind === "dog") {
           drawDog(g, a);
           continue;
@@ -12775,6 +12830,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         }
         g.restore();
       }
+    g.globalAlpha = 1;
     for (const w of S.swoops) {
       const t = (S.tick - w.t) / 45, x = w.x - 60 + 120 * t, y = w.y - 30 + 60 * t;
       g.save();
@@ -14790,6 +14846,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const checkList = (kind, list) => {
       for (const thing of list || []) {
         if (thing.gone || thing.rat && thing.hid) continue;
+        if (kind === "prey" && !thing.bird && !thing.rat && !thing.rabbit && mouseOutOfSight(thing))
+          continue;
         const dist = Math.hypot(thing.x - x, thing.y - y);
         if (dist < nearestOtherDist) {
           nearestOtherDist = dist;

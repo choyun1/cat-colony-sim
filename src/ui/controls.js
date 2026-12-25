@@ -12,6 +12,7 @@ import { setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js'
 import { map, scale } from './looks.js';
 import { ui } from './charts-and-panels.js';
 import { drawCharts } from './dashboard.js';
+import { mouseOutOfSight } from './draw.js';
 import { updateInsp, setINFO, showInfo } from './inspect.js';
 
 // ---------- controls ----------
@@ -247,6 +248,8 @@ map.addEventListener('click', e => {
   const checkList = (kind, list) => {
     for (const thing of list || []) {
       if (thing.gone || (thing.rat && thing.hid)) continue;
+      if (kind === 'prey' && !thing.bird && !thing.rat && !thing.rabbit && mouseOutOfSight(thing))
+        continue;
       const dist = Math.hypot(thing.x - x, thing.y - y);
       if (dist < nearestOtherDist) {
         nearestOtherDist = dist;

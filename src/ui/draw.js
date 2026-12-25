@@ -9,8 +9,18 @@ import { view } from '../sim/view-hooks.js';
 import { SEL, S, floodBg, spdIx, busy, setFloodBg } from '../sim/shared-state.js';
 import { MRES } from '../sim/map/terrain.js';
 import { LY, WM, FM, MW, MH, W, H, K } from '../sim/map/tiles.js';
-import { tileOrigin } from '../sim/routing.js';
-import { seas, nightStart, night } from '../sim/weather.js';
+import { tileOrigin, inMeadow, inWoods } from '../sim/routing.js';
+import {
+  seas,
+  nightStart,
+  night,
+  seasonValue,
+  inCrop,
+  inPile,
+  inHedge,
+  inShed,
+} from '../sim/weather.js';
+import { woodsCoverNow } from '../sim/season-looks.js';
 import { WILD } from '../sim/wildlife.js';
 import { ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
 import { complaintThreshold, annoyanceTotal } from '../sim/people.js';
@@ -256,6 +266,64 @@ function drawDots(g, list, color, radius) {
     g.arc(thing.x, thing.y, radius, 0, 7);
   }
   g.fill();
+}
+// A mouse a person could not see: in a brush pile, or sitting in its nest.
+// It is not drawn and cannot be clicked.
+export const mouseOutOfSight = mouse => mouse.hid || (mouse.nest && !mouse.run);
+// how much tall meadow grass hides, 0 to 1: less in autumn and nothing in
+// winter, as for the cats (stillPreyRange in sim/cats.js)
+const meadowCover = () => seasonValue([0.85, 1, 0.45, 0], 0.85);
+// How solid to draw animals, 1 in the open. These numbers are choices by eye:
+// small animals go down to 0.35 in full cover, cats and other large ones to
+// 0.55, so that they can still be followed.
+const SMALL_FADE = 0.65,
+  LARGE_FADE = 0.45;
+// A mouse: faint in cover, solid in the open or while running. A cut field
+// hides nothing, and woods hide less with the leaves down.
+// mouse.z is its habitat: 0 meadow, 1 woods or cover, 2 open, 3 crop.
+function mouseOpacity(mouse) {
+  if (mouse.run) return 1;
+  const cover =
+    mouse.z === 0
+      ? meadowCover()
+      : mouse.z === 1
+        ? mouse.hedge
+          ? 1
+          : woodsCoverNow()
+        : mouse.z === 3 && !S.harvested
+          ? 1
+          : 0;
+  return 1 - SMALL_FADE * cover;
+}
+// how much the cover at a spot hides an animal, 0 to 1; grass and grain hide
+// a large one half as well
+function coverAt(x, y, large) {
+  if (inPile(x, y) || inHedge(x, y) || inShed(x, y)) return 1;
+  if (inWoods(x, y)) return woodsCoverNow();
+  const growth = inMeadow(x, y) ? meadowCover() : inCrop(x, y) && !S.harvested ? 1 : 0;
+  return large ? growth / 2 : growth;
+}
+// rats, rabbits and birds, solid while running
+const smallOpacity = animal =>
+  animal.run ? 1 : 1 - SMALL_FADE * coverAt(animal.x, animal.y, false);
+// coyotes, dogs, foxes, raccoons, opossums and skunks
+const largeOpacity = animal => 1 - LARGE_FADE * coverAt(animal.x, animal.y, true);
+// cats: a followed cat, the selected one and one up on a perch stay solid
+const catOpacity = cat => (cat.mc || cat === SEL || cat.perchOn ? 1 : largeOpacity(cat));
+// dots as in drawDots, each as solid as opacityOf says; animals of the same
+// opacity are drawn together
+function drawFadedDots(g, list, color, radius, opacityOf) {
+  const byOpacity = new Map();
+  for (const animal of list) {
+    const opacity = opacityOf(animal);
+    if (!byOpacity.has(opacity)) byOpacity.set(opacity, []);
+    byOpacity.get(opacity).push(animal);
+  }
+  for (const [opacity, animals] of byOpacity) {
+    g.globalAlpha = opacity;
+    drawDots(g, animals, color, radius);
+  }
+  g.globalAlpha = 1;
 }
 // the color of each cause of death on the deaths overlay (its key, under
 // the map, uses the same colors)
@@ -837,39 +905,45 @@ export function draw() {
       }
     }
   // prey: dots when zoomed out; otherwise rats (with tails), rabbits, birds
-  // and mice, each facing its heading p.h, lighter while running
+  // and mice, each facing its heading p.h, lighter while running. Mice out of
+  // sight are left out, and animals in cover are faint.
   if (zoomedOut) {
-    drawDots(
+    drawFadedDots(
       g,
-      S.prey.filter(p => !p.bird && !p.rat && !p.rabbit && !p.gone),
+      S.prey.filter(p => !p.bird && !p.rat && !p.rabbit && !p.gone && !mouseOutOfSight(p)),
       '#c9b79c',
       markerSize(2.6),
+      mouseOpacity,
     );
-    drawDots(
+    drawFadedDots(
       g,
       S.prey.filter(p => p.rat && !p.gone && !p.hid),
       '#5b4a3f',
       markerSize(3.4),
+      smallOpacity,
     );
-    drawDots(
+    drawFadedDots(
       g,
       S.prey.filter(p => p.rabbit && !p.gone),
       '#a8763e',
       markerSize(4),
+      smallOpacity,
     );
-    drawDots(
+    drawFadedDots(
       g,
       S.prey.filter(p => p.bird && !p.gone),
       '#c4462f',
       markerSize(3),
+      smallOpacity,
     );
   } else {
     g.strokeStyle = '#5c5148';
     g.lineWidth = 1;
     for (const p of S.prey) {
-      if (p.gone) continue;
+      const isMouse = !p.bird && !p.rat && !p.rabbit;
+      if (p.gone || (p.rat && p.hid) || (isMouse && mouseOutOfSight(p))) continue;
+      g.globalAlpha = isMouse ? mouseOpacity(p) : smallOpacity(p);
       if (p.rat) {
-        if (p.hid) continue;
         const z = p.big ? 1.5 : 1.1,
           cx = Math.cos(p.h),
           sx = Math.sin(p.h);
@@ -950,6 +1024,7 @@ export function draw() {
       g.quadraticCurveTo(p.x - cx * 7 + sx * 2, p.y - sx * 7 - cx * 2, p.x - cx * 9, p.y - sx * 9);
       g.stroke();
     }
+    g.globalAlpha = 1;
   }
   // neighbors: a small house badge (square with a roof) colored green to red by annoyance; a different shape from the
   // round and cross-shaped markers so it can't be mistaken for one, and hidden while an overlay is on so overlay marks stand alone
@@ -1042,18 +1117,26 @@ export function draw() {
   }
   if (zoomedOut)
     TY.forEach((t, i) =>
-      drawDots(
+      drawFadedDots(
         g,
         S.cats.filter(c => c.t === i && !c.mc),
         t.col,
         markerSize(5),
+        catOpacity,
       ),
     );
-  else for (const c of S.cats) if (!c.mc) drawCat(g, c);
+  else
+    for (const c of S.cats)
+      if (!c.mc) {
+        g.globalAlpha = catOpacity(c);
+        drawCat(g, c);
+      }
+  g.globalAlpha = 1;
   // marks by a cat's head: grooming strokes, sneezes (cat flu), a wound
   // (orange for an abscess), a heart for a queen in heat, a kitten carried
-  if (!zoomedOut)
+  if (!zoomedOut) {
     for (const c of S.cats) {
+      g.globalAlpha = catOpacity(c);
       const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8,
         hx = c.x + Math.cos(c.head) * s * 1.25,
         hy = c.y + Math.sin(c.head) * s * 1.25;
@@ -1102,6 +1185,8 @@ export function draw() {
         g.stroke();
       }
     }
+    g.globalAlpha = 1;
+  }
   // followed cats on top, then fight clouds, speech bubbles, and the
   // followed cats' yellow rings and names
   for (const c of S.mcs)
@@ -1346,12 +1431,17 @@ export function draw() {
   // coyotes, then wild animals: dogs have their own drawing; raccoons,
   // opossums, skunks and foxes share one body plan, to scale (PX_PER_CM),
   // with their own tails, ears and markings, and eyes that shine at night
-  if (zoomedOut) drawDots(g, S.coys, '#c9a57a', markerSize(7));
-  else for (const k of S.coys) drawCoyote(g, k);
+  if (zoomedOut) drawFadedDots(g, S.coys, '#c9a57a', markerSize(7), largeOpacity);
+  else
+    for (const k of S.coys) {
+      g.globalAlpha = largeOpacity(k);
+      drawCoyote(g, k);
+    }
   if (zoomedOut) {
-    for (const a of S.wild) drawDots(g, [a], WILD[a.kind].col, markerSize(6));
+    for (const a of S.wild) drawFadedDots(g, [a], WILD[a.kind].col, markerSize(6), largeOpacity);
   } else
     for (const a of S.wild) {
+      g.globalAlpha = largeOpacity(a);
       if (a.kind === 'dog') {
         drawDog(g, a);
         continue;
@@ -1462,6 +1552,7 @@ export function draw() {
       }
       g.restore();
     }
+  g.globalAlpha = 1;
   // swooping hawks and owls: a passing shadow
   for (const w of S.swoops) {
     const t = (S.tick - w.t) / 45,
