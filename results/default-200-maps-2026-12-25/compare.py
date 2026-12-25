@@ -1,0 +1,55 @@
+# usage: python3 compare.py   (from the repo root)
+# This run against the 100 maps from before the limit on cats sharing a spot
+# and before scared birds landed again, paired by landscape and seed, plus what
+# the 200 maps show on their own. Mean +- standard error over maps.
+import gzip, json, os, statistics as st
+
+HERE = 'results/default-200-maps-2026-12-25/runs.jsonl'
+OLD = 'results/default-100-maps-2026-12-24/runs.jsonl.gz'
+LANDS = ['Farmstead', 'Suburban edge', 'Industrial lot', 'Old city', None]
+DAY = 1200
+
+
+def read(path):
+    path = path if os.path.exists(path) else path + '.gz'
+    opener = gzip.open if path.endswith('.gz') else open
+    with opener(path, 'rt') as lines:
+        return {(m['land'], m['seed']): m for m in map(json.loads, lines)}
+
+
+def mean_se(values):
+    return st.mean(values), st.stdev(values) / len(values) ** 0.5
+
+
+# a cat-year here is one adult for 365 days of behavior, as on the results page
+def kills(kind):
+    return lambda m: m['years'][-1]['kills'][kind] / (m['years'][-1]['adT'] / DAY) * 365
+
+
+MEASURES = {
+    'cats at the end': lambda m: m['seas'][-1]['cats'],
+    'cats, average over the run': lambda m: st.mean(s['cats'] for s in m['seas'][1:]),
+    'birds killed per cat-year': kills('bird'),
+    'mice killed per cat-year': kills('mouse'),
+    'adults starved per 100 adult-years': lambda m: 100 * m['years'][-1]['adD'].get('Starved', 0) / (m['years'][-1]['adT'] / DAY / 40),
+    'adults that left per 100 adult-years': lambda m: 100 * m['years'][-1]['adD'].get('Dispersed', 0) / (m['years'][-1]['adT'] / DAY / 40),
+    'adults with FeLV at the end, %': lambda m: 100 * m['seas'][-1]['felv'] / max(1, m['seas'][-1]['adults']),
+}
+
+new, old = read(HERE), read(OLD)
+print(f'{len(new)} maps in the new run, {len(old)} in the old one')
+for land in LANDS:
+    keys = [k for k in new if land in (None, k[0])]
+    pairs = [k for k in keys if k in old]
+    ends = [new[k]['seas'][-1]['cats'] for k in keys]
+    starts = [new[k]['seas'][0]['cats'] for k in keys]
+    late = [new[k]['seas'][40]['cats'] - new[k]['seas'][24]['cats'] for k in keys]
+    print(f"\n{land or 'All'}: {len(keys)} maps, median end {st.median(ends)}, "
+          f"grew {sum(e > 1.25 * s for e, s in zip(ends, starts))}, shrank {sum(e < 0.75 * s for e, s in zip(ends, starts))}, "
+          f"ever under 10 {sum(new[k]['minC'] < 10 for k in keys)}, ever at 0 {sum(new[k]['minC'] == 0 for k in keys)}, "
+          f"year 6 to 10 {mean_se(late)[0]:+.1f} +- {mean_se(late)[1]:.1f}")
+    for name, measure in MEASURES.items():
+        value = mean_se([measure(new[k]) for k in keys])
+        change = mean_se([measure(new[k]) - measure(old[k]) for k in pairs])
+        before = st.mean(measure(old[k]) for k in pairs)
+        print(f'  {name}: {value[0]:.1f} +- {value[1]:.1f}; on the {len(pairs)} shared maps, was {before:.1f}, change {change[0]:+.1f} +- {change[1]:.1f}')

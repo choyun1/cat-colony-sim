@@ -128,3 +128,7 @@ to be neutered are allowed for).
 stop there, because a limit on how many cats share a spot may change the
 numbers. The page shows this run until then
 (`notes/2026-12-24-100-map-run.md`).
+
+**2026-12-25, the 200-map run:** after the limit on cats sharing a spot and the
+bird change, Cho asked for 200 maps: 50 per landscape, 10 years. The page shows
+this run (`notes/2026-12-25-200-map-run.md`).
