@@ -121,6 +121,14 @@ colonies still did not shrink without it. Numbers and limits:
 `notes/NOTES.md`, 2026-12-22. The simulator has no TVHR option, so Ireland
 2016's comparison would need new code.
 
+**Suburbs and farms, run 2026-12-25** (a newer version, so not comparable with
+the Old city runs): with newcomers, the number of cats on Suburban edge falls
+about as much as in the paper's small urban population (Table S9), to 67 ± 6% of
+untreated at 50% every half year against 68%, but only because there are fewer
+kittens. Farmstead shows no clear change with newcomers. Isolated colonies hold
+out at higher rates than the paper's. Numbers and limits:
+`notes/2026-12-25-neutering-suburbs-and-farms.md`.
+
 - **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
   free-roaming cat population requires high-intensity neutering in spatial
   contiguity to mitigate compensatory effects. *PNAS* 119(15):e2119000119.
