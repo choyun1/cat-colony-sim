@@ -1,0 +1,43 @@
+
+Farmstead birds 4895 per cat-year 12.0 mice per cat-year 393 birds present 6.5
+  end scared by another cat 42.0%, left by itself 38.5%, pounce missed 9.4%, caught 8.8%, scared by its hunter 1.0%, other (hawk, map) 0.3%
+  stage 2 sensed by a hungry cat 35.1%, 3 chosen 20.0%, 0 never sensed 15.8%, 1 sensed 10.9%, 4 pounced on 9.4%, 5 caught 8.8%
+  scare fast stn 22.7%, fast bed 17.9%, fast prey 17.8%, fast wander 10.2%, fast drink 6.0%, fast explore 3.2%, fast court 2.8%, fast play 2.7%, fast home 2.0%, close bed 1.8%
+  instead stn 29.3%, bird 24.8%, wander 18.3%, other prey 14.5%, explore 7.0%, patrol 2.8%, bed 1.3%, rest 0.9%, trap 0.7%, nothing 0.5%
+  pounces 889 caught 431 mean chance 0.51
+
+Suburban edge birds 4765 per cat-year 11.6 mice per cat-year 445 birds present 7.0
+  end left by itself 45.4%, scared by another cat 40.4%, caught 6.8%, pounce missed 6.4%, scared by its hunter 0.6%, other (hawk, map) 0.3%
+  stage 2 sensed by a hungry cat 42.7%, 1 sensed 15.9%, 0 never sensed 15.2%, 3 chosen 13.0%, 5 caught 6.8%, 4 pounced on 6.4%
+  scare fast stn 20.6%, fast bed 17.0%, fast prey 15.7%, fast wander 11.5%, fast drink 8.8%, fast explore 4.7%, fast play 2.8%, fast court 2.3%, close bed 2.1%, fast patrol 2.1%
+  instead stn 33.5%, bird 21.2%, wander 18.0%, other prey 15.1%, explore 6.0%, patrol 2.7%, bed 1.3%, rest 0.9%, trap 0.8%, nothing 0.6%
+  pounces 631 caught 324 mean chance 0.50
+
+Industrial lot birds 5108 per cat-year 10.4 mice per cat-year 432 birds present 6.1
+  end scared by another cat 53.0%, left by itself 33.0%, caught 7.1%, pounce missed 6.0%, scared by its hunter 0.6%, other (hawk, map) 0.2%
+  stage 2 sensed by a hungry cat 38.0%, 0 never sensed 16.8%, 3 chosen 16.4%, 1 sensed 15.7%, 5 caught 7.1%, 4 pounced on 6.0%
+  scare fast bed 22.8%, fast stn 17.0%, fast prey 12.5%, fast wander 12.2%, fast drink 7.4%, fast explore 5.0%, fast play 3.1%, fast court 2.6%, fast patrol 2.2%, close bed 1.9%
+  instead stn 32.3%, bird 20.2%, wander 20.0%, other prey 13.5%, explore 7.0%, patrol 3.3%, rest 1.1%, trap 1.1%, bed 1.1%, nothing 0.5%
+  pounces 669 caught 361 mean chance 0.53
+
+Old city birds 5769 per cat-year 0.6 mice per cat-year 5 birds present 6.7
+  end scared by another cat 64.8%, left by itself 32.6%, other (hawk, map) 1.5%, caught 0.5%, pounce missed 0.5%, scared by its hunter 0.1%
+  stage 2 sensed by a hungry cat 55.9%, 1 sensed 22.5%, 0 never sensed 17.1%, 3 chosen 3.5%, 5 caught 0.5%, 4 pounced on 0.5%
+  scare fast stn 29.8%, fast bed 19.3%, fast drink 14.9%, fast wander 9.5%, fast court 5.0%, fast play 3.2%, fast shade 2.7%, close bed 2.3%, fast explore 2.2%, fast home 2.0%
+  instead stn 78.5%, wander 16.1%, explore 2.3%, bird 1.7%, bed 0.5%, trap 0.4%, other prey 0.3%, rest 0.1%, patrol 0.1%, nothing 0.0%
+  pounces 57 caught 31 mean chance 0.49
+
+all birds 20537 per cat-year 7.7 mice per cat-year 280 birds present 6.6
+  end scared by another cat 50.8%, left by itself 37.1%, caught 5.6%, pounce missed 5.4%, other (hawk, map) 0.6%, scared by its hunter 0.6%
+  stage 2 sensed by a hungry cat 43.4%, 1 sensed 16.5%, 0 never sensed 16.3%, 3 chosen 12.8%, 5 caught 5.6%, 4 pounced on 5.4%
+  scare fast stn 23.3%, fast bed 19.5%, fast wander 10.7%, fast drink 10.1%, fast prey 9.9%, fast explore 3.6%, fast court 3.4%, fast play 3.0%, close bed 2.1%, fast shade 1.9%
+  instead stn 45.0%, wander 18.0%, bird 16.3%, other prey 10.3%, explore 5.4%, patrol 2.1%, bed 1.0%, trap 0.7%, rest 0.7%, nothing 0.4%
+  pounces 2246 caught 1147 mean chance 0.51
+    Suburban edge 1001 scared by other 0.37 killed 139 gone 992 cats 59
+    Industrial lot 1001 scared by other 0.48 killed 189 gone 1405 cats 73
+    Farmstead 1001 scared by other 0.38 killed 188 gone 1156 cats 87
+    Old city 1001 scared by other 0.71 killed 20 gone 2150 cats 147
+    Old city 1002 scared by other 0.58 killed 11 gone 1621 cats 98
+    Suburban edge 1002 scared by other 0.44 killed 185 gone 1270 cats 53
+    Farmstead 1002 scared by other 0.45 killed 243 gone 1408 cats 78
+    Industrial lot 1002 scared by other 0.58 killed 172 gone 1643 cats 81
