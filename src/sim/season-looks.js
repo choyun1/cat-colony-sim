@@ -383,15 +383,19 @@ export const lookOf = () => LOOKS[climName()] || LOOKS['New England'];
 // how much the woods hide a cat or a mouse: the evergreens plus whatever leaves the rest have on.
 // 0 to 1: the evergreen share plus the rest times how full the leaves
 // are (den). In New England midwinter that is 0.35; in full leaf, 1.
-// Always 1 with seasons off. Worked out once per tick.
+// Always 1 with seasons off. This one works it out afresh and saves nothing,
+// so drawing can use it without touching the simulation's state.
+export const woodsCoverNow = () => {
+  const yearShare = S ? yearPhase() : -1,
+    look = lookOf();
+  return yearShare < 0
+    ? 1
+    : look.ever + (1 - look.ever) * /** @type {number} */ (kfAt(look.den, yearShare));
+};
+// the same, worked out once per tick, for the simulation
 export const woodsCover = () => {
   if (!S) return 1;
   if (S._wcT === S.tick) return S._wc;
-  const yearShare = yearPhase(),
-    look = lookOf();
   S._wcT = S.tick;
-  return (S._wc =
-    yearShare < 0
-      ? 1
-      : look.ever + (1 - look.ever) * /** @type {number} */ (kfAt(look.den, yearShare)));
+  return (S._wc = woodsCoverNow());
 };
