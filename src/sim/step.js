@@ -102,7 +102,14 @@ import {
   hasPlotArmor,
   friend,
 } from './cats.js';
-import { classify, kidGenes, kidCoat, BODY_RESERVE, KITTEN_BODY_RESERVE } from './genetics.js';
+import {
+  classify,
+  kidGenes,
+  kidCoat,
+  BODY_RESERVE,
+  KITTEN_BODY_RESERVE,
+  PREGNANT_RESERVES,
+} from './genetics.js';
 import { isTom, sameLine, pickDadFrom, tomFight } from './toms-and-queens.js';
 import { WILD_START_COUNTS, WILD_KINDS, WILD, coverNear, denSpot, spawnWild } from './wildlife.js';
 import {
@@ -156,7 +163,14 @@ import {
   loseRabbit,
   catchRabbit,
 } from './rabbits.js';
-import { caretakerLifeDay, vacateHouse, caretakerLog, updateFoodScale } from './caretaker-lives.js';
+import {
+  caretakerLifeDay,
+  vacateHouse,
+  caretakerLog,
+  updateFoodScale,
+  bowlsInUse,
+  updateBowls,
+} from './caretaker-lives.js';
 import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
 import { woodsCover } from './season-looks.js';
 import { standing, resolveContest } from './contests.js';
@@ -2236,14 +2250,14 @@ function runCaretakerDay(dayShare) {
         caretaker.fill2 = day;
         // a stand-in puts out 85% of a normal fill, a neighbor 60%. A normal
         // fill is a day of 7 x Food x Share a tick, split over the patch's
-        // P.st bowls.
+        // bowls in use.
         const fillShare = caretaker.vacant ? 0.6 : 0.85;
         for (const bowl of S.act)
-          if (bowl.ti === caretaker.ti && bowl.q < P.st) {
+          if (bowl.ti === caretaker.ti) {
             bowl.stock = Math.min(
               STOCK_CAP * Math.max(1, caretaker.foodScale ?? 1),
               bowl.stock +
-                ((fillShare * 7 * P.food * P.share) / P.st) *
+                ((fillShare * 7 * P.food * P.share) / bowlsInUse(caretaker.ti)) *
                   DAY *
                   TICK_SCALE *
                   (caretaker.foodScale ?? 1),
@@ -2268,15 +2282,13 @@ function runCaretakerDay(dayShare) {
         // chance equal to their reliability they add 45% of a normal fill to
         // each low bowl (x their generosity, x1.15 in fall, x1.4 in winter).
         caretaker.went2 = true;
-        const lowBowls = S.act.filter(
-          bowl => bowl.ti === caretaker.ti && bowl.q < P.st && bowl.stock < 250,
-        );
+        const lowBowls = S.act.filter(bowl => bowl.ti === caretaker.ti && bowl.stock < 250);
         if (lowBowls.length && SR() < caretaker.rel) {
           for (const bowl of lowBowls)
             bowl.stock = Math.min(
               STOCK_CAP * 1.4 * Math.max(1, caretaker.foodScale ?? 1),
               bowl.stock +
-                ((0.45 * 7 * P.food * P.share) / P.st) *
+                ((0.45 * 7 * P.food * P.share) / bowlsInUse(caretaker.ti)) *
                   DAY *
                   TICK_SCALE *
                   caretaker.gen *
@@ -2306,6 +2318,8 @@ function runCaretakerDay(dayShare) {
           caretaker.done = false;
           caretaker.clk = 0;
           caretaker.rounds++;
+          updateFoodScale(caretaker);
+          updateBowls(caretaker);
           caretaker.x = caretaker.home[0];
           caretaker.y = caretaker.home[1];
           caretaker.age = 0;
@@ -2323,7 +2337,6 @@ function runCaretakerDay(dayShare) {
               }),
             [caretaker.home[0], caretaker.home[1], null],
           ];
-          updateFoodScale(caretaker);
           caretaker.seenToday = new Set();
           caretaker.seen2 = new Set();
           S.hum.push(caretaker);
@@ -2605,11 +2618,11 @@ function moveCaretakersAndAdopters(dayShare) {
         if (stopDist < 3 || (stopDist < 40 && person.bt > CARER_STUCK)) {
           person.best = null;
           const bowl = person.route[0][2];
-          if (bowl && P.care && bowl.q < P.st) {
+          if (bowl && P.care && bowl.q < bowlsInUse(person.ti)) {
             bowl.stock = Math.min(
               STOCK_CAP * seasonValue([1, 1, 1.15, 1.4], 1) * Math.max(1, person.foodScale ?? 1),
               bowl.stock +
-                ((7 * P.food * P.share) / P.st) *
+                ((7 * P.food * P.share) / bowlsInUse(person.ti)) *
                   DAY *
                   TICK_SCALE *
                   person.gen *
@@ -3270,23 +3283,28 @@ function moveOrLeaveWhenHungry(c) {
 // Reserves above normal are spent down over 14 days, and feed energy back
 // when it is under 70; with energy over 55, reserves below normal are
 // rebuilt (0.06 energy a tick at 80% efficiency). Death of old age past
-// the life span (1.5x with plot armor). Returns true if it died.
+// the life span (1.5x with plot armor). A pregnant cat stores more, up to
+// PREGNANT_RESERVES, and lives on it while she raises the kittens. Returns
+// true if it died.
 /** @param {Cat} c */
 function rebuildReserves(c) {
   // eating well rebuilds reserves (which costs energy, so a recovering cat has to eat more)
+  const pregnant = c.preg > 0,
+    raising = !!c.litter && litterOf(c).some(kitten => !kitten.dead && kitten.age < WEAN_A),
+    fullReserves = pregnant ? PREGNANT_RESERVES : 1;
   if (c.bc > 1) {
-    c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
-    if (c.E < 70) {
+    if (!pregnant && !raising) c.bc = Math.max(1, c.bc - (c.bc - 1) / (14 * DAY));
+    if (c.E < 70 && !pregnant) {
       const amount = Math.min(0.03 * TICK_SCALE, (c.bc - 1) * BODY_RESERVE);
       c.E += amount;
       c.bc -= amount / BODY_RESERVE;
     }
   }
-  if (c.bc < 1 && c.E > 55) {
+  if (c.bc < fullReserves && c.E > 55) {
     const amount = Math.min(0.06 * TICK_SCALE, c.E - 55);
     c.E -= amount;
     c.bc = Math.min(
-      1,
+      fullReserves,
       c.bc + (amount / (c.age < ADULT ? KITTEN_BODY_RESERVE : BODY_RESERVE)) * 0.8,
     );
     if (c.starving && c.bc > 0.6) {
@@ -5325,8 +5343,8 @@ export function step() {
     dayShare = (S.tick % DAY) / DAY,
     supply = 7 * P.food,
     tileCount = K * K;
-  // the bowls in use: the first P.st stations of each patch
-  S.act = S.stn.filter(s => s.q < P.st);
+  // the bowls in use: the first stations of each patch (bowlsInUse)
+  S.act = S.stn.filter(s => s.q < bowlsInUse(s.ti));
   // every 25 ticks, note each cat's energy (its last 72 readings, 3 days,
   // for the inspector's chart)
   if (S.tick % clockTicks(25) === 0)

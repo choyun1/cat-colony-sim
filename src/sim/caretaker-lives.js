@@ -79,13 +79,13 @@ export function caretakerLifeDay(carer) {
     if (trip && !carer.sub && SR() < carer.rel) {
       leftExtra = true;
       for (const station of S.act)
-        if (station.ti === carer.ti && station.q < P.st)
+        if (station.ti === carer.ti)
           station.stock = Math.max(
             station.stock,
             Math.min(
               STOCK_CAP * 1.6 * Math.max(1, carer.foodScale ?? 1),
               station.stock +
-                ((Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share) / P.st) *
+                ((Math.min(daysAway, 2) * 0.8 * 7 * P.food * P.share) / bowlsInUse(carer.ti)) *
                   DAY *
                   TICK_SCALE *
                   carer.gen *
@@ -158,6 +158,51 @@ export function updateFoodScale(carer) {
           FOOD_SCALE_MAX,
           Math.pow(Math.max(FEWEST_CATS, carer.lastSeen.size) / FOOD_SCALE_CATS, FOOD_SCALE_POWER),
         );
+}
+
+// A caretaker of a big colony sets out more bowls: one for every
+// CATS_PER_BOWL cats seen on the last 7 rounds, between the Number of
+// stations setting (2) and MOST_BOWLS, with the same food split over them.
+// A bowl is taken away only once BOWL_SLACK fewer cats are seen than it was
+// added for, so they do not come and go daily. All three numbers are guesses
+// (docs/design/starving-mothers.md).
+const CATS_PER_BOWL = 30,
+  MOST_BOWLS = 4,
+  BOWL_SLACK = 10;
+// How many of a patch's stations are in use.
+/**
+ * @param {number} tileIndex
+ * @returns {number}
+ */
+export function bowlsInUse(tileIndex) {
+  const carer = P.care && S.carers && S.carers[tileIndex];
+  return Math.max(P.st, (carer && carer.bowls) || 0);
+}
+// Sets caretaker.bowls at the start of a round, after updateFoodScale has
+// counted the cats. In the first 7 rounds it stays at the setting.
+/** @param {Caretaker} carer */
+export function updateBowls(carer) {
+  if (carer.rounds <= SEEN_ROUNDS || !carer.lastSeen) return;
+  const before = bowlsInUse(carer.ti),
+    bowlsFor = (/** @type {number} */ cats) =>
+      Math.min(MOST_BOWLS, Math.ceil(cats / CATS_PER_BOWL));
+  carer.bowls = Math.max(
+    bowlsFor(carer.lastSeen.size),
+    Math.min(before, bowlsFor(carer.lastSeen.size + BOWL_SLACK)),
+  );
+  const now = bowlsInUse(carer.ti);
+  if (now === before) return;
+  // food left in a bowl that is taken away goes to waste
+  for (const station of S.stn)
+    if (station.ti === carer.ti && station.q >= now)
+      station.stock = station.water = station.stash = 0;
+  S.act = S.stn.filter(station => station.q < bowlsInUse(station.ti));
+  caretakerLog(
+    carer,
+    now > before
+      ? 'Set out another bowl for the growing colony'
+      : 'Took a bowl away, with fewer cats about',
+  );
 }
 
 // Adds a line to the caretaker's diary shown in the page (the 7 latest).

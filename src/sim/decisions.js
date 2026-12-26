@@ -82,6 +82,12 @@ function catEatingAt(cat, bowl, sight) {
 // more ground in a day (NOTES.md, 2026-12-22).
 const FED_HUNTING = 0.1;
 
+// A mother with this much energy or less eats before she nurses again. Until
+// 2026-12-26 she went back to nurse with no energy at all while her reserves
+// were above 60%. Real mothers eat about twice as much while nursing; the
+// value is a guess (docs/design/starving-mothers.md).
+const NURSE_ENERGY = 30;
+
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 // Sets the cat's next goal (cat.tgt). The checks run in order of
 // urgency, and the first that applies wins: stay in bed, nap, leave the
@@ -239,10 +245,11 @@ export function choose(cat, night) {
       cat.nestPos = /** @type {Point} */ (cat.moveNest.to);
       cat.moveNest = null;
     }
-    // a nursing mother goes back to the nest every few hours, and sleeps there
+    // a nursing mother goes back to the nest every few hours, and sleeps
+    // there; with little energy she eats first
     if (
       S.tick - (cat.lastNurse || -1e9) > clockTicks(150) &&
-      (cat.E > 45 || cat.bc > 0.6) &&
+      cat.E > NURSE_ENERGY &&
       litterOf(cat).some(k => k.nest && k.age < NEST_A && k.E < 85)
     ) {
       view.say(cat, 'trill');
@@ -284,14 +291,10 @@ export function choose(cat, night) {
     cat.onGuard = 0;
   }
   // kittens out of the nest but not weaned, and hungry (energy under 60):
-  // nurse the hungriest, at most every 8 hours
+  // nurse the hungriest, at most every 8 hours, unless she has to eat first
   {
     const wk = litterOf(cat).filter(k => !k.nest && k.age < WEAN_A && k.E < 60);
-    if (
-      wk.length &&
-      S.tick - (cat.lastNurse || -1e9) > clockTicks(200) &&
-      (cat.E > 30 || cat.bc > 0.6)
-    ) {
+    if (wk.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && cat.E > NURSE_ENERGY) {
       const k = wk.reduce((a, b) => (a.E < b.E ? a : b));
       cat.tgt = { k: 'nurse', x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
       return;
@@ -530,20 +533,9 @@ export function choose(cat, night) {
   let /** @type {Goal | null} */ best = null,
     bestValue = 0.4;
   const nursing = cat.nestPos && litterOf(cat).some(k => k.nest && k.age < NEST_A),
-    // walking cost: 4 per 300 px; a nursing mother pays 1 more per 40 px
-    // beyond 150 px from her nest
+    // walking cost: 4 per 300 px
     /** @type {(x: number, y: number) => number} */
-    distanceCost = (x, y) =>
-      (Math.hypot(x - cat.x, y - cat.y) / 300) * 4 +
-      (nursing
-        ? Math.max(
-            0,
-            Math.hypot(
-              x - /** @type {Point} */ (cat.nestPos)[0],
-              y - /** @type {Point} */ (cat.nestPos)[1],
-            ) - 150,
-          ) / 40
-        : 0);
+    distanceCost = (x, y) => (Math.hypot(x - cat.x, y - cat.y) / 300) * 4;
   // How much risks and crowds count: x1 when energy is 70 or more, down
   // to x0.3 when starving (hunger overrides fear).
   const riskWeight = 0.3 + 0.7 * Math.min(1, cat.E / 70),

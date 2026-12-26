@@ -212,4 +212,10 @@ export function coatOf(coatGenes) {
 // starvation: once energy runs out a cat lives off its body reserves (about a week for an adult, a few days for a kitten), getting weaker, until it eats enough to rebuild them, or dies
 // (values and sources: docs/SOURCES.md, area 3)
 export const BODY_RESERVE = 180,
-  KITTEN_BODY_RESERVE = 50;
+  KITTEN_BODY_RESERVE = 50,
+  // How far a pregnant cat fills her reserves (1 is normal weight). Queens gain
+  // about 40% in pregnancy and use what is left after the birth, 60% of the
+  // gain, while nursing (Loveridge & Rivers 1989, cited in Small Animal Clinical
+  // Nutrition, 5th ed., ch. 22). That is a share of weight and this one of
+  // reserves, so the value is a guess (docs/design/starving-mothers.md).
+  PREGNANT_RESERVES = 1.4;
