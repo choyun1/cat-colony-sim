@@ -135,6 +135,8 @@ half year never lowers the number of cats, and isolated colonies no longer halve
 at any rate up to 50%. Old city keeps more of its cats than Suburban edge at
 every rate with newcomers; against Farmstead the gap is unclear. Numbers and
 limits: `notes/2026-12-26-neutering-old-city-rerun.md`.
+Caretakers feeding by colony size likely explain the change for isolated
+colonies at 50%, but not at 40%: `notes/2026-12-27-neutering-with-old-feeding.md`.
 
 - **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
   free-roaming cat population requires high-intensity neutering in spatial
