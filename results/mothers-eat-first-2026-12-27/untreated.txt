@@ -1,0 +1,69 @@
+8 maps
+state                 %time starve*  %starv reserve   %<70%  Edelta      in      out  nurse
+male                   51.5    11.9    22.3    0.92    10.1 -0.0088    45.4    48.0     0.0
+no litter              20.1    12.6     9.3    0.93    10.0 +0.0006    38.8    40.3     0.0
+pregnant               12.2     5.8     2.6    0.95     6.8 -0.0049    39.1    40.7     0.0
+kittens in nest         4.8    90.6    15.9    0.71    44.9 -0.1272    43.8    78.0    10.9
+kittens weaning         4.1   196.0    29.5    0.59    62.9 -0.0186    50.4    48.6     3.2
+just after a litter     5.7    98.2    20.3    0.70    44.6 +0.0180    46.6    41.2     0.3
+neutered female         1.7     2.0     0.1    0.98     2.5 -0.0014    28.0    29.2     0.0
+* starvation deaths per 100 cat-years spent in that state; reserve = mean body reserve (max 1); Edelta = change in reserve per day
+
+starved intact females 635 of 819
+state when reserves last fell below 90% {'kittens in nest': 74, 'pregnant': 15, 'no litter': 8, 'kittens weaning': 2, None: 0, 'just after a litter': 0}
+state at death {'kittens weaning': 38, 'just after a litter': 26, 'kittens in nest': 20, 'no litter': 12, 'pregnant': 3}
+reserve lost, by state (average share) {'kittens in nest': 59, 'kittens weaning': 18, 'pregnant': 10, 'no litter': 7, 'just after a litter': 7}
+days from <90% to death, median 4 ; never had a litter/pregnancy % 3 ; FeLV % 2
+
+no litter
+   in {'scraps': 18.7, 'bowl': 17.7, 'treat': 2.3, 'mouse': 0.1, 'rat': 0.0, 'bird': 0.0}
+   out {'resting rate': 29.6, 'walking: stn': 7.0, 'walking: bed': 3.7, 'walking: drink': 1.5, 'walking: wander': 1.4, 'rain': 1.0, 'fight injuries': 0.9, 'walking: home': 0.7, 'cold': 0.7, 'walking: shelter': 0.6, 'walking: play': 0.4}
+   t {'asleep': 11.2, 'moving: stn': 3.6, 'moving: bed': 1.9, 'still: wander': 1.1, 'still: bed': 0.9, 'moving: drink': 0.8, 'moving: wander': 0.7, 'still: stn': 0.6, 'still: shelter': 0.4, 'moving: home': 0.3, 'still: perch': 0.3}
+
+pregnant
+   in {'scraps': 18.3, 'bowl': 18.3, 'treat': 2.3, 'mouse': 0.1, 'rat': 0.0, 'bird': 0.0}
+   out {'resting rate': 29.8, 'walking: stn': 7.1, 'walking: bed': 3.8, 'walking: drink': 1.6, 'walking: wander': 1.3, 'rain': 1.0, 'fight injuries': 0.9, 'walking: home': 0.7, 'walking: shelter': 0.7, 'cold': 0.5, 'walking: shade': 0.4}
+   t {'asleep': 11.4, 'moving: stn': 3.7, 'moving: bed': 1.9, 'still: wander': 1.1, 'still: bed': 0.9, 'moving: drink': 0.8, 'moving: wander': 0.7, 'still: stn': 0.6, 'still: shelter': 0.4, 'still: perch': 0.3, 'moving: home': 0.3}
+
+kittens in nest
+   in {'bowl': 21.5, 'scraps': 17.7, 'treat': 4.4, 'mouse': 0.1, 'rat': 0.0, 'bird': 0.0}
+   out {'resting rate': 28.4, 'nursing': 10.9, 'birth': 10.2, 'walking: stn': 8.3, 'walking: den': 4.7, 'walking: defend': 4.0, 'walking: nurse': 3.2, 'walking: fetch': 3.1, 'walking: drink': 2.4, 'walking: bed': 1.8, 'fight injuries': 1.1}
+   t {'asleep': 5.2, 'moving: stn': 4.5, 'moving: den': 2.5, 'moving: defend': 2.2, 'moving: nurse': 1.7, 'moving: fetch': 1.6, 'moving: drink': 1.3, 'still: nurse': 1.3, 'moving: bed': 0.9, 'still: stn': 0.4, 'moving: wander': 0.3}
+
+kittens weaning
+   in {'bowl': 31.4, 'scraps': 15.5, 'treat': 3.4, 'mouse': 0.0, 'bird': 0.0}
+   out {'resting rate': 27.0, 'walking: stn': 9.7, 'walking: nurse': 3.4, 'nursing': 3.2, 'walking: drink': 2.3, 'walking: defend': 2.0, 'fight injuries': 1.5, 'walking: bed': 1.4, 'rain': 1.0, 'walking: den': 0.7, 'cold': 0.7}
+   t {'asleep': 8.6, 'moving: stn': 5.6, 'moving: nurse': 1.9, 'moving: drink': 1.3, 'still: nurse': 1.2, 'moving: defend': 1.1, 'moving: bed': 0.7, 'still: stn': 0.5, 'moving: den': 0.4, 'still: bed': 0.4, 'still: defend': 0.3}
+
+just after a litter
+   in {'bowl': 25.6, 'scraps': 18.3, 'treat': 2.6, 'mouse': 0.0, 'rat': 0.0, 'bird': 0.0}
+   out {'resting rate': 27.7, 'walking: stn': 8.7, 'walking: bed': 4.0, 'walking: drink': 1.7, 'fight injuries': 1.2, 'rain': 1.0, 'cold': 0.8, 'walking: wander': 0.7, 'walking: shelter': 0.5, 'walking: home': 0.5, 'walking: nurse': 0.5}
+   t {'asleep': 10.8, 'moving: stn': 4.9, 'moving: bed': 2.2, 'moving: drink': 1.0, 'still: bed': 0.7, 'still: stn': 0.7, 'still: wander': 0.6, 'moving: wander': 0.3, 'moving: shelter': 0.3, 'still: shelter': 0.3, 'moving: home': 0.3}
+
+base
+  adults                        93.5 +/- 3.0
+  died /100 ay                  52.5 +/- 3.3
+  starved /100 ay               27.3 +/- 3.5
+  illness /100 ay               12.6 +/- 1.1
+  left /100 ay                  43.3 +/- 4.1
+  female starved /100           43.8 +/- 5.0
+  male starved /100             12.1 +/- 2.0
+  births a year                201.9 +/- 10.9
+  litters a year                61.6 +/- 3.3
+  litters /intact fem-yr         1.4 +/- 0.0
+  kittens died /100 born        61.8 +/- 1.8
+  kittens starved /100 born      7.2 +/- 0.9
+
+after.jsonl 8 pairs
+  adults                        93.5 ->    95.5     +2.0 +/- 3.1
+  died /100 ay                  52.5 ->    47.4     -5.1 +/- 3.9
+  starved /100 ay               27.3 ->    22.7     -4.6 +/- 3.4
+  illness /100 ay               12.6 ->    12.2     -0.4 +/- 1.4
+  left /100 ay                  43.3 ->    52.0     +8.6 +/- 3.4 *
+  female starved /100           43.8 ->    28.7    -15.1 +/- 5.7 *
+  male starved /100             12.1 ->    15.6     +3.5 +/- 1.5 *
+  births a year                201.9 ->   239.2    +37.4 +/- 9.2 *
+  litters a year                61.6 ->    72.9    +11.3 +/- 2.8 *
+  litters /intact fem-yr         1.4 ->     1.5     +0.0 +/- 0.0
+  kittens died /100 born        61.8 ->    67.0     +5.2 +/- 2.4 *
+  kittens starved /100 born      7.2 ->    12.9     +5.7 +/- 1.7 *

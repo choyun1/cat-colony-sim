@@ -77,7 +77,7 @@ Each cat's traits `c.tr` are drawn from its genes `c.G` (heritability 0.45,
 | `rmap` | random map (from its use) | |
 | `food` | Food supply, x the default | |
 | `share` | Share of food from stations (the rest is mice) | 0 to 1 |
-| `st` | Number of stations | per colony |
+| `st` | Number of stations | per colony; the fewest, as big colonies get up to 4 (`bowlsInUse`) |
 | `cost` | Fight cost, x the prize | |
 | `dodge` | Mouse dodge chance | 0 to 1 |
 | `traf` | Traffic, x the default | |

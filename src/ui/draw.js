@@ -23,6 +23,7 @@ import {
 import { woodsCoverNow } from '../sim/season-looks.js';
 import { WILD } from '../sim/wildlife.js';
 import { ADULT, litterOf } from '../sim/disease-and-life-cycle.js';
+import { bowlsInUse } from '../sim/caretaker-lives.js';
 import { complaintThreshold, annoyanceTotal } from '../sim/people.js';
 import {
   overlayGrids,
@@ -847,9 +848,9 @@ export function draw() {
     }
   // feeding stations: blue bowls, filled in proportion to their stock (full at
   // 500 with a caretaker, 70 with bowls that refill on their own); faded
-  // when the station is not in use (s.q, its number in its patch, is P.st or more)
+  // when the station is not in use (s.q, its number in its patch, is bowlsInUse() or more)
   for (const s of S.stn) {
-    const on = s.q < P.st;
+    const on = s.q < bowlsInUse(s.ti);
     g.globalAlpha = on ? 1 : 0.25;
     g.fillStyle = '#3d7cc9';
     g.beginPath();
@@ -872,7 +873,7 @@ export function draw() {
   // saucers and troughs cats drink from
   if (P.heat && !zoomedOut) {
     for (const s of S.stn)
-      if (s.q < P.st && (s.water || 0) > 0.03) {
+      if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
         g.fillStyle = '#8fd3ff';
         g.beginPath();
         g.arc(s.x + 24, s.y + 8, 2 + 5 * s.water, 0, 7);

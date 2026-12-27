@@ -390,13 +390,13 @@
 // ---------- places: bowls, scraps and water ----------
 
 /**
- * A feeding station (S.stn). S.act holds the ones in use, the first P.st on
+ * A feeding station (S.stn). S.act holds the ones in use, the first bowlsInUse() on
  * each patch. The same objects are in both lists, and cats use them as keys
  * in what they know (Cat.kn, Cat.mem). Made by reset().
  * @typedef {object} Bowl
  * @property {number} x
  * @property {number} y
- * @property {number} q number within its patch, from 0; in use if below P.st
+ * @property {number} q number within its patch, from 0; in use if below bowlsInUse()
  * @property {number} ti patch (index into LY)
  * @property {number} stock food in it, in energy points (a cat's E)
  * @property {number} water water in it: 1 full, 0 dry
@@ -885,6 +885,7 @@
  *   cat was last seen within 250 px, by cat id; only the last 7 rounds
  * @property {number} [foodScale] food put out, as a multiple of a normal
  *   fill (updateFoodScale)
+ * @property {number} [bowls] bowls set out for the colony's size (updateBowls)
  * @property {number | null} [best] closest they have come to this stop, px
  * @property {number} [bt] ticks since they last got closer
  * @property {number} [av] going around water, as for a cat
