@@ -132,3 +132,7 @@ numbers. The page shows this run until then
 **2026-12-25, the 200-map run:** after the limit on cats sharing a spot and the
 bird change, Cho asked for 200 maps: 50 per landscape, 10 years. The page shows
 this run (`notes/2026-12-25-200-map-run.md`).
+
+**2026-12-27, the 200 maps again:** the same maps on the simulator with the
+limit of 2 litters per nest and mothers that eat first. The page shows this run
+(`notes/2026-12-27-200-map-rerun.md`).
