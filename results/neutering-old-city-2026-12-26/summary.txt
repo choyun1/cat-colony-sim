@@ -1,0 +1,102 @@
+== newcomers: all cats left, % of untreated
+Old city          10%: 112 +/-  4  20%: 115 +/-  4  30%: 111 +/-  6  40%: 114 +/-  4  50%: 107 +/-  5
+Suburban edge     10%:  86 +/- 10  20%:  90 +/-  7  30%:  87 +/-  5  40%:  67 +/- 14  50%:  67 +/-  6
+Farmstead         10%: 104 +/- 20  20%:  93 +/- 20  30%:  99 +/- 18  40%:  98 +/- 16  50%:  90 +/- 16
+Old city, Dec 22  10%: 110 +/-  4  20%: 104 +/-  3  30%: 104 +/-  3  40%:  87 +/-  9  50%:  93 +/-  5
+Miller, year 50   10%:  96         20%:  86         30%:  67         40%:  52         50%:  44       
+  Old city minus Suburban edge    10%:  +26 +/- 11*  20%:  +25 +/-  8*  30%:  +24 +/-  7*  40%:  +46 +/- 14*  50%:  +40 +/-  8*
+  Old city minus Farmstead        10%:   +8 +/- 20   20%:  +22 +/- 21   30%:  +12 +/- 19   40%:  +16 +/- 16   50%:  +16 +/- 16 
+  Old city minus Old city, Dec 22 10%:   +2 +/-  6   20%:  +11 +/-  5*  30%:   +7 +/-  6   40%:  +27 +/- 10*  50%:  +14 +/-  7*
+
+== newcomers: adults left, % of untreated
+Old city          10%: 129 +/-  5  20%: 138 +/-  5  30%: 146 +/-  7  40%: 151 +/-  4  50%: 146 +/-  7
+Suburban edge     10%: 101 +/- 10  20%: 111 +/-  7  30%: 111 +/-  8  40%:  94 +/- 18  50%:  96 +/-  8
+Farmstead         10%: 120 +/- 24  20%: 113 +/- 26  30%: 124 +/- 25  40%: 130 +/- 22  50%: 125 +/- 24
+Old city, Dec 22  10%: 125 +/-  4  20%: 132 +/-  3  30%: 133 +/-  3  40%: 114 +/- 11  50%: 126 +/-  5
+  Old city minus Suburban edge    10%:  +28 +/- 11*  20%:  +26 +/-  9*  30%:  +35 +/- 11*  40%:  +57 +/- 19*  50%:  +50 +/- 11*
+  Old city minus Farmstead        10%:   +9 +/- 24   20%:  +25 +/- 27   30%:  +22 +/- 26   40%:  +22 +/- 22   50%:  +22 +/- 25 
+  Old city minus Old city, Dec 22 10%:   +4 +/-  6   20%:   +6 +/-  6   30%:  +13 +/-  8   40%:  +38 +/- 11*  50%:  +20 +/-  9*
+
+== isolated: all cats left, % of untreated
+Old city          10%:  84 +/-  4  20%:  91 +/-  8  30%:  77 +/- 16  40%:  74 +/- 15  50%:  57 +/- 17
+Suburban edge     10%: 127 +/- 37  20%:  76 +/-  9  30%:  67 +/- 31  40%:  38 +/- 20  50%:   4 +/-  2
+Farmstead         10%:  81 +/- 23  20%:  41 +/- 17  30%:  78 +/- 18  40%:  33 +/- 11  50%:   2 +/-  1
+Old city, Dec 22  10%: 112 +/-  5  20%:  80 +/- 16  30%:  56 +/- 18  40%:   9 +/-  3  50%:   4 +/-  3
+Miller, year 50   10%:  87         20%:  10         30%:   0         40%:   0         50%:   0       
+  Old city minus Suburban edge    10%:  -43 +/- 37   20%:  +15 +/- 12   30%:  +10 +/- 34   40%:  +36 +/- 25   50%:  +53 +/- 17*
+  Old city minus Farmstead        10%:   +4 +/- 23   20%:  +50 +/- 19*  30%:   -1 +/- 24   40%:  +41 +/- 19*  50%:  +55 +/- 17*
+  Old city minus Old city, Dec 22 10%:  -28 +/-  7*  20%:  +11 +/- 19   30%:  +22 +/- 24   40%:  +65 +/- 15*  50%:  +53 +/- 17*
+
+== isolated: adults left, % of untreated
+Old city          10%:  97 +/-  5  20%: 115 +/-  9  30%: 106 +/- 22  40%: 106 +/- 21  50%:  85 +/- 24
+Suburban edge     10%: 150 +/- 44  20%:  98 +/- 14  30%:  89 +/- 41  40%:  55 +/- 29  50%:   6 +/-  4
+Farmstead         10%:  93 +/- 27  20%:  52 +/- 21  30%: 107 +/- 24  40%:  51 +/- 17  50%:   3 +/-  2
+Old city, Dec 22  10%: 131 +/-  6  20%: 100 +/- 21  30%:  75 +/- 23  40%:  14 +/-  4  50%:   5 +/-  4
+  Old city minus Suburban edge    10%:  -53 +/- 44   20%:  +17 +/- 17   30%:  +17 +/- 47   40%:  +51 +/- 36   50%:  +78 +/- 25*
+  Old city minus Farmstead        10%:   +5 +/- 28   20%:  +63 +/- 23*  30%:   -1 +/- 32   40%:  +55 +/- 27*  50%:  +82 +/- 24*
+  Old city minus Old city, Dec 22 10%:  -34 +/-  8*  20%:  +15 +/- 22   30%:  +31 +/- 32   40%:  +92 +/- 22*  50%:  +79 +/- 25*
+
+== newcomers: Old city
+0%: all cats 136.6 +/- 5.9, adults 90.5 +/- 3.3, 6% of them neutered; births 202.1 a year; per 100 adult-years: died 48.2, starved 18.5, left 30.4; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 152.7 +/- 4.7, adults 116.4 +/- 3.4, 49% of them neutered; births 149.7 a year; per 100 adult-years: died 35.7, starved 11.2, left 18.8; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 156.9 +/- 6.9, adults 124.6 +/- 5.2, 61% of them neutered; births 113.9 a year; per 100 adult-years: died 29.9, starved 9.1, left 15.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+30%: all cats 151.5 +/- 8.2, adults 132.1 +/- 7.6, 77% of them neutered; births 83.2 a year; per 100 adult-years: died 24.8, starved 6.2, left 12.2; on the last day 0 of 6 with no intact female, 0 under 5 cats
+40%: all cats 155.2 +/- 6.9, adults 136.8 +/- 6.1, 81% of them neutered; births 64.6 a year; per 100 adult-years: died 22.1, starved 4.0, left 9.1; on the last day 0 of 6 with no intact female, 0 under 5 cats
+50%: all cats 145.7 +/- 10.9, adults 132.4 +/- 9.9, 87% of them neutered; births 44.5 a year; per 100 adult-years: died 18.9, starved 2.4, left 6.0; on the last day 0 of 6 with no intact female, 0 under 5 cats
+
+== newcomers: Suburban edge
+0%: all cats 92.6 +/- 9.2, adults 60.1 +/- 5.0, 7% of them neutered; births 109.3 a year; per 100 adult-years: died 33.5, starved 14.2, left 65.4; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 79.3 +/- 3.8, adults 60.6 +/- 3.7, 43% of them neutered; births 80.0 a year; per 100 adult-years: died 27.6, starved 9.3, left 43.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 83.1 +/- 5.9, adults 67.0 +/- 3.8, 58% of them neutered; births 56.5 a year; per 100 adult-years: died 24.2, starved 6.0, left 36.4; on the last day 0 of 6 with no intact female, 0 under 5 cats
+30%: all cats 80.2 +/- 10.0, adults 67.0 +/- 8.7, 66% of them neutered; births 44.2 a year; per 100 adult-years: died 22.0, starved 3.4, left 24.9; on the last day 0 of 6 with no intact female, 0 under 5 cats
+40%: all cats 62.2 +/- 11.7, adults 56.6 +/- 10.6, 80% of them neutered; births 25.9 a year; per 100 adult-years: died 20.1, starved 3.6, left 20.3; on the last day 1 of 6 with no intact female, 0 under 5 cats
+50%: all cats 62.0 +/- 5.1, adults 58.0 +/- 4.7, 86% of them neutered; births 20.0 a year; per 100 adult-years: died 18.5, starved 2.7, left 15.1; on the last day 1 of 6 with no intact female, 0 under 5 cats
+
+== newcomers: Farmstead
+0%: all cats 87.0 +/- 8.4, adults 59.0 +/- 6.2, 8% of them neutered; births 110.1 a year; per 100 adult-years: died 33.0, starved 7.9, left 55.5; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 90.6 +/- 10.1, adults 70.7 +/- 7.8, 40% of them neutered; births 82.4 a year; per 100 adult-years: died 26.2, starved 6.2, left 39.0; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 80.8 +/- 10.8, adults 66.6 +/- 9.1, 58% of them neutered; births 59.6 a year; per 100 adult-years: died 23.1, starved 4.0, left 29.2; on the last day 0 of 6 with no intact female, 0 under 5 cats
+30%: all cats 86.2 +/- 9.9, adults 73.3 +/- 9.1, 71% of them neutered; births 44.5 a year; per 100 adult-years: died 20.8, starved 2.4, left 18.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+40%: all cats 84.9 +/- 8.1, adults 76.5 +/- 7.0, 81% of them neutered; births 29.9 a year; per 100 adult-years: died 18.7, starved 1.2, left 15.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+50%: all cats 78.7 +/- 6.4, adults 73.6 +/- 6.1, 87% of them neutered; births 18.1 a year; per 100 adult-years: died 16.3, starved 0.5, left 10.1; on the last day 0 of 6 with no intact female, 0 under 5 cats
+
+== newcomers: Old city, Dec 22
+0%: all cats 112.0 +/- 5.1, adults 77.8 +/- 2.7, 9% of them neutered; births 150.1 a year; per 100 adult-years: died 41.1, starved 11.2, left 25.2; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 122.8 +/- 2.1, adults 97.3 +/- 1.8, 50% of them neutered; births 107.2 a year; per 100 adult-years: died 31.0, starved 6.5, left 15.2; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 116.2 +/- 6.5, adults 102.5 +/- 5.0, 70% of them neutered; births 71.8 a year; per 100 adult-years: died 25.5, starved 3.7, left 9.6; on the last day 0 of 6 with no intact female, 0 under 5 cats
+30%: all cats 116.6 +/- 4.1, adults 103.5 +/- 3.9, 78% of them neutered; births 53.2 a year; per 100 adult-years: died 22.2, starved 2.3, left 6.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+40%: all cats 97.2 +/- 10.2, adults 88.4 +/- 9.0, 82% of them neutered; births 36.3 a year; per 100 adult-years: died 21.2, starved 1.0, left 4.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+50%: all cats 103.9 +/- 5.7, adults 98.1 +/- 5.8, 89% of them neutered; births 24.8 a year; per 100 adult-years: died 18.7, starved 0.7, left 3.6; on the last day 0 of 6 with no intact female, 0 under 5 cats
+
+== isolated: Old city
+0%: all cats 157.7 +/- 8.7, adults 96.1 +/- 4.7, 0% of them neutered; births 226.1 a year; per 100 adult-years: died 54.2, starved 29.3, left 43.9; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 133.0 +/- 4.2, adults 93.5 +/- 3.8, 44% of them neutered; births 158.4 a year; per 100 adult-years: died 36.3, starved 15.8, left 27.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 143.2 +/- 5.2, adults 110.5 +/- 3.6, 63% of them neutered; births 120.7 a year; per 100 adult-years: died 28.4, starved 9.7, left 18.7; on the last day 0 of 6 with no intact female, 0 under 5 cats
+30%: all cats 121.9 +/- 25.8, adults 101.8 +/- 21.2, 74% of them neutered; births 78.9 a year; per 100 adult-years: died 23.4, starved 6.5, left 13.9; on the last day 1 of 6 with no intact female, 1 under 5 cats
+40%: all cats 116.6 +/- 24.6, adults 101.6 +/- 21.0, 82% of them neutered; births 57.0 a year; per 100 adult-years: died 19.4, starved 3.4, left 8.2; on the last day 1 of 6 with no intact female, 1 under 5 cats
+50%: all cats 89.4 +/- 21.2, adults 81.2 +/- 19.2, 88% of them neutered; births 35.4 a year; per 100 adult-years: died 17.0, starved 1.5, left 4.5; on the last day 1 of 6 with no intact female, 1 under 5 cats
+
+== isolated: Suburban edge
+0%: all cats 62.4 +/- 20.7, adults 38.7 +/- 12.8, 0% of them neutered; births 97.8 a year; per 100 adult-years: died 32.3, starved 11.7, left 61.9; on the last day 2 of 6 with no intact female, 2 under 5 cats
+10%: all cats 79.2 +/- 4.3, adults 58.1 +/- 3.2, 39% of them neutered; births 81.0 a year; per 100 adult-years: died 23.3, starved 5.5, left 37.2; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 47.4 +/- 13.3, adults 37.8 +/- 10.2, 59% of them neutered; births 48.2 a year; per 100 adult-years: died 20.4, starved 4.6, left 29.7; on the last day 2 of 6 with no intact female, 2 under 5 cats
+30%: all cats 41.9 +/- 21.7, adults 34.6 +/- 17.5, 73% of them neutered; births 28.6 a year; per 100 adult-years: died 17.7, starved 2.7, left 21.4; on the last day 3 of 6 with no intact female, 3 under 5 cats
+40%: all cats 23.7 +/- 14.7, adults 21.2 +/- 12.9, 82% of them neutered; births 17.6 a year; per 100 adult-years: died 18.7, starved 1.8, left 14.2; on the last day 5 of 6 with no intact female, 4 under 5 cats
+50%: all cats 2.5 +/- 1.4, adults 2.5 +/- 1.4, 100% of them neutered; births 9.4 a year; per 100 adult-years: died 17.1, starved 1.2, left 9.1; on the last day 6 of 6 with no intact female, 6 under 5 cats
+
+== isolated: Farmstead
+0%: all cats 92.0 +/- 8.8, adults 57.6 +/- 5.5, 0% of them neutered; births 121.5 a year; per 100 adult-years: died 31.1, starved 9.7, left 61.5; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 74.2 +/- 17.6, adults 53.4 +/- 12.5, 36% of them neutered; births 80.5 a year; per 100 adult-years: died 23.9, starved 6.0, left 42.4; on the last day 1 of 6 with no intact female, 1 under 5 cats
+20%: all cats 37.5 +/- 15.1, adults 29.7 +/- 11.9, 59% of them neutered; births 36.2 a year; per 100 adult-years: died 20.3, starved 3.7, left 31.3; on the last day 2 of 6 with no intact female, 2 under 5 cats
+30%: all cats 72.0 +/- 11.0, adults 61.5 +/- 8.7, 72% of them neutered; births 47.5 a year; per 100 adult-years: died 17.2, starved 1.9, left 19.2; on the last day 0 of 6 with no intact female, 0 under 5 cats
+40%: all cats 30.7 +/- 10.8, adults 29.1 +/- 10.2, 92% of them neutered; births 18.2 a year; per 100 adult-years: died 16.1, starved 1.2, left 13.1; on the last day 4 of 6 with no intact female, 2 under 5 cats
+50%: all cats 1.7 +/- 0.8, adults 1.7 +/- 0.8, 100% of them neutered; births 8.2 a year; per 100 adult-years: died 17.1, starved 1.1, left 10.0; on the last day 6 of 6 with no intact female, 6 under 5 cats
+
+== isolated: Old city, Dec 22
+0%: all cats 107.1 +/- 3.9, adults 71.2 +/- 3.5, 0% of them neutered; births 156.2 a year; per 100 adult-years: died 39.9, starved 9.5, left 23.8; on the last day 0 of 6 with no intact female, 0 under 5 cats
+10%: all cats 119.8 +/- 8.9, adults 93.3 +/- 6.1, 51% of them neutered; births 109.6 a year; per 100 adult-years: died 27.8, starved 6.7, left 15.9; on the last day 0 of 6 with no intact female, 0 under 5 cats
+20%: all cats 85.7 +/- 16.9, adults 71.1 +/- 13.2, 70% of them neutered; births 69.4 a year; per 100 adult-years: died 23.7, starved 2.8, left 7.7; on the last day 1 of 6 with no intact female, 1 under 5 cats
+30%: all cats 59.6 +/- 20.1, adults 53.7 +/- 17.3, 83% of them neutered; births 38.0 a year; per 100 adult-years: died 19.7, starved 1.2, left 5.3; on the last day 3 of 6 with no intact female, 0 under 5 cats
+40%: all cats 9.9 +/- 3.3, adults 9.9 +/- 3.3, 98% of them neutered; births 18.8 a year; per 100 adult-years: died 19.6, starved 0.9, left 4.0; on the last day 6 of 6 with no intact female, 5 under 5 cats
+50%: all cats 3.8 +/- 3.0, adults 3.8 +/- 3.0, 100% of them neutered; births 8.2 a year; per 100 adult-years: died 19.7, starved 0.6, left 2.8; on the last day 6 of 6 with no intact female, 5 under 5 cats
+

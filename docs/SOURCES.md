@@ -129,6 +129,13 @@ kittens. Farmstead shows no clear change with newcomers. Isolated colonies hold
 out at higher rates than the paper's. Numbers and limits:
 `notes/2026-12-25-neutering-suburbs-and-farms.md`.
 
+**Old city again, run 2026-12-26** on the same version as suburbs and farms: it
+now shrinks less than on 2026-12-22. With newcomers, neutering up to 50% every
+half year never lowers the number of cats, and isolated colonies no longer halve
+at any rate up to 50%. Old city keeps more of its cats than Suburban edge at
+every rate with newcomers; against Farmstead the gap is unclear. Numbers and
+limits: `notes/2026-12-26-neutering-old-city-rerun.md`.
+
 - **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
   free-roaming cat population requires high-intensity neutering in spatial
   contiguity to mitigate compensatory effects. *PNAS* 119(15):e2119000119.
