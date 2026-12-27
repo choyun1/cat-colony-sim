@@ -1,0 +1,60 @@
+
+ALL, 32 pairs
+  cats, average                 80.0 ->    90.0   +10.0 +/- 2.3 *
+  cats, at the end              83.9 ->    97.5   +13.6 +/- 5.0 *
+  adults, average               61.3 ->    68.5    +7.1 +/- 1.6 *
+  adults starved /100            6.9 ->     3.8    -3.1 +/- 0.8 *
+  adult deaths /100             24.4 ->    20.6    -3.8 +/- 0.9 *
+  adults left /100              25.7 ->    24.0    -1.7 +/- 1.6
+  born                         443.7 ->   535.1   +91.4 +/- 23.0 *
+  kitten deaths /100 born       61.0 ->    62.7    +1.7 +/- 1.4
+  kittens starved /100 born      5.8 ->     7.0    +1.2 +/- 0.8
+  thin share of adults %         9.5 ->     5.9    -3.6 +/- 0.6 *
+
+Farmstead, 8 pairs
+  cats, average                 62.6 ->    77.2   +14.6 +/- 4.6 *
+  cats, at the end              59.8 ->    96.2   +36.5 +/- 8.1 *
+  adults, average               49.6 ->    60.2   +10.6 +/- 4.0 *
+  adults starved /100            4.2 ->     2.0    -2.2 +/- 1.4
+  adult deaths /100             20.4 ->    14.9    -5.4 +/- 1.4 *
+  adults left /100              32.5 ->    23.5    -9.0 +/- 3.9 *
+  born                         335.2 ->   432.1   +96.9 +/- 27.0 *
+  kitten deaths /100 born       68.3 ->    65.2    -3.2 +/- 3.7
+  kittens starved /100 born      5.0 ->     5.3    +0.4 +/- 2.1
+  thin share of adults %         8.4 ->     4.2    -4.2 +/- 1.1 *
+
+Industrial lot, 8 pairs
+  cats, average                 60.2 ->    62.4    +2.2 +/- 5.5
+  cats, at the end              60.4 ->    64.1    +3.8 +/- 9.1
+  adults, average               46.1 ->    47.7    +1.6 +/- 3.8
+  adults starved /100            6.0 ->     3.3    -2.7 +/- 1.1 *
+  adult deaths /100             25.8 ->    22.8    -3.0 +/- 1.3 *
+  adults left /100              28.4 ->    30.5    +2.1 +/- 2.1
+  born                         350.4 ->   362.5   +12.1 +/- 42.6
+  kitten deaths /100 born       63.8 ->    63.4    -0.4 +/- 1.7
+  kittens starved /100 born      6.7 ->     6.2    -0.5 +/- 1.5
+  thin share of adults %         9.3 ->     6.9    -2.4 +/- 1.2
+
+Old city, 8 pairs
+  cats, average                133.8 ->   147.4   +13.6 +/- 4.1 *
+  cats, at the end             152.1 ->   169.8   +17.6 +/- 8.5 *
+  adults, average               98.4 ->   107.3    +8.9 +/- 2.6 *
+  adults starved /100           12.9 ->     6.4    -6.4 +/- 1.7 *
+  adult deaths /100             31.6 ->    24.6    -7.1 +/- 2.0 *
+  adults left /100              18.4 ->    19.8    +1.4 +/- 2.6
+  born                         803.5 ->   980.2  +176.8 +/- 66.3 *
+  kitten deaths /100 born       52.7 ->    59.7    +7.0 +/- 1.9 *
+  kittens starved /100 born      5.0 ->     7.6    +2.6 +/- 1.2 *
+  thin share of adults %        11.8 ->     7.4    -4.4 +/- 1.0 *
+
+Suburban edge, 8 pairs
+  cats, average                 63.5 ->    73.0    +9.5 +/- 3.1 *
+  cats, at the end              63.4 ->    60.0    -3.4 +/- 9.4
+  adults, average               51.1 ->    58.7    +7.6 +/- 2.1 *
+  adults starved /100            4.6 ->     3.4    -1.3 +/- 1.5
+  adult deaths /100             19.8 ->    20.0    +0.2 +/- 1.5
+  adults left /100              23.3 ->    22.2    -1.1 +/- 3.1
+  born                         285.5 ->   365.5   +80.0 +/- 20.9 *
+  kitten deaths /100 born       59.3 ->    62.7    +3.3 +/- 2.8
+  kittens starved /100 born      6.4 ->     8.9    +2.5 +/- 1.7
+  thin share of adults %         8.3 ->     5.0    -3.4 +/- 1.2 *

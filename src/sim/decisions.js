@@ -83,7 +83,7 @@ function catEatingAt(cat, bowl, sight) {
 const FED_HUNTING = 0.1;
 
 // A mother with this much energy or less eats before she nurses again. Until
-// 2026-12-26 she went back to nurse with no energy at all while her reserves
+// 2026-12-27 she went back to nurse with no energy at all while her reserves
 // were above 60%. Real mothers eat about twice as much while nursing; the
 // value is a guess (docs/design/starving-mothers.md).
 const NURSE_ENERGY = 30;
