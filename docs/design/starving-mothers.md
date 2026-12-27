@@ -1,7 +1,7 @@
 # Why so many mothers starve
 
-Status: waiting for Cho's answers; nothing is built (2026-12-25). Written with
-AI help and under review.
+Status: options 1A, 2A and 3A are built in PR 116 (2026-12-27); see the end.
+Written with AI help and under review.
 
 ## In short
 
@@ -152,3 +152,19 @@ only 7 has some support (underweight cats may fail to conceive, same chapter).
 4. Report to Cho, and only then put it in the sim. The neutering comparison
    with Miller 2014 would then need new runs, because fewer starving mothers
    leaves neutering less to improve.
+
+## What came of it (2026-12-27)
+
+Cho chose to test the recommended options, then to put them in the sim. Options
+1A, 2A and 3A are in PR 116, without changes 5, 6, 7 and 10. Both tests passed
+(mean ± standard error, paired by map):
+
+- **8 untreated Old city maps:** females starved fell from 43.8 to 28.7 per 100
+  a year (-15.1 ± 5.7). All adults starved did not clearly fall (-4.6 ± 3.4),
+  and kittens starved rose from 7.2 to 12.9 per 100 born (+5.7 ± 1.7).
+- **32-map Default test:** average cats rose from 80.8 to 90.7 (+9.9 ± 2.3), and
+  adults starved fell from 6.9 to 3.8 per 100 a year (-3.1 ± 0.8). In the old
+  city, kitten deaths rose by 7.0 ± 1.9 per 100 born.
+
+Full tables: `notes/2026-12-27-mothers-eat-first.md`. The neutering comparison
+with Miller 2014 has not been rerun.
