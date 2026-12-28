@@ -1,0 +1,32 @@
+Farmstead, seeds 1001-1008, 6 years: 14.9 to 17.6, +2.7 +- 0.9
+Farmstead, seeds 1001-1008, 10 years: 16.4 to 18.4, +1.9 +- 0.9
+Farmstead, seeds 1009-1050, 6 years: 17.0 to 16.1, -0.9 +- 0.7
+Farmstead, seeds 1009-1050, 10 years: 17.4 to 17.5, +0.0 +- 0.7
+Farmstead, all 50, 6 years: 16.7 to 16.4, -0.3 +- 0.7
+Farmstead, all 50, 10 years: 17.3 to 17.6, +0.3 +- 0.6
+Suburban edge, seeds 1001-1008, 6 years: 20.0 to 18.9, -1.1 +- 2.0
+Suburban edge, seeds 1001-1008, 10 years: 18.9 to 18.9, -0.0 +- 0.6
+Suburban edge, seeds 1009-1050, 6 years: 18.3 to 19.3, +1.0 +- 1.3
+Suburban edge, seeds 1009-1050, 10 years: 18.3 to 19.9, +1.5 +- 1.2
+Suburban edge, all 50, 6 years: 18.6 to 19.2, +0.7 +- 1.1
+Suburban edge, all 50, 10 years: 18.4 to 19.7, +1.3 +- 1.0
+Industrial lot, seeds 1001-1008, 6 years: 22.8 to 20.9, -1.9 +- 2.2
+Industrial lot, seeds 1001-1008, 10 years: 21.9 to 20.3, -1.6 +- 1.5
+Industrial lot, seeds 1009-1050, 6 years: 23.5 to 21.8, -1.7 +- 1.1
+Industrial lot, seeds 1009-1050, 10 years: 22.6 to 21.1, -1.5 +- 0.9
+Industrial lot, all 50, 6 years: 23.4 to 21.7, -1.7 +- 1.0
+Industrial lot, all 50, 10 years: 22.5 to 21.0, -1.5 +- 0.8
+Old city, seeds 1001-1008, 6 years: 24.6 to 23.7, -0.9 +- 1.8
+Old city, seeds 1001-1008, 10 years: 23.2 to 23.6, +0.4 +- 1.3
+Old city, seeds 1009-1050, 6 years: 24.0 to 23.0, -1.0 +- 0.9
+Old city, seeds 1009-1050, 10 years: 22.3 to 21.9, -0.4 +- 0.6
+Old city, all 50, 6 years: 24.1 to 23.1, -1.0 +- 0.8
+Old city, all 50, 10 years: 22.4 to 22.2, -0.2 +- 0.6
+Farmstead, all 50, 10 years, Cat flu: 0.7 to 0.6, -0.0 +- 0.1
+Farmstead, all 50, 10 years, Coyote: 2.1 to 1.8, -0.2 +- 0.4
+Farmstead, all 50, 10 years, Disease: 6.7 to 6.6, -0.1 +- 0.2
+Farmstead, all 50, 10 years, FeLV: 0.7 to 0.6, -0.0 +- 0.1
+Farmstead, all 50, 10 years, Fight injury: 1.1 to 1.0, -0.0 +- 0.1
+Farmstead, all 50, 10 years, Hit by car: 2.7 to 3.0, +0.3 +- 0.2
+Farmstead, all 50, 10 years, Old age: 0.3 to 0.3, +0.0 +- 0.1
+Farmstead, all 50, 10 years, Starved: 3.2 to 3.6, +0.4 +- 0.4
