@@ -69,11 +69,10 @@ How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
   page helper used by both.
 - **File notes.** Lines at the top of a file that start with `//#` say
   what the file holds; the build leaves them out.
-- **Formatting.** Every JavaScript file is formatted with Prettier
-  (`.prettierrc.json`). Run `npx prettier --write <file>` after editing
-  one; CI fails if a file drifts from Prettier's format. The page
-  template and style sheet are left as written (`.prettierignore` says
-  why).
+- **Formatting.** Every JavaScript file and the style sheet are formatted
+  with Prettier (`.prettierrc.json`). Run `npx prettier --write <file>`
+  after editing one; CI fails if a file drifts from Prettier's format. The
+  page template is left as written (`.prettierignore` says why).
 
 `sim/types.js` describes what a cat, a bowl and a caretaker are made of:
 every field, its type and what it means. It holds only comments (JSDoc,
@@ -97,7 +96,8 @@ checks nothing when the simulator runs, so use it only where the code around
 it makes that true. The build takes these comments out.
 
 `index.template.html` is the page around the script (head, help text,
-controls); `styles.css` is its style sheet.
+controls); `styles.css` is its style sheet, in numbered sections that follow
+the page from top to bottom (the list is at the top of the file).
 
 ## Files, in build order
 

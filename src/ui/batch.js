@@ -321,7 +321,7 @@ function runBatch(setups) {
         $('bstat').textContent =
           `${runs} runs of ${days} days, ${K === 1 ? '1 colony' : K * K + ' colonies'}, ${P.rmap ? (sameMapEveryRun ? 'map ' + P.seed : 'a different map each run') : 'classic map'}, current settings.`;
         $('bres').innerHTML =
-          `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures
+          `<div class="table-scroll"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures
             .map(
               measure =>
                 `<tr><td>${measure}</td><td>${cell(
@@ -351,7 +351,7 @@ function runBatch(setups) {
               : ["Can't tell", 'var(--mute)'];
         };
         $('bres').innerHTML =
-          `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${measures
+          `<div class="table-scroll"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${measures
             .map(measure => {
               const valuesA = results[0].map(run => run[measure]),
                 valuesB = results[1].map(run => run[measure]),

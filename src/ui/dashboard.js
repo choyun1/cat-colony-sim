@@ -43,7 +43,7 @@ function roundStep(range, maxSteps) {
   return [1, 2, 5, 10].map(m => m * power).find(step => range / step <= maxSteps);
 }
 const legend = series =>
-  '<div class="key">' +
+  '<div class="color-key">' +
   series
     .map(s => `<span><i style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`)
     .join('') +
@@ -165,7 +165,7 @@ function splitBar(parts) {
   const total = sum(parts.map(p => p.value));
   if (!total) return '<p class="note">None yet.</p>';
   return (
-    '<div class="split">' +
+    '<div class="split-bar">' +
     parts
       .filter(p => p.value)
       .map(
@@ -318,7 +318,7 @@ function comingsAndGoings(host) {
     joinedAll = sum(Object.values(joined)),
     leftAll = sum(Object.values(left)),
     away = S.held.filter(stay => !stay.c.dead && !S.cats.includes(stay.c)).length;
-  host.innerHTML = `<div class="pair"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ''} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
+  host.innerHTML = `<div class="side-by-side"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ''} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
 }
 // What cats are doing now, in a few groups: target kinds (c.tgt.k) not
 // listed here count as "Moving about", and a cat with no target as resting.
@@ -682,13 +682,13 @@ function buildView() {
   $('dash').innerHTML =
     (openView === 'overview'
       ? Object.keys(TILES)
-          .map(() => '<div class="tile w3"></div>')
+          .map(() => '<div class="tile span-3"></div>')
           .join('')
       : '') +
     (VIEWS[openView] || [])
       .map(
         ([width, title, about, , note]) =>
-          `<div class="w${width}"><h3>${title}</h3><p class="about">${about}</p><div class="chart"></div>${note ? `<p class="note">${note}</p>` : ''}</div>`,
+          `<div class="span-${width}"><h3>${title}</h3><p class="about">${about}</p><div class="chart"></div>${note ? `<p class="note">${note}</p>` : ''}</div>`,
       )
       .join('');
   const tiles = [...$('dash').querySelectorAll('.tile')],

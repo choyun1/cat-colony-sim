@@ -7,15 +7,15 @@
 /* @include styles.css */
 </style>
 
-<div class="band"><div class="wrap">
+<div class="page-margins"><div class="page-width">
   <div class="top">
     <h1>Feral colony simulator</h1>
     <p>Street cats living out their lives on a generated map: eating, fighting, breeding, and dodging cars. <a href="https://choyun1.github.io/cat-colony-sim/results/">What usually happens: results from many maps</a></p>
   </div>
   <div class="stage">
     <div>
-      <div class="mapbox"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="x" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="cl">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="ia"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hudT" title="Show or hide the sim info along the top of the map" aria-label="Show or hide sim info">Info</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
-      <div class="row runbar">
+      <div class="map-box"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="close-button" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="small-heading">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="actions"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hud-toggle" title="Show or hide the sim info along the top of the map" aria-label="Show or hide sim info">Info</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
+      <div class="row run-bar">
         <button id="play" class="on">Pause</button>
         <div class="speed">
           <label for="spd">Speed <b id="spdNow"></b><small id="spdLag"></small></label>
@@ -26,37 +26,37 @@
         <button id="hudb" title="Shows or hides the strip along the top of the map: day, head count, time, weather, and the map's seed and climate">Sim info: on</button>
         <button id="eco" title="Draws the map less often and gives the simulation less time per frame, so the computer runs cooler; high speeds will lag">Low power: off</button>
       </div>
-      <div class="row runbar ovbar" id="ovbar"><span class="lab">Overlay</span>
+      <div class="row run-bar overlay-bar" id="ovbar"><span class="overlay-label">Overlay</span>
         <button data-ov="" class="on">None</button><button data-ov="eat">Eating and hunting</button><button data-ov="sleep">Sleeping</button><button data-ov="death">Deaths</button><button data-ov="home">Time by type</button>
         <select id="ovCause" hidden aria-label="Cause of death"></select>
       </div>
       <div class="legend" id="legend"></div>
       <p class="note" id="ovNote"></p>
     </div>
-    <div class="side"><div class="sidein">
-      <div class="ptabs">
+    <div class="side"><div class="side-inner">
+      <div class="panel-tabs">
         <button id="mapOptions" aria-pressed="false">Map options<small>Need a new map to apply</small></button>
         <button id="simOptions" aria-pressed="true">Sim options<small>Apply right away</small></button>
       </div>
       <div class="options map" id="mapPanel" hidden>
         <button id="gen">Generate map</button>
-        <span class="pend" id="pend" hidden>Changes not applied yet</span>
-        <div class="grp">Landscape</div>
-        <div class="tg" id="lands"></div>
-        <div class="grp">Map seed</div>
-        <div class="seedrow"><input id="seed" type="number" min="1" max="99999" step="1" inputmode="numeric" aria-label="Map seed"><button id="dice">New seed</button></div>
+        <span class="pending" id="pend" hidden>Changes not applied yet</span>
+        <div class="group-heading">Landscape</div>
+        <div class="button-group" id="lands"></div>
+        <div class="group-heading">Map seed</div>
+        <div class="seed-row"><input id="seed" type="number" min="1" max="99999" step="1" inputmode="numeric" aria-label="Map seed"><button id="dice">New seed</button></div>
         <p class="note">The same seed, landscape and map size always make the same map, and with the same settings the colony plays out the same way too (changing a setting while it runs sends it down a different path).</p>
-        <label class="s" style="margin-top:10px">Map size <b id="v_k"></b><input type="range" id="k" min="1" max="5" step="1"></label>
-        <div class="grp">Climate</div>
-        <div class="tg" id="climates"></div>
+        <label class="slider" style="margin-top:10px">Map size <b id="v_k"></b><input type="range" id="k" min="1" max="5" step="1"></label>
+        <div class="group-heading">Climate</div>
+        <div class="button-group" id="climates"></div>
         <p class="note" id="climNote" style="margin:4px 0 8px"></p>
-        <div class="grp">Starting season</div>
-        <div class="tg" id="seasons0"></div>
-        <label class="s" style="margin-top:10px">Season length <b id="v_slen"></b><input type="range" id="slen" min="4" max="30" step="1"></label>
-        <div class="grp">Starting mix</div>
-        <div class="tg" id="presets"></div>
-        <label class="s" style="margin-top:10px">Cats per colony at start <b id="v_n0"></b><input type="range" id="n0" min="12" max="120" step="6"></label>
-        <div class="tg" style="margin-top:4px"><button id="mcBtn">Include Noki &amp; Meko</button></div>
+        <div class="group-heading">Starting season</div>
+        <div class="button-group" id="seasons0"></div>
+        <label class="slider" style="margin-top:10px">Season length <b id="v_slen"></b><input type="range" id="slen" min="4" max="30" step="1"></label>
+        <div class="group-heading">Starting mix</div>
+        <div class="button-group" id="presets"></div>
+        <label class="slider" style="margin-top:10px">Cats per colony at start <b id="v_n0"></b><input type="range" id="n0" min="12" max="120" step="6"></label>
+        <div class="button-group" style="margin-top:4px"><button id="mcBtn">Include Noki &amp; Meko</button></div>
       </div>
       <div class="options sim" id="simPanel">
           <div class="chips" id="simGroups">
@@ -68,39 +68,39 @@
             <button data-group="newcomers">Newcomers</button>
           </div>
           <div data-group-of="world">
-            <label class="s">Wetness <b id="v_rain"></b><input type="range" id="rain" min="0" max="1" step="0.05"></label>
-            <label class="s">Traffic <b id="v_traf"></b><input type="range" id="traf" min="0.25" max="3" step="0.25"></label>
-            <div class="tg" id="tg_world"></div>
+            <label class="slider">Wetness <b id="v_rain"></b><input type="range" id="rain" min="0" max="1" step="0.05"></label>
+            <label class="slider">Traffic <b id="v_traf"></b><input type="range" id="traf" min="0.25" max="3" step="0.25"></label>
+            <div class="button-group" id="tg_world"></div>
           </div>
           <div data-group-of="food" hidden>
-            <label class="s">Food supply <b id="v_food"></b><input type="range" id="food" min="0.4" max="2" step="0.1"></label>
-            <label class="s">Share of food from stations (rest is mice) <b id="v_share"></b><input type="range" id="share" min="0" max="1" step="0.05"></label>
-            <label class="s">Number of stations (big colonies get more) <b id="v_st"></b><input type="range" id="st" min="1" max="4" step="1"></label>
-            <div class="tg" id="tg_food"></div>
+            <label class="slider">Food supply <b id="v_food"></b><input type="range" id="food" min="0.4" max="2" step="0.1"></label>
+            <label class="slider">Share of food from stations (rest is mice) <b id="v_share"></b><input type="range" id="share" min="0" max="1" step="0.05"></label>
+            <label class="slider">Number of stations (big colonies get more) <b id="v_st"></b><input type="range" id="st" min="1" max="4" step="1"></label>
+            <div class="button-group" id="tg_food"></div>
           </div>
           <div data-group-of="cats-and-mice" hidden>
-            <label class="s">Fight cost, × the prize <b id="v_cost"></b><input type="range" id="cost" min="0.5" max="4" step="0.25"></label>
-            <label class="s">Mouse dodge chance <b id="v_dodge"></b><input type="range" id="dodge" min="0" max="0.8" step="0.05"></label>
-            <div class="tg" id="tg_cats"></div>
+            <label class="slider">Fight cost, × the prize <b id="v_cost"></b><input type="range" id="cost" min="0.5" max="4" step="0.25"></label>
+            <label class="slider">Mouse dodge chance <b id="v_dodge"></b><input type="range" id="dodge" min="0" max="0.8" step="0.05"></label>
+            <div class="button-group" id="tg_cats"></div>
           </div>
           <div data-group-of="people" hidden>
-            <div class="tg" id="tg_people"></div>
-            <div class="grp">Which cats people favor</div>
-            <div class="tg" id="prefs"></div>
-            <label class="s" style="margin-top:10px">Adoptions, visits per week <b id="v_rate"></b><input type="range" id="rate" min="0" max="7" step="0.5"></label>
+            <div class="button-group" id="tg_people"></div>
+            <div class="group-heading">Which cats people favor</div>
+            <div class="button-group" id="prefs"></div>
+            <label class="slider" style="margin-top:10px">Adoptions, visits per week <b id="v_rate"></b><input type="range" id="rate" min="0" max="7" step="0.5"></label>
           </div>
           <div data-group-of="tnr" hidden>
-            <div class="grp">TNR program</div>
-            <div class="tg" id="tnrModes"></div>
-            <label class="s" style="margin-top:10px">Traps set per week, per colony <b id="v_tnr"></b><input type="range" id="tnr" min="0" max="14" step="1"></label>
-            <label class="s">Campaign target, share of adults neutered <b id="v_tgt"></b><input type="range" id="tgt" min="0.5" max="0.95" step="0.05"></label>
-            <div class="tg" id="tg_tnr"></div>
+            <div class="group-heading">TNR program</div>
+            <div class="button-group" id="tnrModes"></div>
+            <label class="slider" style="margin-top:10px">Traps set per week, per colony <b id="v_tnr"></b><input type="range" id="tnr" min="0" max="14" step="1"></label>
+            <label class="slider">Campaign target, share of adults neutered <b id="v_tgt"></b><input type="range" id="tgt" min="0.5" max="0.95" step="0.05"></label>
+            <div class="button-group" id="tg_tnr"></div>
           </div>
           <div data-group-of="newcomers" hidden>
-            <label class="s">Newcomers per week <b id="v_imm"></b><input type="range" id="imm" min="0" max="5" step="0.5"></label>
-            <label class="s">Abandoned pets per season, per colony <b id="v_dump"></b><input type="range" id="dump" min="0" max="4" step="0.5"></label>
-            <div class="grp">Newcomers' likely type</div>
-            <div class="tg" id="priors"></div>
+            <label class="slider">Newcomers per week <b id="v_imm"></b><input type="range" id="imm" min="0" max="5" step="0.5"></label>
+            <label class="slider">Abandoned pets per season, per colony <b id="v_dump"></b><input type="range" id="dump" min="0" max="4" step="0.5"></label>
+            <div class="group-heading">Newcomers' likely type</div>
+            <div class="button-group" id="priors"></div>
           </div>
       </div>
     </div></div>
@@ -122,13 +122,13 @@
       <button data-view="behavior">Behavior</button>
       <button data-view="people">People</button>
       <button data-view="all-numbers">All numbers</button>
-      <span class="gap"></span>
+      <span class="spacer"></span>
       <button data-days="0" class="on">Whole run</button>
       <button data-days="30">Last 30 days</button>
       <button data-days="10">Last 10 days</button>
     </div>
     <div class="dash" id="dash"></div>
-    <div class="panel numbers" id="numbers" hidden><div class="kv" id="ledger"></div></div>
+    <div class="panel numbers" id="numbers" hidden><div class="facts" id="ledger"></div></div>
   </div>
   <div class="pane" role="tabpanel" id="pane-cats" aria-labelledby="tab-cats" hidden>
   <h2>Main characters</h2>
@@ -144,7 +144,7 @@
   <div class="panel"><div id="fam"><p class="note">Tap a cat on the map to see its family.</p></div></div>
   <h2>Female lines</h2>
   <p class="note" style="margin:-4px 0 12px">A colony's backbone is its female lines: every kitten belongs to its mother's line. Each band is one line's living members over time, so you can watch lines spread, merge into the crowd, or die out. The biggest lines get their own color; gray is every other line, including cats with no relatives here.</p>
-  <div class="panel"><canvas class="ch" id="chLines" style="height:220px"></canvas><div id="lines"></div></div>
+  <div class="panel"><canvas class="line-chart" id="chLines" style="height:220px"></canvas><div id="lines"></div></div>
   </div>
   <div class="pane" role="tabpanel" id="pane-reality" aria-labelledby="tab-reality" hidden>
     <div class="panel">
@@ -157,21 +157,21 @@
 <div class="panel">
   <h2>Batch runs and comparisons</h2>
   <p class="note">Single runs vary a lot, so this is how to tell a real effect from luck. Run batch repeats the current setup several times without drawing and averages the outcomes. To test a change, press Save as A, change whatever you want to test (any setting, including the map and starting colony), then Run A vs B: each run of A is paired with a run of B on the same map, and the table says how sure you can be that the difference is real. Bigger maps take much longer; start with one colony.</p>
-  <div class="bgrid">
-    <label class="s">Runs <b id="v_bruns"></b><input type="range" id="bruns" min="2" max="20" step="1"></label>
-    <label class="s">Days per run <b id="v_bdays"></b><input type="range" id="bdays" min="20" max="160" step="10"></label>
-    <div class="tg" style="margin:0"><button id="bsame" class="on">Same map every run</button></div>
+  <div class="batch-settings">
+    <label class="slider">Runs <b id="v_bruns"></b><input type="range" id="bruns" min="2" max="20" step="1"></label>
+    <label class="slider">Days per run <b id="v_bdays"></b><input type="range" id="bdays" min="20" max="160" step="10"></label>
+    <div class="button-group" style="margin:0"><button id="bsame" class="on">Same map every run</button></div>
   </div>
   <div class="row"><button id="bgo">Run batch</button><button id="bsave">Save as A</button><button id="bab" disabled>Run A vs B</button><button id="bclr" hidden>Forget A</button><button id="bstop" hidden>Cancel</button></div>
   <p class="note" id="bA">No setup saved as A yet.</p>
-  <div class="prog" id="bprog" hidden><b></b></div>
+  <div class="progress-bar" id="bprog" hidden><b></b></div>
   <p class="note" id="bstat"></p>
   <div id="bres"></div>
 </div>
 <div class="panel">
   <h2>Download this run</h2>
   <p class="note">Spreadsheet files (CSV) of the run so far. Every cat: one row per cat that has ever lived here, with its parents, line, coat, origin, dates, fate, kittens and traits. Daily colony: one row per day with headcounts, prey, disease, weather and caretakers. Stats and reality check: the dashboard's All numbers and the Reality check as they stand now.</p>
-  <div class="dlrow"><button id="csvCats">Every cat</button><button id="csvDaily">Daily colony</button><button id="csvStats">Stats and reality check</button></div>
+  <div class="download-row"><button id="csvCats">Every cat</button><button id="csvDaily">Daily colony</button><button id="csvStats">Stats and reality check</button></div>
   <p class="note" id="csvNote" style="margin-top:6px"></p>
 </div>
   </div>

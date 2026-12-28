@@ -48,7 +48,7 @@ export function updateInsp() {
     age = (c.age / DAY) | 0,
     // one labeled bar, value 0 to 1, with text at its end
     meter = (label, value, color, text) =>
-      `<div class="ib"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
+      `<div class="need-bar"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
   let status;
   if (onMap) status = activityText(c);
   else if (c.dead)
@@ -69,7 +69,7 @@ export function updateInsp() {
           ? 'Taken to be neutered; back soon'
           : 'Trapped for neutering; back soon';
   } else status = 'Not on the map';
-  let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="st">${escapeHtml(status)}</div>`;
+  let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="status">${escapeHtml(status)}</div>`;
   if (onMap) {
     html +=
       meter('Energy', c.E / 100, '#ffd84d', Math.round(c.E)) +
@@ -139,12 +139,12 @@ export function updateInsp() {
     ]
       .filter(Boolean)
       .join(' · ');
-    html += `<div class="kv"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ''}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : 'none'}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${placesKnownText(c)}</span></div>`;
+    html += `<div class="facts"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? 'tame' : 'feral'}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ''}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : 'none'}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + ' (has been losing to)' : 'none'}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? ' · can be picked up' : ''}</span>` : ''}<span>Knows</span><span>${placesKnownText(c)}</span></div>`;
   }
   $('inspB').innerHTML = html;
   $('inspL').innerHTML =
     c.lg && c.lg.length
-      ? '<div class="cl">Lately</div><ol>' +
+      ? '<div class="small-heading">Lately</div><ol>' +
         c.lg
           .map(entry => `<li><span>Day ${entry.d}</span>${escapeHtml(entry.text)}</li>`)
           .join('') +
@@ -162,9 +162,10 @@ export function updateInsp() {
       catScreenY = c.y * scale,
       mapWidth = map.clientWidth,
       nearBottom = catScreenY > map.clientHeight - paneHeight,
-      onRight = pane.classList.contains('r');
-    if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add('r');
-    else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth) pane.classList.remove('r');
+      onRight = pane.classList.contains('on-right');
+    if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add('on-right');
+    else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth)
+      pane.classList.remove('on-right');
   }
   // energy chart: one sample every 25 ticks of a 600-tick day (24 a day), newest at the right; faint lines mark the start of each day,
   // and a dashed line marks energy 40
@@ -470,7 +471,7 @@ export function showInfo() {
   const heading = document.createElement('h4');
   heading.textContent = title;
   const statusLine = document.createElement('div');
-  statusLine.className = 'st';
+  statusLine.className = 'status';
   statusLine.textContent = status;
   const paragraph = document.createElement('p');
   paragraph.textContent = description;

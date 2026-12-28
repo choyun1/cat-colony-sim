@@ -4,178 +4,1735 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#10181a;--panel:#18242a;--line:#2a3a40;--ink:#eef2ee;--mute:#9fb0ae;--acc:#ffd84d;--map:#35c2a0;--sim:#ffd84d;
---blue:#338ced;--orange:#e76624;--teal:#00a888;--gold:#d28e05;
---starving:#dc3c3d;--sick:#f18a59;--thin:#fbb315;--nursing:#9887ef;--fine:#5fa777}
-*{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
-[hidden]{display:none!important}
-.band{padding-block:14px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1320px;margin:0 auto}
-h1{font:700 26px/1.05 Outfit,system-ui,sans-serif;margin:0}
-h2{font:700 20px/1.2 Outfit,system-ui,sans-serif;margin:0 0 10px}
-.mapbox{position:relative;border-radius:14px;overflow:hidden;background:#20341f;box-shadow:0 10px 40px #0008}
-#info{position:absolute;z-index:3;max-width:min(280px,70%);background:rgba(15,18,22,.92);color:#f2efe8;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 30px 9px 11px;font-size:13px;line-height:1.35;pointer-events:auto;box-shadow:0 6px 24px #0008}
-#info h4{margin:0 0 3px;font-size:14px}#info .st{color:#ffd84d;margin:2px 0 4px}#info p{margin:0;opacity:.85}#info button{position:absolute;top:4px;right:4px;background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:2px 6px}
-#map{display:block;width:100%;aspect-ratio:1000/650}
-#insp{position:absolute;z-index:3;left:10px;bottom:10px;width:min(290px,calc(100% - 20px));max-height:calc(100% - 56px);overflow:auto;background:rgba(15,18,22,.93);color:#f2efe8;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 11px 9px;font-size:12px;line-height:1.3;box-shadow:0 6px 24px #0008}
-#insp h4{margin:0 26px 1px 0;font-size:14px}#insp .ty{opacity:.75;font-size:12px;margin-right:22px}#insp .st{color:#ffd84d;margin:3px 0 6px}
-#insp .ib{display:grid;grid-template-columns:70px minmax(0,1fr) 36px;align-items:center;gap:6px;margin:2px 0}#insp .ib i{height:6px;background:rgba(255,255,255,.13);border-radius:3px;overflow:hidden}#insp .ib b{display:block;height:100%;border-radius:3px}#insp .ib em{font-style:normal;text-align:right;opacity:.8;font-variant-numeric:tabular-nums}
-#insp .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;margin:6px 0 2px}#insp .kv span{text-align:left}#insp .kv span:nth-child(odd){opacity:.62}#insp.r{left:auto;right:10px}
-#insp .cl{opacity:.62;font-size:11.5px;margin-top:6px}#insp canvas{display:block;width:100%;height:36px;margin:2px 0 2px}
-#insp ol{margin:3px 0 7px;padding:0;list-style:none}#insp li{margin:1px 0}#insp li span{opacity:.6;margin-right:6px}
-#insp .ia{display:flex;gap:6px}#insp .ia button{background:#ffd84d;color:#14110e;border:0;border-radius:7px;padding:4px 11px!important;min-height:0!important;height:auto!important;line-height:1.3;font-weight:600;font-size:12.5px;cursor:pointer}
-#insp .x{position:absolute;top:4px;right:4px;background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:2px 6px}
-@media(max-width:640px){#insp{position:relative;left:auto!important;right:auto!important;bottom:auto;width:auto;max-height:none;border:0;border-top:1px solid rgba(255,255,255,.15);border-radius:0;box-shadow:none}}
-.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
-.hud.off{display:none}.hud{max-width:calc(100% - 92px)}.hudT{position:absolute;z-index:2;top:10px;right:10px;background:#0b1214cc;color:#f2efe8;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:3px 9px!important;min-height:0!important;height:auto!important;font-size:12.5px;line-height:1.3;cursor:pointer}.hudT.off{opacity:.55}.hud span{background:#0b1214cc;border-radius:8px;padding:3px 9px;font-size:13px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 0;font-size:14px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0006}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.runbar{margin:10px 0 0;align-items:center}
-button{font:600 14px Inter,system-ui,sans-serif;color:var(--ink);background:#243238;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
-button:hover{background:#2c3d44}
-button.on{background:var(--acc);color:#1a1a10;border-color:var(--acc)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.grp{font-size:13px;color:var(--mute);margin:14px 0 6px}
-label.s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:14px;margin-bottom:8px}
-label.s b{font-weight:600;color:var(--acc)}
-label.s input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
-.tg{display:flex;flex-wrap:wrap;gap:6px}
-.tg button{min-height:40px;font-size:13px;padding:0 10px}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
-canvas.ch{display:block;width:100%;height:190px}
-.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
-.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.ovbar{margin-top:6px}.ovbar .lab{font-size:13px;color:var(--mut,#9aa3ad);margin-right:2px}.ovbar select{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;background:var(--panel);color:inherit;border:1px solid var(--line)}
-#ovNote{font-size:12.5px;margin:4px 2px 0;min-height:1em}
-.fam{display:grid;gap:10px}.fam .gen{display:grid;grid-template-columns:9.5em 1fr;gap:8px;align-items:start}.fam .gen>b{font-size:12.5px;font-weight:600;opacity:.75;padding-top:5px}
-.fam .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:30px}
-.chip i{width:10px;height:10px;border-radius:50%;flex:none}.chip.dead{opacity:.5}.chip.me{border-color:#ffd84d;background:rgba(255,216,77,.12)}.chip small{opacity:.7}
-.famhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:10px}.famhead h3{margin:0}.famhead .note{margin:0}
-.linkbtn{background:none;border:0;color:#ffd84d;font:inherit;font-size:13px;cursor:pointer;padding:0;text-decoration:underline}
-.lintbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.lintbl th,.lintbl td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.lintbl td.n{text-align:right;font-variant-numeric:tabular-nums}.lintbl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.card header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.card header i{width:22px;height:22px;border-radius:50%;border:2px solid #ffd84d;flex:none}
-.card h3{font:700 22px/1 Outfit,system-ui,sans-serif;margin:0}
-.card .ty{color:var(--mute);font-size:14px}
-.card .st{font-size:14px;margin:4px 0 8px}
-.bar{height:8px;border-radius:4px;background:#2a3a40;overflow:hidden;margin:4px 0 10px}.bar b{display:block;height:100%;background:var(--acc)}
-.card .kv{margin-bottom:10px}
-.card ol{list-style:none;padding:0;margin:0;font-size:13.5px;color:#d7dfdc}
-.card ol li{padding:3px 0;border-top:1px solid var(--line)}.card ol li span{color:var(--mute);display:inline-block;min-width:3.6em}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 18px;align-items:end;margin:10px 0}
-.prog{height:8px;border-radius:4px;background:#2a3a40;overflow:hidden;margin:8px 0}.prog b{display:block;height:100%;width:0;background:var(--acc)}
-.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
-td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.pend{font-size:13px;color:var(--acc)}
-.seedrow{display:flex;gap:8px}
-#seed{flex:1;min-height:44px;background:#0f171a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 12px;font:600 15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#seed:disabled{opacity:.45}
+/* The simulator page's style sheet. tools/build.mjs copies it into sim/colony.html.
 
-/* the title, the map and the options beside it */
-.top{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;margin-bottom:12px}
-.top p{margin:0;color:var(--mute);font-size:14px;flex:1 1 300px}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:14px}
-.stage .runbar button{min-height:38px;font-size:13px;padding:0 12px}
-/* the speed slider: the thumb is 20px wide, and so is each label slot, so every label sits centered under its stop */
-.speed{display:flex;align-items:center;gap:10px;background:#243238;border:1px solid var(--line);border-radius:10px;padding:4px 14px 4px 12px}
-.speed label{font-weight:600;font-size:13px;line-height:1.25;width:92px}.speed small{display:block;min-height:1.25em;font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap}
-.speed>div{width:190px}.speed input{appearance:none;display:block;width:100%;height:22px;margin:0;background:none;cursor:pointer}
-.speed input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#4a5d64}.speed input::-moz-range-track{height:4px;border-radius:2px;background:#4a5d64}
-.speed input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--acc)}.speed input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--acc)}
-.stops{display:flex;justify-content:space-between;font-size:12px;line-height:1.3;color:var(--mute)}.stops span{width:20px;display:flex;justify-content:center;cursor:pointer}.stops .now{color:var(--ink);font-weight:600}
-@media(max-width:640px){.speed{order:-1;width:100%}.speed>div{flex:1;width:auto}}
-.stage .runbar .on{background:#e4ebe8;border-color:#e4ebe8;color:#14201d}
-.stage .legend{font-size:13px}#ovNote:empty{display:none}
-/* the options are as tall as the map column and scroll inside */
-.side{position:relative}.sidein{position:absolute;inset:0;display:flex;flex-direction:column}
-.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ptabs button{min-height:52px;border-radius:12px 12px 0 0;border-bottom:0;padding:6px 12px;text-align:left;line-height:1.25;font-size:15px}
-.ptabs small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
-#mapOptions{color:var(--map);background:#152524;border-color:#23443f}#simOptions{color:var(--sim);background:#211f16;border-color:#443e22}
-#mapOptions[aria-pressed=true]{background:var(--map);color:#06211b;border-color:var(--map)}#simOptions[aria-pressed=true]{background:var(--sim);color:#1a1a10;border-color:var(--sim)}
-.side.locked{opacity:.45}
-.options{flex:1;overflow:auto;border:2px solid;border-radius:0 0 12px 12px;padding:12px 14px;scrollbar-width:thin}
-.options.map{border-color:var(--map);background:#12302c;--acc:var(--map);--line:#285149}
-.options.sim{border-color:var(--sim);background:#322d17;--line:#544b26}
-.options button{min-height:36px;font-size:13px;padding:0 10px;background:#0003}.options button:hover{background:#0006}
-.options button.on{background:var(--acc)}.options.map button.on{color:#06211b}
-.options .grp{margin:10px 0 5px;color:#d0d8d4}.options .note{color:#b9c6c1}
-.options label.s{margin-bottom:4px}.options label.s input{height:24px}.options #seed{min-height:36px}
-.options #gen{width:100%;min-height:42px;font-size:15px;margin-bottom:4px}
-/* settings that are on or off look like switches; one-of-several choices stay buttons */
-.options [id^=tg_]{display:grid;gap:0}
-.options [id^=tg_] button{display:flex;align-items:center;justify-content:space-between;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font-weight:400;font-size:14px;padding:0 2px;text-align:left}
-.options [id^=tg_] button::after{content:"";width:34px;height:20px;border-radius:10px;flex:none;background:radial-gradient(circle at 10px 10px,#9fb0ae 7px,#0000 7.6px),#1a2327}
-.options [id^=tg_] button.on::after{background:radial-gradient(circle at 24px 10px,#1a1a10 7px,#0000 7.6px),var(--acc)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.options .chips{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
-@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.sidein{position:static}.options{max-height:430px}}
+   Contents, in order:
+     1. Colors
+     2. Whole page
+     3. Shared pieces (buttons, sliders, notes, tables, ...)
+     4. Title and layout
+     5. The map and what lies on it
+     6. Under the map: controls, overlay, legend
+     7. Speed slider
+     8. Options beside the map
+     9. Tabs under the map
+    10. Dashboard tab
+    11. Cats and caretakers tab
+    12. Families tab
+    13. Reality check tab
+    14. Experiments tab
+    15. How it works tab
 
-/* the tabs under the map */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 14px;overflow-x:auto;scrollbar-width:none}
-.tabs button{background:none;border:0;border-bottom:3px solid #0000;border-radius:0;flex:none;font-size:15px;color:var(--mute);min-height:46px}
-.tabs button:focus-visible{outline-offset:-3px}
-.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
-.pane>.chips button{min-height:36px;font-size:13px;border-radius:18px}.pane>.chips .on{background:#e4ebe8;color:#14201d;border-color:#e4ebe8}
-.pane>.chips .gap{flex:1}
-.pane>h2:not(:first-child){margin-top:26px}.pane>h2+.note{margin:-4px 0 12px}.pane>.panel+.panel{margin-top:12px}
-#pane-cats .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}#lines{overflow-x:auto}
+   The script switches these classes:
+     .on         a button that is pressed or chosen
+     .off        the sim info strip is hidden
+     .now        the current speed
+     .locked     the options cannot be changed while a batch runs
+     .on-right   the selected cat's pane moves out of the cat's way
+   Rules for small screens (@media) sit with the part of the page they change.
+   Later rules win over earlier ones that are equally specific, so the shared
+   pieces come before the sections that adjust them. */
 
-/* the dashboard */
-.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
-.dash>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.dash .w3{grid-column:span 3}.dash .w4{grid-column:span 4}.dash .w6{grid-column:span 6}.dash .w8{grid-column:span 8}
-.dash h3{font:600 15px/1.25 Inter,system-ui,sans-serif;margin:0 0 2px}.dash h4{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 6px}
-.dash .about{font-size:13px;color:var(--mute);margin:0 0 8px}
-.dash .split~h4{margin-top:16px}
-.dash .tile{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center}
-.tile h3{grid-column:1/-1;font-weight:400;font-size:13px;color:var(--mute)}.tile b{font:700 32px/1 Outfit,system-ui,sans-serif}
-.dash svg{display:block;width:100%}.dash svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
-.dash .grid{stroke:#2a3a40}.dash .axis{stroke:#4a5c62}.dash .cursor{stroke:var(--ink)}.dash .target{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
-.dash .line{fill:none;stroke-width:2;stroke-linejoin:round}.dash .end{stroke:var(--panel);stroke-width:2}.dash .band-area{stroke:var(--panel);stroke-width:1.5}
-.key{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px;margin-top:8px;color:#d7dfdc}.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.bars{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:13px}
-.bars i{display:flex;gap:2px;height:14px}.bars i b{border-radius:0 4px 4px 0;min-width:2px}
-.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;min-width:2.2em}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 26px}
-.split{display:flex;gap:2px;height:28px}.split i{border-radius:4px;min-width:3px;font:600 12px/28px Inter,system-ui,sans-serif;padding-left:6px;color:#0b0b0b;white-space:nowrap}
-.dots{display:flex;flex-wrap:wrap;gap:5px;align-items:center;--dot:18px}.dots.many{gap:3px;--dot:10px}
-.dots i{width:var(--dot);height:var(--dot);border-radius:50%}.dots .kitten{width:calc(var(--dot)*.6);height:calc(var(--dot)*.6);margin:calc(var(--dot)*.2)}
-#tip{position:fixed;z-index:9;background:#0b1214;border:1px solid #4a5c62;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.4;pointer-events:none;max-width:230px}
-.numbers .kv{display:block;columns:3 330px;column-gap:34px;font-size:13px}.numbers .kv span{display:inline-block;vertical-align:top;width:68%;padding:4px 0}.numbers .kv span:nth-child(even){width:32%}
-@media(max-width:1100px){.dash .w3,.dash .w4{grid-column:span 6}.dash .w6,.dash .w8{grid-column:span 12}}
-@media(max-width:640px){.dash{gap:10px}.dash .w4{grid-column:span 12}.dash .tile{padding:10px 12px}.tile b{font-size:26px}}
+/* ==========================================================================
+   1. Colors
+   ========================================================================== */
 
-/* the reality check: a line per measure, a green bar for the real range, a dot for this run */
-.measure{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) minmax(0,16em);gap:4px 18px;align-items:center;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
-.measure small{color:#c3cecb;font-size:12.5px;line-height:1.35}.measure small span{color:var(--mute)}
-.track{position:relative;height:34px}.track>*{position:absolute}
-.track s{top:14px;height:6px;left:0;right:0;border-radius:3px;background:#24343a}.track u{top:11px;height:12px;border-radius:4px;background:#2f7f6d}
-.track b{top:9px;width:16px;height:16px;border-radius:50%;margin-left:-8px;border:2px solid var(--panel);background:#e4ebe8}.track b.in{background:#0aac23}.track b.out{background:#fbb315}
-.track em{top:-5px;font:600 12px Inter,system-ui,sans-serif;transform:translateX(-50%);white-space:nowrap}
+:root {
+  color-scheme: dark;
 
-/* how it works */
-.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-.topics details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px}
-.topics summary{cursor:pointer;font-weight:600;padding:11px 0}.topics p{margin:0 0 12px;font-size:14.5px;color:#d7dfdc;max-width:70ch}.topics b{color:var(--ink)}
-@media(max-width:640px){.measure,.topics{grid-template-columns:minmax(0,1fr)}.hud span:nth-child(n+4){display:none}}
+  /* the page */
+  --bg: #10181a; /* background */
+  --panel: #18242a; /* boxes on the background */
+  --line: #2a3a40; /* borders and dividers */
+  --ink: #eef2ee; /* text */
+  --mute: #9fb0ae; /* less important text */
+  --acc: #ffd84d; /* accent: chosen buttons, sliders */
+  --map: #35c2a0; /* Map options */
+  --sim: #ffd84d; /* Sim options */
+
+  /* dashboard charts (src/ui/dashboard.js) */
+  --blue: #338ced;
+  --orange: #e76624;
+  --teal: #00a888;
+  --gold: #d28e05;
+
+  /* how the cats are doing, one color per state (src/ui/dashboard.js) */
+  --starving: #dc3c3d;
+  --sick: #f18a59;
+  --thin: #fbb315;
+  --nursing: #9887ef;
+  --fine: #5fa777;
+}
+
+/* ==========================================================================
+   2. Whole page
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  margin: 0;
+}
+
+/* hidden wins over any display setting below */
+[hidden] {
+  display: none !important;
+}
+
+/* space between the page and the edge of the screen, clear of a phone's notch */
+.page-margins {
+  padding-block: 14px 32px;
+  padding-left: max(4vw, 16px, env(safe-area-inset-left, 0px));
+  padding-right: max(4vw, 16px, env(safe-area-inset-right, 0px));
+}
+
+.page-width {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+h1 {
+  font:
+    700 26px/1.05 Outfit,
+    system-ui,
+    sans-serif;
+  margin: 0;
+}
+
+h2 {
+  font:
+    700 20px/1.2 Outfit,
+    system-ui,
+    sans-serif;
+  margin: 0 0 10px;
+}
+
+/* ==========================================================================
+   3. Shared pieces
+   ========================================================================== */
+
+/* buttons */
+button {
+  font:
+    600 14px Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: #243238;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2c3d44;
+}
+
+button.on {
+  background: var(--acc);
+  color: #1a1a10;
+  border-color: var(--acc);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* a button that looks like a link */
+.link-button {
+  background: none;
+  border: 0;
+  color: #ffd84d;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+/* a line of buttons that wraps */
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.button-group button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+/* small rounded buttons: groups of options, dashboard views, chapters, relatives */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+/* a label, its value and the slider under them */
+label.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+label.slider b {
+  font-weight: 600;
+  color: var(--acc);
+}
+
+label.slider input {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: var(--acc);
+  height: 28px;
+}
+
+/* small gray heading above a group of settings */
+.group-heading {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 14px 0 6px;
+}
+
+/* explanatory text */
+.note {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 6px 0 0;
+}
+
+/* a box with a border */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+/* two columns: a name and its value */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+
+.facts span:nth-child(even) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* tables */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  color: var(--mute);
+  font-weight: 600;
+}
+
+/* color dot in a table cell */
+td i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+/* ==========================================================================
+   4. Title and layout
+   ========================================================================== */
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.top p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+  flex: 1 1 300px;
+}
+
+/* the map on the left, the options on the right */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 14px;
+}
+
+@media (max-width: 980px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   5. The map and what lies on it
+   ========================================================================== */
+
+.map-box {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #20341f;
+  box-shadow: 0 10px 40px #0008;
+}
+
+#map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000/650;
+}
+
+/* sim info: the strip of labels along the top of the map */
+.hud {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  pointer-events: none;
+  max-width: calc(100% - 92px);
+}
+
+.hud.off {
+  display: none;
+}
+
+.hud span {
+  background: #0b1214cc;
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+/* the button that shows or hides the strip */
+.hud-toggle {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  background: #0b1214cc;
+  color: #f2efe8;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 3px 9px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  font-size: 12.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.hud-toggle.off {
+  opacity: 0.55;
+}
+
+/* small screens show only the first three labels */
+@media (max-width: 640px) {
+  .hud span:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+/* info card for a clicked thing that is not a cat */
+#info {
+  position: absolute;
+  z-index: 3;
+  max-width: min(280px, 70%);
+  background: rgba(15, 18, 22, 0.92);
+  color: #f2efe8;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 9px 30px 9px 11px;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: auto;
+  box-shadow: 0 6px 24px #0008;
+}
+
+#info h4 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+
+#info .status {
+  color: #ffd84d;
+  margin: 2px 0 4px;
+}
+
+#info p {
+  margin: 0;
+  opacity: 0.85;
+}
+
+#info button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+/* pane for the selected cat */
+#insp {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  bottom: 10px;
+  width: min(290px, calc(100% - 20px));
+  max-height: calc(100% - 56px);
+  overflow: auto;
+  background: rgba(15, 18, 22, 0.93);
+  color: #f2efe8;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 8px 11px 9px;
+  font-size: 12px;
+  line-height: 1.3;
+  box-shadow: 0 6px 24px #0008;
+}
+
+#insp h4 {
+  margin: 0 26px 1px 0;
+  font-size: 14px;
+}
+
+#insp.on-right {
+  left: auto;
+  right: 10px;
+}
+
+#insp .subtitle {
+  opacity: 0.75;
+  font-size: 12px;
+  margin-right: 22px;
+}
+
+#insp .status {
+  color: #ffd84d;
+  margin: 3px 0 6px;
+}
+
+/* one need: name, bar, value */
+#insp .need-bar {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+#insp .need-bar i {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#insp .need-bar b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+#insp .need-bar em {
+  font-style: normal;
+  text-align: right;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+#insp .facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 10px;
+  margin: 6px 0 2px;
+}
+
+#insp .facts span {
+  text-align: left;
+}
+
+#insp .facts span:nth-child(odd) {
+  opacity: 0.62;
+}
+
+#insp .small-heading {
+  opacity: 0.62;
+  font-size: 11.5px;
+  margin-top: 6px;
+}
+
+/* energy over the last 3 days */
+#insp canvas {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 2px 0 2px;
+}
+
+/* what happened lately */
+#insp ol {
+  margin: 3px 0 7px;
+  padding: 0;
+  list-style: none;
+}
+
+#insp li {
+  margin: 1px 0;
+}
+
+#insp li span {
+  opacity: 0.6;
+  margin-right: 6px;
+}
+
+#insp .actions {
+  display: flex;
+  gap: 6px;
+}
+
+#insp .actions button {
+  background: #ffd84d;
+  color: #14110e;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 11px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  line-height: 1.3;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+#insp .close-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+/* on small screens the pane sits below the map instead of on it */
+@media (max-width: 640px) {
+  #insp {
+    position: relative;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto;
+    width: auto;
+    max-height: none;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   6. Under the map: controls, overlay, legend
+   ========================================================================== */
+
+.run-bar {
+  margin: 10px 0 0;
+  align-items: center;
+}
+
+.stage .run-bar button {
+  min-height: 38px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+
+.stage .run-bar .on {
+  background: #e4ebe8;
+  border-color: #e4ebe8;
+  color: #14201d;
+}
+
+.overlay-bar {
+  margin-top: 6px;
+}
+
+.overlay-bar .overlay-label {
+  font-size: 13px;
+  color: #9aa3ad;
+  margin-right: 2px;
+}
+
+.overlay-bar select {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+}
+
+/* what the chosen overlay shows */
+#ovNote {
+  font-size: 12.5px;
+  margin: 4px 2px 0;
+  min-height: 1em;
+}
+
+#ovNote:empty {
+  display: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 2px 0;
+  font-size: 14px;
+}
+
+/* color dot */
+.legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 1px solid #0006;
+}
+
+.stage .legend {
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   7. Speed slider
+
+   The slider's thumb is 20px wide, and so is each label under it, so every
+   label sits centered under its stop.
+   ========================================================================== */
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #243238;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 14px 4px 12px;
+}
+
+.speed label {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.25;
+  width: 92px;
+}
+
+/* says when the computer cannot keep up */
+.speed small {
+  display: block;
+  min-height: 1.25em;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.speed > div {
+  width: 190px;
+}
+
+.speed input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* the track and the thumb: Chrome and Safari (-webkit-), then Firefox (-moz-).
+   They must stay separate rules: a browser drops a rule with a selector it
+   does not know. */
+.speed input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #4a5d64;
+}
+
+.speed input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #4a5d64;
+}
+
+.speed input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+.speed input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+/* the labels under the slider */
+.stops {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--mute);
+}
+
+.stops span {
+  width: 20px;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.stops .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .speed {
+    order: -1;
+    width: 100%;
+  }
+  .speed > div {
+    flex: 1;
+    width: auto;
+  }
+}
+
+/* ==========================================================================
+   8. Options beside the map
+   ========================================================================== */
+
+/* as tall as the map column; the options scroll inside */
+.side {
+  position: relative;
+}
+
+.side-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side.locked {
+  opacity: 0.45;
+}
+
+/* the two tabs, Map options and Sim options, each in its own color */
+.panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.panel-tabs button {
+  min-height: 52px;
+  border-radius: 12px 12px 0 0;
+  border-bottom: 0;
+  padding: 6px 12px;
+  text-align: left;
+  line-height: 1.25;
+  font-size: 15px;
+}
+
+.panel-tabs small {
+  display: block;
+  font-weight: 400;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+
+#mapOptions {
+  color: var(--map);
+  background: #152524;
+  border-color: #23443f;
+}
+
+#simOptions {
+  color: var(--sim);
+  background: #211f16;
+  border-color: #443e22;
+}
+
+#mapOptions[aria-pressed='true'] {
+  background: var(--map);
+  color: #06211b;
+  border-color: var(--map);
+}
+
+#simOptions[aria-pressed='true'] {
+  background: var(--sim);
+  color: #1a1a10;
+  border-color: var(--sim);
+}
+
+/* the panel under the tabs; --acc and --line change color inside it */
+.options {
+  flex: 1;
+  overflow: auto;
+  border: 2px solid;
+  border-radius: 0 0 12px 12px;
+  padding: 12px 14px;
+  scrollbar-width: thin;
+}
+
+.options.map {
+  border-color: var(--map);
+  background: #12302c;
+  --acc: var(--map);
+  --line: #285149;
+}
+
+.options.sim {
+  border-color: var(--sim);
+  background: #322d17;
+  --line: #544b26;
+}
+
+.options button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 10px;
+  background: #0003;
+}
+
+.options button:hover {
+  background: #0006;
+}
+
+.options button.on {
+  background: var(--acc);
+}
+
+.options.map button.on {
+  color: #06211b;
+}
+
+.options .group-heading {
+  margin: 10px 0 5px;
+  color: #d0d8d4;
+}
+
+.options .note {
+  color: #b9c6c1;
+}
+
+.options label.slider {
+  margin-bottom: 4px;
+}
+
+.options label.slider input {
+  height: 24px;
+}
+
+.options .chips {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+
+/* the map seed and its button */
+.seed-row {
+  display: flex;
+  gap: 8px;
+}
+
+#seed {
+  flex: 1;
+  min-height: 44px;
+  background: #0f171a;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  font:
+    600 15px Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#seed:disabled {
+  opacity: 0.45;
+}
+
+.options #seed {
+  min-height: 36px;
+}
+
+/* the Generate map button and the note beside it */
+.options #gen {
+  width: 100%;
+  min-height: 42px;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.pending {
+  font-size: 13px;
+  color: var(--acc);
+}
+
+/* Settings that are on or off look like switches; one-of-several choices stay
+   buttons. The switch is drawn after the button's text: a round knob on a
+   pill, on the left when off and on the right when on. */
+.options [id^='tg_'] {
+  display: grid;
+  gap: 0;
+}
+
+.options [id^='tg_'] button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 14px;
+  padding: 0 2px;
+  text-align: left;
+}
+
+.options [id^='tg_'] button::after {
+  content: '';
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  flex: none;
+  background: radial-gradient(circle at 10px 10px, #9fb0ae 7px, #0000 7.6px), #1a2327;
+}
+
+.options [id^='tg_'] button.on::after {
+  background: radial-gradient(circle at 24px 10px, #1a1a10 7px, #0000 7.6px), var(--acc);
+}
+
+@media (max-width: 980px) {
+  .side-inner {
+    position: static;
+  }
+
+  .options {
+    max-height: 430px;
+  }
+}
+
+/* ==========================================================================
+   9. Tabs under the map
+   ========================================================================== */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin: 18px 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid #0000;
+  border-radius: 0;
+  flex: none;
+  font-size: 15px;
+  color: var(--mute);
+  min-height: 46px;
+}
+
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* the row of choices at the top of a tab */
+.pane > .chips button {
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 18px;
+}
+
+.pane > .chips .on {
+  background: #e4ebe8;
+  color: #14201d;
+  border-color: #e4ebe8;
+}
+
+/* pushes the buttons after it to the right */
+.pane > .chips .spacer {
+  flex: 1;
+}
+
+.pane > h2:not(:first-child) {
+  margin-top: 26px;
+}
+
+.pane > h2 + .note {
+  margin: -4px 0 12px;
+}
+
+.pane > .panel + .panel {
+  margin-top: 12px;
+}
+
+/* ==========================================================================
+   10. Dashboard tab
+   ========================================================================== */
+
+/* a grid of 12 columns; .span-N is how many a chart takes up */
+.dash {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dash > div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.dash .span-3 {
+  grid-column: span 3;
+}
+
+.dash .span-4 {
+  grid-column: span 4;
+}
+
+.dash .span-6 {
+  grid-column: span 6;
+}
+
+.dash .span-8 {
+  grid-column: span 8;
+}
+
+.dash h3 {
+  font:
+    600 15px/1.25 Inter,
+    system-ui,
+    sans-serif;
+  margin: 0 0 2px;
+}
+
+.dash h4 {
+  font:
+    600 14px/1.3 Inter,
+    system-ui,
+    sans-serif;
+  margin: 0 0 6px;
+}
+
+.dash .about {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0 0 8px;
+}
+
+/* tiles: one big number each */
+.dash .tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 14px;
+  align-items: center;
+}
+
+.tile h3 {
+  grid-column: 1/-1;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.tile b {
+  font:
+    700 32px/1 Outfit,
+    system-ui,
+    sans-serif;
+}
+
+/* charts over time */
+.dash svg {
+  display: block;
+  width: 100%;
+}
+
+.dash svg text {
+  font:
+    12px Inter,
+    system-ui,
+    sans-serif;
+  fill: var(--mute);
+}
+
+/* lines across the chart, the line under the pointer, a target to compare with */
+.dash .grid {
+  stroke: #2a3a40;
+}
+
+.dash .axis {
+  stroke: #4a5c62;
+}
+
+.dash .cursor {
+  stroke: var(--ink);
+}
+
+.dash .target {
+  stroke: var(--mute);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+/* the data: lines, the dot at their end, stacked areas */
+.dash .line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.dash .end {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.dash .band-area {
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+
+/* what each color means */
+.color-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font-size: 13px;
+  margin-top: 8px;
+  color: #d7dfdc;
+}
+
+.color-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+
+/* one bar per row: name, bar, number */
+.bars {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.bars i {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+
+.bars i b {
+  border-radius: 0 4px 4px 0;
+  min-width: 2px;
+}
+
+.bars em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2em;
+}
+
+/* two groups of bars beside each other */
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 10px 26px;
+}
+
+/* one bar cut into shares */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.split-bar i {
+  border-radius: 4px;
+  min-width: 3px;
+  font:
+    600 12px/28px Inter,
+    system-ui,
+    sans-serif;
+  padding-left: 6px;
+  color: #0b0b0b;
+  white-space: nowrap;
+}
+
+.dash .split-bar ~ h4 {
+  margin-top: 16px;
+}
+
+/* one dot per cat; kittens are smaller, and all shrink when there are many cats */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  --dot: 18px;
+}
+
+.dots.many {
+  gap: 3px;
+  --dot: 10px;
+}
+
+.dots i {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+}
+
+.dots .kitten {
+  width: calc(var(--dot) * 0.6);
+  height: calc(var(--dot) * 0.6);
+  margin: calc(var(--dot) * 0.2);
+}
+
+/* the box that follows the pointer */
+#tip {
+  position: fixed;
+  z-index: 9;
+  background: #0b1214;
+  border: 1px solid #4a5c62;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  pointer-events: none;
+  max-width: 230px;
+}
+
+/* All numbers: the full list, in columns */
+.numbers .facts {
+  display: block;
+  columns: 3 330px;
+  column-gap: 34px;
+  font-size: 13px;
+}
+
+.numbers .facts span {
+  display: inline-block;
+  vertical-align: top;
+  width: 68%;
+  padding: 4px 0;
+}
+
+.numbers .facts span:nth-child(even) {
+  width: 32%;
+}
+
+@media (max-width: 1100px) {
+  .dash .span-3,
+  .dash .span-4 {
+    grid-column: span 6;
+  }
+  .dash .span-6,
+  .dash .span-8 {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash {
+    gap: 10px;
+  }
+  .dash .span-4 {
+    grid-column: span 12;
+  }
+  .dash .tile {
+    padding: 10px 12px;
+  }
+  .tile b {
+    font-size: 26px;
+  }
+}
+
+/* ==========================================================================
+   11. Cats and caretakers tab
+   ========================================================================== */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+#pane-cats .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+/* the cat's coat color */
+.card header i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ffd84d;
+  flex: none;
+}
+
+.card h3 {
+  font:
+    700 22px/1 Outfit,
+    system-ui,
+    sans-serif;
+  margin: 0;
+}
+
+.card .subtitle {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.card .status {
+  font-size: 14px;
+  margin: 4px 0 8px;
+}
+
+/* energy left */
+.energy-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #2a3a40;
+  overflow: hidden;
+  margin: 4px 0 10px;
+}
+
+.energy-bar b {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+
+.card .facts {
+  margin-bottom: 10px;
+}
+
+/* diary, or a caretaker's favorite cats */
+.card ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13.5px;
+  color: #d7dfdc;
+}
+
+.card ol li {
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+
+.card ol li span {
+  color: var(--mute);
+  display: inline-block;
+  min-width: 3.6em;
+}
+
+/* ==========================================================================
+   12. Families tab
+   ========================================================================== */
+
+.family-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.family-heading h3 {
+  margin: 0;
+}
+
+.family-heading .note {
+  margin: 0;
+}
+
+/* one row per generation: its name, then the cats in it */
+.family-tree {
+  display: grid;
+  gap: 10px;
+}
+
+.family-tree .generation {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.family-tree .generation > b {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.75;
+  padding-top: 5px;
+}
+
+.family-tree .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* a cat: coat color, name, sex; dimmed when dead, outlined when chosen */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 30px;
+}
+
+.chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.chip.dead {
+  opacity: 0.5;
+}
+
+.chip.chosen {
+  border-color: #ffd84d;
+  background: rgba(255, 216, 77, 0.12);
+}
+
+.chip small {
+  opacity: 0.7;
+}
+
+/* chart and table of female lines */
+canvas.line-chart {
+  display: block;
+  width: 100%;
+  height: 190px;
+}
+
+#lines {
+  overflow-x: auto;
+}
+
+.lines-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.lines-table th,
+.lines-table td {
+  text-align: left;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lines-table td.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines-table i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* ==========================================================================
+   13. Reality check tab
+   ========================================================================== */
+
+/* one line per measure: name, range, what was measured */
+.measure {
+  display: grid;
+  grid-template-columns: minmax(0, 17em) minmax(0, 1fr) minmax(0, 16em);
+  gap: 4px 18px;
+  align-items: center;
+  font-size: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.measure small {
+  color: #c3cecb;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.measure small span {
+  color: var(--mute);
+}
+
+/* s is the gray track, u the real range, b the dot for this run, em a label */
+.range-track {
+  position: relative;
+  height: 34px;
+}
+
+.range-track > * {
+  position: absolute;
+}
+
+.range-track s {
+  top: 14px;
+  height: 6px;
+  left: 0;
+  right: 0;
+  border-radius: 3px;
+  background: #24343a;
+}
+
+.range-track u {
+  top: 11px;
+  height: 12px;
+  border-radius: 4px;
+  background: #2f7f6d;
+}
+
+.range-track b {
+  top: 9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin-left: -8px;
+  border: 2px solid var(--panel);
+  background: #e4ebe8;
+}
+
+.range-track b.in-range {
+  background: #0aac23;
+}
+
+.range-track b.out-of-range {
+  background: #fbb315;
+}
+
+.range-track em {
+  top: -5px;
+  font:
+    600 12px Inter,
+    system-ui,
+    sans-serif;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .measure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   14. Experiments tab
+   ========================================================================== */
+
+.batch-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 18px;
+  align-items: end;
+  margin: 10px 0;
+}
+
+.progress-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #2a3a40;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.progress-bar b {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--acc);
+}
+
+/* wide result tables scroll sideways */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.download-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ==========================================================================
+   15. How it works tab
+   ========================================================================== */
+
+.topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.topics details {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 14px;
+}
+
+.topics summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 11px 0;
+}
+
+.topics p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  color: #d7dfdc;
+  max-width: 70ch;
+}
+
+.topics b {
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .topics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>
 
-<div class="band"><div class="wrap">
+<div class="page-margins"><div class="page-width">
   <div class="top">
     <h1>Feral colony simulator</h1>
     <p>Street cats living out their lives on a generated map: eating, fighting, breeding, and dodging cars. <a href="https://choyun1.github.io/cat-colony-sim/results/">What usually happens: results from many maps</a></p>
   </div>
   <div class="stage">
     <div>
-      <div class="mapbox"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="x" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="cl">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="ia"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hudT" title="Show or hide the sim info along the top of the map" aria-label="Show or hide sim info">Info</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
-      <div class="row runbar">
+      <div class="map-box"><canvas id="map"></canvas><div id="info" hidden></div><div id="insp" hidden><button class="close-button" id="inspX" aria-label="Deselect">×</button><div id="inspB"></div><div class="small-heading">Energy, last 3 days</div><canvas id="inspC"></canvas><div id="inspL"></div><div class="actions"><button id="inspTrack">Track</button><button id="inspCard" hidden>Full card</button></div></div><button id="hudT" class="hud-toggle" title="Show or hide the sim info along the top of the map" aria-label="Show or hide sim info">Info</button><div class="hud" id="hud"><span id="hDay">Day 1</span><span id="hPop">0 cats</span><span id="hTime">Day</span><span id="hWx">Clear</span><span id="hMap">1 colony</span><span id="hBusy" hidden></span></div></div>
+      <div class="row run-bar">
         <button id="play" class="on">Pause</button>
         <div class="speed">
           <label for="spd">Speed <b id="spdNow"></b><small id="spdLag"></small></label>
@@ -186,37 +1743,37 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         <button id="hudb" title="Shows or hides the strip along the top of the map: day, head count, time, weather, and the map's seed and climate">Sim info: on</button>
         <button id="eco" title="Draws the map less often and gives the simulation less time per frame, so the computer runs cooler; high speeds will lag">Low power: off</button>
       </div>
-      <div class="row runbar ovbar" id="ovbar"><span class="lab">Overlay</span>
+      <div class="row run-bar overlay-bar" id="ovbar"><span class="overlay-label">Overlay</span>
         <button data-ov="" class="on">None</button><button data-ov="eat">Eating and hunting</button><button data-ov="sleep">Sleeping</button><button data-ov="death">Deaths</button><button data-ov="home">Time by type</button>
         <select id="ovCause" hidden aria-label="Cause of death"></select>
       </div>
       <div class="legend" id="legend"></div>
       <p class="note" id="ovNote"></p>
     </div>
-    <div class="side"><div class="sidein">
-      <div class="ptabs">
+    <div class="side"><div class="side-inner">
+      <div class="panel-tabs">
         <button id="mapOptions" aria-pressed="false">Map options<small>Need a new map to apply</small></button>
         <button id="simOptions" aria-pressed="true">Sim options<small>Apply right away</small></button>
       </div>
       <div class="options map" id="mapPanel" hidden>
         <button id="gen">Generate map</button>
-        <span class="pend" id="pend" hidden>Changes not applied yet</span>
-        <div class="grp">Landscape</div>
-        <div class="tg" id="lands"></div>
-        <div class="grp">Map seed</div>
-        <div class="seedrow"><input id="seed" type="number" min="1" max="99999" step="1" inputmode="numeric" aria-label="Map seed"><button id="dice">New seed</button></div>
+        <span class="pending" id="pend" hidden>Changes not applied yet</span>
+        <div class="group-heading">Landscape</div>
+        <div class="button-group" id="lands"></div>
+        <div class="group-heading">Map seed</div>
+        <div class="seed-row"><input id="seed" type="number" min="1" max="99999" step="1" inputmode="numeric" aria-label="Map seed"><button id="dice">New seed</button></div>
         <p class="note">The same seed, landscape and map size always make the same map, and with the same settings the colony plays out the same way too (changing a setting while it runs sends it down a different path).</p>
-        <label class="s" style="margin-top:10px">Map size <b id="v_k"></b><input type="range" id="k" min="1" max="5" step="1"></label>
-        <div class="grp">Climate</div>
-        <div class="tg" id="climates"></div>
+        <label class="slider" style="margin-top:10px">Map size <b id="v_k"></b><input type="range" id="k" min="1" max="5" step="1"></label>
+        <div class="group-heading">Climate</div>
+        <div class="button-group" id="climates"></div>
         <p class="note" id="climNote" style="margin:4px 0 8px"></p>
-        <div class="grp">Starting season</div>
-        <div class="tg" id="seasons0"></div>
-        <label class="s" style="margin-top:10px">Season length <b id="v_slen"></b><input type="range" id="slen" min="4" max="30" step="1"></label>
-        <div class="grp">Starting mix</div>
-        <div class="tg" id="presets"></div>
-        <label class="s" style="margin-top:10px">Cats per colony at start <b id="v_n0"></b><input type="range" id="n0" min="12" max="120" step="6"></label>
-        <div class="tg" style="margin-top:4px"><button id="mcBtn">Include Noki &amp; Meko</button></div>
+        <div class="group-heading">Starting season</div>
+        <div class="button-group" id="seasons0"></div>
+        <label class="slider" style="margin-top:10px">Season length <b id="v_slen"></b><input type="range" id="slen" min="4" max="30" step="1"></label>
+        <div class="group-heading">Starting mix</div>
+        <div class="button-group" id="presets"></div>
+        <label class="slider" style="margin-top:10px">Cats per colony at start <b id="v_n0"></b><input type="range" id="n0" min="12" max="120" step="6"></label>
+        <div class="button-group" style="margin-top:4px"><button id="mcBtn">Include Noki &amp; Meko</button></div>
       </div>
       <div class="options sim" id="simPanel">
           <div class="chips" id="simGroups">
@@ -228,39 +1785,39 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             <button data-group="newcomers">Newcomers</button>
           </div>
           <div data-group-of="world">
-            <label class="s">Wetness <b id="v_rain"></b><input type="range" id="rain" min="0" max="1" step="0.05"></label>
-            <label class="s">Traffic <b id="v_traf"></b><input type="range" id="traf" min="0.25" max="3" step="0.25"></label>
-            <div class="tg" id="tg_world"></div>
+            <label class="slider">Wetness <b id="v_rain"></b><input type="range" id="rain" min="0" max="1" step="0.05"></label>
+            <label class="slider">Traffic <b id="v_traf"></b><input type="range" id="traf" min="0.25" max="3" step="0.25"></label>
+            <div class="button-group" id="tg_world"></div>
           </div>
           <div data-group-of="food" hidden>
-            <label class="s">Food supply <b id="v_food"></b><input type="range" id="food" min="0.4" max="2" step="0.1"></label>
-            <label class="s">Share of food from stations (rest is mice) <b id="v_share"></b><input type="range" id="share" min="0" max="1" step="0.05"></label>
-            <label class="s">Number of stations (big colonies get more) <b id="v_st"></b><input type="range" id="st" min="1" max="4" step="1"></label>
-            <div class="tg" id="tg_food"></div>
+            <label class="slider">Food supply <b id="v_food"></b><input type="range" id="food" min="0.4" max="2" step="0.1"></label>
+            <label class="slider">Share of food from stations (rest is mice) <b id="v_share"></b><input type="range" id="share" min="0" max="1" step="0.05"></label>
+            <label class="slider">Number of stations (big colonies get more) <b id="v_st"></b><input type="range" id="st" min="1" max="4" step="1"></label>
+            <div class="button-group" id="tg_food"></div>
           </div>
           <div data-group-of="cats-and-mice" hidden>
-            <label class="s">Fight cost, × the prize <b id="v_cost"></b><input type="range" id="cost" min="0.5" max="4" step="0.25"></label>
-            <label class="s">Mouse dodge chance <b id="v_dodge"></b><input type="range" id="dodge" min="0" max="0.8" step="0.05"></label>
-            <div class="tg" id="tg_cats"></div>
+            <label class="slider">Fight cost, × the prize <b id="v_cost"></b><input type="range" id="cost" min="0.5" max="4" step="0.25"></label>
+            <label class="slider">Mouse dodge chance <b id="v_dodge"></b><input type="range" id="dodge" min="0" max="0.8" step="0.05"></label>
+            <div class="button-group" id="tg_cats"></div>
           </div>
           <div data-group-of="people" hidden>
-            <div class="tg" id="tg_people"></div>
-            <div class="grp">Which cats people favor</div>
-            <div class="tg" id="prefs"></div>
-            <label class="s" style="margin-top:10px">Adoptions, visits per week <b id="v_rate"></b><input type="range" id="rate" min="0" max="7" step="0.5"></label>
+            <div class="button-group" id="tg_people"></div>
+            <div class="group-heading">Which cats people favor</div>
+            <div class="button-group" id="prefs"></div>
+            <label class="slider" style="margin-top:10px">Adoptions, visits per week <b id="v_rate"></b><input type="range" id="rate" min="0" max="7" step="0.5"></label>
           </div>
           <div data-group-of="tnr" hidden>
-            <div class="grp">TNR program</div>
-            <div class="tg" id="tnrModes"></div>
-            <label class="s" style="margin-top:10px">Traps set per week, per colony <b id="v_tnr"></b><input type="range" id="tnr" min="0" max="14" step="1"></label>
-            <label class="s">Campaign target, share of adults neutered <b id="v_tgt"></b><input type="range" id="tgt" min="0.5" max="0.95" step="0.05"></label>
-            <div class="tg" id="tg_tnr"></div>
+            <div class="group-heading">TNR program</div>
+            <div class="button-group" id="tnrModes"></div>
+            <label class="slider" style="margin-top:10px">Traps set per week, per colony <b id="v_tnr"></b><input type="range" id="tnr" min="0" max="14" step="1"></label>
+            <label class="slider">Campaign target, share of adults neutered <b id="v_tgt"></b><input type="range" id="tgt" min="0.5" max="0.95" step="0.05"></label>
+            <div class="button-group" id="tg_tnr"></div>
           </div>
           <div data-group-of="newcomers" hidden>
-            <label class="s">Newcomers per week <b id="v_imm"></b><input type="range" id="imm" min="0" max="5" step="0.5"></label>
-            <label class="s">Abandoned pets per season, per colony <b id="v_dump"></b><input type="range" id="dump" min="0" max="4" step="0.5"></label>
-            <div class="grp">Newcomers' likely type</div>
-            <div class="tg" id="priors"></div>
+            <label class="slider">Newcomers per week <b id="v_imm"></b><input type="range" id="imm" min="0" max="5" step="0.5"></label>
+            <label class="slider">Abandoned pets per season, per colony <b id="v_dump"></b><input type="range" id="dump" min="0" max="4" step="0.5"></label>
+            <div class="group-heading">Newcomers' likely type</div>
+            <div class="button-group" id="priors"></div>
           </div>
       </div>
     </div></div>
@@ -282,13 +1839,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       <button data-view="behavior">Behavior</button>
       <button data-view="people">People</button>
       <button data-view="all-numbers">All numbers</button>
-      <span class="gap"></span>
+      <span class="spacer"></span>
       <button data-days="0" class="on">Whole run</button>
       <button data-days="30">Last 30 days</button>
       <button data-days="10">Last 10 days</button>
     </div>
     <div class="dash" id="dash"></div>
-    <div class="panel numbers" id="numbers" hidden><div class="kv" id="ledger"></div></div>
+    <div class="panel numbers" id="numbers" hidden><div class="facts" id="ledger"></div></div>
   </div>
   <div class="pane" role="tabpanel" id="pane-cats" aria-labelledby="tab-cats" hidden>
   <h2>Main characters</h2>
@@ -304,7 +1861,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   <div class="panel"><div id="fam"><p class="note">Tap a cat on the map to see its family.</p></div></div>
   <h2>Female lines</h2>
   <p class="note" style="margin:-4px 0 12px">A colony's backbone is its female lines: every kitten belongs to its mother's line. Each band is one line's living members over time, so you can watch lines spread, merge into the crowd, or die out. The biggest lines get their own color; gray is every other line, including cats with no relatives here.</p>
-  <div class="panel"><canvas class="ch" id="chLines" style="height:220px"></canvas><div id="lines"></div></div>
+  <div class="panel"><canvas class="line-chart" id="chLines" style="height:220px"></canvas><div id="lines"></div></div>
   </div>
   <div class="pane" role="tabpanel" id="pane-reality" aria-labelledby="tab-reality" hidden>
     <div class="panel">
@@ -317,21 +1874,21 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
 <div class="panel">
   <h2>Batch runs and comparisons</h2>
   <p class="note">Single runs vary a lot, so this is how to tell a real effect from luck. Run batch repeats the current setup several times without drawing and averages the outcomes. To test a change, press Save as A, change whatever you want to test (any setting, including the map and starting colony), then Run A vs B: each run of A is paired with a run of B on the same map, and the table says how sure you can be that the difference is real. Bigger maps take much longer; start with one colony.</p>
-  <div class="bgrid">
-    <label class="s">Runs <b id="v_bruns"></b><input type="range" id="bruns" min="2" max="20" step="1"></label>
-    <label class="s">Days per run <b id="v_bdays"></b><input type="range" id="bdays" min="20" max="160" step="10"></label>
-    <div class="tg" style="margin:0"><button id="bsame" class="on">Same map every run</button></div>
+  <div class="batch-settings">
+    <label class="slider">Runs <b id="v_bruns"></b><input type="range" id="bruns" min="2" max="20" step="1"></label>
+    <label class="slider">Days per run <b id="v_bdays"></b><input type="range" id="bdays" min="20" max="160" step="10"></label>
+    <div class="button-group" style="margin:0"><button id="bsame" class="on">Same map every run</button></div>
   </div>
   <div class="row"><button id="bgo">Run batch</button><button id="bsave">Save as A</button><button id="bab" disabled>Run A vs B</button><button id="bclr" hidden>Forget A</button><button id="bstop" hidden>Cancel</button></div>
   <p class="note" id="bA">No setup saved as A yet.</p>
-  <div class="prog" id="bprog" hidden><b></b></div>
+  <div class="progress-bar" id="bprog" hidden><b></b></div>
   <p class="note" id="bstat"></p>
   <div id="bres"></div>
 </div>
 <div class="panel">
   <h2>Download this run</h2>
   <p class="note">Spreadsheet files (CSV) of the run so far. Every cat: one row per cat that has ever lived here, with its parents, line, coat, origin, dates, fate, kittens and traits. Daily colony: one row per day with headcounts, prey, disease, weather and caretakers. Stats and reality check: the dashboard's All numbers and the Reality check as they stand now.</p>
-  <div class="dlrow"><button id="csvCats">Every cat</button><button id="csvDaily">Daily colony</button><button id="csvStats">Stats and reality check</button></div>
+  <div class="download-row"><button id="csvCats">Every cat</button><button id="csvDaily">Daily colony</button><button id="csvStats">Stats and reality check</button></div>
   <p class="note" id="csvNote" style="margin-top:6px"></p>
 </div>
   </div>
@@ -13077,10 +14634,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       if (range)
         marks += `<u style="left:${percent(range[0])}%;width:${percent(range[1]) - percent(range[0])}%"></u>`;
       if (value != null) {
-        const low = range && value < range[0], high = range && value > range[1], verdict = !range ? "" : low ? " low" : high ? " high" : " ✓", look2 = !range ? "" : low || high ? ' class="out"' : ' class="in"', labelAt = Math.min(92, Math.max(6, percent(value)));
+        const low = range && value < range[0], high = range && value > range[1], verdict = !range ? "" : low ? " low" : high ? " high" : " ✓", look2 = !range ? "" : low || high ? ' class="out-of-range"' : ' class="in-range"', labelAt = Math.min(92, Math.max(6, percent(value)));
         marks += `<b${look2} style="left:${percent(value)}%"></b><em style="left:${labelAt}%">${format(value)}${verdict}</em>`;
       }
-      return `<div class="measure"><div>${name}</div><div class="track"><s></s>${marks}</div><small>${value == null ? "Not enough data yet. " : ""}${measured} <span>(${source})</span></small></div>`;
+      return `<div class="measure"><div>${name}</div><div class="range-track"><s></s>${marks}</div><small>${value == null ? "Not enough data yet. " : ""}${measured} <span>(${source})</span></small></div>`;
     }).join("");
   }
 
@@ -13102,7 +14659,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       return;
     }
     pane.hidden = false;
-    const onMap = S.cats.includes(c), age = c.age / DAY | 0, meter = (label, value, color, text) => `<div class="ib"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
+    const onMap = S.cats.includes(c), age = c.age / DAY | 0, meter = (label, value, color, text) => `<div class="need-bar"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
     let status;
     if (onMap) status = activityText(c);
     else if (c.dead)
@@ -13111,7 +14668,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       const stay = S.held.find((held) => held.c === c && !held.done);
       status = stay && stay.why === "vet" ? "At the vet; back in a few days" : stay && stay.why === "hand" ? "Taken to be neutered; back soon" : "Trapped for neutering; back soon";
     } else status = "Not on the map";
-    let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="ty">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="st">${escapeHtml(status)}</div>`;
+    let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="status">${escapeHtml(status)}</div>`;
     if (onMap) {
       html += meter("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + meter(
         "Body",
@@ -13166,16 +14723,17 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         c.mom && !c.mom.dead && S.cats.includes(c.mom) ? "mom " + catName(c.mom) : "",
         kittenCount ? kittenCount + " kitten" + (kittenCount > 1 ? "s" : "") : ""
       ].filter(Boolean).join(" · ");
-      html += `<div class="kv"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ""}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : "none"}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${placesKnownText(c)}</span></div>`;
+      html += `<div class="facts"><span>Health</span><span>${escapeHtml(healthText)}</span><span>Rank</span><span>${rank} of ${S.cats.length} · ${c.tr.tame >= 0.5 ? "tame" : "feral"}</span>${familyText ? `<span>Family</span><span>${escapeHtml(familyText)}</span>` : ""}<span>Best friend</span><span>${bestFriend ? escapeHtml(catName(bestFriend)) : "none"}</span><span>Rival</span><span>${rival ? escapeHtml(catName(rival)) + " (has been losing to)" : "none"}</span>${carerOf(c) && !carerOf(c).vacant ? `<span>Trusts ${escapeHtml(carerOf(c).name)}</span><span>${Math.round(myTrust(c) * 100)} of ${Math.round(trustCap(c) * 100)}${myTrust(c) >= 0.65 ? " · can be picked up" : ""}</span>` : ""}<span>Knows</span><span>${placesKnownText(c)}</span></div>`;
     }
     $("inspB").innerHTML = html;
-    $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="cl">Lately</div><ol>' + c.lg.map((entry) => `<li><span>Day ${entry.d}</span>${escapeHtml(entry.text)}</li>`).join("") + "</ol>" : "";
+    $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="small-heading">Lately</div><ol>' + c.lg.map((entry) => `<li><span>Day ${entry.d}</span>${escapeHtml(entry.text)}</li>`).join("") + "</ol>" : "";
     $("inspTrack").hidden = !onMap || !!c.mc;
     $("inspCard").hidden = !c.mc;
     if (onMap && getComputedStyle(pane).position === "absolute") {
-      const paneWidth = pane.offsetWidth + 30, paneHeight = pane.offsetHeight + 30, catScreenX = c.x * scale, catScreenY = c.y * scale, mapWidth = map.clientWidth, nearBottom = catScreenY > map.clientHeight - paneHeight, onRight = pane.classList.contains("r");
-      if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add("r");
-      else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth) pane.classList.remove("r");
+      const paneWidth = pane.offsetWidth + 30, paneHeight = pane.offsetHeight + 30, catScreenX = c.x * scale, catScreenY = c.y * scale, mapWidth = map.clientWidth, nearBottom = catScreenY > map.clientHeight - paneHeight, onRight = pane.classList.contains("on-right");
+      if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add("on-right");
+      else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth)
+        pane.classList.remove("on-right");
     }
     const chart = $("inspC"), pixelRatio = window.devicePixelRatio || 1, width = chart.clientWidth || 270, height = 36;
     if (chart.width !== Math.round(width * pixelRatio)) {
@@ -13373,7 +14931,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const heading = document.createElement("h4");
     heading.textContent = title;
     const statusLine = document.createElement("div");
-    statusLine.className = "st";
+    statusLine.className = "status";
     statusLine.textContent = status;
     const paragraph = document.createElement("p");
     paragraph.textContent = description;
@@ -13402,10 +14960,10 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!record2 || record2.died == null || S.mcs.some((c) => c.id === record2.id)) return "";
     const day = (x) => Math.floor(x / DAY) + 1, last = record2.last || { tr: record2.tr }, archived = (id) => id == null ? null : S.arch.get(id), mom = archived(record2.momId), dad = archived(record2.dadId), stat = (k) => record2.st && record2.st[k] || 0;
     const fate = record2.cause === "Adopted" ? "Adopted" : record2.cause === "Dispersed" ? "Left the area" : record2.cause === "Removed" ? "Removed by animal control" : "Died (" + record2.cause.toLowerCase() + ")";
-    return `<div class="card"><header><i style="background:${record2.col}"></i><div><h3>${archiveName(record2)}</h3><div class="ty">${TY[record2.t].k} · ${record2.coat} ${record2.fem ? "queen" : "tom"}</div></div></header>
-    <div class="st">${fate} on day ${day(record2.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((record2.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${record2.id}">Family tree</button></div>
-    <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
-    <div class="kv"><span>Arrived</span><span>${record2.origin === "born here" ? "born here on day " + day(record2.born) : record2.origin + ", day " + day(record2.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : "unknown"} × ${dad ? archiveName(dad) : "a tom from outside"}</span>` : ""}
+    return `<div class="card"><header><i style="background:${record2.col}"></i><div><h3>${archiveName(record2)}</h3><div class="subtitle">${TY[record2.t].k} · ${record2.coat} ${record2.fem ? "queen" : "tom"}</div></div></header>
+    <div class="status">${fate} on day ${day(record2.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((record2.age || 0) / DAY))} old · <button class="link-button" data-fam="${record2.id}">Family tree</button></div>
+    <div class="subtitle">As it was at the end</div><div class="energy-bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
+    <div class="facts"><span>Arrived</span><span>${record2.origin === "born here" ? "born here on day " + day(record2.born) : record2.origin + ", day " + day(record2.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : "unknown"} × ${dad ? archiveName(dad) : "a tom from outside"}</span>` : ""}
       <span>Kittens</span><span>${record2.kids.length}</span><span>Health</span><span>${last.health || "—"}</span><span>Body condition</span><span>${Math.round((last.bc ?? 1) * 100)}</span>
       <span>Tameness / aggression / caution</span><span>${Math.round(last.tr.tame * 100)} / ${Math.round(last.tr.esc * 100)} / ${Math.round(last.tr.cau * 100)}</span>${last.sk != null ? `<span>Hunting skill</span><span>${Math.round(last.sk * 100)}%</span><span>Road fear</span><span>${Math.round(last.rf * 100)}%</span>` : ""}<span>Neutered</span><span>${record2.neut ? "yes" : "no"}</span>
       ${record2.st ? `<span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span>` : ""}</div>
@@ -13415,7 +14973,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     if (!record2) return "";
     const gone = record2.died != null, day = (x) => Math.floor(x / DAY) + 1;
     const status = gone ? (record2.cause === "Adopted" ? "adopted" : record2.cause === "Dispersed" ? "left the area" : record2.cause === "Removed" ? "removed by animal control" : "died (" + record2.cause.toLowerCase() + ")") + " on day " + day(record2.died) : "alive, " + Math.floor((record2.age || 0) / DAY) + " days old";
-    return `<button class="chip${gone ? " dead" : ""}${isChosen ? " me" : ""}" data-fam="${record2.id}" title="${TY[record2.t].k} ${record2.fem ? "queen" : "tom"}, ${record2.coat}; ${status}"><i style="background:${record2.col}"></i>${archiveName(record2)}<small>${record2.fem ? "♀" : "♂"}${gone ? " †" : ""}</small></button>`;
+    return `<button class="chip${gone ? " dead" : ""}${isChosen ? " chosen" : ""}" data-fam="${record2.id}" title="${TY[record2.t].k} ${record2.fem ? "queen" : "tom"}, ${record2.coat}; ${status}"><i style="background:${record2.col}"></i>${archiveName(record2)}<small>${record2.fem ? "♀" : "♂"}${gone ? " †" : ""}</small></button>`;
   }
   function renderFam() {
     setFamilyShownT(S.tick);
@@ -13443,9 +15001,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       litter ? litter.push(kitten) : kittenLitters.push([kitten]);
     }
     const grandkittens = kittens.flatMap((kitten) => kitten.kids.map(archived).filter(Boolean)), femaleLine = everyone.filter((o) => o.line === record2.line), lineFounder = archived(record2.line);
-    const generationRow = (label, chips) => `<div class="gen"><b>${label}</b><div class="chips">${chips}</div></div>`, firstChips = (records, most) => records.slice(0, most).map((x) => famChip(x)).join("") + (records.length > most ? note("+" + (records.length - most) + " more") : ""), day = (x) => Math.floor(x / DAY) + 1;
+    const generationRow = (label, chips) => `<div class="generation"><b>${label}</b><div class="chips">${chips}</div></div>`, firstChips = (records, most) => records.slice(0, most).map((x) => famChip(x)).join("") + (records.length > most ? note("+" + (records.length - most) + " more") : ""), day = (x) => Math.floor(x / DAY) + 1;
     const fate = record2.died != null ? (record2.cause === "Adopted" ? "adopted" : record2.cause === "Dispersed" ? "left the area" : record2.cause === "Removed" ? "removed" : "died (" + record2.cause.toLowerCase() + ")") + " on day " + day(record2.died) : "alive";
-    panel.innerHTML = `<div class="famhead"><h3>${archiveName(record2)}</h3><span class="note">${TY[record2.t].k} ${record2.fem ? "queen" : "tom"} · ${record2.coat} · ${record2.origin}${record2.origin === "born here" ? " on day " + day(record2.born) : ""} · ${fate}</span></div><div class="fam">
+    panel.innerHTML = `<div class="family-heading"><h3>${archiveName(record2)}</h3><span class="note">${TY[record2.t].k} ${record2.fem ? "queen" : "tom"} · ${record2.coat} · ${record2.origin}${record2.origin === "born here" ? " on day " + day(record2.born) : ""} · ${fate}</span></div><div class="family-tree">
     ${grandparents.length ? generationRow("Grandparents", grandparents.map((x) => famChip(x)).join("")) : ""}
     ${generationRow("Parents", (mother ? famChip(mother) : note(record2.origin === "born here" ? "mother unknown" : "unknown: " + record2.origin)) + (father ? famChip(father) : note(record2.origin === "born here" ? "father: a tom from outside the colony" : "")))}
     ${generationRow(ownLitter.length > 1 ? "Its litter" : "This cat", ownLitter.map((x) => famChip(x, x.id === record2.id)).join(""))}
@@ -13534,9 +15092,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       ctx.globalAlpha = 1;
     }
     const day = (ticks) => Math.floor(ticks / DAY) + 1;
-    $("lines").innerHTML = lines.length ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${lines.slice(0, 12).map(([lineId, members]) => {
+    $("lines").innerHTML = lines.length ? `<table class="lines-table"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="number">Cats in all</th><th class="number">Alive</th><th class="number">Generations</th><th>Status</th></tr></thead><tbody>${lines.slice(0, 12).map(([lineId, members]) => {
       const founder = S.arch.get(lineId), alive = members.filter((o) => o.died == null).length, lastExit = Math.max(...members.map((o) => o.died ?? 0));
-      return `<tr><td><i style="background:${lineColor.get(lineId) || "rgba(255,255,255,.25)"}"></i>${founder ? famChip(founder) : "#" + lineId}</td><td>${founder ? founder.origin : ""}</td><td class="n">${members.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...members.map(archiveGeneration)) - (founder ? archiveGeneration(founder) : 0) + 1}</td><td>${alive ? "going" : "died out, day " + day(lastExit)}</td></tr>`;
+      return `<tr><td><i style="background:${lineColor.get(lineId) || "rgba(255,255,255,.25)"}"></i>${founder ? famChip(founder) : "#" + lineId}</td><td>${founder ? founder.origin : ""}</td><td class="number">${members.length}</td><td class="number">${alive}</td><td class="number">${Math.max(...members.map(archiveGeneration)) - (founder ? archiveGeneration(founder) : 0) + 1}</td><td>${alive ? "going" : "died out, day " + day(lastExit)}</td></tr>`;
     }).join(
       ""
     )}</tbody></table>${lines.length > 12 ? '<p class="note">Showing the 12 biggest of ' + lines.length + " lines.</p>" : ""}` : '<p class="note">No line has had kittens yet.</p>';
@@ -13877,9 +15435,9 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     $("cards").innerHTML = S.mcs.length ? S.mcs.map((c) => {
       const story = c.mc, stat = (k) => story.st[k] || 0;
       const status = story.end ? story.end.why === "Adopted" ? "Adopted on day " + story.end.d : "Died on day " + story.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
-      return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="ty">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
-      <div class="st">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="linkbtn" data-fam="${c.id}">Family tree</button></div>${story.end ? "" : `<div class="ty">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
-      <div class="kv"><span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Meals taken / given up</span><span>${stat("took")} / ${stat("backed")}</span><span>Meals shared</span><span>${stat("shared")}</span><span>Alliance stands won / lost</span><span>${stat("allyWin")} / ${stat("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span><span>Play sessions</span><span>${stat("plays")}</span><span>Places known</span><span>${placesKnownText(c)}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat("naps")}</span><span>Groomed others / was groomed</span><span>${stat("groomed")} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat("treats")}</span>${P.gens ? `<span>Kittens</span><span>${stat("kits")}</span>` : ""}</div>
+      return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="subtitle">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
+      <div class="status">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="link-button" data-fam="${c.id}">Family tree</button></div>${story.end ? "" : `<div class="subtitle">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="energy-bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
+      <div class="facts"><span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Meals taken / given up</span><span>${stat("took")} / ${stat("backed")}</span><span>Meals shared</span><span>${stat("shared")}</span><span>Alliance stands won / lost</span><span>${stat("allyWin")} / ${stat("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span><span>Play sessions</span><span>${stat("plays")}</span><span>Places known</span><span>${placesKnownText(c)}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat("naps")}</span><span>Groomed others / was groomed</span><span>${stat("groomed")} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat("treats")}</span>${P.gens ? `<span>Kittens</span><span>${stat("kits")}</span>` : ""}</div>
       <ol>${story.log.map((entry) => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join("")}</ol></div>`;
     }).join("") + memoCard() : memoCard() || '<p class="note">Turn on "Include Noki & Meko" and restart, or select a cat on the map and press Track.</p>';
     {
@@ -13895,13 +15453,13 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
           cr.fav > 0.66 ? "plays favorites" : cr.fav < 0.33 ? "treats cats evenly" : "has soft spots"
         ].filter(Boolean).join(", ");
         const tastesRanked = cr.taste.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), status = cr.vacant ? "Gone: " + cr.why.toLowerCase() : cr.away >= dayNumber() ? "Away" : cr.inside ? cr.went ? "Home, rounds done" : "Home" : "On rounds";
-        return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="ty">Caretaker, patch ${cr.ti + 1} · ${status}</div></div></header>
-       <div class="st">${manner}. Has a soft spot for ${TY[tastesRanked[0][1]].k.toLowerCase()}s, less taken with ${TY[tastesRanked[5][1]].k.toLowerCase()}s.</div>
-       <div class="kv"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Food for colony size</span><span>${(cr.foodScale ?? 1).toFixed(2)}× normal</span><span>Bowls out</span><span>${bowlsInUse(cr.ti)}</span><span>Usual start</span><span>${(() => {
+        return `<div class="card"><header><i style="background:#2f9e6e"></i><div><h3>${cr.name}</h3><div class="subtitle">Caretaker, patch ${cr.ti + 1} · ${status}</div></div></header>
+       <div class="status">${manner}. Has a soft spot for ${TY[tastesRanked[0][1]].k.toLowerCase()}s, less taken with ${TY[tastesRanked[5][1]].k.toLowerCase()}s.</div>
+       <div class="facts"><span>Age</span><span>${Math.floor(cr.yrs ?? cr.age0)}</span><span>Rounds done / skipped</span><span>${cr.rounds} / ${cr.missed}</span><span>Treats given</span><span>${cr.fed}</span><span>Cats known</span><span>${cr.mem.size}</span><span>Food for colony size</span><span>${(cr.foodScale ?? 1).toFixed(2)}× normal</span><span>Bowls out</span><span>${bowlsInUse(cr.ti)}</span><span>Usual start</span><span>${(() => {
           const minutes = Math.round((6 + cr.start * 24) % 24 * 60 / 5) * 5;
           return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0") + " am";
         })()}</span></div>
-       ${favorites.length ? '<div class="ty" style="margin-bottom:4px">Favorites</div><ol>' + favorites.map(([id, memory]) => `<li><span>${"♥".repeat(1 + Math.floor(memory.aff * 3))}</span>${memory.name ? "“" + memory.name + "”, " : ""}${TY[memory.t].k.toLowerCase()} #${id}</li>`).join("") + "</ol>" : ""}
+       ${favorites.length ? '<div class="subtitle" style="margin-bottom:4px">Favorites</div><ol>' + favorites.map(([id, memory]) => `<li><span>${"♥".repeat(1 + Math.floor(memory.aff * 3))}</span>${memory.name ? "“" + memory.name + "”, " : ""}${TY[memory.t].k.toLowerCase()} #${id}</li>`).join("") + "</ol>" : ""}
        ${cr.log.length ? '<ol style="margin-top:8px">' + cr.log.map((entry) => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join("") + "</ol>" : ""}</div>`;
       }).join("") : "";
     }
@@ -13932,7 +15490,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
     const power = 10 ** Math.floor(Math.log10(Math.max(1, range / maxSteps)));
     return [1, 2, 5, 10].map((m) => m * power).find((step2) => range / step2 <= maxSteps);
   }
-  var legend = (series) => '<div class="key">' + series.map((s) => `<span><i style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`).join("") + "</div>";
+  var legend = (series) => '<div class="color-key">' + series.map((s) => `<span><i style="background:${s.color}"></i>${escapeHtml(s.name)}</span>`).join("") + "</div>";
   function timeChart(host, series, days, options = {}) {
     const n = days.length;
     if (n < 2) {
@@ -14005,7 +15563,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   function splitBar(parts) {
     const total = sum(parts.map((p) => p.value));
     if (!total) return '<p class="note">None yet.</p>';
-    return '<div class="split">' + parts.filter((p) => p.value).map(
+    return '<div class="split-bar">' + parts.filter((p) => p.value).map(
       (p) => `<i data-tip="${p.name}: ${p.value} (${percentText(p.value / total)})" style="flex:${p.value} 0 0;background:${p.color}">${p.value / total > 0.09 ? p.value : ""}</i>`
     ).join("") + "</div>" + legend(parts);
   }
@@ -14111,7 +15669,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
       Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name: names[name] || name, parts: [{ value, color }] })),
       longest
     ), joinedAll = sum(Object.values(joined)), leftAll = sum(Object.values(left)), away = S.held.filter((stay) => !stay.c.dead && !S.cats.includes(stay.c)).length;
-    host.innerHTML = `<div class="pair"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ""} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
+    host.innerHTML = `<div class="side-by-side"><div><h4>Joined: ${joinedAll}</h4>${group(joined, TEAL, joinedNames)}</div><div><h4>Left: ${leftAll}</h4>${group(left, ORANGE)}</div></div><p class="note">${atStart} at the start + ${joinedAll} joined − ${leftAll} left${away ? ` − ${away} away at the vet` : ""} = ${atStart + joinedAll - leftAll - away} cats now.</p>`;
   }
   var ACTIVITY_GROUPS = {
     stn: "Eating or at a bowl",
@@ -14434,8 +15992,8 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
   };
   var drawCards = [];
   function buildView() {
-    $("dash").innerHTML = (openView === "overview" ? Object.keys(TILES).map(() => '<div class="tile w3"></div>').join("") : "") + (VIEWS[openView] || []).map(
-      ([width, title, about, , note]) => `<div class="w${width}"><h3>${title}</h3><p class="about">${about}</p><div class="chart"></div>${note ? `<p class="note">${note}</p>` : ""}</div>`
+    $("dash").innerHTML = (openView === "overview" ? Object.keys(TILES).map(() => '<div class="tile span-3"></div>').join("") : "") + (VIEWS[openView] || []).map(
+      ([width, title, about, , note]) => `<div class="span-${width}"><h3>${title}</h3><p class="about">${about}</p><div class="chart"></div>${note ? `<p class="note">${note}</p>` : ""}</div>`
     ).join("");
     const tiles = [...$("dash").querySelectorAll(".tile")], charts = [...$("dash").querySelectorAll(".chart")];
     drawCards = [
@@ -14672,7 +16230,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
         };
         if (setups.length === 1) {
           $("bstat").textContent = `${runs} runs of ${days} days, ${K === 1 ? "1 colony" : K * K + " colonies"}, ${P.rmap ? sameMapEveryRun ? "map " + P.seed : "a different map each run" : "classic map"}, current settings.`;
-          $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures.map(
+          $("bres").innerHTML = `<div class="table-scroll"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures.map(
             (measure) => `<tr><td>${measure}</td><td>${cell(
               measure,
               results[0].map((run2) => run2[measure])
@@ -14686,7 +16244,7 @@ td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:
             const tScore = Math.abs(meanDiff) / (sdDiff / Math.sqrt(differences.length));
             return tScore >= 3 ? ["Clear", "#7fd1a3"] : tScore >= 2 ? ["Likely", "#ffd84d"] : ["Can't tell", "var(--mute)"];
           };
-          $("bres").innerHTML = `<div class="tbl"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${measures.map((measure) => {
+          $("bres").innerHTML = `<div class="table-scroll"><table><thead><tr><th>Outcome</th><th>A</th><th>B</th><th>B minus A</th><th>Real difference?</th></tr></thead><tbody>${measures.map((measure) => {
             const valuesA = results[0].map((run2) => run2[measure]), valuesB = results[1].map((run2) => run2[measure]), meanDiff = mean(valuesB) - mean(valuesA), [label, color] = verdict(measure);
             return `<tr><td>${measure}</td><td>${cell(measure, valuesA)}</td><td>${cell(measure, valuesB)}</td><td>${meanDiff > 0 ? "+" : ""}${formatMeasure(measure, meanDiff)}</td><td style="color:${color}">${label}</td></tr>`;
           }).join("")}</tbody></table></div>
