@@ -1,5 +1,4 @@
-# The page template and style sheet are left as written: Prettier changes
-# the page's own text there (spaces between HTML tags, spaces in CSS custom
-# property values), which tools/same-code.mjs cannot prove harmless.
+# The page template is left as written: Prettier changes the page's own text
+# there (spaces between HTML tags), which tools/same-code.mjs cannot prove
+# harmless.
 src/index.template.html
-src/styles.css

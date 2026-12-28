@@ -1,161 +1,1718 @@
-:root{color-scheme:dark;--bg:#10181a;--panel:#18242a;--line:#2a3a40;--ink:#eef2ee;--mute:#9fb0ae;--acc:#ffd84d;--map:#35c2a0;--sim:#ffd84d;
---blue:#338ced;--orange:#e76624;--teal:#00a888;--gold:#d28e05;
---starving:#dc3c3d;--sick:#f18a59;--thin:#fbb315;--nursing:#9887ef;--fine:#5fa777}
-*{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
-[hidden]{display:none!important}
-.band{padding-block:14px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1320px;margin:0 auto}
-h1{font:700 26px/1.05 Outfit,system-ui,sans-serif;margin:0}
-h2{font:700 20px/1.2 Outfit,system-ui,sans-serif;margin:0 0 10px}
-.mapbox{position:relative;border-radius:14px;overflow:hidden;background:#20341f;box-shadow:0 10px 40px #0008}
-#info{position:absolute;z-index:3;max-width:min(280px,70%);background:rgba(15,18,22,.92);color:#f2efe8;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:9px 30px 9px 11px;font-size:13px;line-height:1.35;pointer-events:auto;box-shadow:0 6px 24px #0008}
-#info h4{margin:0 0 3px;font-size:14px}#info .st{color:#ffd84d;margin:2px 0 4px}#info p{margin:0;opacity:.85}#info button{position:absolute;top:4px;right:4px;background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:2px 6px}
-#map{display:block;width:100%;aspect-ratio:1000/650}
-#insp{position:absolute;z-index:3;left:10px;bottom:10px;width:min(290px,calc(100% - 20px));max-height:calc(100% - 56px);overflow:auto;background:rgba(15,18,22,.93);color:#f2efe8;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 11px 9px;font-size:12px;line-height:1.3;box-shadow:0 6px 24px #0008}
-#insp h4{margin:0 26px 1px 0;font-size:14px}#insp .ty{opacity:.75;font-size:12px;margin-right:22px}#insp .st{color:#ffd84d;margin:3px 0 6px}
-#insp .ib{display:grid;grid-template-columns:70px minmax(0,1fr) 36px;align-items:center;gap:6px;margin:2px 0}#insp .ib i{height:6px;background:rgba(255,255,255,.13);border-radius:3px;overflow:hidden}#insp .ib b{display:block;height:100%;border-radius:3px}#insp .ib em{font-style:normal;text-align:right;opacity:.8;font-variant-numeric:tabular-nums}
-#insp .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;margin:6px 0 2px}#insp .kv span{text-align:left}#insp .kv span:nth-child(odd){opacity:.62}#insp.r{left:auto;right:10px}
-#insp .cl{opacity:.62;font-size:11.5px;margin-top:6px}#insp canvas{display:block;width:100%;height:36px;margin:2px 0 2px}
-#insp ol{margin:3px 0 7px;padding:0;list-style:none}#insp li{margin:1px 0}#insp li span{opacity:.6;margin-right:6px}
-#insp .ia{display:flex;gap:6px}#insp .ia button{background:#ffd84d;color:#14110e;border:0;border-radius:7px;padding:4px 11px!important;min-height:0!important;height:auto!important;line-height:1.3;font-weight:600;font-size:12.5px;cursor:pointer}
-#insp .x{position:absolute;top:4px;right:4px;background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:2px 6px}
-@media(max-width:640px){#insp{position:relative;left:auto!important;right:auto!important;bottom:auto;width:auto;max-height:none;border:0;border-top:1px solid rgba(255,255,255,.15);border-radius:0;box-shadow:none}}
-.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
-.hud.off{display:none}.hud{max-width:calc(100% - 92px)}.hudT{position:absolute;z-index:2;top:10px;right:10px;background:#0b1214cc;color:#f2efe8;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:3px 9px!important;min-height:0!important;height:auto!important;font-size:12.5px;line-height:1.3;cursor:pointer}.hudT.off{opacity:.55}.hud span{background:#0b1214cc;border-radius:8px;padding:3px 9px;font-size:13px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 0;font-size:14px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0006}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.runbar{margin:10px 0 0;align-items:center}
-button{font:600 14px Inter,system-ui,sans-serif;color:var(--ink);background:#243238;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
-button:hover{background:#2c3d44}
-button.on{background:var(--acc);color:#1a1a10;border-color:var(--acc)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.grp{font-size:13px;color:var(--mute);margin:14px 0 6px}
-label.s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:14px;margin-bottom:8px}
-label.s b{font-weight:600;color:var(--acc)}
-label.s input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
-.tg{display:flex;flex-wrap:wrap;gap:6px}
-.tg button{min-height:40px;font-size:13px;padding:0 10px}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
-canvas.ch{display:block;width:100%;height:190px}
-.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
-.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.ovbar{margin-top:6px}.ovbar .lab{font-size:13px;color:var(--mut,#9aa3ad);margin-right:2px}.ovbar select{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;background:var(--panel);color:inherit;border:1px solid var(--line)}
-#ovNote{font-size:12.5px;margin:4px 2px 0;min-height:1em}
-.fam{display:grid;gap:10px}.fam .gen{display:grid;grid-template-columns:9.5em 1fr;gap:8px;align-items:start}.fam .gen>b{font-size:12.5px;font-weight:600;opacity:.75;padding-top:5px}
-.fam .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:30px}
-.chip i{width:10px;height:10px;border-radius:50%;flex:none}.chip.dead{opacity:.5}.chip.me{border-color:#ffd84d;background:rgba(255,216,77,.12)}.chip small{opacity:.7}
-.famhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:10px}.famhead h3{margin:0}.famhead .note{margin:0}
-.linkbtn{background:none;border:0;color:#ffd84d;font:inherit;font-size:13px;cursor:pointer;padding:0;text-decoration:underline}
-.lintbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.lintbl th,.lintbl td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.lintbl td.n{text-align:right;font-variant-numeric:tabular-nums}.lintbl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.card header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.card header i{width:22px;height:22px;border-radius:50%;border:2px solid #ffd84d;flex:none}
-.card h3{font:700 22px/1 Outfit,system-ui,sans-serif;margin:0}
-.card .ty{color:var(--mute);font-size:14px}
-.card .st{font-size:14px;margin:4px 0 8px}
-.bar{height:8px;border-radius:4px;background:#2a3a40;overflow:hidden;margin:4px 0 10px}.bar b{display:block;height:100%;background:var(--acc)}
-.card .kv{margin-bottom:10px}
-.card ol{list-style:none;padding:0;margin:0;font-size:13.5px;color:#d7dfdc}
-.card ol li{padding:3px 0;border-top:1px solid var(--line)}.card ol li span{color:var(--mute);display:inline-block;min-width:3.6em}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 18px;align-items:end;margin:10px 0}
-.prog{height:8px;border-radius:4px;background:#2a3a40;overflow:hidden;margin:8px 0}.prog b{display:block;height:100%;width:0;background:var(--acc)}
-.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
-td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.pend{font-size:13px;color:var(--acc)}
-.seedrow{display:flex;gap:8px}
-#seed{flex:1;min-height:44px;background:#0f171a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 12px;font:600 15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#seed:disabled{opacity:.45}
+/* The simulator page's style sheet. tools/build.mjs copies it into sim/colony.html.
 
-/* the title, the map and the options beside it */
-.top{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;margin-bottom:12px}
-.top p{margin:0;color:var(--mute);font-size:14px;flex:1 1 300px}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:14px}
-.stage .runbar button{min-height:38px;font-size:13px;padding:0 12px}
-/* the speed slider: the thumb is 20px wide, and so is each label slot, so every label sits centered under its stop */
-.speed{display:flex;align-items:center;gap:10px;background:#243238;border:1px solid var(--line);border-radius:10px;padding:4px 14px 4px 12px}
-.speed label{font-weight:600;font-size:13px;line-height:1.25;width:92px}.speed small{display:block;min-height:1.25em;font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap}
-.speed>div{width:190px}.speed input{appearance:none;display:block;width:100%;height:22px;margin:0;background:none;cursor:pointer}
-.speed input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#4a5d64}.speed input::-moz-range-track{height:4px;border-radius:2px;background:#4a5d64}
-.speed input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--acc)}.speed input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--acc)}
-.stops{display:flex;justify-content:space-between;font-size:12px;line-height:1.3;color:var(--mute)}.stops span{width:20px;display:flex;justify-content:center;cursor:pointer}.stops .now{color:var(--ink);font-weight:600}
-@media(max-width:640px){.speed{order:-1;width:100%}.speed>div{flex:1;width:auto}}
-.stage .runbar .on{background:#e4ebe8;border-color:#e4ebe8;color:#14201d}
-.stage .legend{font-size:13px}#ovNote:empty{display:none}
-/* the options are as tall as the map column and scroll inside */
-.side{position:relative}.sidein{position:absolute;inset:0;display:flex;flex-direction:column}
-.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ptabs button{min-height:52px;border-radius:12px 12px 0 0;border-bottom:0;padding:6px 12px;text-align:left;line-height:1.25;font-size:15px}
-.ptabs small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
-#mapOptions{color:var(--map);background:#152524;border-color:#23443f}#simOptions{color:var(--sim);background:#211f16;border-color:#443e22}
-#mapOptions[aria-pressed=true]{background:var(--map);color:#06211b;border-color:var(--map)}#simOptions[aria-pressed=true]{background:var(--sim);color:#1a1a10;border-color:var(--sim)}
-.side.locked{opacity:.45}
-.options{flex:1;overflow:auto;border:2px solid;border-radius:0 0 12px 12px;padding:12px 14px;scrollbar-width:thin}
-.options.map{border-color:var(--map);background:#12302c;--acc:var(--map);--line:#285149}
-.options.sim{border-color:var(--sim);background:#322d17;--line:#544b26}
-.options button{min-height:36px;font-size:13px;padding:0 10px;background:#0003}.options button:hover{background:#0006}
-.options button.on{background:var(--acc)}.options.map button.on{color:#06211b}
-.options .grp{margin:10px 0 5px;color:#d0d8d4}.options .note{color:#b9c6c1}
-.options label.s{margin-bottom:4px}.options label.s input{height:24px}.options #seed{min-height:36px}
-.options #gen{width:100%;min-height:42px;font-size:15px;margin-bottom:4px}
-/* settings that are on or off look like switches; one-of-several choices stay buttons */
-.options [id^=tg_]{display:grid;gap:0}
-.options [id^=tg_] button{display:flex;align-items:center;justify-content:space-between;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);font-weight:400;font-size:14px;padding:0 2px;text-align:left}
-.options [id^=tg_] button::after{content:"";width:34px;height:20px;border-radius:10px;flex:none;background:radial-gradient(circle at 10px 10px,#9fb0ae 7px,#0000 7.6px),#1a2327}
-.options [id^=tg_] button.on::after{background:radial-gradient(circle at 24px 10px,#1a1a10 7px,#0000 7.6px),var(--acc)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.options .chips{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
-@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.sidein{position:static}.options{max-height:430px}}
+   Contents, in order:
+     1. Colors
+     2. Whole page
+     3. Shared pieces (buttons, sliders, notes, tables, ...)
+     4. Title and layout
+     5. The map and what lies on it
+     6. Under the map: controls, overlay, legend
+     7. Speed slider
+     8. Options beside the map
+     9. Tabs under the map
+    10. Dashboard tab
+    11. Cats and caretakers tab
+    12. Families tab
+    13. Reality check tab
+    14. Experiments tab
+    15. How it works tab
 
-/* the tabs under the map */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 14px;overflow-x:auto;scrollbar-width:none}
-.tabs button{background:none;border:0;border-bottom:3px solid #0000;border-radius:0;flex:none;font-size:15px;color:var(--mute);min-height:46px}
-.tabs button:focus-visible{outline-offset:-3px}
-.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
-.pane>.chips button{min-height:36px;font-size:13px;border-radius:18px}.pane>.chips .on{background:#e4ebe8;color:#14201d;border-color:#e4ebe8}
-.pane>.chips .gap{flex:1}
-.pane>h2:not(:first-child){margin-top:26px}.pane>h2+.note{margin:-4px 0 12px}.pane>.panel+.panel{margin-top:12px}
-#pane-cats .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}#lines{overflow-x:auto}
+   The script switches these classes:
+     .on         a button that is pressed or chosen
+     .off        the sim info strip is hidden
+     .now        the current speed
+     .locked     the options cannot be changed while a batch runs
+     .on-right   the selected cat's pane moves out of the cat's way
+   Rules for small screens (@media) sit with the part of the page they change.
+   Later rules win over earlier ones that are equally specific, so the shared
+   pieces come before the sections that adjust them. */
 
-/* the dashboard */
-.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
-.dash>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.dash .w3{grid-column:span 3}.dash .w4{grid-column:span 4}.dash .w6{grid-column:span 6}.dash .w8{grid-column:span 8}
-.dash h3{font:600 15px/1.25 Inter,system-ui,sans-serif;margin:0 0 2px}.dash h4{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 6px}
-.dash .about{font-size:13px;color:var(--mute);margin:0 0 8px}
-.dash .split~h4{margin-top:16px}
-.dash .tile{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center}
-.tile h3{grid-column:1/-1;font-weight:400;font-size:13px;color:var(--mute)}.tile b{font:700 32px/1 Outfit,system-ui,sans-serif}
-.dash svg{display:block;width:100%}.dash svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
-.dash .grid{stroke:#2a3a40}.dash .axis{stroke:#4a5c62}.dash .cursor{stroke:var(--ink)}.dash .target{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
-.dash .line{fill:none;stroke-width:2;stroke-linejoin:round}.dash .end{stroke:var(--panel);stroke-width:2}.dash .band-area{stroke:var(--panel);stroke-width:1.5}
-.key{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px;margin-top:8px;color:#d7dfdc}.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.bars{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:13px}
-.bars i{display:flex;gap:2px;height:14px}.bars i b{border-radius:0 4px 4px 0;min-width:2px}
-.bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;min-width:2.2em}
-.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 26px}
-.split{display:flex;gap:2px;height:28px}.split i{border-radius:4px;min-width:3px;font:600 12px/28px Inter,system-ui,sans-serif;padding-left:6px;color:#0b0b0b;white-space:nowrap}
-.dots{display:flex;flex-wrap:wrap;gap:5px;align-items:center;--dot:18px}.dots.many{gap:3px;--dot:10px}
-.dots i{width:var(--dot);height:var(--dot);border-radius:50%}.dots .kitten{width:calc(var(--dot)*.6);height:calc(var(--dot)*.6);margin:calc(var(--dot)*.2)}
-#tip{position:fixed;z-index:9;background:#0b1214;border:1px solid #4a5c62;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.4;pointer-events:none;max-width:230px}
-.numbers .kv{display:block;columns:3 330px;column-gap:34px;font-size:13px}.numbers .kv span{display:inline-block;vertical-align:top;width:68%;padding:4px 0}.numbers .kv span:nth-child(even){width:32%}
-@media(max-width:1100px){.dash .w3,.dash .w4{grid-column:span 6}.dash .w6,.dash .w8{grid-column:span 12}}
-@media(max-width:640px){.dash{gap:10px}.dash .w4{grid-column:span 12}.dash .tile{padding:10px 12px}.tile b{font-size:26px}}
+/* ==========================================================================
+   1. Colors
+   ========================================================================== */
 
-/* the reality check: a line per measure, a green bar for the real range, a dot for this run */
-.measure{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) minmax(0,16em);gap:4px 18px;align-items:center;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
-.measure small{color:#c3cecb;font-size:12.5px;line-height:1.35}.measure small span{color:var(--mute)}
-.track{position:relative;height:34px}.track>*{position:absolute}
-.track s{top:14px;height:6px;left:0;right:0;border-radius:3px;background:#24343a}.track u{top:11px;height:12px;border-radius:4px;background:#2f7f6d}
-.track b{top:9px;width:16px;height:16px;border-radius:50%;margin-left:-8px;border:2px solid var(--panel);background:#e4ebe8}.track b.in{background:#0aac23}.track b.out{background:#fbb315}
-.track em{top:-5px;font:600 12px Inter,system-ui,sans-serif;transform:translateX(-50%);white-space:nowrap}
+:root {
+  color-scheme: dark;
 
-/* how it works */
-.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-.topics details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px}
-.topics summary{cursor:pointer;font-weight:600;padding:11px 0}.topics p{margin:0 0 12px;font-size:14.5px;color:#d7dfdc;max-width:70ch}.topics b{color:var(--ink)}
-@media(max-width:640px){.measure,.topics{grid-template-columns:minmax(0,1fr)}.hud span:nth-child(n+4){display:none}}
+  /* the page */
+  --bg: #10181a; /* background */
+  --panel: #18242a; /* boxes on the background */
+  --line: #2a3a40; /* borders and dividers */
+  --ink: #eef2ee; /* text */
+  --mute: #9fb0ae; /* less important text */
+  --acc: #ffd84d; /* accent: chosen buttons, sliders */
+  --map: #35c2a0; /* Map options */
+  --sim: #ffd84d; /* Sim options */
+
+  /* dashboard charts (src/ui/dashboard.js) */
+  --blue: #338ced;
+  --orange: #e76624;
+  --teal: #00a888;
+  --gold: #d28e05;
+
+  /* how the cats are doing, one color per state (src/ui/dashboard.js) */
+  --starving: #dc3c3d;
+  --sick: #f18a59;
+  --thin: #fbb315;
+  --nursing: #9887ef;
+  --fine: #5fa777;
+}
+
+/* ==========================================================================
+   2. Whole page
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  margin: 0;
+}
+
+/* hidden wins over any display setting below */
+[hidden] {
+  display: none !important;
+}
+
+/* space between the page and the edge of the screen, clear of a phone's notch */
+.page-margins {
+  padding-block: 14px 32px;
+  padding-left: max(4vw, 16px, env(safe-area-inset-left, 0px));
+  padding-right: max(4vw, 16px, env(safe-area-inset-right, 0px));
+}
+
+.page-width {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+h1 {
+  font:
+    700 26px/1.05 Outfit,
+    system-ui,
+    sans-serif;
+  margin: 0;
+}
+
+h2 {
+  font:
+    700 20px/1.2 Outfit,
+    system-ui,
+    sans-serif;
+  margin: 0 0 10px;
+}
+
+/* ==========================================================================
+   3. Shared pieces
+   ========================================================================== */
+
+/* buttons */
+button {
+  font:
+    600 14px Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: #243238;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2c3d44;
+}
+
+button.on {
+  background: var(--acc);
+  color: #1a1a10;
+  border-color: var(--acc);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* a button that looks like a link */
+.link-button {
+  background: none;
+  border: 0;
+  color: #ffd84d;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+/* a line of buttons that wraps */
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.button-group button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+/* small rounded buttons: groups of options, dashboard views, chapters, relatives */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+/* a label, its value and the slider under them */
+label.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+label.slider b {
+  font-weight: 600;
+  color: var(--acc);
+}
+
+label.slider input {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: var(--acc);
+  height: 28px;
+}
+
+/* small gray heading above a group of settings */
+.group-heading {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 14px 0 6px;
+}
+
+/* explanatory text */
+.note {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 6px 0 0;
+}
+
+/* a box with a border */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+/* two columns: a name and its value */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+
+.facts span:nth-child(even) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* tables */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  color: var(--mute);
+  font-weight: 600;
+}
+
+/* color dot in a table cell */
+td i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+/* ==========================================================================
+   4. Title and layout
+   ========================================================================== */
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.top p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+  flex: 1 1 300px;
+}
+
+/* the map on the left, the options on the right */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 14px;
+}
+
+@media (max-width: 980px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   5. The map and what lies on it
+   ========================================================================== */
+
+.map-box {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #20341f;
+  box-shadow: 0 10px 40px #0008;
+}
+
+#map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000/650;
+}
+
+/* sim info: the strip of labels along the top of the map */
+.hud {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  pointer-events: none;
+  max-width: calc(100% - 92px);
+}
+
+.hud.off {
+  display: none;
+}
+
+.hud span {
+  background: #0b1214cc;
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+/* the button that shows or hides the strip */
+.hud-toggle {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  background: #0b1214cc;
+  color: #f2efe8;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 3px 9px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  font-size: 12.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.hud-toggle.off {
+  opacity: 0.55;
+}
+
+/* small screens show only the first three labels */
+@media (max-width: 640px) {
+  .hud span:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+/* info card for a clicked thing that is not a cat */
+#info {
+  position: absolute;
+  z-index: 3;
+  max-width: min(280px, 70%);
+  background: rgba(15, 18, 22, 0.92);
+  color: #f2efe8;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 9px 30px 9px 11px;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: auto;
+  box-shadow: 0 6px 24px #0008;
+}
+
+#info h4 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+
+#info .status {
+  color: #ffd84d;
+  margin: 2px 0 4px;
+}
+
+#info p {
+  margin: 0;
+  opacity: 0.85;
+}
+
+#info button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+/* pane for the selected cat */
+#insp {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  bottom: 10px;
+  width: min(290px, calc(100% - 20px));
+  max-height: calc(100% - 56px);
+  overflow: auto;
+  background: rgba(15, 18, 22, 0.93);
+  color: #f2efe8;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 8px 11px 9px;
+  font-size: 12px;
+  line-height: 1.3;
+  box-shadow: 0 6px 24px #0008;
+}
+
+#insp h4 {
+  margin: 0 26px 1px 0;
+  font-size: 14px;
+}
+
+#insp.on-right {
+  left: auto;
+  right: 10px;
+}
+
+#insp .subtitle {
+  opacity: 0.75;
+  font-size: 12px;
+  margin-right: 22px;
+}
+
+#insp .status {
+  color: #ffd84d;
+  margin: 3px 0 6px;
+}
+
+/* one need: name, bar, value */
+#insp .need-bar {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+#insp .need-bar i {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#insp .need-bar b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+#insp .need-bar em {
+  font-style: normal;
+  text-align: right;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+#insp .facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 10px;
+  margin: 6px 0 2px;
+}
+
+#insp .facts span {
+  text-align: left;
+}
+
+#insp .facts span:nth-child(odd) {
+  opacity: 0.62;
+}
+
+#insp .small-heading {
+  opacity: 0.62;
+  font-size: 11.5px;
+  margin-top: 6px;
+}
+
+/* energy over the last 3 days */
+#insp canvas {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 2px 0 2px;
+}
+
+/* what happened lately */
+#insp ol {
+  margin: 3px 0 7px;
+  padding: 0;
+  list-style: none;
+}
+
+#insp li {
+  margin: 1px 0;
+}
+
+#insp li span {
+  opacity: 0.6;
+  margin-right: 6px;
+}
+
+#insp .actions {
+  display: flex;
+  gap: 6px;
+}
+
+#insp .actions button {
+  background: #ffd84d;
+  color: #14110e;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 11px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  line-height: 1.3;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+#insp .close-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+/* on small screens the pane sits below the map instead of on it */
+@media (max-width: 640px) {
+  #insp {
+    position: relative;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto;
+    width: auto;
+    max-height: none;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   6. Under the map: controls, overlay, legend
+   ========================================================================== */
+
+.run-bar {
+  margin: 10px 0 0;
+  align-items: center;
+}
+
+.stage .run-bar button {
+  min-height: 38px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+
+.stage .run-bar .on {
+  background: #e4ebe8;
+  border-color: #e4ebe8;
+  color: #14201d;
+}
+
+.overlay-bar {
+  margin-top: 6px;
+}
+
+.overlay-bar .overlay-label {
+  font-size: 13px;
+  color: #9aa3ad;
+  margin-right: 2px;
+}
+
+.overlay-bar select {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+}
+
+/* what the chosen overlay shows */
+#ovNote {
+  font-size: 12.5px;
+  margin: 4px 2px 0;
+  min-height: 1em;
+}
+
+#ovNote:empty {
+  display: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 2px 0;
+  font-size: 14px;
+}
+
+/* color dot */
+.legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 1px solid #0006;
+}
+
+.stage .legend {
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   7. Speed slider
+
+   The slider's thumb is 20px wide, and so is each label under it, so every
+   label sits centered under its stop.
+   ========================================================================== */
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #243238;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 14px 4px 12px;
+}
+
+.speed label {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.25;
+  width: 92px;
+}
+
+/* says when the computer cannot keep up */
+.speed small {
+  display: block;
+  min-height: 1.25em;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.speed > div {
+  width: 190px;
+}
+
+.speed input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* the track and the thumb: Chrome and Safari (-webkit-), then Firefox (-moz-).
+   They must stay separate rules: a browser drops a rule with a selector it
+   does not know. */
+.speed input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #4a5d64;
+}
+
+.speed input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #4a5d64;
+}
+
+.speed input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+.speed input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+/* the labels under the slider */
+.stops {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--mute);
+}
+
+.stops span {
+  width: 20px;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.stops .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .speed {
+    order: -1;
+    width: 100%;
+  }
+  .speed > div {
+    flex: 1;
+    width: auto;
+  }
+}
+
+/* ==========================================================================
+   8. Options beside the map
+   ========================================================================== */
+
+/* as tall as the map column; the options scroll inside */
+.side {
+  position: relative;
+}
+
+.side-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.side.locked {
+  opacity: 0.45;
+}
+
+/* the two tabs, Map options and Sim options, each in its own color */
+.panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.panel-tabs button {
+  min-height: 52px;
+  border-radius: 12px 12px 0 0;
+  border-bottom: 0;
+  padding: 6px 12px;
+  text-align: left;
+  line-height: 1.25;
+  font-size: 15px;
+}
+
+.panel-tabs small {
+  display: block;
+  font-weight: 400;
+  font-size: 12.5px;
+  opacity: 0.85;
+}
+
+#mapOptions {
+  color: var(--map);
+  background: #152524;
+  border-color: #23443f;
+}
+
+#simOptions {
+  color: var(--sim);
+  background: #211f16;
+  border-color: #443e22;
+}
+
+#mapOptions[aria-pressed='true'] {
+  background: var(--map);
+  color: #06211b;
+  border-color: var(--map);
+}
+
+#simOptions[aria-pressed='true'] {
+  background: var(--sim);
+  color: #1a1a10;
+  border-color: var(--sim);
+}
+
+/* the panel under the tabs; --acc and --line change color inside it */
+.options {
+  flex: 1;
+  overflow: auto;
+  border: 2px solid;
+  border-radius: 0 0 12px 12px;
+  padding: 12px 14px;
+  scrollbar-width: thin;
+}
+
+.options.map {
+  border-color: var(--map);
+  background: #12302c;
+  --acc: var(--map);
+  --line: #285149;
+}
+
+.options.sim {
+  border-color: var(--sim);
+  background: #322d17;
+  --line: #544b26;
+}
+
+.options button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 10px;
+  background: #0003;
+}
+
+.options button:hover {
+  background: #0006;
+}
+
+.options button.on {
+  background: var(--acc);
+}
+
+.options.map button.on {
+  color: #06211b;
+}
+
+.options .group-heading {
+  margin: 10px 0 5px;
+  color: #d0d8d4;
+}
+
+.options .note {
+  color: #b9c6c1;
+}
+
+.options label.slider {
+  margin-bottom: 4px;
+}
+
+.options label.slider input {
+  height: 24px;
+}
+
+.options .chips {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+
+/* the map seed and its button */
+.seed-row {
+  display: flex;
+  gap: 8px;
+}
+
+#seed {
+  flex: 1;
+  min-height: 44px;
+  background: #0f171a;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  font:
+    600 15px Inter,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#seed:disabled {
+  opacity: 0.45;
+}
+
+.options #seed {
+  min-height: 36px;
+}
+
+/* the Generate map button and the note beside it */
+.options #gen {
+  width: 100%;
+  min-height: 42px;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.pending {
+  font-size: 13px;
+  color: var(--acc);
+}
+
+/* Settings that are on or off look like switches; one-of-several choices stay
+   buttons. The switch is drawn after the button's text: a round knob on a
+   pill, on the left when off and on the right when on. */
+.options [id^='tg_'] {
+  display: grid;
+  gap: 0;
+}
+
+.options [id^='tg_'] button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 14px;
+  padding: 0 2px;
+  text-align: left;
+}
+
+.options [id^='tg_'] button::after {
+  content: '';
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  flex: none;
+  background: radial-gradient(circle at 10px 10px, #9fb0ae 7px, #0000 7.6px), #1a2327;
+}
+
+.options [id^='tg_'] button.on::after {
+  background: radial-gradient(circle at 24px 10px, #1a1a10 7px, #0000 7.6px), var(--acc);
+}
+
+@media (max-width: 980px) {
+  .side-inner {
+    position: static;
+  }
+
+  .options {
+    max-height: 430px;
+  }
+}
+
+/* ==========================================================================
+   9. Tabs under the map
+   ========================================================================== */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin: 18px 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid #0000;
+  border-radius: 0;
+  flex: none;
+  font-size: 15px;
+  color: var(--mute);
+  min-height: 46px;
+}
+
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* the row of choices at the top of a tab */
+.pane > .chips button {
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 18px;
+}
+
+.pane > .chips .on {
+  background: #e4ebe8;
+  color: #14201d;
+  border-color: #e4ebe8;
+}
+
+/* pushes the buttons after it to the right */
+.pane > .chips .spacer {
+  flex: 1;
+}
+
+.pane > h2:not(:first-child) {
+  margin-top: 26px;
+}
+
+.pane > h2 + .note {
+  margin: -4px 0 12px;
+}
+
+.pane > .panel + .panel {
+  margin-top: 12px;
+}
+
+/* ==========================================================================
+   10. Dashboard tab
+   ========================================================================== */
+
+/* a grid of 12 columns; .span-N is how many a chart takes up */
+.dash {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dash > div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.dash .span-3 {
+  grid-column: span 3;
+}
+
+.dash .span-4 {
+  grid-column: span 4;
+}
+
+.dash .span-6 {
+  grid-column: span 6;
+}
+
+.dash .span-8 {
+  grid-column: span 8;
+}
+
+.dash h3 {
+  font:
+    600 15px/1.25 Inter,
+    system-ui,
+    sans-serif;
+  margin: 0 0 2px;
+}
+
+.dash h4 {
+  font:
+    600 14px/1.3 Inter,
+    system-ui,
+    sans-serif;
+  margin: 0 0 6px;
+}
+
+.dash .about {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0 0 8px;
+}
+
+/* tiles: one big number each */
+.dash .tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 14px;
+  align-items: center;
+}
+
+.tile h3 {
+  grid-column: 1/-1;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.tile b {
+  font:
+    700 32px/1 Outfit,
+    system-ui,
+    sans-serif;
+}
+
+/* charts over time */
+.dash svg {
+  display: block;
+  width: 100%;
+}
+
+.dash svg text {
+  font:
+    12px Inter,
+    system-ui,
+    sans-serif;
+  fill: var(--mute);
+}
+
+/* lines across the chart, the line under the pointer, a target to compare with */
+.dash .grid {
+  stroke: #2a3a40;
+}
+
+.dash .axis {
+  stroke: #4a5c62;
+}
+
+.dash .cursor {
+  stroke: var(--ink);
+}
+
+.dash .target {
+  stroke: var(--mute);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+/* the data: lines, the dot at their end, stacked areas */
+.dash .line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.dash .end {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.dash .band-area {
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+
+/* what each color means */
+.color-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font-size: 13px;
+  margin-top: 8px;
+  color: #d7dfdc;
+}
+
+.color-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+
+/* one bar per row: name, bar, number */
+.bars {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.bars i {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+
+.bars i b {
+  border-radius: 0 4px 4px 0;
+  min-width: 2px;
+}
+
+.bars em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2em;
+}
+
+/* two groups of bars beside each other */
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 10px 26px;
+}
+
+/* one bar cut into shares */
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.split-bar i {
+  border-radius: 4px;
+  min-width: 3px;
+  font:
+    600 12px/28px Inter,
+    system-ui,
+    sans-serif;
+  padding-left: 6px;
+  color: #0b0b0b;
+  white-space: nowrap;
+}
+
+.dash .split-bar ~ h4 {
+  margin-top: 16px;
+}
+
+/* one dot per cat; kittens are smaller, and all shrink when there are many cats */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  --dot: 18px;
+}
+
+.dots.many {
+  gap: 3px;
+  --dot: 10px;
+}
+
+.dots i {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+}
+
+.dots .kitten {
+  width: calc(var(--dot) * 0.6);
+  height: calc(var(--dot) * 0.6);
+  margin: calc(var(--dot) * 0.2);
+}
+
+/* the box that follows the pointer */
+#tip {
+  position: fixed;
+  z-index: 9;
+  background: #0b1214;
+  border: 1px solid #4a5c62;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  pointer-events: none;
+  max-width: 230px;
+}
+
+/* All numbers: the full list, in columns */
+.numbers .facts {
+  display: block;
+  columns: 3 330px;
+  column-gap: 34px;
+  font-size: 13px;
+}
+
+.numbers .facts span {
+  display: inline-block;
+  vertical-align: top;
+  width: 68%;
+  padding: 4px 0;
+}
+
+.numbers .facts span:nth-child(even) {
+  width: 32%;
+}
+
+@media (max-width: 1100px) {
+  .dash .span-3,
+  .dash .span-4 {
+    grid-column: span 6;
+  }
+  .dash .span-6,
+  .dash .span-8 {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash {
+    gap: 10px;
+  }
+  .dash .span-4 {
+    grid-column: span 12;
+  }
+  .dash .tile {
+    padding: 10px 12px;
+  }
+  .tile b {
+    font-size: 26px;
+  }
+}
+
+/* ==========================================================================
+   11. Cats and caretakers tab
+   ========================================================================== */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+#pane-cats .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+/* the cat's coat color */
+.card header i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ffd84d;
+  flex: none;
+}
+
+.card h3 {
+  font:
+    700 22px/1 Outfit,
+    system-ui,
+    sans-serif;
+  margin: 0;
+}
+
+.card .subtitle {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.card .status {
+  font-size: 14px;
+  margin: 4px 0 8px;
+}
+
+/* energy left */
+.energy-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #2a3a40;
+  overflow: hidden;
+  margin: 4px 0 10px;
+}
+
+.energy-bar b {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+
+.card .facts {
+  margin-bottom: 10px;
+}
+
+/* diary, or a caretaker's favorite cats */
+.card ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13.5px;
+  color: #d7dfdc;
+}
+
+.card ol li {
+  padding: 3px 0;
+  border-top: 1px solid var(--line);
+}
+
+.card ol li span {
+  color: var(--mute);
+  display: inline-block;
+  min-width: 3.6em;
+}
+
+/* ==========================================================================
+   12. Families tab
+   ========================================================================== */
+
+.family-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.family-heading h3 {
+  margin: 0;
+}
+
+.family-heading .note {
+  margin: 0;
+}
+
+/* one row per generation: its name, then the cats in it */
+.family-tree {
+  display: grid;
+  gap: 10px;
+}
+
+.family-tree .generation {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.family-tree .generation > b {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.75;
+  padding-top: 5px;
+}
+
+.family-tree .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* a cat: coat color, name, sex; dimmed when dead, outlined when chosen */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 30px;
+}
+
+.chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.chip.dead {
+  opacity: 0.5;
+}
+
+.chip.chosen {
+  border-color: #ffd84d;
+  background: rgba(255, 216, 77, 0.12);
+}
+
+.chip small {
+  opacity: 0.7;
+}
+
+/* chart and table of female lines */
+canvas.line-chart {
+  display: block;
+  width: 100%;
+  height: 190px;
+}
+
+#lines {
+  overflow-x: auto;
+}
+
+.lines-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.lines-table th,
+.lines-table td {
+  text-align: left;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lines-table td.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines-table i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* ==========================================================================
+   13. Reality check tab
+   ========================================================================== */
+
+/* one line per measure: name, range, what was measured */
+.measure {
+  display: grid;
+  grid-template-columns: minmax(0, 17em) minmax(0, 1fr) minmax(0, 16em);
+  gap: 4px 18px;
+  align-items: center;
+  font-size: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.measure small {
+  color: #c3cecb;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.measure small span {
+  color: var(--mute);
+}
+
+/* s is the gray track, u the real range, b the dot for this run, em a label */
+.range-track {
+  position: relative;
+  height: 34px;
+}
+
+.range-track > * {
+  position: absolute;
+}
+
+.range-track s {
+  top: 14px;
+  height: 6px;
+  left: 0;
+  right: 0;
+  border-radius: 3px;
+  background: #24343a;
+}
+
+.range-track u {
+  top: 11px;
+  height: 12px;
+  border-radius: 4px;
+  background: #2f7f6d;
+}
+
+.range-track b {
+  top: 9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  margin-left: -8px;
+  border: 2px solid var(--panel);
+  background: #e4ebe8;
+}
+
+.range-track b.in-range {
+  background: #0aac23;
+}
+
+.range-track b.out-of-range {
+  background: #fbb315;
+}
+
+.range-track em {
+  top: -5px;
+  font:
+    600 12px Inter,
+    system-ui,
+    sans-serif;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .measure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   14. Experiments tab
+   ========================================================================== */
+
+.batch-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 18px;
+  align-items: end;
+  margin: 10px 0;
+}
+
+.progress-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #2a3a40;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.progress-bar b {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--acc);
+}
+
+/* wide result tables scroll sideways */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.download-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ==========================================================================
+   15. How it works tab
+   ========================================================================== */
+
+.topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.topics details {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 14px;
+}
+
+.topics summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 11px 0;
+}
+
+.topics p {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  color: #d7dfdc;
+  max-width: 70ch;
+}
+
+.topics b {
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .topics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

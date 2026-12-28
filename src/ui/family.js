@@ -39,10 +39,10 @@ export function memoCard() {
         : record.cause === 'Removed'
           ? 'Removed by animal control'
           : 'Died (' + record.cause.toLowerCase() + ')';
-  return `<div class="card"><header><i style="background:${record.col}"></i><div><h3>${archiveName(record)}</h3><div class="ty">${TY[record.t].k} · ${record.coat} ${record.fem ? 'queen' : 'tom'}</div></div></header>
-    <div class="st">${fate} on day ${day(record.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((record.age || 0) / DAY))} old · <button class="linkbtn" data-fam="${record.id}">Family tree</button></div>
-    <div class="ty">As it was at the end</div><div class="bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
-    <div class="kv"><span>Arrived</span><span>${record.origin === 'born here' ? 'born here on day ' + day(record.born) : record.origin + ', day ' + day(record.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : 'unknown'} × ${dad ? archiveName(dad) : 'a tom from outside'}</span>` : ''}
+  return `<div class="card"><header><i style="background:${record.col}"></i><div><h3>${archiveName(record)}</h3><div class="subtitle">${TY[record.t].k} · ${record.coat} ${record.fem ? 'queen' : 'tom'}</div></div></header>
+    <div class="status">${fate} on day ${day(record.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((record.age || 0) / DAY))} old · <button class="link-button" data-fam="${record.id}">Family tree</button></div>
+    <div class="subtitle">As it was at the end</div><div class="energy-bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
+    <div class="facts"><span>Arrived</span><span>${record.origin === 'born here' ? 'born here on day ' + day(record.born) : record.origin + ', day ' + day(record.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : 'unknown'} × ${dad ? archiveName(dad) : 'a tom from outside'}</span>` : ''}
       <span>Kittens</span><span>${record.kids.length}</span><span>Health</span><span>${last.health || '—'}</span><span>Body condition</span><span>${Math.round((last.bc ?? 1) * 100)}</span>
       <span>Tameness / aggression / caution</span><span>${Math.round(last.tr.tame * 100)} / ${Math.round(last.tr.esc * 100)} / ${Math.round(last.tr.cau * 100)}</span>${last.sk != null ? `<span>Hunting skill</span><span>${Math.round(last.sk * 100)}%</span><span>Road fear</span><span>${Math.round(last.rf * 100)}%</span>` : ''}<span>Neutered</span><span>${record.neut ? 'yes' : 'no'}</span>
       ${record.st ? `<span>Fights won / lost</span><span>${stat('won')} / ${stat('lost')}</span><span>Mice caught / got away</span><span>${stat('caught')} / ${stat('missed')}</span>` : ''}</div>
@@ -66,7 +66,7 @@ function famChip(record, isChosen) {
       ' on day ' +
       day(record.died)
     : 'alive, ' + Math.floor((record.age || 0) / DAY) + ' days old';
-  return `<button class="chip${gone ? ' dead' : ''}${isChosen ? ' me' : ''}" data-fam="${record.id}" title="${TY[record.t].k} ${record.fem ? 'queen' : 'tom'}, ${record.coat}; ${status}"><i style="background:${record.col}"></i>${archiveName(record)}<small>${record.fem ? '♀' : '♂'}${gone ? ' †' : ''}</small></button>`;
+  return `<button class="chip${gone ? ' dead' : ''}${isChosen ? ' chosen' : ''}" data-fam="${record.id}" title="${TY[record.t].k} ${record.fem ? 'queen' : 'tom'}, ${record.coat}; ${status}"><i style="background:${record.col}"></i>${archiveName(record)}<small>${record.fem ? '♀' : '♂'}${gone ? ' †' : ''}</small></button>`;
 }
 // Draws the family tree of the chosen cat (familyCatId), one row per
 // generation: grandparents, parents, its own litter, its mother's other
@@ -119,7 +119,7 @@ export function renderFam() {
     // through mothers only (c.line is the founder's id)
     lineFounder = archived(record.line);
   const generationRow = (label, chips) =>
-      `<div class="gen"><b>${label}</b><div class="chips">${chips}</div></div>`,
+      `<div class="generation"><b>${label}</b><div class="chips">${chips}</div></div>`,
     // chips for the first `most` cats of a list, then "+N more"
     firstChips = (records, most) =>
       records
@@ -139,7 +139,7 @@ export function renderFam() {
         ' on day ' +
         day(record.died)
       : 'alive';
-  panel.innerHTML = `<div class="famhead"><h3>${archiveName(record)}</h3><span class="note">${TY[record.t].k} ${record.fem ? 'queen' : 'tom'} · ${record.coat} · ${record.origin}${record.origin === 'born here' ? ' on day ' + day(record.born) : ''} · ${fate}</span></div><div class="fam">
+  panel.innerHTML = `<div class="family-heading"><h3>${archiveName(record)}</h3><span class="note">${TY[record.t].k} ${record.fem ? 'queen' : 'tom'} · ${record.coat} · ${record.origin}${record.origin === 'born here' ? ' on day ' + day(record.born) : ''} · ${fate}</span></div><div class="family-tree">
     ${grandparents.length ? generationRow('Grandparents', grandparents.map(x => famChip(x)).join('')) : ''}
     ${generationRow('Parents', (mother ? famChip(mother) : note(record.origin === 'born here' ? 'mother unknown' : 'unknown: ' + record.origin)) + (father ? famChip(father) : note(record.origin === 'born here' ? 'father: a tom from outside the colony' : '')))}
     ${generationRow(ownLitter.length > 1 ? 'Its litter' : 'This cat', ownLitter.map(x => famChip(x, x.id === record.id)).join(''))}
@@ -256,13 +256,13 @@ export function drawLines() {
   }
   const day = ticks => Math.floor(ticks / DAY) + 1;
   $('lines').innerHTML = lines.length
-    ? `<table class="lintbl"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="n">Cats in all</th><th class="n">Alive</th><th class="n">Generations</th><th>Status</th></tr></thead><tbody>${lines
+    ? `<table class="lines-table"><thead><tr><th>Line, founded by</th><th>Origin</th><th class="number">Cats in all</th><th class="number">Alive</th><th class="number">Generations</th><th>Status</th></tr></thead><tbody>${lines
         .slice(0, 12)
         .map(([lineId, members]) => {
           const founder = S.arch.get(lineId),
             alive = members.filter(o => o.died == null).length,
             lastExit = Math.max(...members.map(o => o.died ?? 0));
-          return `<tr><td><i style="background:${lineColor.get(lineId) || 'rgba(255,255,255,.25)'}"></i>${founder ? famChip(founder) : '#' + lineId}</td><td>${founder ? founder.origin : ''}</td><td class="n">${members.length}</td><td class="n">${alive}</td><td class="n">${Math.max(...members.map(archiveGeneration)) - (founder ? archiveGeneration(founder) : 0) + 1}</td><td>${alive ? 'going' : 'died out, day ' + day(lastExit)}</td></tr>`;
+          return `<tr><td><i style="background:${lineColor.get(lineId) || 'rgba(255,255,255,.25)'}"></i>${founder ? famChip(founder) : '#' + lineId}</td><td>${founder ? founder.origin : ''}</td><td class="number">${members.length}</td><td class="number">${alive}</td><td class="number">${Math.max(...members.map(archiveGeneration)) - (founder ? archiveGeneration(founder) : 0) + 1}</td><td>${alive ? 'going' : 'died out, day ' + day(lastExit)}</td></tr>`;
         })
         .join(
           '',

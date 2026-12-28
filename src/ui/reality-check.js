@@ -146,12 +146,12 @@ export function drawRealityCheck() {
         const low = range && value < range[0],
           high = range && value > range[1],
           verdict = !range ? '' : low ? ' low' : high ? ' high' : ' ✓',
-          look = !range ? '' : low || high ? ' class="out"' : ' class="in"',
+          look = !range ? '' : low || high ? ' class="out-of-range"' : ' class="in-range"',
           // keeps the number from running off either end of the line
           labelAt = Math.min(92, Math.max(6, percent(value)));
         marks += `<b${look} style="left:${percent(value)}%"></b><em style="left:${labelAt}%">${format(value)}${verdict}</em>`;
       }
-      return `<div class="measure"><div>${name}</div><div class="track"><s></s>${marks}</div><small>${value == null ? 'Not enough data yet. ' : ''}${measured} <span>(${source})</span></small></div>`;
+      return `<div class="measure"><div>${name}</div><div class="range-track"><s></s>${marks}</div><small>${value == null ? 'Not enough data yet. ' : ''}${measured} <span>(${source})</span></small></div>`;
     })
     .join('');
 }
