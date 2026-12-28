@@ -138,6 +138,13 @@ limits: `notes/2026-12-26-neutering-old-city-rerun.md`.
 Caretakers feeding by colony size likely explain the change for isolated
 colonies at 50%, but not at 40%: `notes/2026-12-27-neutering-with-old-feeding.md`.
 
+**All three landscapes, run 2026-12-27** after the starving mothers fix; this
+replaces the comparisons between landscapes above. With newcomers, neutering up
+to 50% every half year does not clearly lower the number of cats in any
+landscape, the gap between Old city and Suburban edge is gone, and Suburban edge
+no longer fits the paper. Isolated suburban and farm colonies still die out at
+50%. Numbers and limits: `notes/2026-12-27-neutering-three-landscapes.md`.
+
 - **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
   free-roaming cat population requires high-intensity neutering in spatial
   contiguity to mitigate compensatory effects. *PNAS* 119(15):e2119000119.
