@@ -144,6 +144,9 @@ to 50% every half year does not clearly lower the number of cats in any
 landscape, the gap between Old city and Suburban edge is gone, and Suburban edge
 no longer fits the paper. Isolated suburban and farm colonies still die out at
 50%. Numbers and limits: `notes/2026-12-27-neutering-three-landscapes.md`.
+More maps confirm it for suburbs with newcomers at 50%: 93 ± 7% of the cats are
+left on 24 maps, against 68% in the paper
+(`notes/2026-12-28-neutering-suburbs-24-seeds.md`).
 
 - **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
   free-roaming cat population requires high-intensity neutering in spatial

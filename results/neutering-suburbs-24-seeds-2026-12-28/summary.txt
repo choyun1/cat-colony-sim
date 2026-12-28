@@ -1,0 +1,32 @@
+== all 24 seeds
+all cats: untreated 93.1 +/- 5.8, neutered 86.3 +/- 5.6, paired difference -6.8 +/- 6.8; left 93 +/- 7%; Miller 68%, +3.4 SE away; fewer than untreated on 14 of 24 maps
+adults: untreated 60.8 +/- 3.6, neutered 79.4 +/- 5.3, paired difference 18.6 +/- 5.4; left 131 +/- 10%; fewer than untreated on 6 of 24 maps
+    all cats by map, untreated: 101 93 75 127 51 82 114 129 77 39 82 78 123 52 111 62 150 52 109 104 103 106 114 102
+    all cats by map, neutered:  83 89 91 152 59 77 102 82 78 99 67 111 98 89 115 52 52 35 54 130 70 121 96 71
+0%: 6% of adults neutered; births 134.6 a year, reached adulthood 48.8; per 100 adult-years: died 30.6, starved 13.4, left 68.9; no intact female on the last day on 0 of 24 maps
+50%: 85% of adults neutered; births 26.2 a year, reached adulthood 14.3; per 100 adult-years: died 16.5, starved 2.7, left 16.2; no intact female on the last day on 1 of 24 maps
+
+== 18 new seeds
+all cats: untreated 94.9 +/- 7.1, neutered 84.5 +/- 6.3, paired difference -10.4 +/- 8.8; left 89 +/- 9%; Miller 68%, +2.4 SE away; fewer than untreated on 11 of 18 maps
+adults: untreated 61.8 +/- 4.4, neutered 77.4 +/- 5.9, paired difference 15.6 +/- 6.7; left 125 +/- 12%; fewer than untreated on 6 of 18 maps
+    all cats by map, untreated: 114 129 77 39 82 78 123 52 111 62 150 52 109 104 103 106 114 102
+    all cats by map, neutered:  102 82 78 99 67 111 98 89 115 52 52 35 54 130 70 121 96 71
+0%: 6% of adults neutered; births 139.3 a year, reached adulthood 50.9; per 100 adult-years: died 29.9, starved 13.3, left 70.0; no intact female on the last day on 0 of 18 maps
+50%: 85% of adults neutered; births 26.5 a year, reached adulthood 14.6; per 100 adult-years: died 16.5, starved 3.1, left 17.5; no intact female on the last day on 1 of 18 maps
+
+== first 6 seeds
+all cats: untreated 88.0 +/- 10.5, neutered 91.8 +/- 13.0, paired difference 3.8 +/- 6.5; left 104 +/- 8%; Miller 68%, +4.7 SE away; fewer than untreated on 3 of 6 maps
+adults: untreated 57.7 +/- 6.5, neutered 85.4 +/- 11.7, paired difference 27.7 +/- 6.7; left 148 +/- 10%; fewer than untreated on 0 of 6 maps
+    all cats by map, untreated: 101 93 75 127 51 82
+    all cats by map, neutered:  83 89 91 152 59 77
+0%: 7% of adults neutered; births 120.2 a year, reached adulthood 42.5; per 100 adult-years: died 33.0, starved 13.8, left 65.4; no intact female on the last day on 0 of 6 maps
+50%: 86% of adults neutered; births 25.4 a year, reached adulthood 13.4; per 100 adult-years: died 16.6, starved 1.6, left 12.3; no intact female on the last day on 0 of 6 maps
+
+== first 6 seeds, older version 60f6c74
+all cats: untreated 92.6 +/- 9.2, neutered 62.0 +/- 5.1, paired difference -30.6 +/- 8.1; left 67 +/- 6%; Miller 68%, -0.2 SE away; fewer than untreated on 6 of 6 maps
+adults: untreated 60.1 +/- 5.0, neutered 58.0 +/- 4.7, paired difference -2.2 +/- 5.1; left 96 +/- 8%; fewer than untreated on 3 of 6 maps
+    all cats by map, untreated: 88 93 135 92 79 69
+    all cats by map, neutered:  67 59 71 76 40 60
+0%: 7% of adults neutered; births 109.3 a year, reached adulthood 43.8; per 100 adult-years: died 33.5, starved 14.2, left 65.4; no intact female on the last day on 0 of 6 maps
+50%: 86% of adults neutered; births 20.0 a year, reached adulthood 11.0; per 100 adult-years: died 18.5, starved 2.7, left 15.1; no intact female on the last day on 1 of 6 maps
+
