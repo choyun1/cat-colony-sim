@@ -302,12 +302,22 @@ function refillUntendedFood(supply) {
   if (P.scraps)
     for (const pile of S.dumps) pile.stock = Math.min(30, pile.stock + 0.4 * TICK_SCALE);
 }
+// How close, in px, a fast-moving cat comes before a bird takes off. A guess:
+// the sim has no scale in meters, so the 8 m or so at which city birds take
+// off from a person can't be converted. Halved from 60 on 2026-12-28, with
+// BIRD_FLIGHT, and birds doubled, to bring the birds killed per cat into the
+// published range, 23 to 46 a year (Loss 2013;
+// notes/2026-12-28-calmer-more-numerous-birds.md).
+const BIRD_SCARE_DISTANCE = 30;
+// New birds by day, per patch per 600-a-day tick, before rain and season. A
+// guess, doubled from 0.08 on 2026-12-28 (same note).
+const BIRD_ARRIVALS = 0.16;
 // How far a scared bird flies, on average, in px. City birds flew about 23 m
 // (standard deviation 26; preprint, doi 10.21203/rs.3.rs-3677253/v1), nearly 3
 // times the 8 m or so at which they take off from a person (8.7 m in Madrid,
 // doi 10.1016/j.scitotenv.2022.154401). The sim has no scale in meters, so
-// this keeps the ratio: they take off up to 60 px from a cat.
-const BIRD_FLIGHT = 170;
+// this keeps the ratio to BIRD_SCARE_DISTANCE.
+const BIRD_FLIGHT = 85;
 // A bird scared by a cat flies away from it, give or take 0.8 radians, and
 // lands on dry ground off the road. Flights vary like an exponential, whose
 // standard deviation equals its mean, as in the study. Cats hunting it lose
@@ -395,15 +405,15 @@ function updatePrey(isNight, tileCount) {
       if (prey.gone) continue;
       // A bird stays 200 to 500 ticks, hopping 0.3 px a tick between spots
       // within 20 px. It flies off when a fast-moving cat (over 1.3 px a
-      // tick, not in a hedge) comes within 16 to 60 px, or, 8% of the time
+      // tick, not in a hedge) comes within 16 to 30 px, or, 8% of the time
       // each tick, when any cat is within 16 px. It lands again nearby, or
       // leaves for good if its flight takes it off the map.
       if (prey.bird) {
         prey.life--;
         let threat = /** @type {Cat | null} */ (null);
-        near(catGrid, prey.x, prey.y, 60, (c, d2) => {
+        near(catGrid, prey.x, prey.y, BIRD_SCARE_DISTANCE, (c, d2) => {
           const fast = (c.v || 0) > 1.3 && !c.inH;
-          if (fast ? d2 > 256 && d2 < 3600 : d2 < 256 && SR() < 0.08) {
+          if (fast ? d2 > 256 && d2 < BIRD_SCARE_DISTANCE ** 2 : d2 < 256 && SR() < 0.08) {
             threat = c;
             return false;
           }
@@ -702,7 +712,7 @@ function updatePrey(isNight, tileCount) {
         break;
       }
     // new mice appear at random: 0.03 a tick per patch at the default
-    // food settings; new birds by day: 0.08 a tick per patch, fewer in
+    // food settings; new birds by day: 0.16 a tick per patch, fewer in
     // rain, by season; 45% of them by a pond
     for (let count = ((0.03 * tileCount * capacityScale) / MK) * TICK_SCALE; count > 0; count--)
       if (SR() < Math.min(1, count)) spawnPrey();
@@ -710,7 +720,11 @@ function updatePrey(isNight, tileCount) {
     if (P.birds && !isNight)
       for (
         let count =
-          0.08 * tileCount * (1 - wetNow()) * seasonValue(climateProfile().birds, 1) * TICK_SCALE;
+          BIRD_ARRIVALS *
+          tileCount *
+          (1 - wetNow()) *
+          seasonValue(climateProfile().birds, 1) *
+          TICK_SCALE;
         count > 0;
         count--
       )
