@@ -2020,7 +2020,7 @@ canvas.line-chart {
       <p><b>Trust.</b> Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
     </details>
     <details><summary>Caretakers' lives</summary>
-      <p><b>Caretakers' lives.</b> Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. When that happens, a neighbor or the next occupant usually takes over within about six months (on average), with a personality of their own, starting from scratch and having to get to know the cats.</p>
+      <p><b>Caretakers' lives.</b> Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
     </details>
     <details><summary>TNR program</summary>
       <p><b>TNR program.</b> TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Adults neutered chart (Dashboard, People) shows how close the colony is to the target; models suggest a colony shrinks only once roughly three quarters of its adults are neutered, because the intact remainder breeds faster when there's more food to go round.</p>
@@ -3658,10 +3658,10 @@ canvas.line-chart {
     if (carer.away >= day) return;
     const stopPerYear = carer.yrs < 60 ? 0.01 : carer.yrs < 75 ? 0.05 : 0.15;
     if (SR() < 0.08 * yearFraction) {
-      vacateHouse(carer, "Moved away");
+      leaveForGood(carer, "Moved away");
       S.crMoved = (S.crMoved || 0) + 1;
     } else if (SR() < stopPerYear * yearFraction) {
-      vacateHouse(carer, carer.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
+      leaveForGood(carer, carer.yrs > 70 && SR() < 0.5 ? "Died" : "Stopped feeding (failing health)");
       S.crStopped = (S.crStopped || 0) + 1;
     } else if (SR() < 1.5 * yearFraction) {
       const daysAway = Math.round(rnd(1, 4)), trip = SR() < 0.6;
@@ -3689,6 +3689,18 @@ canvas.line-chart {
       );
     }
   }
+  var HANDOVER_CHANCE = 2 / 3;
+  function leaveForGood(carer, why) {
+    vacateHouse(carer, why);
+    if (SR() >= HANDOVER_CHANCE) return;
+    const successor = makeCarer(carer.ti, (carer.gnum || 0) + 1);
+    successor.today = dayNumber();
+    successor.foodScale = carer.foodScale;
+    successor.bowls = carer.bowls;
+    S.carers[carer.ti] = successor;
+    S.crTook = (S.crTook || 0) + 1;
+    caretakerLog(successor, "Took over from " + carer.name + " (" + why.toLowerCase() + ")");
+  }
   function vacateHouse(carer, why) {
     caretakerLog(carer, why);
     carer.vacant = true;
@@ -3709,7 +3721,7 @@ canvas.line-chart {
     carer.lastSeen ??= /* @__PURE__ */ new Map();
     for (const [catId, round] of carer.lastSeen)
       if (carer.rounds - round > SEEN_ROUNDS) carer.lastSeen.delete(catId);
-    carer.foodScale = carer.rounds <= SEEN_ROUNDS ? 1 : Math.min(
+    carer.foodScale = carer.rounds <= SEEN_ROUNDS ? carer.foodScale ?? 1 : Math.min(
       FOOD_SCALE_MAX,
       Math.pow(Math.max(FEWEST_CATS, carer.lastSeen.size) / FOOD_SCALE_CATS, FOOD_SCALE_POWER)
     );
@@ -15247,8 +15259,8 @@ canvas.line-chart {
         (S.heatwaves || 0) + " / " + (S.drinks || 0) + " / " + S.cats.filter((c) => c.hyd != null && c.hyd < 0.2).length
       ],
       [
-        "Caretakers: days away / moved away / stopped / newcomers",
-        (S.crAway || 0) + " / " + (S.crMoved || 0) + " / " + (S.crStopped || 0) + " / " + (S.crNew || 0)
+        "Caretakers: days away / moved away / stopped / handed over at once / newcomers to an empty house",
+        (S.crAway || 0) + " / " + (S.crMoved || 0) + " / " + (S.crStopped || 0) + " / " + (S.crTook || 0) + " / " + (S.crNew || 0)
       ],
       [
         "Caretaker gaps covered: friend fed / extra food left / neighbor stepped in · cats that left hungry",
