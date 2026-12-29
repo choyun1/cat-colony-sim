@@ -172,12 +172,14 @@ export function ui() {
         S.cats.filter(c => c.hyd != null && c.hyd < 0.2).length,
     ],
     [
-      'Caretakers: days away / moved away / stopped / newcomers',
+      'Caretakers: days away / moved away / stopped / handed over at once / newcomers to an empty house',
       (S.crAway || 0) +
         ' / ' +
         (S.crMoved || 0) +
         ' / ' +
         (S.crStopped || 0) +
+        ' / ' +
+        (S.crTook || 0) +
         ' / ' +
         (S.crNew || 0),
     ],

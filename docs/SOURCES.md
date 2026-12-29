@@ -619,6 +619,26 @@ adult-years), added up over all maps.
   programs in the United States. *J Feline Med Surg* 8(4):279–284. Read:
   abstracts. 1.9% of 5,323 and 2.3% of 103,643 cats were already neutered
   when brought in.
+- **[Neal 2023]** Neal SM, Wolf PJ. A cat is a cat: attachment to community
+  cats transcends ownership status. *J Shelter Med Community Anim Health*
+  2:62. https://doi.org/10.56771/jsmcah.v2.62 . Read: the passages and
+  tables on time caring and cover. Clients of one organization in
+  Louisville, Kentucky. Of 291 caretakers, 13.1% had cared for their cats
+  for under 1 year, 21.6% for 1 to 2, 29.9% for 3 to 5, 18.6% for 6 to 10,
+  6.9% for 11 to 15 and 10.0% for longer; 67% (194 of 289) agreed that
+  someone can cover for them when they are out of town.
+- **[Drašković 2026]** Drašković V, Hajzler I, Nenadović K, et al.
+  Caretaking practices for unowned free-roaming cats in Belgrade. *Acta Vet
+  Eurasia* 52:0136. https://doi.org/10.5152/actavet.2026.26136 . Read:
+  methods, tables and parts of the discussion. 65 caretakers at the study
+  clinics: 26 worked alone, 22 in neighborhood groups and 17 in
+  organizations; they had cared for cats for 4.88 years on average (SD
+  1.87).
+- **[Census 2025]** US Census Bureau. *Birth Cohort Geographic Mobility in
+  the United States: 2005–2023* (ACS-60).
+  https://www2.census.gov/library/publications/2025/demo/acs-60.pdf .
+  Read: the passages on mover rates. In 2023, 8.3% of Generation X and 5.8%
+  of Baby Boomers had moved in the past year.
 - **[Andersen 2004]** Andersen MC, Martin BJ, Roemer GW. Use of matrix
   population models to estimate the efficacy of euthanasia versus
   trap-neuter-return for management of free-roaming cats. *JAVMA*
@@ -695,9 +715,10 @@ this problem.
 | Daily rounds | `makeCarer`, `step` | made on 75% to 100% of days by caretaker, less in rain | | uncited: tuning guess. |
 | Length of a round | `CARER_WALK` (`sim/step.js`), `pat` in `makeCarer` | walk 6 px a tick, wait 10 to 30 ticks at each bowl (of a 1,200-tick day) | about 3 hours on average | uncited: tuning guess. |
 | Caretakers' ages | `makeCarer` | 30 to 75 years, uniform (new ones 25 to 65) | | cited: median 45, range 19 to 74 (Centonze 2002). The code's median, 52, is a little old. |
-| Moving away | `caretakerLifeDay` | 8% a year | 13 in 192 caretaker-years | uncited: tuning guess. |
-| Giving up or dying | `caretakerLifeDay` | 1% a year under 60, 5% from 60, 15% from 75 | 1 | uncited: tuning guess. |
+| Moving away | `caretakerLifeDay` | 8% a year | 13 in 192 caretaker-years | cited: 5.8% to 8.3% of US adults of about the caretakers' ages moved in 2023 (Census 2025). |
+| Giving up or dying | `caretakerLifeDay` | 1% a year under 60, 5% from 60, 15% from 75 | 1 | uncited: tuning guess. With moving, 10% leave a year (200 maps x 10 years, 2026-12-28). The times in Neal 2023 fit 16% to 18% stopping a year if people start and stop at steady rates (our estimate), likely too high because people also stop when their few cats are gone. |
 | Trips and illness | `caretakerLifeDay` | 1.5 a year, 1 to 4 `DAY` each (1.3 to 5 weeks of the sim's year) | 629 `DAY`, 8% of the year | uncited: tuning guess. |
+| Someone takes over at once | `HANDOVER_CHANCE` (`sim/caretaker-lives.js`) | 2 of 3 departures (added 2026-12-29) | | direction cited: 67% have someone to cover for a trip (Neal 2023) and 60% work in a group (Drašković 2026). Using that for good departures is a guess; no study of who takes over was found. |
 | New caretaker in an empty house | `caretakerLifeDay` | 2 a year; a tolerant neighbor may feed before that | 12 | uncited: tuning guess. |
 | Neighbors' causes of annoyance | `COMPLAINT_CAUSES` | dead cats, noise, mess, too many cats | 229 complaints: mess 38%, too many cats 36%, dead cats 23%, noise 3% | causes cited: carcasses (Gunther 2015), noise and soiling (Rand 2024). See difference 3. |
 | Nuisance from intact cats | `step`, neighbors | annoyance added at each half-day check, per cat near a house: mess 0.4 for an intact tom and 0.12 for any other adult; at night, noise 2.5 for a queen in heat | | direction supported by another model, not by data: with TNR, nuisance falls much more than with a surgery that keeps the hormones (Ireland 2016). Values: tuning guess. |
@@ -771,7 +792,8 @@ this problem.
   births and arrivals in Centonze 2002's full text.
 - Catches per trap-day for free-roaming cats.
 - How many pet cats are abandoned per year in a given area.
-- How often caretakers stop or move.
+- How often someone takes over when a caretaker stops or moves: no study
+  found (searched 2026-12-28).
 
 ## Area 6: behavior (senses, sleep, fights, movement, personality, rats)
 

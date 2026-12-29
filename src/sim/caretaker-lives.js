@@ -1,5 +1,5 @@
 //# Caretakers' lives: trips, illness, moving away, replacements
-//# (caretakerLifeDay, vacateHouse).
+//# (caretakerLifeDay, vacateHouse, leaveForGood).
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -17,7 +17,7 @@ import { makeCarer } from './people.js';
 // Runs once a sim day for each caretaker (from step). Yearly chances are
 // turned into daily ones by multiplying by yearFraction, the share of a
 // sim year that one sim day is (1/40 at the default season length).
-// All yearly rates below are tuning guesses (docs/SOURCES.md, area 5).
+// Where these rates come from, and which are guesses: docs/SOURCES.md, area 5.
 /** @param {Caretaker} carer */
 export function caretakerLifeDay(carer) {
   const day = dayNumber(),
@@ -57,10 +57,10 @@ export function caretakerLifeDay(carer) {
   // or a short absence (1.5 a year).
   const stopPerYear = carer.yrs < 60 ? 0.01 : carer.yrs < 75 ? 0.05 : 0.15;
   if (SR() < 0.08 * yearFraction) {
-    vacateHouse(carer, 'Moved away');
+    leaveForGood(carer, 'Moved away');
     S.crMoved = (S.crMoved || 0) + 1;
   } else if (SR() < stopPerYear * yearFraction) {
-    vacateHouse(carer, carer.yrs > 70 && SR() < 0.5 ? 'Died' : 'Stopped feeding (failing health)');
+    leaveForGood(carer, carer.yrs > 70 && SR() < 0.5 ? 'Died' : 'Stopped feeding (failing health)');
     S.crStopped = (S.crStopped || 0) + 1;
   } else if (SR() < 1.5 * yearFraction) {
     // A short absence of 1 to 4 days: a trip (60%) or being laid up sick.
@@ -111,6 +111,33 @@ export function caretakerLifeDay(carer) {
   }
 }
 
+// In 2 of 3 departures someone who already helped takes over the feeding the
+// same day, and the bowls never go empty. 67% of 291 caretakers in Kentucky had
+// someone to cover for them when out of town (Neal & Wolf 2023). That is about
+// trips, so using it for good departures is a guess: no study of who takes
+// over was found (notes/2026-12-29-caretaker-handover.md).
+const HANDOVER_CHANCE = 2 / 3;
+// The caretaker leaves for good. Either someone takes over at once, or the
+// house stands empty until caretakerLifeDay finds a newcomer. Whoever takes
+// over is a new person who has to get to know the cats, but puts out as much
+// food in as many bowls as before, until they have done 7 rounds and count for
+// themselves (updateFoodScale, updateBowls).
+/**
+ * @param {Caretaker} carer
+ * @param {string} why
+ */
+function leaveForGood(carer, why) {
+  vacateHouse(carer, why);
+  if (SR() >= HANDOVER_CHANCE) return;
+  const successor = makeCarer(carer.ti, (carer.gnum || 0) + 1);
+  successor.today = dayNumber();
+  successor.foodScale = carer.foodScale;
+  successor.bowls = carer.bowls;
+  S.carers[carer.ti] = successor;
+  S.crTook = (S.crTook || 0) + 1;
+  caretakerLog(successor, 'Took over from ' + carer.name + ' (' + why.toLowerCase() + ')');
+}
+
 // The caretaker leaves the house (moved, stopped or died): the house is
 // marked empty, and the nicknames the caretaker gave cats are dropped.
 /**
@@ -145,7 +172,8 @@ const SEEN_ROUNDS = 7,
   FEWEST_CATS = 3; // someone who sees fewer still feeds for this many
 // Sets caretaker.foodScale at the start of a round (caretaker.rounds already
 // counts it). Before 7 rounds a caretaker does not know the colony yet and
-// puts out a normal fill.
+// puts out a normal fill, or what the last caretaker did if they took over
+// from one (leaveForGood).
 /** @param {Caretaker} carer */
 export function updateFoodScale(carer) {
   carer.lastSeen ??= new Map();
@@ -153,7 +181,7 @@ export function updateFoodScale(carer) {
     if (carer.rounds - round > SEEN_ROUNDS) carer.lastSeen.delete(catId);
   carer.foodScale =
     carer.rounds <= SEEN_ROUNDS
-      ? 1
+      ? (carer.foodScale ?? 1)
       : Math.min(
           FOOD_SCALE_MAX,
           Math.pow(Math.max(FEWEST_CATS, carer.lastSeen.size) / FOOD_SCALE_CATS, FOOD_SCALE_POWER),
@@ -179,7 +207,8 @@ export function bowlsInUse(tileIndex) {
   return Math.max(P.st, (carer && carer.bowls) || 0);
 }
 // Sets caretaker.bowls at the start of a round, after updateFoodScale has
-// counted the cats. In the first 7 rounds it stays at the setting.
+// counted the cats. In the first 7 rounds it stays at the setting,
+// or at the last caretaker's number if they took over from one.
 /** @param {Caretaker} carer */
 export function updateBowls(carer) {
   if (carer.rounds <= SEEN_ROUNDS || !carer.lastSeen) return;
