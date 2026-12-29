@@ -140,3 +140,7 @@ limit of 2 litters per nest and mothers that eat first. The page shows this run
 **2026-12-28, the 200 maps again:** the same maps on the simulator with calmer
 and more numerous birds. The page shows this run
 (`notes/2026-12-28-200-map-rerun.md`).
+
+**2026-12-29, the 200 maps again:** the same maps on the simulator where most
+departing caretakers hand over the feeding. The page shows this run
+(`notes/2026-12-29-200-map-rerun.md`).
