@@ -1,0 +1,5 @@
+Farmstead       chase 2.58  crowd 4.75  chase - crowd -2.17 +- 0.66
+Suburban edge   chase 9.54  crowd 4.82  chase - crowd +4.72 +- 2.45
+Industrial lot  chase 5.33  crowd 3.89  chase - crowd +1.44 +- 1.07
+Old city        chase 2.16  crowd 5.84  chase - crowd -3.67 +- 0.13
+All             chase 4.90  crowd 4.82  chase - crowd +0.08 +- 0.88

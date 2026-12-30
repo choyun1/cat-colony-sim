@@ -33,12 +33,12 @@ colony runs, and compare two setups over many runs on the page itself.
 ## How far to trust it
 
 It is a model for exploring ideas, not a forecast for a real colony. Of the
-roughly 100 rates listed in [docs/SOURCES.md](docs/SOURCES.md), about 30 take
-their value from a published study, about 20 follow the direction a study found
-with a guessed size, and about 50 are guesses. That page also lists where the
+roughly 120 rates and outcomes listed in [docs/SOURCES.md](docs/SOURCES.md),
+about 50 are guesses, and about 30 follow the direction a study found with a
+guessed size. The rest take at least part of their value from a published study. That page also lists where the
 model and the studies disagree.
 
-**An example result.** What happens with no caretakers, neutering, adoption,
+**An example result, from an older version (2026-12-22).** What happens with no caretakers, neutering, adoption,
 animal control or newcomers, so that the cats live on what they hunt and
 scavenge? The table gives the number of cats on a map, averaged over 6
 simulated years, on 8 maps per landscape. A simulated year is 40 days long by
@@ -54,8 +54,12 @@ default. The change is the mean ± standard error over the same 8 maps.
 No colony died out with the default settings. The old city keeps its food
 stalls, cafés and doorstep bowls in this test, which is probably why it holds up
 best. The runs are in [results/rabbits-2026-12-22](results/rabbits-2026-12-22)
-and predate the latest grooming fix. The code and results were produced with AI
-help, and the results are still under review.
+and predate the longer simulated day and most later changes, so today's numbers
+differ. On the same maps and years, colonies with the default settings now
+average 94, 70, 72 and 148 cats, in the order of the table (from
+[results/default-200-maps-2026-12-30](results/default-200-maps-2026-12-30)). The
+test without people has not been repeated on today's version. The code and
+results were produced with AI help, and the results are still under review.
 
 ## Related projects
 

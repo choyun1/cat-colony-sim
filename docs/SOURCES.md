@@ -60,6 +60,10 @@ rat behavior (`sim/rats.js`).
   Burling et al. 2017 (FeLV and FIV prevalence), Loss et al. 2013 (prey
   killed per cat), Foley et al. 2005 and Andersen et al. 2004 (share
   neutered for a colony to shrink). Not re-read in this audit.
+  *2026-12-30:* Loss et al. 2013, Table 1, was read and gives the ranges used
+  (per un-owned cat a year, US and European studies: 23.2 to 46.2 birds, 139.4
+  to 328.6 mammals). The limits of the panel's other ranges have no source; they
+  are judgment calls, wider than what was measured.
 - Rats: Parsons et al. 2018, Blanchard, Mast & Blanchard 1975, Dielenberg &
   McGregor 2001 (`RAT_WARY` and `RAT_SMELL` themselves are marked tuning
   guesses; NOTES.md, 2026-12-20).
@@ -147,6 +151,11 @@ no longer fits the paper. Isolated suburban and farm colonies still die out at
 More maps confirm it for suburbs with newcomers at 50%: 93 ± 7% of the cats are
 left on 24 maps, against 68% in the paper
 (`notes/2026-12-28-neutering-suburbs-24-seeds.md`).
+
+**Out of date since 2026-12-28.** All these runs predate the calmer birds, the
+caretaker handover, four bowls on industrial lots, hunting for fun and stress.
+The handover matters most for isolated colonies, which used to crash when their
+only caretaker left. The comparison has not been rerun.
 
 - **[Gunther 2022]** Gunther I, Hawlena H, Azriel L, et al. Reduction of
   free-roaming cat population requires high-intensity neutering in spatial
@@ -368,6 +377,11 @@ Kittens surviving to adulthood is an outcome, not a rate. The 32-map test
 gives 0.27 (results/fiv-illness-2026-12-21) against about 25% in Nutter
 2004, a close match.
 
+**Update 2026-12-30.** It is now 37% (average over 200 maps,
+`results/default-200-maps-2026-12-30/`), well above Nutter's 25%. Part of the
+gap can be the count: since 2026-12-22 kittens that were adopted or taken away
+are left out, while Nutter counts kittens that disappeared as lost.
+
 ### Not yet checked
 
 - Nutter 2004's full text (how litters per year was counted; Bradshaw
@@ -532,6 +546,12 @@ illness 51 (cat flu 27, Disease 21, FeLV 3), trauma 16 (fox 5.7, hawk or
 owl 3.8, raccoon 2.5, car 1.0, dog 1.0, coyote 0.7, rat 0.7, tom 0.5),
 starvation 4. Illness is about 72% of kitten deaths and trauma 22%.
 
+**Update 2026-12-30.** These shares are out of date. Added up over the 200 maps
+in `results/default-200-maps-2026-12-30/`, about 19 adults die per 100
+adult-years: illness is 40% of those deaths, trauma 36% and starvation 22%. Of
+100 kittens born, 60 die; illness is 60% of those deaths and starvation 12%.
+The comparison below uses the older shares.
+
 ### Contact rules
 
 | Rule | Code | Value | Status and source |
@@ -565,7 +585,8 @@ starvation 4. Illness is about 72% of kitten deaths and trauma 22%.
 Outcomes below come from the 32-map Default test on the current defaults
 (`results/no-feeding-2026-12-21/default.jsonl`: 4 landscapes x 8 seeds x
 6 years, so 192 colony-years, about 9,900 cat-years and 8,037
-adult-years), added up over all maps.
+adult-years), added up over all maps. They are from 2026-12-21 and were not
+measured again after later changes, except where a dated line says so.
 
 ### Sources read
 
@@ -748,6 +769,9 @@ this problem.
     (1,648 of 4,669) to 22.4% (895 of 3,987), which is below the lowest
     real program (27%). With 3 visits a week instead of 2 it is 25.7%
     (1,105 of 4,294). See NOTES.md for that date.
+  - 2026-12-30: on 200 maps the share is 19.7% (15,773 of 80,010,
+    `results/default-200-maps-2026-12-30/`). So adoption is no longer in line
+    with real programs (27% to 45%), but below them. Nothing was changed.
 
 ### Differences to decide
 

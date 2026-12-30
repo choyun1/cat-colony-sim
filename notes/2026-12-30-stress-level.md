@@ -44,6 +44,9 @@ times a day. Mean of the map averages ± standard error:
 
 - **By type** (all samples together): Gremlin 27, Mellow 28, Bold 29, Bully 34, Hider 42,
   Loner 42.
+- **Correction (2026-12-30):** the next line pools all cats, so crowded maps count most. Averaged
+  over maps, chases (4.9) and resting among cats that are not friends (4.8) add the same
+  (`results/cat-stress-review-2026-12-30/`).
 - **Where the points come from**, on average: resting among cats that are not friends 5.1,
   coyotes 3.1, fights 1.4, dogs 1.1, food 1.0, people 1.0, the rest 1.2. Relaxed surroundings
   take off 5.3.

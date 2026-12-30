@@ -63,6 +63,7 @@ A chase by a coyote leaves no trace once it is over: the cat can go straight bac
 | Cats not used to other cats were more stressed in groups than those that were. Cats not used to people were more stressed throughout (169 shelter cats) | [Kessler & Turner 1999a](https://doi.org/10.1017/s0962728600021163) | abstract |
 | The more crowded a shelter group, the higher its stress | [Kessler & Turner 1999b](https://doi.org/10.1017/s0962728600021746) | abstract |
 | **Against crowding:** cortisol did not differ between pet cats living alone and with others | [Ramos et al. 2013](https://doi.org/10.1016/j.physbeh.2013.08.028), [Lichtsteiner & Turner 2008](https://doi.org/10.1017/s0962728600032152) | abstracts |
+| **Against crowding:** in boarding, single, paired or group housing made no difference to stress (140 cats). Added 2026-12-30 | Kessler & Turner 1997, below | abstract |
 | In 8 street colonies in Tel Aviv, neutered females had less cortisol and were less aggressive than intact ones. Among intact females, the more aggressive had more cortisol | [Finkler & Terkel 2010](https://doi.org/10.1016/j.physbeh.2009.11.014) | abstract |
 | In the same city, neutered females in better cared for colonies had less cortisol | [Finkler et al. 2011](https://doi.org/10.2752/175303711x12923300467320) | abstract |
 | Owners reported that cats ate, slept and played less and hid more after another pet died. The authors warn that owners may be seeing their own grief (412 owners) | [Greene & Vonk 2024](https://doi.org/10.1016/j.applanim.2024.106355) | abstract |
@@ -76,7 +77,6 @@ A chase by a coyote leaves no trace once it is over: the cat can go straight bac
 | The stressed cats that hid more had less cortisol | Carlstead et al. 1993 | abstract |
 | In boarding, stress fell most in the first days. About a third of cats were still tense in week 2 (140 cats) | [Kessler & Turner 1997](https://doi.org/10.1017/s0962728600019837) | abstract |
 | In three groups of five cats, those with more cortisol had less contact with the others. This does not show which causes which | [Koyasu et al. 2022](https://doi.org/10.1371/journal.pone.0269589) | abstract |
-
 | Settled shelter cats did not reach the bottom of the scale: they averaged 2.6 of 7, between "weakly relaxed" and "weakly tense", and stayed there. Daily averages ran from 1.8 to 3.5 (45 cats) | Kessler & Turner 1997 | table 2, results and discussion |
 
 ### Does grooming calm a cat?
@@ -98,7 +98,7 @@ No study was found that measured it, and what exists leans against it.
 | Cats with high stress scores in their first shelter week were 5.6 times as likely to get a respiratory infection. The more stressed, the less they ate (60 cats) | [Tanaka et al. 2012](https://doi.org/10.2460/javma.240.5.570) | abstract |
 | Anxious shelter cats that were not stroked daily were 2.4 times as likely to fall ill as those that were (139 cats in an experiment) | [Gourkow et al. 2014](https://doi.org/10.1016/j.prevetmed.2014.06.005) | abstract |
 | Cats ate less in weeks with unusual events (9.3 times the risk; 32 cats) | [Stella et al. 2011](https://doi.org/10.2460/javma.238.1.67) | abstract |
-| Moving to new housing made 4 of 22 cats that had recovered from feline herpesvirus shed it again, about a week later | [Gaskell & Povey 1977](https://doi.org/10.1136/vr.100.7.128) | abstract |
+| After moving to new housing, 4 of 22 cats that had recovered from feline herpesvirus shed it again, about a week later. Without any known cause, 9 of 31 did over about 9 months | [Gaskell & Povey 1977](https://doi.org/10.1136/vr.100.7.128) | abstract |
 
 **Limits.** Only the two Tel Aviv studies are of free-roaming cats. A shelter cat cannot get
 away from what frightens it, and a colony cat usually can, so real effects outdoors may be
@@ -121,13 +121,13 @@ quarters when the resting level came in, because the room above it is 75 points 
 | Event | Points | Support |
 |---|---|---|
 | Caught in a trap, or taken to the vet | +30 | handling, Carlstead 1993 |
-| Chased by a dog or coyote | +22 | no study of cats and predators found |
+| Chased by a dog, or ran from a coyote it noticed (see "What a review found") | +22 | no study of cats and predators found |
 | Lost a fight | +18 | fighting and cortisol go together, Finkler & Terkel 2010 |
 | Its best friend died or left | +11 | weak: owners' reports, Greene & Vonk 2024 |
 | Backed down over food | +4 | as for fights |
 | Ran from a person (shy cats) | +4 | cats not used to people, Kessler & Turner 1999a |
 | New to the map | starts at 60 | shelter and boarding arrivals |
-| Resting within 30 px of cats that are not friends | up to +15 a day for an unsociable cat, near 0 for a sociable one | Kessler & Turner 1999a; the pet studies found no effect of numbers alone |
+| Resting within 30 px of cats that are not friends | up to +15 a day for an unsociable cat (before the factor for caution, decision 2), near 0 for a sociable one | Kessler & Turner 1999a; the pet studies found no effect of numbers alone |
 
 The same kind of event counts at most once in 6 hours, so one long chase is one event. Kittens
 get a level once they are weaned.
@@ -202,8 +202,9 @@ Each part can be chosen alone.
 | f. Breeds less | | Carlstead found a weaker hormone response, but no change in litters was measured | no |
 
 - **For b**, a thin or hungry cat acts as it does now, so stress alone should not starve a cat.
-- **For c**, a cat at 100 is 2.4 times as likely to catch it as one at 0 (1.7 / 0.7), as in
-  Gourkow's experiment. Tanaka's 5.6 compares calm and stressed cats as they came, so other
+- **For c**, a cat at 100 is 2.4 times as likely to catch it as one at 0 (1.7 / 0.7). The
+  2.4 is borrowed from Gourkow's experiment, which compared something else (see "What a review
+  found"). Tanaka's 5.6 compares calm and stressed cats as they came, so other
   differences between them may be part of it. The scaling keeps the total amount of cat flu
   roughly as it is and moves it toward stressed cats.
 - **Left out of c:** Gaskell's finding that stress makes recovered cats infectious again. The
@@ -273,6 +274,43 @@ contests but not who backed down.
 
 It should start after hunting for fun is in, because that changes the same decision code and the
 baseline.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code and the saved
+runs, tried to break it. This is still Claude checking Claude and does not replace Cho's own
+review. The arithmetic and every saved 32-map number it recomputed came out the same. Four
+statements here go too far. Scripts and output: `results/cat-stress-review-2026-12-30/`.
+
+1. **What adds the most stress depends on how it is averaged.** "What came of it" says resting
+   among cats that are not friends adds more than chases. That pools all cats, so crowded maps
+   count most. Averaged over maps, as the levels are, the two are equal: chases by dogs and
+   coyotes 4.9 points, resting among others 4.8 (difference +0.1 ± 0.9). Chases add more on
+   Suburban edge (+4.7 ± 2.5), resting among others in Old city (-3.7 ± 0.1) and on Farmstead
+   (-2.2 ± 0.7).
+2. **Most coyote points are not for a chase.** A dog has to be chasing the cat. A coyote only has
+   to be hungry and close enough for the cat to run from it. On 4 maps x 60 days, 33 of 1,067 such
+   events (3%) were followed within 6 hours by a coyote going for that cat, though some may
+   have escaped notice by running early. Caution also counts twice: a cautious cat runs from
+   farther away and gets more points each time. Whether seeing a coyote should count less than
+   being chased is for Cho to decide.
+3. **The effects are small only at today's stress levels.** Holding every weaned cat at 80 instead of 20
+   (32 maps x 2 years, test copies) put 13.7 ± 2.0 points more of their rest out of sight and
+   left 11.3 ± 3.2 fewer cats on average, with 5.4 ± 1.7 more kitten deaths per 100 born. No rise in adult
+   starvation was detected (+0.7 ± 0.9 per 100 adult-years), but one of up to about 2.4 is not ruled
+   out. No real colony is stressed all the time, so this shows the direction, not what to expect.
+4. **The 2.4 times for cat flu is a guess in size.** Gourkow compared anxious cats that were
+   stroked with anxious cats that were not, and counted signs of illness. It did not compare
+   stress 100 with 0. The direction is supported; the real slope may be steeper.
+
+One assumption was not stated: turning the Cat Stress Score into points treats its seven steps
+as evenly spaced.
+
+**A planned check, half done.** Neutered females are 5.7 ± 0.4 points less stressed than intact
+ones. Whether intact females that fight more are more stressed was not checked.
+
+**Not verified:** the 2.6 average behind the resting level (Kessler & Turner 1997, table 2) and
+Carlstead 1993, because the reviewer could not open them.
 
 ## Not covered
 

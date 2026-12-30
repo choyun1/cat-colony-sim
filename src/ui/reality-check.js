@@ -13,11 +13,15 @@ import { openTabId } from './tabs.js';
 // Warner 1985 (farm cats, Illinois: average survival 3 to 5 years); Burling et al. 2017 (FeLV and FIV in 62,301 cats in the US and Canada; feral subset);
 // Foley et al. 2005, as quoted by Wolf et al. 2021, who dispute the model (share neutered for a colony to decline); Andersen et al. 2004
 // (share neutered each year); docs/SOURCES.md, area 5
-// The Reality check tab: one row per measure, this run's value beside the
-// range measured in real colonies. A value is null (shown as "Not enough
+// The Reality check tab: one row per measure, this run's value beside a range
+// that counts as plausible. Only the mammal and bird ranges are a study's own
+// (Loss et al. 2013, Table 1, US and European studies). The limits of the other
+// ranges are judgment calls with no source, wider than what was measured. Birds,
+// mammals and litters were tuned toward their figures (docs/SOURCES.md), so
+// those rows do not test the simulator. A value is null (shown as "Not enough
 // data yet") until the run has enough cases for it to mean something.
 //
-// Each row: name, this run's value, how to print it, real-world range, what was
+// Each row: name, this run's value, how to print it, plausible range, what was
 // measured, source, and where the row's line ends (picked for looks, no source).
 export function realityRows() {
   const year = 4 * P.slen * DAY, // four seasons of P.slen days, in ticks
