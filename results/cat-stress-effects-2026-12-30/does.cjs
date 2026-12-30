@@ -1,0 +1,2 @@
+const T={};for(const l of require('fs').readFileSync(process.argv[2],'utf8').trim().split('\n'))for(const [g,a] of Object.entries(JSON.parse(l).stress.does)){T[g]||=a.map(()=>0);a.forEach((x,i)=>T[g][i]+=x)}
+for(const g of['calm','middle','stressed']){const a=T[g];console.log(g.padEnd(9),'n',a[0],'rest',(a[1]/a[0]).toFixed(3),'hidden of rest',(a[2]/a[1]).toFixed(3),'E',(a[3]/a[0]).toFixed(1),'play %',(100*a[4]/a[0]).toFixed(2),'thin %',(100*a[5]/a[0]).toFixed(1),'flu/100 well days',(400*a[7]/a[6]).toFixed(3),'cases',a[7])}

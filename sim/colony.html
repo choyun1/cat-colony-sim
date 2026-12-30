@@ -1919,7 +1919,7 @@ canvas.line-chart {
       <p><b>Naps and sleep debt.</b> Wakefulness in the cat's panel runs down as sleep pressure builds, and the cat beds down when it's tired enough and has eaten enough, nap times depending on the time of day. A cat that is hungry, or busy, naps instead: an hour or two dozing on a wall, under cover or near home. A cat kept up past empty builds a sleep debt, shown in hours; after the first six hours it hunts worse, notices cars and predators later, moves a little slower and is quicker to fight. Sleep pays the debt back first, so a worn-out cat sleeps longer when it finally gets the chance. Sleep is cheap: a sleeping cat burns well under half the energy of one that's up and about.</p>
     </details>
     <details><summary>Stress</summary>
-      <p><b>Stress.</b> Each weaned cat has a stress level from 0 (fully relaxed) to 100, shown in its panel with what most of it comes from; the bar turns red at 50. When nothing happens it settles at a resting level of 25. It jumps when the cat is trapped or carried off to the vet or to be neutered (30 points), chased by a dog or runs from a coyote (22), loses a fight (18), loses its best friend (11), backs down over food or, if shy, runs from a person (4 each). The same kind of event counts at most once in six hours, and cautious cats react more: a Hider gets about two and a half times the points of a Gremlin. A cat new to the map starts at 60. Resting beside cats that are neither friends nor family raises it slowly, most for unsociable cats. What is above the resting level falls by half every three days, or every day while the cat rests out of sight. In relaxed surroundings stress sinks below the resting level: by up to 15 points for resting out of sight and 10 for resting beside a friend or family, less if cats it is not friends with are close and bother it. Grooming does not calm a cat here, because no study was found that measured it. Studies of cats support what raises and lowers stress, but the points are guesses, and for now stress changes nothing that cats do. The dashboard (Behavior) shows the colony's average.</p>
+      <p><b>Stress.</b> Each weaned cat has a stress level from 0 (fully relaxed) to 100, shown in its panel with what most of it comes from; the bar turns red at 50. When nothing happens it settles at a resting level of 25. It jumps when the cat is trapped or carried off to the vet or to be neutered (30 points), chased by a dog or runs from a coyote (22), loses a fight (18), loses its best friend (11), backs down over food or, if shy, runs from a person (4 each). The same kind of event counts at most once in six hours, and cautious cats react more: a Hider gets about two and a half times the points of a Gremlin. A cat new to the map starts at 60. Resting beside cats that are neither friends nor family raises it slowly, most for unsociable cats. What is above the resting level falls by half every three days, or every day while the cat rests out of sight. In relaxed surroundings stress sinks below the resting level: by up to 15 points for resting out of sight and 10 for resting beside a friend or family, less if cats it is not friends with are close and bother it. Grooming does not calm a cat here, because no study was found that measured it. <b>What it does.</b> A cat at 50 or more sleeps and rests out of sight if there is a place nearby, does not play, stays off perches, and, unless it is thin, looks for food only when its energy is under 60 instead of 88 (72 in quiet hours). The more stressed a cat is, the more easily it catches cat flu: at 100 it is about 2.4 times as likely as at 0. Studies of cats support what raises and lowers stress and these effects, but the points are guesses. The dashboard (Behavior) shows the colony's average.</p>
     </details>
     <details><summary>Play and hunting skill</summary>
       <p><b>Play and hunting skill.</b> Every cat has its own hunting skill. Adults start anywhere from clumsy to expert; kittens are born nearly hopeless. Skill shifts the odds of a pounce landing by up to about 20 points either way, and it grows with practice: a little from every pounce, more from a catch. Kittens also learn by sticking near their mother (faster if she's a good hunter) and by playing. Play is mostly for the young: kittens play about three times as often as adults, and by type Gremlins are the most playful and Hiders the least. A cat that's fed, awake and dry may start a game of chase with a friend, a sibling or another youngster, the two swapping who chases whom each time one catches the other, or it bats a leaf around on its own. Play burns energy, builds hunting skill and friendship, and makes a cat sleepy, so a worn-out player often flops down for a nap right where it is. How a cat sleeps depends on warmth: curled tight in the cold (which saves a little heat), a loaf when it's mild, and sprawled out flat when it's warm, around midday, in a shed, or after a good play; cats in a pile curl up.</p>
@@ -4073,6 +4073,9 @@ canvas.line-chart {
   var LEFT_HIDDEN = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS_HIDDEN * DAY));
   var EASE_LEFT = 0.5 ** (UPDATE_EVERY / (EASE_HALVING_DAYS * DAY));
   var STRESSED = 50;
+  var isStressed = (cat) => cat.stress.level >= STRESSED;
+  var AVERAGE_STRESS = 34;
+  var stressIllnessFactor = (cat) => cat.age < WEAN_A ? 1 : (0.7 + cat.stress.level / 100) / (0.7 + AVERAGE_STRESS / 100);
   function newStress(fromOutside) {
     const arrival = fromOutside ? ARRIVAL_STRESS - RESTING_STRESS : 0;
     return {
@@ -4104,10 +4107,10 @@ canvas.line-chart {
     last[event] = S.tick;
     addStress(cat, event, EVENT_POINTS[event]);
   }
-  var hidden = (cat) => inShed(cat.x, cat.y) || atTree(cat.x, cat.y) || inPile(cat.x, cat.y) || inWoods(cat.x, cat.y) || inHedge(cat.x, cat.y);
+  var outOfSightAt = (x, y) => inShed(x, y) || atTree(x, y) || inPile(x, y) || inWoods(x, y) || inHedge(x, y);
   function updateStress(cat) {
     if ((S.tick + cat.id) % UPDATE_EVERY !== 0 || cat.age < WEAN_A) return;
-    const { stress } = cat, { from, ease } = stress, resting = (cat.sleep || !cat.moving) && !cat.inTrap, outOfSight = resting && hidden(cat);
+    const { stress } = cat, { from, ease } = stress, resting = (cat.sleep || !cat.moving) && !cat.inTrap, outOfSight = resting && outOfSightAt(cat.x, cat.y);
     let friends = 0, others = 0;
     if (resting)
       near(catGrid, cat.x, cat.y, CROWD_RADIUS, (other) => {
@@ -4603,18 +4606,18 @@ canvas.line-chart {
     if (restingNear(cat, friend2.x, friend2.y) >= restLimit(friend2.x, friend2.y)) return null;
     return pickPlace(cat, () => placeAround(friend2.x, friend2.y, 6, 9));
   }
-  var freePerch = (cat, x, y, maxDist) => freeSpot(cat, x, y, maxDist, true);
-  function freeSpot(cat, x, y, maxDist, perchesOnly) {
+  var freePerch = (cat, x, y, maxDist) => freeSpot(cat, x, y, maxDist, "perch");
+  function freeSpot(cat, x, y, maxDist, kind = "any") {
     const tileIndex = tileOf(x, y), [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
     const spots = [];
     const consider = (spotX, spotY, place) => {
       const dist = Math.hypot(spotX - x, spotY - y);
       if (dist < maxDist) spots.push({ dist, place });
     };
-    if (cat.age >= WEAN_A)
+    if (cat.age >= WEAN_A && kind !== "cover")
       for (const perch of S.perch[tileIndex])
         consider(perch.x, perch.y, () => placeAround(perch.x, perch.y, 0, 5));
-    if (!perchesOnly) {
+    if (kind !== "perch") {
       for (const tree of layout.trees)
         consider(
           originX + tree[0],
@@ -4637,13 +4640,14 @@ canvas.line-chart {
 
   // colony:sim/movement.js
   function findBed(cat) {
-    const traits = cat.tr;
-    let best = [cat.hx, cat.hy, null, false], bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600;
+    const traits = cat.tr, stressed = isStressed(cat);
+    const hidingBonus = (x, y) => stressed && outOfSightAt(x, y) ? 3 : 0;
+    let best = [cat.hx, cat.hy, null, false], bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600 + hidingBonus(cat.hx, cat.hy);
     near(catGrid, cat.x, cat.y, 250, (other) => {
       if (other === cat || !other.sleep || other.sprayed > S.tick || cat.sprayed > S.tick) return;
       const friendship = friend(cat, other);
       if (friendship < 0.15 || traits.soc <= 0) return;
-      const score = 0.4 + traits.soc * friendship * 1.5 - Math.hypot(other.x - cat.x, other.y - cat.y) / 600;
+      const score = 0.4 + traits.soc * friendship * 1.5 - Math.hypot(other.x - cat.x, other.y - cat.y) / 600 + hidingBonus(other.x, other.y);
       if (score > bestScore) {
         const place = placeBeside(cat, other);
         if (!place) return;
@@ -4651,16 +4655,16 @@ canvas.line-chart {
         best = [place[0], place[1], other, true];
       }
     });
-    const refugeSpot = freeSpot(cat, cat.x, cat.y, 250);
+    const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, stressed ? "cover" : "any");
     if (refugeSpot) {
-      const score = 0.2 + traits.cau * 0.9 - Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600;
+      const score = 0.2 + traits.cau * 0.9 - Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600 + hidingBonus(refugeSpot[0], refugeSpot[1]);
       if (score > bestScore) {
         bestScore = score;
         best = [refugeSpot[0], refugeSpot[1], null, true];
       }
     }
     if (cat.inH && roomAt(cat, cat.x, cat.y)) {
-      const score = 0.15 + traits.cau * 0.6;
+      const score = 0.15 + traits.cau * 0.6 + hidingBonus(cat.x, cat.y);
       if (score > bestScore) {
         bestScore = score;
         best = [cat.x, cat.y, null, true];
@@ -4684,8 +4688,8 @@ canvas.line-chart {
     envOf(cat);
     return cat._sh || cat._tr || cat.inH || cat._wd;
   };
-  function shelterFor(cat, squeeze) {
-    const refugeSpot = freeSpot(cat, cat.x, cat.y, 300);
+  function shelterFor(cat, squeeze, kind = "any") {
+    const refugeSpot = freeSpot(cat, cat.x, cat.y, 300, kind);
     if (refugeSpot) return refugeSpot;
     const layout = patchAt(cat.x, cat.y), [originX, originY] = tileOrigin(tileOf(cat.x, cat.y)), woods = layout.woods;
     const woodsX = originX + woods.cx, woodsY = originY + woods.cy, distance = Math.hypot(woodsX - cat.x, woodsY - cat.y);
@@ -5125,11 +5129,11 @@ canvas.line-chart {
   }
   function leaveBody(cat) {
     if (!S.bodies) S.bodies = [];
-    const hidden2 = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
+    const hidden = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
       cat.dead
     ) && !cat.nest && SR() < 0.65;
     let x = cat.x, y = cat.y;
-    if (hidden2) {
+    if (hidden) {
       const shelter = shelterFor(cat);
       if (shelter && Math.hypot(shelter[0] - x, shelter[1] - y) < 200) {
         x = shelter[0];
@@ -5139,7 +5143,7 @@ canvas.line-chart {
     const tileIndex = tileOf(x, y), layout = LY[tileIndex], [originX, originY] = tileOrigin(tileIndex), onRoad = inRoad(x, y), nearBuilding = Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) < 170 || layout.sheds.some(
       (shed) => Math.hypot(x - originX - shed.x - shed.w / 2, y - originY - shed.y - shed.h / 2) < 110
     );
-    const spot = onRoad ? "road" : !hidden2 && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearBuilding && !hidden2 ? "yard" : "cover";
+    const spot = onRoad ? "road" : !hidden && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearBuilding && !hidden ? "yard" : "cover";
     S.bodies.push({
       x,
       y,
@@ -5425,7 +5429,7 @@ canvas.line-chart {
       [a, b],
       [b, a]
     ]) {
-      if (sick.uri > 0 && SR() < 0.08 * catFluRateScale() * closeness * (other.age < ADULT ? 2 : 1) * (other.vacc ? 0.4 : 1) * (0.6 + 0.8 * thinOf(other)) * immunityFactor(other))
+      if (sick.uri > 0 && SR() < 0.08 * catFluRateScale() * closeness * (other.age < ADULT ? 2 : 1) * (other.vacc ? 0.4 : 1) * (0.6 + 0.8 * thinOf(other)) * immunityFactor(other) * stressIllnessFactor(other))
         infectURI(other, sick);
       if (sick.felv && SR() < 0.012 * (closeness >= 1 ? 1 : closeness >= 0.5 ? 0.5 : closeness >= 0.2 ? 0.1 : closeness))
         infectFeLV(other);
@@ -5597,7 +5601,7 @@ canvas.line-chart {
     return [clamp(best[0], 12, W - 12), clamp(best[1], 12, H - 12)];
   }
   var litterOf = (cat) => cat.litter ? cat.litter.filter((kitten) => !kitten.dead && kitten.mom === cat) : [];
-  var isIdle = (cat) => !cat.tgt || cat.tgt.k === "home" || cat.tgt.k === "wander";
+  var isIdle = (cat) => !cat.tgt || cat.tgt.k === "home" || cat.tgt.k === "hide" || cat.tgt.k === "wander";
   var playAge = (cat) => cat.age < ADULT ? 4 : cat.age < ADULT * 2 ? 1.5 : 1;
   function poseFor(cat, afterPlay) {
     const dayShare = S.tick % DAY / DAY;
@@ -8379,12 +8383,13 @@ canvas.line-chart {
     return nearest;
   }
   var NURSE_ENERGY = 30;
+  var STRESSED_FULL = 60;
   function choose(cat, night2) {
     if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= 0.3 && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
       return;
     if (cat.sd > 0.08 && cat.E > 15 && cat.age >= WEAN_A && !cat.nestPos && !cat.inTrap && (cat.hyd ?? 1) >= 0.3 && SR() < 0.2 + 0.8 * sleepDebt(cat) && napTry(cat))
       return;
-    const traits = cat.tr;
+    const traits = cat.tr, stressed = isStressed(cat);
     const huntMood = huntTimeFactor() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()), wetness = wetNow();
     if (cat.leaving) {
       cat.tgt = { k: "leave", x: cat.leaveX, y: cat.leaveY };
@@ -8506,7 +8511,7 @@ canvas.line-chart {
         return;
       }
     }
-    if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && SR() < 0.12 * TICK_SCALE) {
+    if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && !stressed && SR() < 0.12 * TICK_SCALE) {
       const p = freePerch(cat, cat.x, cat.y, 150);
       if (p) {
         cat.tgt = { k: "perch", x: p[0], y: p[1] };
@@ -8514,7 +8519,7 @@ canvas.line-chart {
         return;
       }
     }
-    if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * TICK_SCALE) {
+    if (cat.E >= 90 && !stressed && cat.age >= WEAN_A && SR() < 0.15 * TICK_SCALE) {
       let b = null, bd = 150;
       for (const st of S.act) {
         if (st.stock < 200 || !cat.kn.has(st)) continue;
@@ -8584,10 +8589,10 @@ canvas.line-chart {
         return;
       }
     }
-    if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * TICK_SCALE) {
+    if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && !stressed && SR() < 0.15 * cat.tr.play * playAge(cat) * TICK_SCALE) {
       let best2 = null, bs = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {
-        if (o === cat || o.sleep || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
+        if (o === cat || o.sleep || isStressed(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
           return;
         const f = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
         if (f > 0.25 && f > bs && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
@@ -8630,7 +8635,20 @@ canvas.line-chart {
         return;
       }
     }
-    if (cat.E > (huntMood < 0.8 ? 72 : 88) && !(cat.bc < 0.8 && cat.E < 95)) {
+    const fullAt = stressed ? STRESSED_FULL : huntMood < 0.8 ? 72 : 88;
+    if (cat.E > fullAt && !(cat.bc < 0.8 && cat.E < 95)) {
+      if (stressed) {
+        if (outOfSightAt(cat.x, cat.y)) {
+          cat.tgt = { k: "hide", x: cat.x, y: cat.y };
+          return;
+        }
+        if (cat.tgt && cat.tgt.k === "hide" && roomAt(cat, cat.tgt.x, cat.tgt.y)) return;
+        const place = shelterFor(cat, false, "cover");
+        if (place) {
+          cat.tgt = { k: "hide", x: place[0], y: place[1] };
+          return;
+        }
+      }
       cat.tgt = { k: "home", x: cat.hx, y: cat.hy };
       return;
     }
@@ -11962,7 +11980,7 @@ canvas.line-chart {
       c.litter = [];
       c.nestPos = nest;
       c.lastNurse = -1e9;
-      const hidden2 = inShed(nest[0], nest[1]) || inPile(nest[0], nest[1]) ? true : inHedge(nest[0], nest[1]) || inWoods(nest[0], nest[1]) ? SR() < 0.7 : false;
+      const hidden = inShed(nest[0], nest[1]) || inPile(nest[0], nest[1]) ? true : inHedge(nest[0], nest[1]) || inWoods(nest[0], nest[1]) ? SR() < 0.7 : false;
       for (let i = 0; i < litterSize; i++) {
         const dad = pickDadFrom(c), isFemale = SR() < 0.5, kitten = newCat(
           c.t,
@@ -11987,7 +12005,7 @@ canvas.line-chart {
         kitten.sk = clamp(0.08 + 0.08 * c.sk + gauss() * 0.03, 0.02, 0.25);
         kitten.mom = c;
         kitten.nest = nest;
-        kitten.nestHid = hidden2;
+        kitten.nestHid = hidden;
         kitten.nOff = [rnd(-5, 5), rnd(-5, 5)];
         kitten.para = 0.1;
         kitten.fedT = S.tick;
@@ -15371,6 +15389,7 @@ canvas.line-chart {
     follow: "Following mom",
     defend: "Defending the kittens",
     carry: "Carrying prey back for the kittens",
+    hide: "Stressed, keeping out of sight",
     shelter: "Sheltering from the rain",
     bed: "Heading off to sleep",
     breakfast: "Waiting for the caretaker",
@@ -16151,7 +16170,7 @@ canvas.line-chart {
         "Stress",
         "Average of all weaned cats, from 0 (fully relaxed) to 100, day by day",
         (host) => lineOverDays(host, "Average stress", "stress", ORANGE),
-        "With nothing happening it settles at 25. Stress does not change what cats do yet."
+        "With nothing happening it settles at 25. At 50 or more, a cat hides, does not play and puts off eating."
       ],
       [
         6,

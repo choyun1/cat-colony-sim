@@ -482,14 +482,14 @@
  *
  * Kinds: stn go and eat at a bowl or scraps; prey hunt; patrol go back to a
  * good hunting spot; drink; trap walk into a baited trap; bed go and sleep;
- * rest; shelter from rain; shade from heat; perch climb up; home; wander;
+ * rest; hide while stressed; shelter from rain; shade from heat; perch climb up; home; wander;
  * explore; breakfast wait where the caretaker will come; play; follow its
  * mother; nurse her kittens; fetch a kitten to move it; den carry it to the
  * new nest; defend her kittens; carry prey to a kitten; court a queen; leave
  * the map.
  * @typedef {object} Goal
  * @property {'stn' | 'prey' | 'patrol' | 'drink' | 'trap' | 'bed' | 'rest'
- *   | 'shelter' | 'shade' | 'perch' | 'home' | 'wander' | 'explore'
+ *   | 'hide' | 'shelter' | 'shade' | 'perch' | 'home' | 'wander' | 'explore'
  *   | 'breakfast' | 'play' | 'follow' | 'nurse' | 'fetch' | 'den' | 'defend'
  *   | 'carry' | 'court' | 'leave'} k
  * @property {number} x where to go

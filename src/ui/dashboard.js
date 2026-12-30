@@ -622,7 +622,7 @@ const VIEWS = {
       'Stress',
       'Average of all weaned cats, from 0 (fully relaxed) to 100, day by day',
       host => lineOverDays(host, 'Average stress', 'stress', ORANGE),
-      'With nothing happening it settles at 25. Stress does not change what cats do yet.',
+      'With nothing happening it settles at 25. At 50 or more, a cat hides, does not play and puts off eating.',
     ],
     [
       6,

@@ -15,6 +15,7 @@ import { wetNow, inShed, seasonValue, night } from './weather.js';
 import { catName, logEvent, hasPlotArmor, friend } from './cats.js';
 import { BODY_RESERVE } from './genetics.js';
 import { sameLine } from './toms-and-queens.js';
+import { stressIllnessFactor } from './stress.js';
 import { addNoise } from './people.js';
 import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 
@@ -99,7 +100,8 @@ export const immunityFactor = cat =>
 // close contact between two cats: w is how close (1 grooming or nursing, .5 sleeping together, .2 just nearby, small for a shared bowl)
 // Checked both ways (a to b, then b to a). Cat flu passes with chance
 // 0.08 * closeness, doubled for kittens, x0.4 if vaccinated, up to x1.4
-// for a thin cat, times the immunity factor. FeLV passes with chance
+// for a thin cat, times the immunity factor and
+// the stress factor (sim/stress.js). FeLV passes with chance
 // 0.012 for grooming or nursing, half that sleeping together, a tenth
 // nearby, less at a shared bowl.
 /**
@@ -122,7 +124,8 @@ export function contact(a, b, closeness) {
           (other.age < ADULT ? 2 : 1) *
           (other.vacc ? 0.4 : 1) *
           (0.6 + 0.8 * thinOf(other)) *
-          immunityFactor(other)
+          immunityFactor(other) *
+          stressIllnessFactor(other)
     )
       infectURI(other, sick);
     if (
@@ -413,7 +416,8 @@ export const litterOf = cat =>
   cat.litter ? cat.litter.filter(kitten => !kitten.dead && kitten.mom === cat) : [];
 // nothing in particular to do: no target, heading home, or wandering
 /** @param {Cat} cat */
-export const isIdle = cat => !cat.tgt || cat.tgt.k === 'home' || cat.tgt.k === 'wander';
+export const isIdle = cat =>
+  !cat.tgt || cat.tgt.k === 'home' || cat.tgt.k === 'hide' || cat.tgt.k === 'wander';
 // how playful a cat is for its age: 4x as a kitten, 1.5x as a young adult
 /** @param {Cat} cat */
 export const playAge = cat => (cat.age < ADULT ? 4 : cat.age < ADULT * 2 ? 1.5 : 1);
