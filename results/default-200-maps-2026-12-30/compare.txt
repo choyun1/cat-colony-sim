@@ -1,0 +1,116 @@
+200 maps in the new run, 200 in the old one
+
+Farmstead: 50 maps, median end 103.0, grew 48, shrank 1, ever under 10 3, ever at 0 0, year 6 to 10 +14.6 +- 4.5
+  cats at the end: 105.2 +- 5.0; on the 50 shared maps, was 87.4, change +17.8 +- 6.7
+  cats, average over the run: 90.2 +- 3.2; on the 50 shared maps, was 85.7, change +4.5 +- 3.4
+  birds killed per cat-year: 30.0 +- 1.5; on the 50 shared maps, was 32.3, change -2.4 +- 1.2
+  mice killed per cat-year: 234.5 +- 8.3; on the 50 shared maps, was 236.3, change -1.9 +- 7.3
+  mammals killed per cat-year: 237.7 +- 8.4; on the 50 shared maps, was 239.9, change -2.2 +- 7.4
+  adults starved per 100 adult-years: 2.5 +- 0.2; on the 50 shared maps, was 3.2, change -0.7 +- 0.4
+  adults that left per 100 adult-years: 20.6 +- 0.9; on the 50 shared maps, was 22.4, change -1.8 +- 1.1
+  adult deaths per 100 adult-years: 16.3 +- 0.5; on the 50 shared maps, was 17.0, change -0.6 +- 0.4
+  caretaker departures: 0.8 +- 0.1; on the 50 shared maps, was 1.1, change -0.2 +- 0.2
+  year 6 to 10 change in cats: 14.6 +- 4.5; on the 50 shared maps, was -0.9, change +15.5 +- 7.4
+  kittens born a year: 70.4 +- 3.1; on the 50 shared maps, was 68.0, change +2.4 +- 3.2
+  kittens surviving to adulthood, %: 33.7 +- 0.9; on the 50 shared maps, was 33.6, change +0.1 +- 0.7
+  kittens starved per 100 born: 4.7 +- 0.3; on the 50 shared maps, was 5.1, change -0.5 +- 0.4
+  thin adults at the season ends, %: 5.1 +- 0.2; on the 50 shared maps, was 5.4, change -0.3 +- 0.3
+  adults with FeLV at the end, %: 1.0 +- 0.2; on the 50 shared maps, was 0.6, change +0.4 +- 0.2
+  Bully cats at the end, % of cats: 16.3 +- 1.2; on the 50 shared maps, was 15.7, change +0.7 +- 1.5
+  Gremlin cats at the end, % of cats: 8.8 +- 0.5; on the 50 shared maps, was 9.6, change -0.9 +- 0.9
+  Bold cats at the end, % of cats: 24.3 +- 1.2; on the 50 shared maps, was 26.2, change -1.9 +- 1.4
+  Mellow cats at the end, % of cats: 11.2 +- 0.7; on the 50 shared maps, was 11.3, change -0.1 +- 1.0
+  Loner cats at the end, % of cats: 15.8 +- 0.9; on the 50 shared maps, was 17.0, change -1.2 +- 1.4
+  Hider cats at the end, % of cats: 23.6 +- 1.5; on the 50 shared maps, was 20.2, change +3.5 +- 1.9
+
+Suburban edge: 50 maps, median end 77.0, grew 43, shrank 3, ever under 10 3, ever at 0 0, year 6 to 10 -3.9 +- 5.0
+  cats at the end: 82.4 +- 5.3; on the 50 shared maps, was 88.8, change -6.4 +- 6.5
+  cats, average over the run: 85.3 +- 3.6; on the 50 shared maps, was 89.0, change -3.7 +- 3.6
+  birds killed per cat-year: 29.2 +- 1.3; on the 50 shared maps, was 30.5, change -1.3 +- 0.9
+  mice killed per cat-year: 219.2 +- 7.2; on the 50 shared maps, was 206.8, change +12.4 +- 5.9
+  mammals killed per cat-year: 221.9 +- 7.3; on the 50 shared maps, was 209.6, change +12.3 +- 6.0
+  adults starved per 100 adult-years: 2.9 +- 0.3; on the 50 shared maps, was 3.4, change -0.4 +- 0.3
+  adults that left per 100 adult-years: 19.3 +- 0.8; on the 50 shared maps, was 20.4, change -1.1 +- 0.8
+  adult deaths per 100 adult-years: 18.5 +- 0.9; on the 50 shared maps, was 18.0, change +0.5 +- 0.9
+  caretaker departures: 1.0 +- 0.2; on the 50 shared maps, was 1.1, change -0.1 +- 0.2
+  year 6 to 10 change in cats: -3.9 +- 5.0; on the 50 shared maps, was -3.4, change -0.5 +- 9.3
+  kittens born a year: 55.3 +- 2.4; on the 50 shared maps, was 60.3, change -5.0 +- 2.4
+  kittens surviving to adulthood, %: 39.5 +- 1.0; on the 50 shared maps, was 39.1, change +0.4 +- 0.7
+  kittens starved per 100 born: 7.1 +- 0.5; on the 50 shared maps, was 7.4, change -0.3 +- 0.4
+  thin adults at the season ends, %: 4.7 +- 0.2; on the 50 shared maps, was 5.0, change -0.4 +- 0.3
+  adults with FeLV at the end, %: 0.9 +- 0.2; on the 50 shared maps, was 1.4, change -0.5 +- 0.3
+  Bully cats at the end, % of cats: 18.0 +- 1.4; on the 50 shared maps, was 17.8, change +0.2 +- 1.7
+  Gremlin cats at the end, % of cats: 9.5 +- 0.6; on the 50 shared maps, was 8.4, change +1.1 +- 1.0
+  Bold cats at the end, % of cats: 22.9 +- 1.2; on the 50 shared maps, was 22.1, change +0.7 +- 1.5
+  Mellow cats at the end, % of cats: 10.6 +- 0.7; on the 50 shared maps, was 11.4, change -0.8 +- 1.1
+  Loner cats at the end, % of cats: 16.4 +- 1.1; on the 50 shared maps, was 15.9, change +0.5 +- 1.4
+  Hider cats at the end, % of cats: 22.6 +- 1.4; on the 50 shared maps, was 24.3, change -1.7 +- 2.3
+
+Industrial lot: 50 maps, median end 83.0, grew 43, shrank 4, ever under 10 9, ever at 0 0, year 6 to 10 -0.3 +- 6.2
+  cats at the end: 82.2 +- 4.8; on the 50 shared maps, was 74.5, change +7.6 +- 6.0
+  cats, average over the run: 79.8 +- 2.8; on the 50 shared maps, was 74.0, change +5.8 +- 2.8
+  birds killed per cat-year: 38.9 +- 2.6; on the 50 shared maps, was 49.6, change -10.7 +- 1.6
+  mice killed per cat-year: 269.9 +- 10.5; on the 50 shared maps, was 301.0, change -31.1 +- 8.1
+  mammals killed per cat-year: 274.2 +- 10.6; on the 50 shared maps, was 306.5, change -32.2 +- 8.2
+  adults starved per 100 adult-years: 4.4 +- 0.4; on the 50 shared maps, was 4.1, change +0.3 +- 0.5
+  adults that left per 100 adult-years: 23.9 +- 1.0; on the 50 shared maps, was 24.9, change -1.0 +- 0.9
+  adult deaths per 100 adult-years: 20.9 +- 0.8; on the 50 shared maps, was 19.9, change +0.9 +- 0.8
+  caretaker departures: 1.0 +- 0.1; on the 50 shared maps, was 1.0, change +0.0 +- 0.2
+  year 6 to 10 change in cats: -0.3 +- 6.2; on the 50 shared maps, was -3.0, change +2.7 +- 6.8
+  kittens born a year: 65.2 +- 2.3; on the 50 shared maps, was 60.2, change +5.0 +- 2.5
+  kittens surviving to adulthood, %: 35.8 +- 0.8; on the 50 shared maps, was 34.5, change +1.3 +- 0.7
+  kittens starved per 100 born: 7.5 +- 0.4; on the 50 shared maps, was 8.1, change -0.7 +- 0.4
+  thin adults at the season ends, %: 6.7 +- 0.3; on the 50 shared maps, was 6.5, change +0.1 +- 0.3
+  adults with FeLV at the end, %: 1.0 +- 0.4; on the 50 shared maps, was 1.2, change -0.2 +- 0.5
+  Bully cats at the end, % of cats: 16.9 +- 1.3; on the 50 shared maps, was 17.4, change -0.5 +- 1.4
+  Gremlin cats at the end, % of cats: 8.3 +- 0.6; on the 50 shared maps, was 10.1, change -1.9 +- 1.1
+  Bold cats at the end, % of cats: 24.8 +- 1.5; on the 50 shared maps, was 25.6, change -0.8 +- 1.9
+  Mellow cats at the end, % of cats: 11.4 +- 0.9; on the 50 shared maps, was 11.0, change +0.4 +- 1.5
+  Loner cats at the end, % of cats: 18.1 +- 1.6; on the 50 shared maps, was 16.3, change +1.8 +- 2.0
+  Hider cats at the end, % of cats: 20.6 +- 1.6; on the 50 shared maps, was 19.6, change +0.9 +- 2.3
+
+Old city: 50 maps, median end 165.0, grew 50, shrank 0, ever under 10 0, ever at 0 0, year 6 to 10 -1.2 +- 6.1
+  cats at the end: 157.8 +- 4.5; on the 50 shared maps, was 154.8, change +3.0 +- 6.4
+  cats, average over the run: 149.3 +- 2.1; on the 50 shared maps, was 150.9, change -1.6 +- 1.8
+  birds killed per cat-year: 19.1 +- 0.3; on the 50 shared maps, was 10.5, change +8.6 +- 0.3
+  mice killed per cat-year: 10.5 +- 0.3; on the 50 shared maps, was 7.9, change +2.6 +- 0.3
+  mammals killed per cat-year: 10.8 +- 0.3; on the 50 shared maps, was 8.5, change +2.4 +- 0.3
+  adults starved per 100 adult-years: 6.7 +- 0.5; on the 50 shared maps, was 6.7, change +0.0 +- 0.5
+  adults that left per 100 adult-years: 15.6 +- 0.8; on the 50 shared maps, was 15.5, change +0.0 +- 0.8
+  adult deaths per 100 adult-years: 21.9 +- 0.7; on the 50 shared maps, was 22.0, change -0.1 +- 0.5
+  caretaker departures: 1.0 +- 0.1; on the 50 shared maps, was 1.0, change +0.0 +- 0.2
+  year 6 to 10 change in cats: -1.2 +- 6.1; on the 50 shared maps, was -8.9, change +7.7 +- 7.9
+  kittens born a year: 120.0 +- 3.4; on the 50 shared maps, was 123.2, change -3.1 +- 3.1
+  kittens surviving to adulthood, %: 40.4 +- 0.5; on the 50 shared maps, was 39.3, change +1.0 +- 0.5
+  kittens starved per 100 born: 8.8 +- 0.3; on the 50 shared maps, was 9.3, change -0.5 +- 0.4
+  thin adults at the season ends, %: 6.4 +- 0.3; on the 50 shared maps, was 6.5, change -0.1 +- 0.3
+  adults with FeLV at the end, %: 1.8 +- 0.3; on the 50 shared maps, was 1.7, change +0.1 +- 0.4
+  Bully cats at the end, % of cats: 18.1 +- 0.8; on the 50 shared maps, was 16.9, change +1.2 +- 1.1
+  Gremlin cats at the end, % of cats: 9.7 +- 0.6; on the 50 shared maps, was 9.1, change +0.6 +- 0.7
+  Bold cats at the end, % of cats: 36.4 +- 1.6; on the 50 shared maps, was 38.3, change -1.9 +- 1.8
+  Mellow cats at the end, % of cats: 7.8 +- 0.4; on the 50 shared maps, was 7.7, change +0.0 +- 0.6
+  Loner cats at the end, % of cats: 12.2 +- 0.8; on the 50 shared maps, was 12.4, change -0.2 +- 1.0
+  Hider cats at the end, % of cats: 15.8 +- 1.3; on the 50 shared maps, was 15.6, change +0.2 +- 1.4
+
+All: 200 maps, median end 102.5, grew 184, shrank 8, ever under 10 15, ever at 0 0, year 6 to 10 +2.3 +- 2.8
+  cats at the end: 106.9 +- 3.3; on the 200 shared maps, was 101.4, change +5.5 +- 3.2
+  cats, average over the run: 101.1 +- 2.5; on the 200 shared maps, was 99.9, change +1.2 +- 1.5
+  birds killed per cat-year: 29.3 +- 1.0; on the 200 shared maps, was 30.7, change -1.4 +- 0.7
+  mice killed per cat-year: 183.5 +- 8.1; on the 200 shared maps, was 188.0, change -4.5 +- 3.3
+  mammals killed per cat-year: 186.2 +- 8.2; on the 200 shared maps, was 191.1, change -5.0 +- 3.3
+  adults starved per 100 adult-years: 4.1 +- 0.2; on the 200 shared maps, was 4.3, change -0.2 +- 0.2
+  adults that left per 100 adult-years: 19.8 +- 0.5; on the 200 shared maps, was 20.8, change -1.0 +- 0.5
+  adult deaths per 100 adult-years: 19.4 +- 0.4; on the 200 shared maps, was 19.2, change +0.2 +- 0.3
+  caretaker departures: 1.0 +- 0.1; on the 200 shared maps, was 1.0, change -0.1 +- 0.1
+  year 6 to 10 change in cats: 2.3 +- 2.8; on the 200 shared maps, was -4.0, change +6.3 +- 4.0
+  kittens born a year: 77.7 +- 2.3; on the 200 shared maps, was 77.9, change -0.2 +- 1.4
+  kittens surviving to adulthood, %: 37.4 +- 0.4; on the 200 shared maps, was 36.6, change +0.7 +- 0.3
+  kittens starved per 100 born: 7.0 +- 0.2; on the 200 shared maps, was 7.5, change -0.5 +- 0.2
+  thin adults at the season ends, %: 5.7 +- 0.1; on the 200 shared maps, was 5.9, change -0.1 +- 0.1
+  adults with FeLV at the end, %: 1.2 +- 0.1; on the 200 shared maps, was 1.2, change -0.1 +- 0.2
+  Bully cats at the end, % of cats: 17.3 +- 0.6; on the 200 shared maps, was 16.9, change +0.4 +- 0.7
+  Gremlin cats at the end, % of cats: 9.0 +- 0.3; on the 200 shared maps, was 9.3, change -0.3 +- 0.5
+  Bold cats at the end, % of cats: 27.1 +- 0.8; on the 200 shared maps, was 28.0, change -1.0 +- 0.8
+  Mellow cats at the end, % of cats: 10.2 +- 0.4; on the 200 shared maps, was 10.4, change -0.1 +- 0.5
+  Loner cats at the end, % of cats: 15.6 +- 0.6; on the 200 shared maps, was 15.4, change +0.2 +- 0.8
+  Hider cats at the end, % of cats: 20.6 +- 0.8; on the 200 shared maps, was 19.9, change +0.7 +- 1.0
