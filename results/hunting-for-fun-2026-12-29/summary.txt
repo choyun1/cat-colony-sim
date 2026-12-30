@@ -1,0 +1,28 @@
+
+base 16
+  Farmstead      birds 34.97 (+0±0), mammals 252.2 (+0±0), cats 65.69 (+0±0), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 7.463 (+0±0), fed mam 73.21 (+0±0), tries/d 0 (+0±0), mice left 176.6 (+0±0)
+  Suburban edge  birds 38.09 (+0±0), mammals 270.9 (+0±0), cats 58.75 (+0±0), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 7.613 (+0±0), fed mam 66.34 (+0±0), tries/d 0 (+0±0), mice left 164 (+0±0)
+  Industrial lot birds 51.89 (+0±0), mammals 288.5 (+0±0), cats 66.17 (+0±0), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 7.297 (+0±0), fed mam 44.5 (+0±0), tries/d 0 (+0±0), mice left 163.2 (+0±0)
+  Old city       birds 5.175 (+0±0), mammals 3.891 (+0±0), cats 104.1 (+0±0), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 3.549 (+0±0), fed mam 2.417 (+0±0), tries/d 0 (+0±0), mice left 12.34 (+0±0)
+  all            birds 32.53 (+0±0), mammals 203.9 (+0±0), cats 73.68 (+0±0), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 6.48 (+0±0), fed mam 46.62 (+0±0), tries/d 0 (+0±0), mice left 129 (+0±0)
+
+urge1 16
+  Farmstead      birds 46.34 (+11.4±1.3), mammals 332.2 (+80±37), cats 66.81 (+1.11±2.1), fun birds 6.7 (+6.7±1.1), fun mam 79.86 (+79.9±6.8), fed birds 6.238 (-1.22±1.4), fed mam 46.51 (-26.7±9.6), tries/d 0.5272 (+0.527±0.023), mice left 156.9 (-19.7±6.5)
+  Suburban edge  birds 49.65 (+11.6±5.7), mammals 340.7 (+69.8±32), cats 67 (+8.25±6), fun birds 5.994 (+5.99±0.19), fun mam 84.94 (+84.9±6.7), fed birds 6.508 (-1.1±1.4), fed mam 43.22 (-23.1±8.4), tries/d 0.5439 (+0.544±0.015), mice left 146.4 (-17.5±6.7)
+  Industrial lot birds 55.63 (+3.74±10), mammals 314.4 (+25.9±63), cats 67.31 (+1.14±3.9), fun birds 8.329 (+8.33±0.82), fun mam 81.04 (+81±12), fed birds 6.927 (-0.37±1.1), fed mam 29.59 (-14.9±5.4), tries/d 0.4909 (+0.491±0.042), mice left 156.3 (-6.91±6)
+  Old city       birds 19.98 (+14.8±1.7), mammals 12.2 (+8.31±2.4), cats 108.2 (+4.11±5), fun birds 16.93 (+16.9±1.9), fun mam 9.811 (+9.81±2.6), fed birds 1.887 (-1.66±0.28), fed mam 1.866 (-0.551±0.47), tries/d 0.3779 (+0.378±0.025), mice left 8.75 (-3.59±1.3)
+  all            birds 42.9 (+10.4±2.8), mammals 249.9 (+46±19), cats 77.33 (+3.65±2.1), fun birds 9.489 (+9.49±1.3), fun mam 63.91 (+63.9±8.8), fed birds 5.39 (-1.09±0.53), fed mam 30.3 (-16.3±4), tries/d 0.485 (+0.485±0.021), mice left 117.1 (-11.9±3.1)
+
+urge1low 16
+  Farmstead      birds 40.85 (+5.88±12), mammals 334 (+81.8±53), cats 51.78 (-13.9±8.8), fun birds 5.636 (+5.64±0.74), fun mam 97.65 (+97.7±8.2), fed birds 0 (-7.46±0.91), fed mam 0.02138 (-73.2±14), tries/d 0.5661 (+0.566±0.021), mice left 174.6 (-2.03±9.5)
+  Suburban edge  birds 29.36 (-8.73±4.7), mammals 260.1 (-10.8±30), cats 72.61 (+13.9±8.8), fun birds 4.582 (+4.58±0.37), fun mam 85.14 (+85.1±7.4), fed birds 0 (-7.61±1.6), fed mam 0.06609 (-66.3±15), tries/d 0.5506 (+0.551±0.013), mice left 149.5 (-14.5±2.9)
+  Industrial lot birds 57.8 (+5.91±11), mammals 377.7 (+89.2±78), cats 60.08 (-6.08±7.3), fun birds 7.131 (+7.13±1.2), fun mam 80.82 (+80.8±13), fed birds 0 (-7.3±1.1), fed mam 0.02003 (-44.5±11), tries/d 0.4749 (+0.475±0.052), mice left 153.5 (-9.72±3.6)
+  Old city       birds 18.75 (+13.6±1.9), mammals 11.89 (+7.99±3.9), cats 102.6 (-1.53±5.2), fun birds 18.28 (+18.3±1.7), fun mam 11.8 (+11.8±3.7), fed birds 0 (-3.55±0.43), fed mam 0 (-2.42±0.7), tries/d 0.4111 (+0.411±0.031), mice left 9.312 (-3.03±1.9)
+  all            birds 36.69 (+4.16±4.4), mammals 245.9 (+42.1±25), cats 71.76 (-1.92±4.3), fun birds 8.908 (+8.91±1.5), fun mam 68.85 (+68.9±9.5), fed birds 0 (-6.48±0.67), fed mam 0.02688 (-46.6±8.8), tries/d 0.5007 (+0.501±0.022), mice left 121.7 (-7.31±2.7)
+
+fed02 16
+  Farmstead      birds 53.5 (+18.5±6.6), mammals 412.4 (+160±48), cats 59.5 (-6.19±5.7), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 23.73 (+16.3±3.2), fed mam 223 (+150±33), tries/d 0 (+0±0), mice left 157.2 (-19.4±4.7)
+  Suburban edge  birds 56.45 (+18.4±9.6), mammals 395.6 (+125±45), cats 60.69 (+1.94±7.3), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 29.75 (+22.1±5.8), fed mam 241.9 (+176±21), tries/d 0 (+0±0), mice left 145.2 (-18.7±4.2)
+  Industrial lot birds 77.92 (+26±7.9), mammals 450.4 (+162±48), cats 59.64 (-6.53±4.9), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 29.14 (+21.8±4.2), fed mam 202.6 (+158±27), tries/d 0 (+0±0), mice left 145.3 (-17.9±9)
+  Old city       birds 12.22 (+7.05±0.49), mammals 9.542 (+5.65±0.79), cats 113 (+8.86±3.9), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 10.74 (+7.19±0.74), fed mam 8.701 (+6.28±1.3), tries/d 0 (+0±0), mice left 9.781 (-2.56±0.42)
+  all            birds 50.02 (+17.5±3.6), mammals 317 (+113±24), cats 73.2 (-0.479±3), fun birds 0 (+0±0), fun mam 0 (+0±0), fed birds 23.34 (+16.9±2.4), fed mam 169.1 (+122±20), tries/d 0 (+0±0), mice left 114.4 (-14.7±3)
