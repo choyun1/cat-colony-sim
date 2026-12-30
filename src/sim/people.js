@@ -30,7 +30,7 @@ export const NEIGHBOR_RANGE = { farm: 180, suburb: 110, ind: 150, city: 75 },
   COMPLAINT_CAUSES = {
     body: 'a dead cat by the house',
     noise: 'cats yowling and fighting at night',
-    mess: 'cats spraying, digging and drawing raccoons',
+    mess: 'cats spraying, digging, and drawing raccoons',
     crowd: 'too many cats',
   };
 // Places the neighbors of each patch (S.nbrs), at most 8, none within

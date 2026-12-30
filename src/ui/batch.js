@@ -319,7 +319,7 @@ function runBatch(setups) {
       };
       if (setups.length === 1) {
         $('bstat').textContent =
-          `${runs} runs of ${days} days, ${K === 1 ? '1 colony' : K * K + ' colonies'}, ${P.rmap ? (sameMapEveryRun ? 'map ' + P.seed : 'a different map each run') : 'classic map'}, current settings.`;
+          `The current settings ran ${runs} times for ${days} days, with ${K === 1 ? '1 colony' : K * K + ' colonies'} on ${P.rmap ? (sameMapEveryRun ? 'map ' + P.seed : 'a different map each run') : 'the classic map'}.`;
         $('bres').innerHTML =
           `<div class="table-scroll"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures
             .map(
@@ -332,7 +332,7 @@ function runBatch(setups) {
             .join('')}</tbody></table></div>`;
       } else {
         $('bstat').textContent =
-          `${runs} paired runs of ${days} days each for A and B. ${settingsDiffAB().length ? 'B differs from A in: ' + settingsDiffAB().join('; ') + '.' : ''}`;
+          `A and B each ran ${runs} times for ${days} days, in pairs. ${settingsDiffAB().length ? 'B differs from A in: ' + settingsDiffAB().join('; ') + '.' : ''}`;
         // Paired comparison: the difference B minus A within each round, and how
         // large its mean is compared with its standard error (a paired t
         // statistic; sdDiff is the sample standard deviation, dividing by n - 1).
