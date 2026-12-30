@@ -56,8 +56,8 @@ stalls, cafés and doorstep bowls in this test, which is probably why it holds u
 best. The runs are in [results/rabbits-2026-12-22](results/rabbits-2026-12-22)
 and predate the longer simulated day and most later changes, so today's numbers
 differ. On the same maps and years, colonies with the default settings now
-average 94, 70, 72 and 148 cats, in the order of the table (from
-[results/default-200-maps-2026-12-30](results/default-200-maps-2026-12-30)). The
+average 84, 84, 72, and 147 cats, in the order of the table (from
+[results/default-200-maps-2026-12-30-gradual-stress](results/default-200-maps-2026-12-30-gradual-stress)). The
 test without people has not been repeated on today's version. The code and
 results were produced with AI help, and the results are still under review.
 

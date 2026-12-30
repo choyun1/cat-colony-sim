@@ -148,3 +148,7 @@ departing caretakers hand over the feeding. The page shows this run
 **2026-12-30, the 200 maps again:** the same maps on the simulator with 4 bowls on
 Industrial lots, hunting for fun and stress. The page shows this run
 (`notes/2026-12-30-200-map-rerun.md`).
+
+**2026-12-30, the 200 maps again:** the same maps on the simulator with gradual stress
+effects and fewer stress points for seeing a coyote. The page shows this run
+(`notes/2026-12-30-200-map-rerun-gradual-stress.md`).

@@ -1,0 +1,26 @@
+tick 178922: a dog is 71 px from cat 7527, on the map
+tick 178923: a dog is 68 px from cat 7527, on the map
+tick 178924: a dog is 66 px from cat 7527, on the map
+tick 178925: a dog is 63 px from cat 7527, on the map
+tick 178926: a dog is 60 px from cat 7527, on the map
+tick 178927: a dog is 57 px from cat 7527, which is away at the vet or clinic
+tick 178928: a dog is 55 px from cat 7527, which is away at the vet or clinic
+tick 178929: a dog is 52 px from cat 7527, which is away at the vet or clinic
+tick 178930: a dog is 49 px from cat 7527, which is away at the vet or clinic
+tick 178931: a dog is 47 px from cat 7527, which is away at the vet or clinic
+tick 178932: a dog is 44 px from cat 7527, which is away at the vet or clinic
+tick 178933: a dog is 41 px from cat 7527, which is away at the vet or clinic
+tick 178934: a dog is 39 px from cat 7527, which is away at the vet or clinic
+tick 178935: a dog is 36 px from cat 7527, which is away at the vet or clinic
+tick 178936: a dog is 33 px from cat 7527, which is away at the vet or clinic
+tick 178937: a dog is 30 px from cat 7527, which is away at the vet or clinic
+tick 178938: a dog is 28 px from cat 7527, which is away at the vet or clinic
+tick 178939: a dog is 25 px from cat 7527, which is away at the vet or clinic
+tick 178940: a dog is 22 px from cat 7527, which is away at the vet or clinic
+tick 178941: a dog is 20 px from cat 7527, which is away at the vet or clinic
+tick 178942: a dog is 17 px from cat 7527, which is away at the vet or clinic
+tick 178943: a dog is 14 px from cat 7527, which is away at the vet or clinic
+tick 178944: a dog is 12 px from cat 7527, which is away at the vet or clinic
+tick 178945: a dog is 9 px from cat 7527, which is away at the vet or clinic
+tick 178946: a dog is 6 px from cat 7527, which is away at the vet or clinic
+tick 178947 (day 149.1): cat 7527 is gone, "Killed by a dog", and its death is not in the records (missing: 1)
