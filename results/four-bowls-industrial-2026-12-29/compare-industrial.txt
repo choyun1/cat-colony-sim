@@ -1,0 +1,33 @@
+A: industrial-before.jsonl.gz
+B: industrial-after.jsonl.gz
+16 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        69.6   87.6   +18.0 ± 9.808 
+Cats, average over the run             70.2   87.1   +16.9 ± 4.253 *
+Cats, lowest                           29.6   33.9  +4.250 ± 1.944 *
+Cats, highest                           123    141   +18.4 ± 6.906 *
+Kittens born                            385    508     +123 ± 24.3 *
+Kittens surviving to adulthood        0.335  0.353  +0.018 ± 0.015 
+Adults neutered at the end            0.608  0.581  -0.027 ± 0.036 
+Adopted                                46.4   49.3  +2.938 ± 2.930 
+Taken by animal control                14.9   19.3  +4.313 ± 2.841 
+Food eaten by bowl raiders            13122  13663      +541 ± 878 
+Litters per breeding queen per year   1.441  1.417  -0.024 ± 0.019 
+Average age at death, adults (years)  2.627  2.493  -0.133 ± 0.092 
+Average tameness                      0.498  0.474  -0.025 ± 0.021 
+Average aggression                    0.417  0.421  +0.003 ± 0.020 
+Deaths: illness (all kinds)           0.499  0.512  +0.013 ± 0.015 
+Deaths: predators                     0.277  0.277  -0.001 ± 0.015 
+Deaths: starvation                    0.153  0.141  -0.013 ± 0.012 
+Deaths: cars                          0.049  0.049  +0.001 ± 0.006 
+Deaths: fights and toms               0.018  0.016  -0.002 ± 0.002 
+Deaths: old age                       0.000  0.001  +0.000 ± 0.001 
+Share that are Bullys                 0.151  0.153  +0.002 ± 0.023 
+Share that are Gremlins               0.106  0.104  -0.002 ± 0.012 
+Share that are Bolds                  0.272  0.277  +0.005 ± 0.031 
+Share that are Mellows                0.113  0.100  -0.013 ± 0.016 
+Share that are Loners                 0.163  0.159  -0.004 ± 0.021 
+Share that are Hiders                 0.195  0.208  +0.012 ± 0.030 
+
+* |B - A| is at least 2 standard errors from zero

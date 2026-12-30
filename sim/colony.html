@@ -1792,7 +1792,7 @@ canvas.line-chart {
           <div data-group-of="food" hidden>
             <label class="slider">Food supply <b id="v_food"></b><input type="range" id="food" min="0.4" max="2" step="0.1"></label>
             <label class="slider">Share of food from stations (rest is mice) <b id="v_share"></b><input type="range" id="share" min="0" max="1" step="0.05"></label>
-            <label class="slider">Number of stations (big colonies get more) <b id="v_st"></b><input type="range" id="st" min="1" max="4" step="1"></label>
+            <label class="slider">Number of stations (big colonies and industrial lots get more) <b id="v_st"></b><input type="range" id="st" min="1" max="4" step="1"></label>
             <div class="button-group" id="tg_food"></div>
           </div>
           <div data-group-of="cats-and-mice" hidden>
@@ -2014,7 +2014,7 @@ canvas.line-chart {
   </div>
   <div class="topics" data-chapter-of="people" hidden>
     <details><summary>People</summary>
-      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats, a round of about 3 hours. How much food depends on how many cats they saw on their last 7 rounds, following a survey of 222 people who feed cats: more cats get more food in all, but less each. Seeing 54 cats (a colony of about 60) means a normal day's food; seeing 30 means about 0.6 times that, and the most is 1.5 times, from 88 cats seen. Shy cats that stay out of sight aren't counted, and a new caretaker puts out a normal day's food for the first 7 rounds. A big colony also gets more bowls, so that fewer cats have to wait at each: one for every 30 cats seen, up to 4 in all and never fewer than the Number of stations setting (2 to start with). The food is the same in all, split over the bowls, and a bowl is taken away again once the caretaker sees at least 10 fewer cats than it was added for. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, pick one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. They don't always take the cat home: the chance is 59% times its tameness, so about 53% for a typical Mellow and 5% for a typical Hider. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
+      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats, a round of about 3 hours. How much food depends on how many cats they saw on their last 7 rounds, following a survey of 222 people who feed cats: more cats get more food in all, but less each. Seeing 54 cats (a colony of about 60) means a normal day's food; seeing 30 means about 0.6 times that, and the most is 1.5 times, from 88 cats seen. Shy cats that stay out of sight aren't counted, and a new caretaker puts out a normal day's food for the first 7 rounds. A big colony also gets more bowls, so that fewer cats have to wait at each: one for every 30 cats seen, up to 4 in all and never fewer than the Number of stations setting (2 to start with). An industrial lot always has 4, because its cats often sleep by the warehouses, far from the office. The food is the same in all, split over the bowls, and a bowl is taken away again once the caretaker sees at least 10 fewer cats than it was added for. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, pick one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. They don't always take the cat home: the chance is 59% times its tameness, so about 53% for a typical Mellow and 5% for a typical Hider. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
     </details>
     <details><summary>Trust</summary>
       <p><b>Trust.</b> Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
@@ -3729,9 +3729,11 @@ canvas.line-chart {
   var CATS_PER_BOWL = 30;
   var MOST_BOWLS = 4;
   var BOWL_SLACK = 10;
+  var INDUSTRIAL_BOWLS = 4;
+  var fewestBowls = (tileIndex) => LY[tileIndex].kind === "ind" ? Math.max(P.st, INDUSTRIAL_BOWLS) : P.st;
   function bowlsInUse(tileIndex) {
     const carer = P.care && S.carers && S.carers[tileIndex];
-    return Math.max(P.st, carer && carer.bowls || 0);
+    return Math.max(fewestBowls(tileIndex), carer && carer.bowls || 0);
   }
   function updateBowls(carer) {
     if (carer.rounds <= SEEN_ROUNDS || !carer.lastSeen) return;
@@ -8202,7 +8204,7 @@ canvas.line-chart {
     setFloodBg(null);
     if (P.care)
       for (const station of S.stn)
-        station.stock = station.q < P.st ? 7 * P.food * P.share / P.st * DAY * TICK_SCALE * 0.5 : 30;
+        station.stock = station.q < fewestBowls(station.ti) ? 7 * P.food * P.share / fewestBowls(station.ti) * DAY * TICK_SCALE * 0.5 : 30;
     for (const station of S.stn) station.water = 1;
     S.hw = 0;
     S.kills = { mouse: 0, bird: 0, rat: 0, rabbit: 0 };
@@ -8704,7 +8706,7 @@ canvas.line-chart {
   function refillUntendedFood(supply) {
     if (!P.care)
       for (const bowl of S.act) {
-        bowl.stock = P.autoBowls ? Math.min(70, bowl.stock + supply * P.share / P.st * TICK_SCALE) : 0;
+        bowl.stock = P.autoBowls ? Math.min(70, bowl.stock + supply * P.share / bowlsInUse(bowl.ti) * TICK_SCALE) : 0;
         bowl.water = 1;
       }
     if (P.scraps)

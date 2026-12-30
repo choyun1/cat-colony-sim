@@ -7,6 +7,7 @@
 // @ts-check
 import { DAY, TICK_SCALE, P, SR, rnd } from './constants.js';
 import { S } from './shared-state.js';
+import { LY } from './map/tiles.js';
 import { dayNumber } from './weather.js';
 import { STOCK_CAP } from './disease-and-life-cycle.js';
 import { makeCarer } from './people.js';
@@ -189,14 +190,27 @@ export function updateFoodScale(carer) {
 }
 
 // A caretaker of a big colony sets out more bowls: one for every
-// CATS_PER_BOWL cats seen on the last 7 rounds, between the Number of
-// stations setting (2) and MOST_BOWLS, with the same food split over them.
+// CATS_PER_BOWL cats seen on the last 7 rounds, between fewestBowls and
+// MOST_BOWLS, with the same food split over them.
 // A bowl is taken away only once BOWL_SLACK fewer cats are seen than it was
 // added for, so they do not come and go daily. All three numbers are guesses
 // (docs/design/starving-mothers.md).
 const CATS_PER_BOWL = 30,
   MOST_BOWLS = 4,
   BOWL_SLACK = 10;
+// Industrial patches always have at least this many bowls, with the same food
+// split over them. With 2, many cats that slept by the warehouses were far from
+// a bowl, got hungry and hunted more birds than real cats do (tuned;
+// notes/2026-12-29-four-bowls-on-industrial-lots.md).
+const INDUSTRIAL_BOWLS = 4;
+// The fewest bowls a patch has: the Number of stations setting, or more on an
+// industrial patch.
+/**
+ * @param {number} tileIndex
+ * @returns {number}
+ */
+export const fewestBowls = tileIndex =>
+  LY[tileIndex].kind === 'ind' ? Math.max(P.st, INDUSTRIAL_BOWLS) : P.st;
 // How many of a patch's stations are in use.
 /**
  * @param {number} tileIndex
@@ -204,7 +218,7 @@ const CATS_PER_BOWL = 30,
  */
 export function bowlsInUse(tileIndex) {
   const carer = P.care && S.carers && S.carers[tileIndex];
-  return Math.max(P.st, (carer && carer.bowls) || 0);
+  return Math.max(fewestBowls(tileIndex), (carer && carer.bowls) || 0);
 }
 // Sets caretaker.bowls at the start of a round, after updateFoodScale has
 // counted the cats. In the first 7 rounds it stays at the setting,
