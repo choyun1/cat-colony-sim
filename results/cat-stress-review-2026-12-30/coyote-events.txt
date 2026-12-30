@@ -1,0 +1,4 @@
+Farmstead 1001, 60 days: 133 coyote stress events, 2 then targeted, median distance 103 px
+Industrial lot 1001, 60 days: 95 coyote stress events, 2 then targeted, median distance 100 px
+Old city 1001, 60 days: 0 coyote stress events, 0 then targeted, median distance undefined px
+Suburban edge 1001, 60 days: 839 coyote stress events, 29 then targeted, median distance 82 px

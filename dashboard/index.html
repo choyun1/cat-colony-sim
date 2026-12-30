@@ -613,8 +613,8 @@ const COAT_NAMES = {
   white: 'Any white (in any color)',
 };
 const KILL_NAMES = { mouse: 'Mice', rat: 'Rats', rabbit: 'Rabbits', bird: 'Birds' };
-// Real-world ranges: the same as in the simulator's Reality check tab
-// (src/ui/reality-check.js, which gives the reasons)
+// Plausible ranges: the same as in the simulator's Reality check tab
+// (src/ui/reality-check.js, which says which of them come from a study)
 const REALITY = [
   [
     'kittens',
@@ -927,7 +927,7 @@ function sections(land) {
       [
         card(
           'Reality check',
-          '✓ means the average is within the range that studies make plausible; ! means it is outside. The range in parentheses is the 95% interval over maps.',
+          '✓ means the average is within the plausible range; ! means it is outside. Only the two kill ranges come from a study; the other limits are our own judgment, wider than what was measured, so compare with the measured column too. Birds, mammals and litters were tuned toward their figures, so ✓ there is not independent evidence. The range in parentheses is the 95% interval over maps.',
           host =>
             host.append(
               table(
