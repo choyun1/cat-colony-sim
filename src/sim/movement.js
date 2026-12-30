@@ -198,67 +198,112 @@ export function unstick(walker, goalX, goalY, every) {
   walker.x = dryX;
   walker.y = dryY;
   walker.av = 0;
+  walker.avH = null;
   walker.avN = 0;
   S.rescues = (S.rescues || 0) + 1;
   return true;
 }
-// steer around water by following its edge on one consistent side (picking a side fresh each step made walkers dither at the shore)
+// Steps around water by walking along its edge.
 //
-// The walker wants to step from (x, y) to (nextX, nextY). If that point is
-// dry it goes there. If it is in water, the step is rotated in 0.4-radian
-// (about 23 degree) turns, up to 8 turns, toward the walker's chosen
-// side, and the first dry direction is taken. The walker's fields:
-// av: side (1 or -1, 0 = none chosen); avN: wet steps on this side;
-// avL: how many before turning back; avT: dry steps to keep the side after
-// reaching dry ground. walker may be null (no memory: always side 1).
-// blocked says which points count as water: all of it, unless given.
+// The walker wants to step from (x, y) to (nextX, nextY), on the way to its
+// goal (goalX, goalY). A dry step is taken. When the step would be wet, the
+// walker picks a side at random and from then on follows the shore: each
+// step starts from its last heading turned EDGE_TURN toward the water and
+// turns away in small steps until it finds dry ground. It leaves the shore
+// once the way ahead is dry and it is nearer the goal than where it met the
+// water. Until 2026-12-30 it left as soon as one step toward the goal was
+// dry, which was often the step it had just made away from the water, so it
+// went back and forth on the spot (notes/2026-12-30-animals-dithering.md).
+//
+// The walker's fields: av: side (1 or -1, 0 = none chosen); avH: heading along
+// the shore, null when not following one; avD: distance to the goal where it
+// met the water; avX, avY: that goal; avN: steps along the shore on this
+// side; avL: how many before turning back; avT: steps the side is still
+// remembered after leaving, or, along the shore, steps until it counts as
+// lost. blocked says which points count as water: all of it, unless given.
+const EDGE_TURN = 1.25, // radians, about 72 degrees
+  EDGE_STEP = 0.25, // radians, about 14 degrees
+  EDGE_LOST = 8, // steps without touching the water
+  SIDE_KEPT = 60, // steps
+  GOAL_MOVED = 20; // px; a goal that has moved farther is a new one
+// Along the shore the map's edge, where walkers are held back, counts as water.
+/** @type {(x: number, y: number) => boolean} */
+const onMap = (x, y) => x >= 6 && y >= 6 && x <= W - 6 && y <= H - 6;
 /**
  * @param {number} x
  * @param {number} y
  * @param {number} nextX
  * @param {number} nextY
- * @param {Walker | null} walker
+ * @param {number} goalX
+ * @param {number} goalY
+ * @param {Walker} walker
  * @param {(x: number, y: number) => boolean} [blocked]
  * @returns {Point}
  */
-export function moveAround(x, y, nextX, nextY, walker, blocked = water) {
+export function moveAround(x, y, nextX, nextY, goalX, goalY, walker, blocked = water) {
   if (blocked(x, y)) return [nextX, nextY]; // already wet (shouldn't happen): always allowed to wade out
-  if (!blocked(nextX, nextY)) {
-    // dry step: keep the chosen side for 60 more dry steps, then forget it
-    if (walker) {
-      if (/** @type {number} */ (walker.avT) > 0) /** @type {number} */ (walker.avT)--;
-      else {
-        walker.av = 0;
-        walker.avN = 0;
-        walker.avL = 250;
-      }
+  const stepX = nextX - x,
+    stepY = nextY - y,
+    goalDistance = Math.hypot(goalX - x, goalY - y),
+    directIsDry = !blocked(nextX, nextY);
+  let along = walker.av ? (walker.avH ?? null) : null;
+  if (along !== null) {
+    const goalMoved =
+        Math.hypot(
+          goalX - /** @type {number} */ (walker.avX),
+          goalY - /** @type {number} */ (walker.avY),
+        ) > GOAL_MOVED,
+      nearer = goalDistance < /** @type {number} */ (walker.avD) - 2,
+      // four steps ahead, or the goal if that is nearer
+      ahead = Math.min(4, goalDistance / (Math.hypot(stepX, stepY) || 1));
+    if (
+      goalMoved ||
+      /** @type {number} */ (walker.avT) <= 0 ||
+      (nearer && directIsDry && !blocked(x + stepX * ahead, y + stepY * ahead))
+    ) {
+      along = walker.avH = null;
+      walker.avT = SIDE_KEPT;
+    }
+  }
+  if (along === null && directIsDry) {
+    // keep the chosen side for a while, then forget it
+    if (/** @type {number} */ (walker.avT) > 0) /** @type {number} */ (walker.avT)--;
+    else {
+      walker.av = 0;
+      walker.avN = 0;
+      walker.avL = 250;
     }
     return [nextX, nextY];
   }
-  const stepX = nextX - x,
-    stepY = nextY - y;
-  if (walker && !walker.av) walker.av = SR() < 0.5 ? 1 : -1;
+  if (!walker.av) walker.av = SR() < 0.5 ? 1 : -1;
+  if (along === null) {
+    walker.avD = goalDistance;
+    walker.avX = goalX;
+    walker.avY = goalY;
+    walker.avT = EDGE_LOST;
+  }
   // no way round on this side yet (a long stream, or the map edge): turn back and search the other way, twice as far each time
   // (avN counts from 0 when missing: only cats are created with it, and ++ on a missing field gives NaN, which never turned back; NOTES.md, 2026-12-20)
-  if (walker && (walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
-    walker.av = -(/** @type {number} */ (walker.av));
+  if ((walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
+    walker.av = -walker.av;
     walker.avN = 0;
     walker.avL = (walker.avL || 250) * 2;
+    if (along !== null) along += Math.PI;
   }
-  const side = walker ? /** @type {number} */ (walker.av) : 1;
-  for (let turn = 1; turn <= 8; turn++) {
-    // rotate the step by turn * 0.4 radians toward the chosen side
-    const angle = side * turn * 0.4,
-      cos = Math.cos(angle),
-      sin = Math.sin(angle),
-      turnedX = x + stepX * cos - stepY * sin,
-      turnedY = y + stepX * sin + stepY * cos;
-    if (!blocked(turnedX, turnedY)) {
-      if (walker) walker.avT = 60;
-      return [turnedX, turnedY];
+  const side = walker.av,
+    length = Math.hypot(stepX, stepY),
+    from = along === null ? Math.atan2(stepY, stepX) : along - side * EDGE_TURN;
+  for (let turned = 0; turned < 2 * Math.PI; turned += EDGE_STEP) {
+    const heading = from + side * turned,
+      turnedX = x + Math.cos(heading) * length,
+      turnedY = y + Math.sin(heading) * length;
+    if (blocked(turnedX, turnedY) || (onMap(x, y) && !onMap(turnedX, turnedY))) {
+      walker.avT = EDGE_LOST;
+      continue;
     }
+    if (!turned) /** @type {number} */ (walker.avT)--; // no water where the shore should be
+    walker.avH = heading;
+    return [turnedX, turnedY];
   }
-  // no dry direction on this side: try the other side next tick, stay put
-  if (walker) walker.av = -side;
-  return [x, y];
+  return [x, y]; // water all around
 }

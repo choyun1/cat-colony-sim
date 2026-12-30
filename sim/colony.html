@@ -2280,6 +2280,7 @@ canvas.line-chart {
     };
   }
   var SPEEDS = [0.5, 1, 3, 8, 20];
+  var PAUSE = 15;
 
   // colony:sim/view-hooks.js
   var view = { say() {
@@ -4736,39 +4737,64 @@ canvas.line-chart {
     walker.x = dryX;
     walker.y = dryY;
     walker.av = 0;
+    walker.avH = null;
     walker.avN = 0;
     S.rescues = (S.rescues || 0) + 1;
     return true;
   }
-  function moveAround(x, y, nextX, nextY, walker, blocked = water) {
+  var EDGE_TURN = 1.25;
+  var EDGE_STEP = 0.25;
+  var EDGE_LOST = 8;
+  var SIDE_KEPT = 60;
+  var GOAL_MOVED = 20;
+  var onMap = (x, y) => x >= 6 && y >= 6 && x <= W - 6 && y <= H - 6;
+  function moveAround(x, y, nextX, nextY, goalX, goalY, walker, blocked = water) {
     if (blocked(x, y)) return [nextX, nextY];
-    if (!blocked(nextX, nextY)) {
-      if (walker) {
-        if (walker.avT > 0) walker.avT--;
-        else {
-          walker.av = 0;
-          walker.avN = 0;
-          walker.avL = 250;
-        }
+    const stepX = nextX - x, stepY = nextY - y, goalDistance = Math.hypot(goalX - x, goalY - y), directIsDry = !blocked(nextX, nextY);
+    let along = walker.av ? walker.avH ?? null : null;
+    if (along !== null) {
+      const goalMoved = Math.hypot(
+        goalX - walker.avX,
+        goalY - walker.avY
+      ) > GOAL_MOVED, nearer = goalDistance < walker.avD - 2, ahead = Math.min(4, goalDistance / (Math.hypot(stepX, stepY) || 1));
+      if (goalMoved || walker.avT <= 0 || nearer && directIsDry && !blocked(x + stepX * ahead, y + stepY * ahead)) {
+        along = walker.avH = null;
+        walker.avT = SIDE_KEPT;
+      }
+    }
+    if (along === null && directIsDry) {
+      if (walker.avT > 0) walker.avT--;
+      else {
+        walker.av = 0;
+        walker.avN = 0;
+        walker.avL = 250;
       }
       return [nextX, nextY];
     }
-    const stepX = nextX - x, stepY = nextY - y;
-    if (walker && !walker.av) walker.av = SR() < 0.5 ? 1 : -1;
-    if (walker && (walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
+    if (!walker.av) walker.av = SR() < 0.5 ? 1 : -1;
+    if (along === null) {
+      walker.avD = goalDistance;
+      walker.avX = goalX;
+      walker.avY = goalY;
+      walker.avT = EDGE_LOST;
+    }
+    if ((walker.avN = (walker.avN || 0) + 1) > (walker.avL || 250)) {
       walker.av = -walker.av;
       walker.avN = 0;
       walker.avL = (walker.avL || 250) * 2;
+      if (along !== null) along += Math.PI;
     }
-    const side = walker ? walker.av : 1;
-    for (let turn = 1; turn <= 8; turn++) {
-      const angle = side * turn * 0.4, cos = Math.cos(angle), sin = Math.sin(angle), turnedX = x + stepX * cos - stepY * sin, turnedY = y + stepX * sin + stepY * cos;
-      if (!blocked(turnedX, turnedY)) {
-        if (walker) walker.avT = 60;
-        return [turnedX, turnedY];
+    const side = walker.av, length = Math.hypot(stepX, stepY), from = along === null ? Math.atan2(stepY, stepX) : along - side * EDGE_TURN;
+    for (let turned = 0; turned < 2 * Math.PI; turned += EDGE_STEP) {
+      const heading = from + side * turned, turnedX = x + Math.cos(heading) * length, turnedY = y + Math.sin(heading) * length;
+      if (blocked(turnedX, turnedY) || onMap(x, y) && !onMap(turnedX, turnedY)) {
+        walker.avT = EDGE_LOST;
+        continue;
       }
+      if (!turned) walker.avT--;
+      walker.avH = heading;
+      return [turnedX, turnedY];
     }
-    if (walker) walker.av = -side;
     return [x, y];
   }
 
@@ -7728,10 +7754,14 @@ canvas.line-chart {
     if (threat && rabbit.stam > 0) {
       rabbit.nest = false;
       rabbit.run = 1;
+      const newScare = !(rabbit.pauseT > S.tick);
+      rabbit.pauseT = S.tick + PAUSE;
       rabbit.stam -= 1.5;
       speed = rabbit.grown ? 5.5 : 2.6;
       const threatToHome = Math.hypot(threat.x - rabbit.homeX, threat.y - rabbit.homeY);
-      if (fromHome > 6 && threatToHome > fromHome) {
+      if (newScare) rabbit.runHome = threatToHome > fromHome;
+      if (fromHome <= 6) rabbit.runHome = false;
+      if (rabbit.runHome) {
         goalX = rabbit.homeX;
         goalY = rabbit.homeY;
       } else {
@@ -7743,6 +7773,7 @@ canvas.line-chart {
       rabbit.run = 0;
       rabbit.stam = Math.min(60, rabbit.stam + 0.25);
       if (rabbit.nest) return;
+      if (rabbit.pauseT > S.tick && !inRoad(rabbit.x, rabbit.y)) return;
       if (!active) {
         goalX = rabbit.homeX;
         goalY = rabbit.homeY;
@@ -9092,7 +9123,9 @@ canvas.line-chart {
           prey.stam -= 1.5;
           if (!prey.run) prey.fear = Math.min(1, prey.fear + 0.01);
           prey.run = 1;
+          prey.pauseT = S.tick + PAUSE;
         } else {
+          if (prey.pauseT > S.tick && !inRoad(prey.x, prey.y)) speed = 0;
           prey.run = 0;
           prey.stam = Math.min(60, prey.stam + 0.25);
           if (Math.hypot(prey.x - prey.wx, prey.y - prey.wy) < 3) {
@@ -9358,6 +9391,8 @@ canvas.line-chart {
           coyote.y,
           coyote.x + (goalX - coyote.x) / dist * Math.min(speed, dist),
           coyote.y + (goalY - coyote.y) / dist * Math.min(speed, dist),
+          goalX,
+          goalY,
           coyote
         );
         coyote.x = nextX;
@@ -9504,14 +9539,20 @@ canvas.line-chart {
           }
         } else if (animal.full < species.need) {
           let best = null, bestDist = 700;
+          if (animal.spot && animal.spot.stock < 3) {
+            animal.lowSpot = animal.spot;
+            animal.spot = null;
+          }
+          if (animal.lowSpot && animal.lowSpot.stock >= 10) animal.lowSpot = null;
           for (const spot of S.act.concat(S.dumps)) {
-            if (spot.ti !== animal.ti || spot.stock < 3) continue;
+            if (spot.ti !== animal.ti || spot.stock < 3 || spot === animal.lowSpot) continue;
             const dist2 = Math.hypot(spot.x - animal.x, spot.y - animal.y);
             if (dist2 < bestDist) {
               bestDist = dist2;
               best = spot;
             }
           }
+          animal.spot = best;
           if (best) {
             goalX = best.x + 8;
             goalY = best.y;
@@ -9728,6 +9769,8 @@ canvas.line-chart {
           animal.y,
           animal.x + (goalX - animal.x) / dist * Math.min(speed, dist),
           animal.y + (goalY - animal.y) / dist * Math.min(speed, dist),
+          goalX,
+          goalY,
           animal
         );
         animal.x = clamp(nextX, 4, W - 4);
@@ -10552,6 +10595,8 @@ canvas.line-chart {
         person.y,
         person.x + (goalX - person.x) / dist * Math.min(speed, dist),
         person.y + (goalY - person.y) / dist * Math.min(speed, dist),
+        goalX,
+        goalY,
         person,
         person.kind === "adopt" ? deepWater : water
       );
@@ -11677,6 +11722,12 @@ canvas.line-chart {
       }
   }
   function followRoute(c, move) {
+    if (c.fl === "hum" || c.fl === "coy" || c.fl === "wild") c.pauseT = S.tick + PAUSE;
+    else if (!c.fl && c.pauseT > S.tick && !inRoad(c.x, c.y)) {
+      move.x = c.x;
+      move.y = c.y;
+      move.speed = 0;
+    }
     if (c.fl !== "wild") c.ref2 = 0;
     if (c.fl && (c.gr || c.nurseT)) {
       if (c.grO) {
@@ -11755,7 +11806,7 @@ canvas.line-chart {
     c.moving = goalDist > 2 && move.speed > 0;
     if (goalDist > 1 && move.speed > 0) {
       let nextX = c.x + dx / goalDist * Math.min(move.speed, goalDist), nextY = c.y + dy / goalDist * Math.min(move.speed, goalDist);
-      [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, c);
+      [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, move.x, move.y, c);
       if (!wasOnRoad && inRoad(nextX, nextY)) {
         if (c.looked === null) {
           c.looked = hasPlotArmor(c) || SR() < Math.min(1, 0.45 + 0.55 * traits.cau + c.rf);
@@ -14928,9 +14979,9 @@ canvas.line-chart {
       return;
     }
     pane.hidden = false;
-    const onMap = S.cats.includes(c), age = c.age / DAY | 0, meter = (label, value, color, text) => `<div class="need-bar"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
+    const onMap2 = S.cats.includes(c), age = c.age / DAY | 0, meter = (label, value, color, text) => `<div class="need-bar"><span>${label}</span><i><b style="width:${Math.round(clamp(value, 0, 1) * 100)}%;background:${color}"></b></i><em>${text}</em></div>`;
     let status;
-    if (onMap) status = activityText(c);
+    if (onMap2) status = activityText(c);
     else if (c.dead)
       status = c.dead === "Adopted" ? "Adopted" : c.dead === "Dispersed" ? "Left the area" : c.dead === "Removed" ? "Removed by animal control" : "Died: " + String(c.dead).toLowerCase();
     else if (c.held) {
@@ -14938,7 +14989,7 @@ canvas.line-chart {
       status = stay && stay.why === "vet" ? "At the vet; back in a few days" : stay && stay.why === "hand" ? "Taken to be neutered; back soon" : "Trapped for neutering; back soon";
     } else status = "Not on the map";
     let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="status">${escapeHtml(status)}</div>`;
-    if (onMap) {
+    if (onMap2) {
       html += meter("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + meter(
         "Body",
         (c.bc ?? 1) / 1.3,
@@ -15003,9 +15054,9 @@ canvas.line-chart {
     }
     $("inspB").innerHTML = html;
     $("inspL").innerHTML = c.lg && c.lg.length ? '<div class="small-heading">Lately</div><ol>' + c.lg.map((entry) => `<li><span>Day ${entry.d}</span>${escapeHtml(entry.text)}</li>`).join("") + "</ol>" : "";
-    $("inspTrack").hidden = !onMap || !!c.mc;
+    $("inspTrack").hidden = !onMap2 || !!c.mc;
     $("inspCard").hidden = !c.mc;
-    if (onMap && getComputedStyle(pane).position === "absolute") {
+    if (onMap2 && getComputedStyle(pane).position === "absolute") {
       const paneWidth = pane.offsetWidth + 30, paneHeight = pane.offsetHeight + 30, catScreenX = c.x * scale, catScreenY = c.y * scale, mapWidth = map.clientWidth, nearBottom = catScreenY > map.clientHeight - paneHeight, onRight = pane.classList.contains("on-right");
       if (!onRight && nearBottom && catScreenX < paneWidth) pane.classList.add("on-right");
       else if (onRight && nearBottom && catScreenX > mapWidth - paneWidth)

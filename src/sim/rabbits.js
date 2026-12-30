@@ -5,7 +5,7 @@
 //# notes and are left out of the built page.
 
 // @ts-check
-import { DAY, P, PREY_V, SR, rnd, clamp } from './constants.js';
+import { DAY, P, PAUSE, PREY_V, SR, rnd, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { LY, W, H, K } from './map/tiles.js';
 import { tileOf, tileOrigin, inRoad, inMeadow, inWoods, water, crossesRoad } from './routing.js';
@@ -205,10 +205,16 @@ export function rabbitStep(rabbit, night) {
     // dash for home if that leads away from the threat, else straight away
     rabbit.nest = false;
     rabbit.run = 1;
+    const newScare = !(/** @type {number} */ (rabbit.pauseT) > S.tick);
+    rabbit.pauseT = S.tick + PAUSE;
     rabbit.stam -= 1.5;
     speed = rabbit.grown ? 5.5 : 2.6;
     const threatToHome = Math.hypot(threat.x - rabbit.homeX, threat.y - rabbit.homeY);
-    if (fromHome > 6 && threatToHome > fromHome) {
+    // It makes this choice once per scare, and if it is found at home it
+    // runs on. Choosing again every tick, it ran home and away in turn.
+    if (newScare) rabbit.runHome = threatToHome > fromHome;
+    if (fromHome <= 6) rabbit.runHome = false;
+    if (rabbit.runHome) {
       goalX = rabbit.homeX;
       goalY = rabbit.homeY;
     } else {
@@ -220,6 +226,8 @@ export function rabbitStep(rabbit, night) {
     rabbit.run = 0;
     rabbit.stam = Math.min(60, rabbit.stam + 0.25);
     if (rabbit.nest) return;
+    // just out of danger: it sits still for a moment, unless on a road
+    if (/** @type {number} */ (rabbit.pauseT) > S.tick && !inRoad(rabbit.x, rabbit.y)) return;
     if (!active) {
       goalX = rabbit.homeX;
       goalY = rabbit.homeY;

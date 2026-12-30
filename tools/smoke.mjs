@@ -187,7 +187,7 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   const { wrong, seen } = await testPage.evaluate(() => {
     const colony = window.__colony, S = () => colony.S;
     colony.pauseUi();
-    Object.assign(colony.P, { land: 'Suburban edge', seed: 3005, rix: 0, dump: 8, imm: 4 });
+    Object.assign(colony.P, { land: 'Suburban edge', seed: 3007, rix: 0, dump: 8, imm: 4 });
     colony.reset();
     document.querySelector('#dashViews [data-view="overview"]').click();
     document.querySelector('#dashViews [data-days="0"]').click();

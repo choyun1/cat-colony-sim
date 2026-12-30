@@ -99,6 +99,8 @@
  * @property {number} wx where it is walking to
  * @property {number} wy
  * @property {number} fear how wary cats have made it, 0 to 1
+ * @property {number} [pauseT] mouse or rabbit: tick until which it stands
+ *   still after running
  * @property {number} run 1 while running away, else 0
  * @property {boolean} hid hidden: a mouse in a brush pile, a rat in its burrow
  * @property {boolean} hedge mouse: in a hedge
@@ -127,6 +129,7 @@
  *   reach it
  * @property {number} [homeX] its resting place
  * @property {number} [homeY]
+ * @property {boolean} [runHome] whether it runs home from this scare
  */
 
 /**
@@ -633,7 +636,15 @@
  * @property {number} avN steps blocked by water on that side
  * @property {number} avL blocked steps allowed before trying the other
  *   side; 0 counts as 250
- * @property {number} avT dry steps left before it forgets the side
+ * @property {number} avT steps left before it forgets the side, or loses
+ *   the shore
+ * @property {number | null} [avH] heading along the shore; null when not
+ *   following one
+ * @property {number} [avD] distance to the goal where it met the water, px
+ * @property {number} [avX] that goal
+ * @property {number} [avY]
+ * @property {number} [pauseT] tick until which it stands still after running
+ *   from something
  * @property {number | null} ux position at the last check for being stuck
  * @property {number | null} uy
  *
@@ -1006,7 +1017,13 @@
  * @property {number} [av] side taken around water: 1, -1, or 0 for none
  * @property {number} [avN] wet steps taken on this side
  * @property {number} [avL] wet steps before turning back
- * @property {number} [avT] dry steps left before the side is forgotten
+ * @property {number} [avT] steps left before the side is forgotten, or the
+ *   shore counts as lost
+ * @property {number | null} [avH] heading along the shore; null when not
+ *   following one
+ * @property {number} [avD] distance to the goal where it met the water, px
+ * @property {number} [avX] that goal
+ * @property {number} [avY]
  */
 
 /**

@@ -25,6 +25,7 @@ import {
   gauss,
   TICK_SCALE,
   clockTicks,
+  PAUSE,
 } from './constants.js';
 import { view } from './view-hooks.js';
 import { S, busy } from './shared-state.js';
@@ -595,7 +596,10 @@ function updatePrey(isNight, tileCount) {
         prey.stam -= 1.5;
         if (!prey.run) prey.fear = Math.min(1, prey.fear + 0.01);
         prey.run = 1;
+        prey.pauseT = S.tick + PAUSE;
       } else {
+        // just out of danger: it stands still for a moment, unless on a road
+        if (/** @type {number} */ (prey.pauseT) > S.tick && !inRoad(prey.x, prey.y)) speed = 0;
         prey.run = 0;
         prey.stam = Math.min(60, prey.stam + 0.25);
         if (Math.hypot(prey.x - prey.wx, prey.y - prey.wy) < 3) {
@@ -994,6 +998,8 @@ function updateCoyotes(isNight, dayShare, tileCount) {
         coyote.y,
         coyote.x + ((goalX - coyote.x) / dist) * Math.min(speed, dist),
         coyote.y + ((goalY - coyote.y) / dist) * Math.min(speed, dist),
+        goalX,
+        goalY,
         coyote,
       );
       coyote.x = nextX;
@@ -1224,14 +1230,24 @@ function moveWildAnimals(isNight) {
       } else if (animal.full < species.need) {
         let best = null,
           bestDist = 700;
+        // A scrap pile that has run low refills a little every tick. An
+        // animal that was heading for it, or eating there, leaves it alone
+        // until it holds 10; with 3 as the only limit it turned away and
+        // back every few ticks (notes/2026-12-30-animals-dithering.md).
+        if (animal.spot && animal.spot.stock < 3) {
+          animal.lowSpot = animal.spot;
+          animal.spot = null;
+        }
+        if (animal.lowSpot && animal.lowSpot.stock >= 10) animal.lowSpot = null;
         for (const spot of /** @type {FoodSpot[]} */ (S.act).concat(S.dumps)) {
-          if (spot.ti !== animal.ti || spot.stock < 3) continue;
+          if (spot.ti !== animal.ti || spot.stock < 3 || spot === animal.lowSpot) continue;
           const dist = Math.hypot(spot.x - animal.x, spot.y - animal.y);
           if (dist < bestDist) {
             bestDist = dist;
             best = spot;
           }
         }
+        animal.spot = best;
         if (best) {
           goalX = best.x + 8;
           goalY = best.y;
@@ -1507,6 +1523,8 @@ function moveWildAnimals(isNight) {
         animal.y,
         animal.x + ((goalX - animal.x) / dist) * Math.min(speed, dist),
         animal.y + ((goalY - animal.y) / dist) * Math.min(speed, dist),
+        goalX,
+        goalY,
         animal,
       );
       animal.x = clamp(nextX, 4, W - 4);
@@ -2756,6 +2774,8 @@ function moveCaretakersAndAdopters(dayShare) {
       person.y,
       person.x + ((goalX - person.x) / dist) * Math.min(speed, dist),
       person.y + ((goalY - person.y) / dist) * Math.min(speed, dist),
+      goalX,
+      goalY,
       person,
       person.kind === 'adopt' ? deepWater : water,
     );
@@ -4527,6 +4547,14 @@ function reactToThreats(c, move, isNight) {
  * @param {Move} move
  */
 function followRoute(c, move) {
+  // After running from something a cat stands still for a moment (PAUSE)
+  // before it goes on, unless it stands on a road.
+  if (c.fl === 'hum' || c.fl === 'coy' || c.fl === 'wild') c.pauseT = S.tick + PAUSE;
+  else if (!c.fl && /** @type {number} */ (c.pauseT) > S.tick && !inRoad(c.x, c.y)) {
+    move.x = c.x;
+    move.y = c.y;
+    move.speed = 0;
+  }
   if (c.fl !== 'wild') c.ref2 = 0;
   if (c.fl && (c.gr || c.nurseT)) {
     if (c.grO) {
@@ -4628,7 +4656,7 @@ function takeStep(c, move, isNight) {
   if (goalDist > 1 && move.speed > 0) {
     let nextX = c.x + (dx / goalDist) * Math.min(move.speed, goalDist),
       nextY = c.y + (dy / goalDist) * Math.min(move.speed, goalDist);
-    [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, c);
+    [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, move.x, move.y, c);
     // Stepping onto a road: once per crossing it decides whether to look
     // (chance 0.45 + 0.55 x caution + road fear; always with plot armor). A
     // cat that looked waits at the curb while a car within its detection
