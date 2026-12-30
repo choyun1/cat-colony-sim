@@ -15,22 +15,30 @@ import { catGrid, near } from './spatial-grid.js';
 import { friend } from './cats.js';
 import { perchNear } from './knowledge.js';
 import { freeSpot, placeBeside, roomAt } from './resting-spots.js';
+import { isStressed, outOfSightAt } from './stress.js';
 
 // where to sleep: next to a sleeping friend (sociable cats), in a tree or shed (cautious cats), a hedgerow, or just at home
 //
 // Each option gets a score and the highest wins; walking distance costs
-// 1 point per 600 px. Returns [x, y, the friend slept beside or null, whether
+// 1 point per 600 px. A stressed cat takes a place out of sight if there is
+// one: stressed cats tried to hide (Carlstead et al. 1993), and settled sooner
+// with somewhere to do so (van der Leij et al. 2019). Returns [x, y, the friend slept beside or null, whether
 // the place is only for a cat that finds room there (home always has room)].
 /**
  * @param {Cat} cat
  * @returns {[number, number, Cat | null, boolean]}
  */
 export function findBed(cat) {
-  const traits = cat.tr;
+  const traits = cat.tr,
+    stressed = isStressed(cat);
+  // 3 points, more than any other option can score
+  /** @type {(x: number, y: number) => number} */
+  const hidingBonus = (x, y) => (stressed && outOfSightAt(x, y) ? 3 : 0);
   // home: 0.25, less the walk back
   /** @type {[number, number, Cat | null, boolean]} */
   let best = [cat.hx, cat.hy, null, false],
-    bestScore = 0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600;
+    bestScore =
+      0.25 - Math.hypot(cat.hx - cat.x, cat.hy - cat.y) / 600 + hidingBonus(cat.hx, cat.hy);
   // beside a sleeping friend within 250 px (sociable cats only; not if
   // its group is full or either cat smells of skunk):
   // 0.4 + 1.5 * sociability * friendship
@@ -39,7 +47,10 @@ export function findBed(cat) {
     const friendship = friend(cat, other);
     if (friendship < 0.15 || traits.soc <= 0) return;
     const score =
-      0.4 + traits.soc * friendship * 1.5 - Math.hypot(other.x - cat.x, other.y - cat.y) / 600;
+      0.4 +
+      traits.soc * friendship * 1.5 -
+      Math.hypot(other.x - cat.x, other.y - cat.y) / 600 +
+      hidingBonus(other.x, other.y);
     if (score > bestScore) {
       const place = placeBeside(cat, other);
       if (!place) return;
@@ -48,10 +59,14 @@ export function findBed(cat) {
     }
   });
   // a perch, tree or building with room within 250 px: 0.2 + 0.9 * caution
-  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250);
+  // (no perch for a stressed cat, as it is in plain sight there)
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, stressed ? 'cover' : 'any');
   if (refugeSpot) {
     const score =
-      0.2 + traits.cau * 0.9 - Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600;
+      0.2 +
+      traits.cau * 0.9 -
+      Math.hypot(refugeSpot[0] - cat.x, refugeSpot[1] - cat.y) / 600 +
+      hidingBonus(refugeSpot[0], refugeSpot[1]);
     if (score > bestScore) {
       bestScore = score;
       best = [refugeSpot[0], refugeSpot[1], null, true];
@@ -59,7 +74,7 @@ export function findBed(cat) {
   }
   // right here, if already in a hedgerow: 0.15 + 0.6 * caution
   if (cat.inH && roomAt(cat, cat.x, cat.y)) {
-    const score = 0.15 + traits.cau * 0.6;
+    const score = 0.15 + traits.cau * 0.6 + hidingBonus(cat.x, cat.y);
     if (score > bestScore) {
       bestScore = score;
       best = [cat.x, cat.y, null, true];
@@ -102,14 +117,16 @@ export const underCover = cat => {
 // otherwise, if the patch's woods are within 450 px, the point on the
 // way there that is just inside them (60% of the woods' x radius from
 // their center); otherwise, with `squeeze`, the nearest refuge although it is
-// full; otherwise null.
+// full; otherwise null. For a stressed cat that wants to hide, perches do not
+// count (`kind` cover).
 /**
  * @param {Cat} cat
  * @param {boolean} [squeeze]
+ * @param {'any' | 'cover'} [kind]
  * @returns {Point | null}
  */
-export function shelterFor(cat, squeeze) {
-  const refugeSpot = freeSpot(cat, cat.x, cat.y, 300);
+export function shelterFor(cat, squeeze, kind = 'any') {
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 300, kind);
   if (refugeSpot) return refugeSpot;
   const layout = patchAt(cat.x, cat.y),
     [originX, originY] = tileOrigin(tileOf(cat.x, cat.y)),

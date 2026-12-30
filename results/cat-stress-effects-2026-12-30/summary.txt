@@ -1,0 +1,56 @@
+all 32
+  cats, average                 90.86    93.43  +2.56 ± 3.70
+  cats, end                     97.81    98.56  +0.75 ± 7.36
+  adult deaths                  22.16    21.41  -0.75 ± 1.31
+  adults starved                 4.51     4.31  -0.20 ± 0.49
+  adults left                   23.40    21.94  -1.46 ± 1.75
+  coyote                         2.92     2.95  +0.02 ± 0.87
+  illness                        1.72     1.51  -0.21 ± 0.18
+  kitten deaths/100 born        61.90    61.38  -0.52 ± 0.87
+  kittens starved/100 born       6.81     6.81  -0.01 ± 0.56
+  births per adult-year          1.22     1.20  -0.03 ± 0.04
+  flu cases per cat-year         0.58     0.57  -0.01 ± 0.02
+  birds/cat/yr                  29.20    30.44  +1.24 ± 1.07
+  mammals/cat/yr               195.33   200.40  +5.07 ± 8.11
+  play tags/cat-year            92.80    86.03  -6.76 ± 2.85 *
+  stress avg                    33.65    33.95  +0.30 ± 0.46
+  % stressed                    12.20    11.92  -0.27 ± 0.82
+Farmstead 8
+  cats, average                 76.14    91.36  +15.22 ± 8.03
+  adult deaths                  19.66    17.72  -1.95 ± 2.16
+  adults starved                 3.87     2.38  -1.49 ± 1.47
+  flu cases per cat-year         0.57     0.54  -0.04 ± 0.05
+  stress avg                    30.70    32.30  +1.60 ± 0.40 *
+Suburban edge 8
+  cats, average                 69.12    68.86  -0.26 ± 8.37
+  adult deaths                  22.77    23.23  +0.47 ± 4.45
+  adults starved                 2.70     2.81  +0.11 ± 1.00
+  flu cases per cat-year         0.53     0.50  -0.03 ± 0.05
+  stress avg                    37.00    38.05  +1.05 ± 1.23
+Industrial lot 8
+  cats, average                 75.62    70.11  -5.52 ± 6.22
+  adult deaths                  22.13    20.49  -1.63 ± 1.49
+  adults starved                 4.09     4.31  +0.22 ± 0.71
+  flu cases per cat-year         0.56     0.55  -0.00 ± 0.03
+  stress avg                    33.65    31.96  -1.69 ± 0.97
+Old city 8
+  cats, average                142.57   143.39  +0.82 ± 6.00
+  adult deaths                  24.10    24.22  +0.11 ± 1.73
+  adults starved                 7.37     7.73  +0.35 ± 0.60
+  flu cases per cat-year         0.68     0.70  +0.02 ± 0.03
+  stress avg                    33.26    33.50  +0.23 ± 0.52
+
+By stress, 32 maps after:
+calm      n 702011 rest 0.667 hidden of rest 0.669 E 63.9 play % 1.46 thin % 1.6 flu/100 well days 1.048 cases 1806
+middle    n 1580341 rest 0.611 hidden of rest 0.580 E 57.4 play % 0.77 thin % 6.7 flu/100 well days 1.073 cases 4159
+stressed  n 283765 rest 0.523 hidden of rest 0.676 E 46.6 play % 0.03 thin % 15.6 flu/100 well days 1.203 cases 833
+flu stressed-calm per 100 well days 0.166 ± 0.057 32
+
+By stress, seeds 1001-1002, 2 years, before:
+calm      n 51582 rest 0.686 hidden of rest 0.674 E 64.7 play % 1.47 thin % 1.0 flu/100 well days 1.772 cases 222
+middle    n 90406 rest 0.627 hidden of rest 0.639 E 58.2 play % 0.75 thin % 4.4 flu/100 well days 1.617 cases 354
+stressed  n 17273 rest 0.550 hidden of rest 0.638 E 51.5 play % 0.39 thin % 7.9 flu/100 well days 1.408 cases 59
+after:
+calm      n 54975 rest 0.694 hidden of rest 0.669 E 66.1 play % 1.60 thin % 0.8 flu/100 well days 1.637 cases 219
+middle    n 99431 rest 0.631 hidden of rest 0.642 E 59.0 play % 0.84 thin % 3.7 flu/100 well days 1.645 cases 396
+stressed  n 17150 rest 0.533 hidden of rest 0.690 E 47.7 play % 0.04 thin % 11.3 flu/100 well days 1.987 cases 82

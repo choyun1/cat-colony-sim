@@ -49,7 +49,8 @@ import {
 import { senseWater, exploreTo, findWater, findWaterNow } from './knowledge.js';
 import { tameTo, strangerNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
-import { freePerch } from './resting-spots.js';
+import { freePerch, roomAt } from './resting-spots.js';
+import { isStressed, outOfSightAt } from './stress.js';
 
 // can this cat, with its sight range, see another cat eating at the bowl? Eating means standing within 32 px of the bowl it came for
 // while meals are being taken there (step.js sets s.mealT; 15 ticks is the time between a cat's choices)
@@ -151,6 +152,12 @@ function nearestPrey(cat, night) {
 // value is a guess (docs/design/starving-mothers.md).
 const NURSE_ENERGY = 30;
 
+// A stressed cat that is not thin looks for food only below this much energy,
+// instead of 88 (72 in quiet hours): the more stressed shelter cats were, the
+// less they ate (Tanaka et al. 2012). The value is a guess, high enough that
+// stress alone should not starve a cat (docs/design/cat-stress.md, decision 4).
+const STRESSED_FULL = 60;
+
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 // Sets the cat's next goal (cat.tgt). The checks run in order of
 // urgency, and the first that applies wins: stay in bed, nap, leave the
@@ -189,7 +196,8 @@ export function choose(cat, night) {
     napTry(cat)
   )
     return;
-  const traits = cat.tr;
+  const traits = cat.tr,
+    stressed = isStressed(cat);
   // how keen it is to hunt now: by time of day, down to 60% in rain and
   // 40% in full heat
   const huntMood = huntTimeFactor() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()),
@@ -367,7 +375,7 @@ export function choose(cat, night) {
   // clock: in a longer day it makes more choices, so each chance is
   // multiplied by TICK_SCALE (1/2 at 1,200 ticks a day).
   // by day, a fed, rested cat sometimes (12%) climbs a perch within 150
-  // px for 80 to 220 ticks
+  // px for 80 to 220 ticks, unless it is stressed: it is in plain sight there
   if (
     !night &&
     cat.age >= WEAN_A &&
@@ -375,6 +383,7 @@ export function choose(cat, night) {
     cat.sp < 0.6 &&
     (cat.hyd ?? 1) > 0.5 &&
     !cat.nestPos &&
+    !stressed &&
     SR() < 0.12 * TICK_SCALE
   ) {
     const p = freePerch(cat, cat.x, cat.y, 150);
@@ -385,8 +394,8 @@ export function choose(cat, night) {
     }
   }
   // a well-fed cat (energy 90+) sometimes (15%) tops up at a known bowl
-  // within 150 px holding at least 200
-  if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * TICK_SCALE) {
+  // within 150 px holding at least 200, unless it is stressed
+  if (cat.E >= 90 && !stressed && cat.age >= WEAN_A && SR() < 0.15 * TICK_SCALE) {
     let b = null,
       bd = 150;
     for (const st of S.act) {
@@ -482,7 +491,8 @@ export function choose(cat, night) {
       return;
     }
   }
-  // play: kittens most, Gremlins most of the types; never when hungry, sleepy, wet or at the peak of the hunt.
+  // play: kittens most, Gremlins most of the types; never when hungry, sleepy, wet, stressed or at the peak
+  // of the hunt (stressed cats played less; Carlstead et al. 1993).
   // Chance 15% x playfulness x age factor. The partner is the best
   // nearby (110 px) free, awake, fed cat by friendship, +0.5 for family,
   // +0.3 if both are young, +0.3 x its playfulness (at least 0.25, not
@@ -495,6 +505,7 @@ export function choose(cat, night) {
     wetness < 0.2 &&
     huntMood < 1.3 &&
     cat.pcool <= 0 &&
+    !stressed &&
     SR() < 0.15 * cat.tr.play * playAge(cat) * TICK_SCALE
   ) {
     let best = /** @type {Cat | null} */ (null),
@@ -503,6 +514,7 @@ export function choose(cat, night) {
       if (
         o === cat ||
         o.sleep ||
+        isStressed(o) ||
         o.E < 50 ||
         o.pcool > 0 ||
         o.sp > 0.8 ||
@@ -575,8 +587,23 @@ export function choose(cat, night) {
     }
   }
   // full enough: go home (energy over 72 at the quiet hours, else 88;
-  // a thin cat eats on to 95)
-  if (cat.E > (huntMood < 0.8 ? 72 : 88) && !(cat.bc < 0.8 && cat.E < 95)) {
+  // a thin cat eats on to 95). A stressed cat is content with less, and
+  // hides instead of going home if there is somewhere to hide.
+  const fullAt = stressed ? STRESSED_FULL : huntMood < 0.8 ? 72 : 88;
+  if (cat.E > fullAt && !(cat.bc < 0.8 && cat.E < 95)) {
+    if (stressed) {
+      if (outOfSightAt(cat.x, cat.y)) {
+        cat.tgt = { k: 'hide', x: cat.x, y: cat.y };
+        return;
+      }
+      // keep to the place it is already heading for while there is room
+      if (cat.tgt && cat.tgt.k === 'hide' && roomAt(cat, cat.tgt.x, cat.tgt.y)) return;
+      const place = shelterFor(cat, false, 'cover');
+      if (place) {
+        cat.tgt = { k: 'hide', x: place[0], y: place[1] };
+        return;
+      }
+    }
     cat.tgt = { k: 'home', x: cat.hx, y: cat.hy };
     return;
   }

@@ -1,6 +1,8 @@
 //# Stress: how strained a cat is, 0 (fully relaxed) to 100. It drifts back to
-//# a resting level of 25, and sinks below it in relaxed surroundings. Shown in the cat's panel and on the dashboard; nothing the cats do
-//# depends on it yet.
+//# a resting level of 25, and sinks below it in relaxed surroundings. Shown in
+//# the cat's panel and on the dashboard. Cats at 50 or more keep to cover, do
+//# not play and put off eating (sim/decisions.js, sim/movement.js); the more
+//# stressed a cat is, the more easily it catches cat flu.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -15,9 +17,7 @@ import { friend } from './cats.js';
 import { WEAN_A } from './disease-and-life-cycle.js';
 import { sameLine } from './toms-and-queens.js';
 
-// This is step 1 of docs/design/cat-stress.md: the level only. It draws no
-// random numbers and changes no other field of a cat, so a run with it is the
-// same as one without. Studies support what raises and lowers stress, but none
+// See docs/design/cat-stress.md. Studies support what raises and lowers stress, but none
 // gives a number of points, so every number below is a guess unless it says
 // otherwise (sources: the design note, and notes/2026-12-30-stress-level.md).
 
@@ -80,6 +80,19 @@ const LEFT = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS * DAY)),
 // At this level or more a cat counts as stressed. It is 4 on the Cat Stress
 // Score, "very tense".
 export const STRESSED = 50;
+/** @param {Cat} cat */
+export const isStressed = cat => cat.stress.level >= STRESSED;
+
+// How much more easily a cat catches cat flu because of its stress: 0.7 +
+// stress / 100, so a cat at 100 is 2.4 times as likely to catch it as one at 0.
+// Anxious shelter cats that were not stroked were 2.4 times as likely to fall
+// ill as those that were (Gourkow et al. 2014). Divided by its value at the
+// average level on the 32 test maps, so that the amount of cat flu stays about
+// the same and moves toward stressed cats. Kittens not yet weaned have no stress.
+const AVERAGE_STRESS = 34;
+/** @param {Cat} cat */
+export const stressIllnessFactor = cat =>
+  cat.age < WEAN_A ? 1 : (0.7 + cat.stress.level / 100) / (0.7 + AVERAGE_STRESS / 100);
 
 // The stress a cat starts with: the resting level if it was born here or was
 // here at the start.
@@ -140,13 +153,9 @@ export function stressEvent(cat, event) {
 // Out of sight: in a building, brush pile or hedge, at a tree, or in the
 // woods. Looked up here rather than read from the fields that envOf keeps
 // (sim/movement.js), so that it cannot change when those are refreshed.
-/** @param {Cat} cat */
-const hidden = cat =>
-  inShed(cat.x, cat.y) ||
-  atTree(cat.x, cat.y) ||
-  inPile(cat.x, cat.y) ||
-  inWoods(cat.x, cat.y) ||
-  inHedge(cat.x, cat.y);
+/** @type {(x: number, y: number) => boolean} */
+export const outOfSightAt = (x, y) =>
+  inShed(x, y) || atTree(x, y) || inPile(x, y) || inWoods(x, y) || inHedge(x, y);
 
 // Called every tick for each cat; every UPDATE_EVERY ticks its stress moves
 // toward the resting level, or below it in relaxed surroundings, and rises if it
@@ -157,7 +166,7 @@ export function updateStress(cat) {
   const { stress } = cat,
     { from, ease } = stress,
     resting = (cat.sleep || !cat.moving) && !cat.inTrap,
-    outOfSight = resting && hidden(cat);
+    outOfSight = resting && outOfSightAt(cat.x, cat.y);
   let friends = 0,
     others = 0;
   if (resting)

@@ -1,8 +1,7 @@
 # A stress level for cats
 
-Status: Cho approved step 1, the level and its bar (2026-12-30). Later that day he asked for a
-resting level that stress can sink below, and for a check on whether grooming calms cats; both
-are in decision 3. Step 2, the effects, waits for his go. Written with AI help and under review.
+Status: built. Cho approved step 1, the level and its bar, and step 2, the effects (both
+2026-12-30). What came of each is at the end. Written with AI help and under review.
 
 ## In short
 
@@ -287,3 +286,9 @@ a check on grooming (PR 131). Step 1 moved nothing else. Over 32 maps x 6 years 
 33.7 ± 0.9: Farmstead 30.7, Old city 33.3, Industrial lot 33.7, Suburban edge 37.0. Cats spend
 12% of their time at 50 or more and 10% under 20. Resting among cats that are not friends adds
 the most, not chases as estimated above. See `notes/2026-12-30-stress-level.md`.
+
+**2026-12-30, step 2:** Cho said go to the three effects of decision 4. Over 32 maps x 6 years,
+cat numbers (+2.6 ± 3.7), adult deaths and starvation did not change measurably. Stressed cats now
+catch more cat flu than calm ones (1.20 against 1.05 times per 100 healthy cat-days) and no longer
+play. They hide only a little more, because most cats already rested out of sight. See
+`notes/2026-12-30-stress-effects.md`.

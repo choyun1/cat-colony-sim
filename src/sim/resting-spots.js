@@ -130,7 +130,7 @@ export function placeBeside(cat, friend) {
  * @param {number} maxDist
  * @returns {Point | null}
  */
-export const freePerch = (cat, x, y, maxDist) => freeSpot(cat, x, y, maxDist, true);
+export const freePerch = (cat, x, y, maxDist) => freeSpot(cat, x, y, maxDist, 'perch');
 
 // The nearest place to rest with room, closer than maxDist to (x, y): on a
 // perch (weaned cats only), at a tree, or anywhere inside a building. Distances
@@ -141,10 +141,10 @@ export const freePerch = (cat, x, y, maxDist) => freeSpot(cat, x, y, maxDist, tr
  * @param {number} x
  * @param {number} y
  * @param {number} maxDist
- * @param {boolean} [perchesOnly]
+ * @param {'any' | 'perch' | 'cover'} [kind] cover: at a tree or in a building
  * @returns {Point | null}
  */
-export function freeSpot(cat, x, y, maxDist, perchesOnly) {
+export function freeSpot(cat, x, y, maxDist, kind = 'any') {
   const tileIndex = tileOf(x, y),
     [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
@@ -155,10 +155,10 @@ export function freeSpot(cat, x, y, maxDist, perchesOnly) {
     const dist = Math.hypot(spotX - x, spotY - y);
     if (dist < maxDist) spots.push({ dist, place });
   };
-  if (cat.age >= WEAN_A)
+  if (cat.age >= WEAN_A && kind !== 'cover')
     for (const perch of S.perch[tileIndex])
       consider(perch.x, perch.y, () => placeAround(perch.x, perch.y, 0, 5));
-  if (!perchesOnly) {
+  if (kind !== 'perch') {
     for (const tree of layout.trees)
       consider(originX + tree[0], originY + tree[1], () =>
         placeAround(originX + tree[0], originY + tree[1], 0, 6),
