@@ -15,14 +15,14 @@ decision 9).
 ## Terms
 
 - **tick**: one simulation step. `DAY` = 1,200 ticks (600 until
-  2026-12-22). **Tick counts, year lengths in ticks and per-tick amounts on
+  2026-12-22). **Tick counts, year lengths in ticks, and per-tick amounts on
   this page are for the 600-tick day they were checked at.** Those that
   belong to the clock keep their value per day through `TICK_SCALE` and
   `clockTicks()`; times spent walking or doing something are still the same
   number of ticks (`docs/design/longer-days.md`).
 - **YEAR**: the simulated year, 4 seasons x `P.slen` days (40 days at the
   default season length of 10 days, so 24,000 ticks). A simulated day is a
-  real day of behavior, but the year is compressed, so ages, pregnancy and
+  real day of behavior, but the year is compressed, so ages, pregnancy, and
   survival times are set as shares of `YEAR`. A source's "2.4 years" is
   compared with the code's "2.4 YEAR", and a source's "3 weeks" with
   3/52 YEAR (about 1,400 ticks at default), not with 3 x `DAY`. Only
@@ -35,7 +35,7 @@ decision 9).
 
 ## Areas
 
-The rates are audited one area at a time. Map drawing, colors and
+The rates are audited one area at a time. Map drawing, colors, and
 geometry (`sim/map/`, `sim/season-looks.js`) are not rates and are left
 out.
 
@@ -43,7 +43,7 @@ out.
 |---|---|---|
 | 1. Disease: cat flu, FeLV, FIV, wounds | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/cats.js` | done (this page) |
 | 2. Life cycle and breeding | `sim/disease-and-life-cycle.js`, `sim/step.js`, `sim/toms-and-queens.js` | done (this page) |
-| 3. Food, hunting and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | done (this page) |
+| 3. Food, hunting, and body condition | `sim/genetics.js`, `sim/step.js`, `sim/decisions.js` | done (this page) |
 | 4. Deaths from cars, predators, weather | `sim/step.js`, `sim/wildlife.js`, `sim/weather.js` | done (this page) |
 | 5. People: caretakers, neighbors, TNR, adoption | `sim/people.js`, `sim/trust.js`, `sim/caretaker-lives.js`, `sim/step.js` | done (this page) |
 | 6. Behavior: senses, sleep, fights, movement, personality, rats | `sim/cats.js`, `sim/genetics.js`, `sim/contests.js`, `sim/toms-and-queens.js`, `sim/movement.js`, `sim/rats.js`, `sim/step.js` | done (this page) |
@@ -83,7 +83,7 @@ is a cross-check, not evidence about real cats.
   https://doi.org/10.1016/j.ecolmodel.2016.06.014 . Read: abstract, on its
   [CoMSES page](https://catalog.comses.net/publications/59581), which
   lists NetLogo and R and says the code was not found. The closest
-  published relative of this simulator: individual cats survive, breed
+  published relative of this simulator: individual cats survive, breed,
   and move on a map. It compares TNR with trap-vasectomy-hysterectomy-return
   (TVHR), which leaves a cat infertile but still making the hormones that
   drive mating behavior. Both can cut the population greatly; TVHR does
@@ -153,7 +153,7 @@ left on 24 maps, against 68% in the paper
 (`notes/2026-12-28-neutering-suburbs-24-seeds.md`).
 
 **Out of date since 2026-12-28.** All these runs predate the calmer birds, the
-caretaker handover, four bowls on industrial lots, hunting for fun and stress.
+caretaker handover, four bowls on industrial lots, hunting for fun, and stress.
 The handover matters most for isolated colonies, which used to crash when their
 only caretaker left. The comparison has not been rerun.
 
@@ -174,10 +174,10 @@ only caretaker left. The comparison has not been rerun.
 - **[AAFP 2020]** Little S, Levy J, Hartmann K, et al. 2020 AAFP Feline
   Retrovirus Testing and Management Guidelines. *J Feline Med Surg*
   22(1):5–30. https://pmc.ncbi.nlm.nih.gov/articles/PMC11135720/ . Read:
-  the FeLV and FIV pathogenesis, transmission and prognosis sections.
+  the FeLV and FIV pathogenesis, transmission, and prognosis sections.
   Findings used: kittens have the highest risk of FeLV infection and
   resistance rises with age; FeLV spreads through nursing, mutual
-  grooming and shared food, water and litter boxes, and from queens to
+  grooming, and shared food, water, and litter boxes, and from queens to
   kittens in utero or in milk; median survival after diagnosis 2.4 years
   for progressively FeLV-infected cats (more than 800 cats, Levy et al.
   2006 conference abstract, its ref. 122) and 312 days mean in a German
@@ -197,7 +197,7 @@ only caretaker left. The comparison has not been rerun.
   of feline leukemia virus and feline immunodeficiency virus infection in
   cats in the United States and Canada and risk factors for
   seropositivity. *JAVMA* 251(2):187–194. Read: abstract. 62,301 cats:
-  FeLV 3.1%, FIV 3.6%; adult age, outdoor access, illness and being an
+  FeLV 3.1%, FIV 3.6%; adult age, outdoor access, illness, and being an
   intact male raise the odds for both.
 - **[Thiry 2009]** Thiry E, Addie D, Belák S, et al. Feline herpesvirus
   infection. ABCD guidelines on prevention and management. *J Feline Med
@@ -225,16 +225,16 @@ only caretaker left. The comparison has not been rerun.
 | FIV at the start | `newCat` | 6% of toms, 1% of queens (about 3.5% overall) | share of starting cats already FIV-positive | cited: Lee 2002 3.5% overall; more in males (Burling 2017, AAFP 2020). The 6:1 split is a tuning guess. |
 | FeLV takes hold, by age | `infectFeLV` | 70% before weaning, 40% before adulthood, 15% adults; otherwise the cat becomes immune | chance that an exposure leads to lasting infection | direction cited: kittens most at risk, resistance rises with age (AAFP 2020). The three values are a tuning guess. |
 | FeLV survival | `infectFeLV` | 75% of kittens infected before weaning die in 0.04 to 0.3 YEAR; older kittens 0.5 to 2.5 YEAR; adults 1 to 3 YEAR; founders 1 to 3 YEAR after infection | when an infected cat dies of FeLV | cited for adults: median 2.4 years after diagnosis, all dead within 5 years in one household (AAFP 2020). The code's adult range (mean 2 YEAR from infection) is a little short, since diagnosis comes after infection. Kitten values: tuning guess. |
-| FeLV spread by contact | `contact` | 1.2% per check with a groomer or nursing kitten, 0.6% sleeping together, 0.12% nearby, 0.05% sharing a bowl (checked every 20 ticks) | close contact between an infected and an uninfected cat | direction cited: grooming, nursing and shared dishes (AAFP 2020). Values: tuning guess. |
+| FeLV spread by contact | `contact` | 1.2% per check with a groomer or nursing kitten, 0.6% sleeping together, 0.12% nearby, 0.05% sharing a bowl (checked every 20 ticks) | close contact between an infected and an uninfected cat | direction cited: grooming, nursing, and shared dishes (AAFP 2020). Values: tuning guess. |
 | FeLV from fights | `bite` | 15% winner to loser, 5% loser to winner per fight bite | | direction cited: bite wounds are a route (AAFP 2020). Values: tuning guess. |
 | FeLV queen and litter | `step` (births) | 40% of an infected queen's litters lost; 80% of kittens born to her infected | | direction cited: in utero and milk transmission (AAFP 2020). Values: tuning guess. |
 | FIV from fights | `bite` | 12% winner to loser, 3% loser to winner per fight bite | the only way FIV spreads in the code | cited for the route: bites are the main route, sexual spread unusual (AAFP 2020). Values: tuning guess. |
-| Immune weakening | `immunityFactor` | x3 for FeLV after 0.3 YEAR; x1.2 for FIV after 3 YEAR | multiplies cat flu, illness and abscess death chances | FeLV: direction cited (FeLV-associated disease, AAFP 2020); size a tuning guess. FIV: cited, 6.0 / 4.9 years median survival, negative against positive cats (AAFP 2020); was x2, changed 2026-12-21 (difference 2 below). |
+| Immune weakening | `immunityFactor` | x3 for FeLV after 0.3 YEAR; x1.2 for FIV after 3 YEAR | multiplies cat flu, illness, and abscess death chances | FeLV: direction cited (FeLV-associated disease, AAFP 2020); size a tuning guess. FIV: cited, 6.0 / 4.9 years median survival, negative against positive cats (AAFP 2020); was x2, changed 2026-12-21 (difference 2 below). |
 | Cat flu length | `infectURI` | 500 to 1,200 ticks at the default year of 24,000 ticks, scaled with YEAR: 1.1 to 2.6 weeks of the sim's year | how long a cat is ill | cited: sick cats shed for up to 3 weeks (Thiry 2009). |
 | Cat flu immunity | `step`, `infectURI` | full for 0.25 YEAR (10 days at default) after recovery; after that an exposure that would infect a new cat makes this one ill with chance 6/28 (21%), otherwise it stays well and the 0.25 YEAR starts again | how often cat flu comes back | cited: 6 of 28 conventionally reared cats showed signs when exposed again after 3 months (Povey 1975). Limits: one virus, one time point; protection fades slowly over years (Scott 1999, for a vaccine), which the code leaves out. The full 0.25 YEAR is a tuning guess. Until 2026-12-22 a cat had no protection after it (`notes/2026-12-22-lasting-cat-flu-immunity.md`). |
 | Cat flu spread | `contact` | 8% x catFluRateScale() x closeness per check, x2 for kittens, x0.4 if vaccinated, x0.6 at normal body condition rising to x1.4 when very thin, x immune weakening | | direction cited: direct contact with a shedding cat (Thiry 2009). Values: tuning guess. |
 | Cat flu energy cost | `step` | 0.015 x catFluRateScale() energy per tick | | uncited: tuning guess. |
-| Cat flu death | `step` | 7e-4 per tick for kittens, 2e-5 for adults, both x catFluRateScale(), raised by wet weather, parasites, thinness, age and immune weakening | | uncited: tuning guess. |
+| Cat flu death | `step` | 7e-4 per tick for kittens, 2e-5 for adults, both x catFluRateScale(), raised by wet weather, parasites, thinness, age, and immune weakening | | uncited: tuning guess. |
 | Other illness death | `step` | kittens 1.5e-5 + 2e-4 x e^(-age / 0.04 YEAR) per tick, adults 2.5e-6 | background deaths from illness | uncited: tuning guess. Area 2 will compare kitten deaths with Nutter et al. 2004. |
 | Parasite load | `step`, `cats.js` | rises 1 per 2.5 days, groomed down 0.006 to 0.009 a session; founders 0.2 to 0.6 | multiplies illness and abscess chances by 0.5 + load | uncited: tuning guess. |
 | Wound healing | `step` | 0.0012 a tick (0.0004 with an abscess), x1.5 when groomed | | uncited: tuning guess. |
@@ -254,7 +254,7 @@ These are gaps between a source and the code, with what Cho decided
    *Scale for later areas:* every duration is checked against YEAR (a week
    is YEAR / 52), not against DAY.
 2. **FIV shortens life in the code more than in the sources.** After
-   3 YEAR, FIV doubles a cat's chance of dying of cat flu, illness and
+   3 YEAR, FIV doubles a cat's chance of dying of cat flu, illness, and
    abscesses. AAFP 2020 reports FIV-positive cats' survival close to that
    of uninfected cats (4.9 against 6.0 years median in one large group; no
    significant difference in two others).
@@ -293,7 +293,7 @@ month is YEAR / 12, 2,000 ticks.
 - **[Little 2012]** Female Reproduction. In: Little SE (ed.), *The Cat:
   Clinical Medicine and Management*. Elsevier, 2012, ch. 40, pp.
   1195–1227. https://pmc.ncbi.nlm.nih.gov/articles/PMC7158189/ . Read:
-  the puberty, estrous cycle, pregnancy and lactation passages. First
+  the puberty, estrous cycle, pregnancy, and lactation passages. First
   estrus usually at 5 to 9 months (3.5 to 18); estrus 5.8 ± 3.3 days
   (2 to 19); interestrus 7 days on average (2 to 19) in an unbred queen;
   pregnancy 62 to 74 days, 65 to 67 on average; average litter 3.7 to
@@ -390,7 +390,7 @@ are left out, while Nutter counts kittens that disappeared as lost.
 - Dispersal of thin or hungry cats (`step`, 0.12 and 0.5 per DAY): see
   area 6 (behavior).
 
-## Area 3: food, hunting and body condition
+## Area 3: food, hunting, and body condition
 
 Energy (`c.E`, 0 to 100) is the sim's own unit, not kilocalories. Eating
 and hunting are daily behavior, so they are compared per `DAY` (600
@@ -415,7 +415,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
   Read: abstract. Meta-analysis of 115 groups of healthy adult cats:
   maintenance energy 55.1 ± 1.2 kcal per kg body weight per day, so
   about 220 to 275 kcal a day for a 4 to 5 kg cat; the authors note
-  that age, sex, neutering and body composition change it.
+  that age, sex, neutering, and body composition change it.
 - **[McGregor 2015]** McGregor H, Legge S, Jones ME, Johnson CN. Feral
   cats are better killers in open habitats, revealed by animal-borne
   video. *PLOS ONE* 10(8):e0133915.
@@ -455,7 +455,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 |---|---|---|---|---|
 | Energy use at rest | `step` | 0.05 per tick, x0.7 kittens, x0.8 neutered, x0.75 to 1.5 with body condition, x0.75 resting | about 30 energy a day for an intact adult at normal condition | neutered x0.8 cited: energy needed to hold weight fell 17.6% on average after neutering in 18 young cats (Merenda 2021), and spayed females needed 25% less than the National Research Council figure (Mitsuhashi 2011). In males, energy use had not fallen 9 days after neutering (Wei 2014). The other values are a tuning guess. |
 | Energy use moving | `step` | + 0.018 x type speed per tick of moving (was 0.012) | about 8 energy a day for an adult that moves 30% of the day | uncited: tuning guess. |
-| Cold, wet and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
+| Cold, wet, and heat costs | `step` | cold: climate value x body condition and shelter terms; wet 0.03 x wetness; heat 0.03 above a threshold | | uncited: tuning guess (direction only: kittens lose heat fastest). Climate values are area 4. |
 | Mouse | `PREY_V` (`sim/constants.js`) | 4 energy (was 10) | about an eighth of a resting adult's daily use | cited: a real mouse, about 30 kcal, is an eighth to a ninth of a cat's 220 to 275 kcal a day (Bermingham 2010; the mouse figure is soft). Changed 2026-12-21 (difference 1). |
 | Mice in the nest by day | `updatePrey` (`sim/step.js`) | a mouse out by day goes to its nest with chance 0.01 per 600-a-day tick, anywhere but on a road (in cover only until 2026-12-25), and stays until dusk unless scared | about 27% to 38% of mice are in a nest at a given moment of the day | open ground cited: house mice keep home burrows out in harvested paddocks (Ruscoe 2023). The chance is a tuning guess. |
 | Bird, rat | `BIRD_VALUE`, `RAT_VALUE`, `BIG_RAT_VALUE` | 1.4, 1.5 and 2.5 mice | | uncited: tuning guess. Written as multiples of a mouse since 2026-12-21, so they scale with it. |
@@ -465,7 +465,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Young rabbit | `rabbitMeal`, `YOUNG_WEIGHT` (`sim/rabbits.js`) | 75 to 220 g at 0.2 energy per gram, so 15 to 44 energy (4 to 11 mice) | up to a day and a half of a resting adult's use | size limit cited: cats rarely bring in cottontails over about 220 g (Paul & Friend 2020, abstract read). Energy per gram is a mouse's. Added 2026-12-22. |
 | Young rabbits arriving | `YOUNG_PER_DAY`, `YOUNG_BY_SEASON` | 1.2 per patch per day in summer, x0.7 in spring, x0.4 in autumn, none in winter; catchable for 4 weeks of the simulated year (about 3 days) | tuned so that a fed cat catches about 2 to 5 per 365 DAY | season cited: litters February to September (Animal Diversity Web). The rate is a tuning guess; two house cats took about 1 to 2 a year (Flux 2017). |
 | Grown rabbits | `GROWN_PER_PATCH`, `GROWN_OTHER_DEATHS`, `MOVE_IN` | 3 per patch; other causes kill one after 2.5 years on average, on top of predators and cars; replaced after about a month | | life span cited: 15 months on average (Virginia DWR). Numbers and hunters' odds are tuning guesses. |
-| Pounce success | `step` | 1 - `P.dodge` (0.65 by default, was 0.5) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow and woods cover, kept between 3% and 97% | 35% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/hunting-2026-12-21; 47% before) | cited: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). Changed 2026-12-21 (difference 2). The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
+| Pounce success | `step` | 1 - `P.dodge` (0.65 by default, was 0.5) adjusted by prey type, ambush, skill, thinness, fat, wounds, age, tiredness, snow, and woods cover, kept between 3% and 97% | 35% of pounces caught prey in the 32-map test (kills / (kills + escapes), results/hunting-2026-12-21; 47% before) | cited: 32% overall, 17% in dense cover to 70% in the open (McGregor 2015). Changed 2026-12-21 (difference 2). The adjustments are a tuning guess; cover lowering success is cited (McGregor 2015). |
 | Final rush at prey | `RUSH_SPEED` (`sim/constants.js`) | 2.4 x walking speed (was 1.6) | | direction cited: real cats gallop 5 to 7 times as fast as they walk (Verdugo 2013, Kim 2014). The value is a tuning guess. Changed 2026-12-22. |
 | Staying on a hunt | `choose` (`sim/decisions.js`) | up to +3 to the value of the prey already being chased, in proportion to hunger | | uncited: tuning guess. Added 2026-12-22. |
 | Fed cats hunt less | `FED_HUNTING` (`sim/decisions.js`) | prey is worth 0.03 as much (0.1 until 2026-12-29) to a cat with 35 energy or more as to one with 10 or less | | direction cited: owned cats that were poorly fed were more likely to prey on wild vertebrates, odds ratio 4.7 (Silva-Rodríguez & Sieving 2011, Conserv Biol 25:808-815, doi 10.1111/j.1523-1739.2011.01690.x; abstract read). The value is tuned to keep mammals killed inside the Loss 2013 range. Added 2026-12-22. |
@@ -478,7 +478,7 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Mothers eat before nursing | `NURSE_ENERGY` (`sim/decisions.js`) | with 30 energy or less a mother eats before she nurses again (until 2026-12-27 she nursed at any energy while reserves were above 60%) | | direction cited: mothers eat about twice their normal food while nursing (same chapter). Value: tuning guess. |
 | Fat from overeating | `gain`, `FAT_CONVERSION` | 0.6 of what is eaten past full, x appetite | | uncited: tuning guess. |
 | Palatability | `PALATABILITY` | kibble 0.7, treats 0.8, mouse 0.15, bird 0.2, rat 0.3, rabbit 0.3 | how readily a full cat keeps eating | uncited: tuning guess. |
-| Thirst | `step` | water lasts about 1.6 DAY, faster in heat, moving or nursing; death after 2.5 DAY without water | | uncited: tuning guess. |
+| Thirst | `step` | water lasts about 1.6 DAY, faster in heat, moving, or nursing; death after 2.5 DAY without water | | uncited: tuning guess. |
 
 ### Differences to decide
 
@@ -507,10 +507,10 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 - Hunting success by prey type (birds, rats, rabbits), and how many rabbits a
   North American feral cat kills in a year.
 
-## Area 4: deaths from cars, predators and weather
+## Area 4: deaths from cars, predators, and weather
 
-Cars, coyotes, foxes, hawks and owls, raccoons and dogs are agents on the
-map, so most of their numbers are speeds, ranges and the chance of a kill
+Cars, coyotes, foxes, hawks, owls, raccoons, and dogs are agents on the
+map, so most of their numbers are speeds, ranges, and the chance of a kill
 on contact, not death rates. This area therefore checks the outcome, the
 causes of death, against field studies, and lists the contact rules.
 
@@ -548,7 +548,7 @@ starvation 4. Illness is about 72% of kitten deaths and trauma 22%.
 
 **Update 2026-12-30.** These shares are out of date. Added up over the 200 maps
 in `results/default-200-maps-2026-12-30/`, about 19 adults die per 100
-adult-years: illness is 40% of those deaths, trauma 36% and starvation 22%. Of
+adult-years: illness is 40% of those deaths, trauma 36%, and starvation 22%. Of
 100 kittens born, 60 die; illness is 60% of those deaths and starvation 12%.
 The comparison below uses the older shares.
 
@@ -557,10 +557,10 @@ The comparison below uses the older shares.
 | Rule | Code | Value | Status and source |
 |---|---|---|---|
 | Coyote reaching a cat | `step` | a coyote within 7 px of a cat it is chasing kills it (plot-armor cats escape 85%) | direction cited: coyotes kill cats, at night, more while raising pups (Grubbs 2009, 53% of interactions). Whether the sim's chases end in a kill as often was not measured. |
-| Night visits by coyotes, foxes, raccoons, opossums and skunks | `NIGHT_OUT` (`sim/step.js`) | each heads home after about half the night (35% to 65%); coyotes and foxes sooner if fed, raiders keep looking until then | uncited: tuning guess, set so that longer days don't raise what they take. Added 2026-12-22. |
+| Night visits by coyotes, foxes, raccoons, opossums, and skunks | `NIGHT_OUT` (`sim/step.js`) | each heads home after about half the night (35% to 65%); coyotes and foxes sooner if fed, raiders keep looking until then | uncited: tuning guess, set so that longer days don't raise what they take. Added 2026-12-22. |
 | Car hitting a cat | `step` | a cat struck survives badly hurt with chance 0.6 (main road) to 0.85 (lane or alley), +0.25 in the city, at most 0.95, halved if already badly wounded; otherwise dies | uncited: tuning guess. |
-| Foxes, hawks and owls, raccoons, dogs | `step`, `sim/wildlife.js` | kill chances on contact, mostly kittens; numbers per predator in the code | uncited: tuning guesses (predation on kittens is consistent with Nutter 2004's trauma finding, but no source gives per-predator rates). |
-| Cold, wet and heat | `step` | energy costs (area 3); no direct weather death | uncited: tuning guess. |
+| Foxes, hawks, owls, raccoons, and dogs | `step`, `sim/wildlife.js` | kill chances on contact, mostly kittens; numbers per predator in the code | uncited: tuning guesses (predation on kittens is consistent with Nutter 2004's trauma finding, but no source gives per-predator rates). |
+| Cold, wet, and heat | `step` | energy costs (area 3); no direct weather death | uncited: tuning guess. |
 | Dehydration | `step` | death after 2.5 DAY without water | uncited: tuning guess; it caused no deaths in the 32-map test. |
 
 ### Comparison
@@ -578,7 +578,7 @@ The comparison below uses the older shares.
 
 - Nutter 2004's full breakdown of kitten deaths.
 - Car-strike survival and road mortality rates for free-roaming cats.
-- Predation rates by foxes, raptors and raccoons on kittens.
+- Predation rates by foxes, raptors, and raccoons on kittens.
 
 ## Area 5: people (caretakers, neighbors, TNR, adoption)
 
@@ -613,7 +613,7 @@ measured again after later changes, except where a dated line says so.
   https://pmc.ncbi.nlm.nih.gov/articles/PMC6367225/ . Read: the methods
   and results passages on trapping and outcomes. Cats were trapped when
   an unmarked one turned up at a feeding station; last recorded outcome
-  of 2,530 cats: 1,111 released, 510 adopted and 201 sent to the
+  of 2,530 cats: 1,111 released, 510 adopted, and 201 sent to the
   adoption center (28% together).
 - **[Natoli 2006]** Natoli E, Maragliano L, Cariola G, et al. Management of
   feral domestic cats in the urban environment of Rome (Italy). *Prev Vet
@@ -652,8 +652,8 @@ measured again after later changes, except where a dated line says so.
 - **[Drašković 2026]** Drašković V, Hajzler I, Nenadović K, et al.
   Caretaking practices for unowned free-roaming cats in Belgrade. *Acta Vet
   Eurasia* 52:0136. https://doi.org/10.5152/actavet.2026.26136 . Read:
-  methods, tables and parts of the discussion. 65 caretakers at the study
-  clinics: 26 worked alone, 22 in neighborhood groups and 17 in
+  methods, tables, and parts of the discussion. 65 caretakers at the study
+  clinics: 26 worked alone, 22 in neighborhood groups, and 17 in
   organizations; they had cared for cats for 4.88 years on average (SD
   1.87).
 - **[Census 2025]** US Census Bureau. *Birth Cohort Geographic Mobility in
@@ -732,7 +732,7 @@ this problem.
 | Trust | `sim/trust.js` | ceiling 0.3 + 1.1 x tameness; +0.07 for each day met, +0.04 per hand-fed treat, +0.025 for being near; halved after a trapping | | uncited: tuning guess. |
 | Vet care | `carerHands` | sick or hurt cat with trust 0.65: 50% per check, cured, back in 1.5 to 3 `DAY` | 907 trips | uncited: tuning guess. (Kreisler 2019 describes trapping sick cats for care.) |
 | Food put out | `step` (7 x `P.food` x `P.share` per tick), `makeCarer` | caretakers differ by a factor of 0.7 to 1.3, x1.2 on farms and in suburbs | | uncited: tuning guess. |
-| Food by colony size | `updateFoodScale` (`sim/caretaker-lives.js`) | (cats seen on the last 7 rounds / 54)^0.83 x a normal fill, at most 1.5 | dry food per cat per day 62, 55, 50 and 38 g at 3.3, 8.4, 15 and 54.9 cats fed on average | Gunther et al. 2016, *Front Vet Sci* 3:21 (222 feeders, one city, self-reported; Table 1). The power is our arithmetic from the averages. Uncited: the 1.5 limit, the 7 rounds, and the normal fill itself, which is more generous than the survey. |
+| Food by colony size | `updateFoodScale` (`sim/caretaker-lives.js`) | (cats seen on the last 7 rounds / 54)^0.83 x a normal fill, at most 1.5 | dry food per cat per day 62, 55, 50, and 38 g at 3.3, 8.4, 15 and 54.9 cats fed on average | Gunther et al. 2016, *Front Vet Sci* 3:21 (222 feeders, one city, self-reported; Table 1). The power is our arithmetic from the averages. Uncited: the 1.5 limit, the 7 rounds, and the normal fill itself, which is more generous than the survey. |
 | Bowls by colony size | `CATS_PER_BOWL`, `MOST_BOWLS`, `BOWL_SLACK` (`sim/caretaker-lives.js`) | one bowl per 30 cats seen on the last 7 rounds, from the Number of stations setting (2) up to 4; one is taken away once 10 fewer are seen; same food in all | | uncited: tuning guess. No source was found for bowls per cat. |
 | Bowls on an industrial patch | `INDUSTRIAL_BOWLS` (`sim/caretaker-lives.js`) | always at least 4, with the same food split over them | | uncited: tuned so that birds killed per cat there fall inside the Loss 2013 range (23 to 46 a year). See `notes/2026-12-29-four-bowls-on-industrial-lots.md`. |
 | Daily rounds | `makeCarer`, `step` | made on 75% to 100% of days by caretaker, less in rain | | uncited: tuning guess. |
@@ -824,7 +824,7 @@ this problem.
 ## Area 6: behavior (senses, sleep, fights, movement, personality, rats)
 
 Distances in the sim are pixels with no scale in meters, so ranges of
-sight, hearing, travel and home range cannot be compared with field
+sight, hearing, travel, and home range cannot be compared with field
 studies. This area compares what has no length in it: shares of the day,
 ages, ratios between groups. Daily behavior is compared per `DAY`. Test
 outcomes are from the same 32 maps as area 5 (321,474 adult-days).
@@ -911,10 +911,10 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Sleep | `step`, `sim/decisions.js` | the need for sleep fills in 0.33 `DAY` awake and drains in 0.45 `DAY` asleep; bedtime most likely around midday, least at dawn and dusk | fed adults sleep 41% of the day, 9.8 hours (6 rural runs of 10 days, project folder `diagnostics/timebudget-2026-12-22`) | cited: 8.9 to 12.2 hours in the laboratory (Guitterres-Rivas 1980). Time of day: tuning guess (Horn 2011: unowned cats are more nocturnal than owned ones). |
 | Sleep debt, catnaps | `sim/cats.js` | penalties from 6 hours owed; naps of 1 to 2 hours | | uncited: tuning guess. |
 | Sight and hearing | `sim/cats.js` | sight 220 px x senses, x0.75 at night, less in rain; hearing 70 px x senses | | uncited: tuning guess (no scale in meters). |
-| Heritability of personality | `HERITABILITY` (`sim/genetics.js`) | 0.45 for every trait | | cited: 0.40 to 0.53 (Salonen 2019, pedigreed pets; speed, senses and fighting ability were not among the traits). |
+| Heritability of personality | `HERITABILITY` (`sim/genetics.js`) | 0.45 for every trait | | cited: 0.40 to 0.53 (Salonen 2019, pedigreed pets; speed, senses, and fighting ability were not among the traits). |
 | The six personality types | `TY` (`sim/constants.js`) | trait averages per type | | uncited: tuning guess. |
 | Tamer after handling as a kitten | `step` | up to +0.3 tameness for time near people before weaning (8.3 weeks) | | direction cited: handling at 2 to 12 weeks (McCune 1995). Size: tuning guess. The code's window closes earlier than McCune's. |
-| Contests at food | `resolveContest` | a cat fights or yields by aggression, hunger, rank, friendship, familiarity and past results | 31 contests and 2.7 fights per 100 adult-days | uncited: tuning guess (no rate per cat-day found). |
+| Contests at food | `resolveContest` | a cat fights or yields by aggression, hunger, rank, friendship, familiarity, and past results | 31 contests and 2.7 fights per 100 adult-days | uncited: tuning guess (no rate per cat-day found). |
 | Neutering lowers aggression at food | `resolveContest` | x0.6 on the chance to fight | | direction cited: Finkler 2011 (lower rate in neutered feeding groups); Cafazzo 2019 found no detectable change at food in 7 cats. Size: tuning guess. |
 | Neutered males don't fight over queens or spray | `isTom` | intact toms only | 3.4 tom fights per 100 adult-days | cited: 1 of 199 encounters between males was between two neutered ones (Finkler 2011); spraying almost stopped (Cafazzo 2019). |
 | Rank after neutering | `step`, `carerHands` | rank score x0.5 | | uncited: tuning guess. Cafazzo 2019 found the same ranking after neutering, but the whole group was neutered together, and halving every score keeps the order too, so it does not test one neutered cat among intact ones. |
@@ -923,7 +923,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Young males leave home | `step` | once, at an age drawn between 1 and 2 YEAR (was 8.6 months): 60% of intact males, 20% of neutered ones and of all males in Old city; a male that arrived from elsewhere before that age decides too | 5.3 per 100 adult-years leave this way (7.0 before), 16.4 with the other reasons for leaving (17.7 before; means over maps, results/leave-age-2026-12-22) | direction cited: males leave, females mostly stay (Liberg 2000). See difference 1. |
 | Hungry cats leave | `step` | 0.5 a `DAY` after 0.8 `DAY` of steady hunger, 0.12 a `DAY` when very thin | 417 left with empty bowls (part of the 1,328) | direction cited: Liberg 2000 links females' leaving to food. Values: tuning guess. |
 | Several fathers per litter | `pickDadFrom`, `step` | each kitten's father is drawn separately, weighted by the matings each tom won | litters with more than one father: Farmstead 69%, Suburban edge 36%, Industrial lot 63%, Old city 60% (290 litters, results/kitten-fathers-2026-12-22) | cited: 70% to 83% in a dense town, 0% to 22% in the country (Say 1999). The sim is a little low in town and does not show the contrast: Farmstead is far too high. |
-| Mothers move the nest after trouble | `kittenStages` (`sim/step.js`) | 25% per check (every 10 ticks), at most once in 1.5 `DAY`, when a strange tom is within 50 px, a fox, dog or raccoon within 60 px or a coyote within 90 px of her young | 1.5 moves per map in 2 years because of a coyote, 5% of all nest moves (24 maps without Old city, results/coyote-nest-moves-2026-12-22) | direction cited: cats move nests several times before weaning, and Feldman 1993 suggests this hides kittens from predators and infanticidal cats. No source found for moves triggered by a coyote. Values: tuning guess. |
+| Mothers move the nest after trouble | `kittenStages` (`sim/step.js`) | 25% per check (every 10 ticks), at most once in 1.5 `DAY`, when a strange tom is within 50 px, a fox, dog, or raccoon within 60 px, or a coyote within 90 px of her young | 1.5 moves per map in 2 years because of a coyote, 5% of all nest moves (24 maps without Old city, results/coyote-nest-moves-2026-12-22) | direction cited: cats move nests several times before weaning, and Feldman 1993 suggests this hides kittens from predators and infanticidal cats. No source found for moves triggered by a coyote. Values: tuning guess. |
 | Litters that share a nest | `findNest` (`sim/disease-and-life-cycle.js`) | `LITTERS_PER_NEST` 2, only for mothers of one female line or with friendship over 0.1; nests closer than `NEST_GAP` (24 px) count as one | 8% of litters share a nest (37% before; 8 maps, results/litters-per-nest-2026-12-25) | direction cited: 8 of 9 pairs of mothers shared a nest at Church Farm; on Ainoshima, 14 of 19 cases of shared care were between mother and daughter or littermates (both as reported in Vitale 2022). No count of litters per nest found, so the 2 is read from studies that report pairs. The gap is a modeling choice. |
 | Toms kill kittens | `step` | 0.0015 per check for an unguarded nest with unrelated kittens | 37 kittens, 0.5 per 100 born | direction cited: it happens (Pontier 1999), but no rate, and all cases seen were in the first week (the code allows it for the whole nest age, 3.9 weeks). Value: tuning guess. |
 | Cats against rats | `sim/decisions.js`, `step` | a grown rat is worth chasing mostly for bold, strong adults and is caught in at most about 1 pounce in 10; young rats more easily | 2,148 rats killed; 2.4 per adult a year at the daily rate x 365, 3.0 in Old city | cited for size: cats take young rats and avoid grown ones (Childs 1986, Glass 2009). For the number, sources disagree: "only occasionally" (Glass 2009) against about 28 a year (Jackson 1951, in Childs 1986). |
@@ -932,7 +932,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Walking speeds, steering, beds, perches | `sim/movement.js`, `sim/knowledge.js` | see code | | uncited: tuning guess (no scale in meters). |
 | Most cats that rest together | `sim/resting-spots.js` | `GROUP_LIMIT` 5, `PERCH_LIMIT` 2 | room for 3 to 5 cats in an outdoor shelter ([Alley Cat Allies](https://www.alleycat.org/outdoor-cat-cold-weather-tips/), advice, not a study); farm cats were asleep alone in 31.7% of observations and in bodily contact in 16% (Macdonald et al. 1987, as reported in Vitale 2022, *Animals* 12:126) | 5 is the top of the advice; 2 is a guess. See `docs/design/cats-sharing-a-spot.md`. |
 | Stress level | `sim/stress.js` | `RESTING_STRESS` 25; points per event 4 to 30 (coyote: 22 if it is after the cat, 8 if not); falls by half in 3 days, or 1 out of sight | average 31.4 of 100 over 32 maps (2026-12-30) | resting level: settled shelter cats averaged 2.6 on a 1 to 7 score, which is 27 of 100 ([Kessler & Turner 1997](https://doi.org/10.1017/s0962728600019837)). Fall: shelter cats settled by day 9, or day 2 with a hiding box ([van der Leij et al. 2019](https://doi.org/10.1371/journal.pone.0223492)). Fewer points for a coyote that is not after the cat: stress hormones in fur seals followed shark attacks, not shark numbers ([Hammerschlag et al. 2017](https://doi.org/10.1002/ecy.2049), abstract read). Points and the pull below 25: uncited: tuning guess. |
-| What stress changes | `sim/stress.js`, `sim/decisions.js`, `sim/movement.js` | from none at 20 to full at 70: hides, no play, looks for food at 50 energy or less; cat flu chance x (0.7 + stress / 100) / 1.01 | cats -3.0 ± 4.7 against the switch at 50 (32 maps) | hiding and less play ([Carlstead et al. 1993](https://doi.org/10.1016/0168-1591(93)90062-t)); eating less ([Tanaka et al. 2012](https://doi.org/10.2460/javma.240.5.570)); illness: anxious cats that were not stroked fell ill 2.4 times as often as stroked ones ([Gourkow et al. 2014](https://doi.org/10.1016/j.prevetmed.2014.06.005)); using 2.4 for stress 100 against 0 is a guess. The 20, 70 and 50 are uncited: tuning guess. |
+| What stress changes | `sim/stress.js`, `sim/decisions.js`, `sim/movement.js` | from none at 20 to full at 70: hides, no play, looks for food at 50 energy or less; cat flu chance x (0.7 + stress / 100) / 1.01 | cats -3.0 ± 4.7 against the switch at 50 (32 maps) | hiding and less play ([Carlstead et al. 1993](https://doi.org/10.1016/0168-1591(93)90062-t)); eating less ([Tanaka et al. 2012](https://doi.org/10.2460/javma.240.5.570)); illness: anxious cats that were not stroked fell ill 2.4 times as often as stroked ones ([Gourkow et al. 2014](https://doi.org/10.1016/j.prevetmed.2014.06.005)); using 2.4 for stress 100 against 0 is a guess. The 20, 70, and 50 are uncited: tuning guess. |
 
 ### Differences to decide
 

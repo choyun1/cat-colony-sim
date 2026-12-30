@@ -133,7 +133,7 @@ function numbersFor(maps) {
     kittenFates: { 'Grew up': total('grew'), ...kittenGone },
     flows,
     kills: Object.fromEntries(['mouse', 'rat', 'rabbit', 'bird'].map((kind) => [kind, meanWithInterval(maps.map((map) => killsPerCatYear(map, [kind])))])),
-    foodLost: Object.fromEntries([['Raccoons, opossums and skunks', 'raided'], ['Rats', 'ratAte'], ['Spoiled by rain', 'spoiled']].map(([name, key]) => [name, round(total(key) / foodOut)])),
+    foodLost: Object.fromEntries([['Raccoons, opossums, and skunks', 'raided'], ['Rats', 'ratAte'], ['Spoiled by rain', 'spoiled']].map(([name, key]) => [name, round(total(key) / foodOut)])),
     // one point per map and year: [cats on average, food put out per cat a day]
     food: maps.flatMap((map) =>
       map.years.map((_, year) => {

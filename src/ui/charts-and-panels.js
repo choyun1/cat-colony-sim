@@ -484,8 +484,8 @@ export function ui() {
     const shownCarers = (S.carers || []).slice(0, 4);
     $('carenote').textContent = P.care
       ? (S.carers.length > 4 ? 'Showing 4 of ' + S.carers.length + '. ' : '') +
-        'Each lives in the house, fills the bowls on rounds, hand-feeds, and gets to know individual cats.'
-      : 'Caretaker is switched off: bowls refill on their own and nobody hand-feeds.';
+        'Each caretaker lives in the house, fills the bowls on rounds, hand-feeds, and gets to know individual cats.'
+      : 'Caretakers are switched off, so nobody hand-feeds the cats.';
     $('carers').innerHTML = P.care
       ? shownCarers
           .map(cr => {

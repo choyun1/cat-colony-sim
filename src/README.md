@@ -1,11 +1,11 @@
 # Simulator source
 
 The simulator is edited here, in pieces, and built into the single page
-`sim/colony.html` that the browser, the test tools, GitHub Pages and the
+`sim/colony.html` that the browser, the test tools, GitHub Pages, and the
 claude.ai artifact all use.
 
 ```
-npm ci                          # once: installs esbuild, ESLint and Playwright
+npm ci                          # once: installs esbuild, ESLint, and Playwright
 node tools/build.mjs            # rebuild sim/colony.html after any change here
 node tools/build.mjs --check    # does sim/colony.html match src/? (CI runs this)
 ```
@@ -74,19 +74,19 @@ How it is built (`tools/build.mjs`, `tools/lib/source-parts.mjs`):
   after editing one; CI fails if a file drifts from Prettier's format. The
   page template is left as written (`.prettierignore` says why).
 
-`sim/types.js` describes what a cat, a bowl and a caretaker are made of:
-every field, its type and what it means. It holds only comments (JSDoc,
+`sim/types.js` describes what a cat, a bowl, and a caretaker are made of:
+every field, its type, and what it means. It holds only comments (JSDoc,
 which TypeScript's checker can read) and is not in `parts.txt`, so it never
-reaches the page. Update it when you add, rename or remove a field.
+reaches the page. Update it when you add, rename, or remove a field.
 
 `npm run types:check` (also run on every pull request) has TypeScript's
 checker read these descriptions and check the files that opt in. A file opts
 in with the line `// @ts-check` right after its `//#` notes. In those files
-it catches a misspelled cat, bowl or caretaker field, a missing or wrong
+it catches a misspelled cat, bowl, or caretaker field, a missing or wrong
 argument, and a value that may be null used as if it never were. Two limits:
 
 - It does not catch a misspelled counter on the colony state (`S.something`):
-  only the main lists of `S` are described. Wild animals, adopters and dog
+  only the main lists of `S` are described. Wild animals, adopters, and dog
   walkers have only their position described.
 - In a file without `// @ts-check`, nothing is reported. Every file in
   `src/sim/` has it; the ones in `src/ui/` do not.
@@ -104,45 +104,45 @@ the page from top to bottom (the list is at the top of the file).
 | File | What it holds |
 |---|---|
 | `sim/constants.js` | Personality types, world size, time units, all settings (P) and their defaults, toggles, presets, the seeded random generator (SR, setSR, rnd, gauss), small helpers (`$`, clamp) and the speed steps. |
-| `sim/view-hooks.js` | Hooks through which the simulation tells the page about speech bubbles, fight clouds, resizing and repainting; they do nothing until the page fills them in. |
-| `sim/shared-state.js` | The shared variables several files reassign: selected cat (SEL), colony state (S), the flood background, run, speed and busy flags. Each moves into the module that sets it when that file becomes a module. |
-| `sim/map/terrain.js` | Map generation, part 1: road layouts, the height field, streams and roads. |
+| `sim/view-hooks.js` | Hooks through which the simulation tells the page about speech bubbles, fight clouds, resizing, and repainting; they do nothing until the page fills them in. |
+| `sim/shared-state.js` | The shared variables several files reassign: selected cat (SEL), colony state (S), the flood background, run, speed, and busy flags. Each moves into the module that sets it when that file becomes a module. |
+| `sim/map/terrain.js` | Map generation, part 1: road layouts, the height field, streams, and roads. |
 | `sim/map/tiles.js` | Map generation, part 2: each patch built in layers (house, yard, water, woods, feeding stations, fields or lots), and buildMap. Owns the map variables (LY, ROADS, STREAMS, BRIDGES, RM, MM, WM, FM, DG, DGW, DGH, MW, MH, W, H, K). |
-| `sim/routing.js` | Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid and the route cache. |
-| `sim/weather.js` | Weather spells, the climates, seasonal heat, coyote ground, the year clock and day length. |
+| `sim/routing.js` | Geometry helpers and routing around water: map lookups, crossesWater, the A* route grid, and the route cache. |
+| `sim/weather.js` | Weather spells, the climates, seasonal heat, coyote ground, the year clock, and day length. |
 | `sim/spatial-grid.js` | The spatial grid that lets a cat check only what is near it. |
 | `sim/cats.js` | Senses, sleep debt and catnaps, newCat (every field a cat starts with), spawning mice and birds, cat names and life events, and small helpers about cats. |
 | `sim/genetics.js` | Heritable traits, personality type from traits, coat color genes, choosing a father, starvation reserves. |
 | `sim/toms-and-queens.js` | Toms, queens in heat, rival toms, female lines. |
 | `sim/wildlife.js` | Bowl raiders and other predators: starting numbers, where they come from, cover. |
-| `sim/disease-and-life-cycle.js` | Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating and injuries. |
+| `sim/disease-and-life-cycle.js` | Contagious disease (cat flu, FeLV, FIV), body condition and coming into heat, the life-cycle clock (YEAR and ages), nests and litters, mothers defending kittens, play, sleep poses, eating, and injuries. |
 | `sim/names.js` | The names given to people (HUMAN_NAMES) and to cats (CAT_NAMES), and nothing else. |
-| `sim/people.js` | Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes and a memory of cats). |
-| `sim/knowledge.js` | Perches, fences and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
+| `sim/people.js` | Neighbors and their complaints, and makeCarer (one caretaker per patch, with a personality, tastes, and a memory of cats). |
+| `sim/knowledge.js` | Perches, fences, and drinking spots, and what each cat knows of the map: learning places, looking about, exploring, forgetting, finding water. |
 | `sim/rats.js` | Rats: where they live and their nightly foraging (ratStep). |
 | `sim/rabbits.js` | Rabbits: arrivals, daily life, what one is worth, and what becomes of them (rabbitStep, addRabbits). |
 | `sim/caretaker-lives.js` | Caretakers' lives: trips, illness, moving away, replacements (caretakerLifeDay, vacateHouse, leaveForGood). |
 | `sim/trust.js` | Trust between cats and caretakers, and what a caretaker does with a trusting cat (vet, hand TNR, rehoming). |
 | `sim/season-looks.js` | How the land looks through the year in each climate (the LOOKS keyframe table) and woods cover, which the simulation uses for hiding; the page paints the land from the same table. |
-| `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
+| `sim/reset.js` | reset(): seeds the random generator, builds the map, and the starting state S. |
 | `sim/stress.js` | Stress: what raises each cat's level, how it fades, its main cause, and how much more easily a stressed cat catches cat flu. What stressed cats do differently is in `sim/decisions.js` and `sim/movement.js`. |
-| `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
+| `sim/contests.js` | Contest records, harassment, and the range shift, familiarity, and contests over food (hawk-dove). |
 | `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |
 | `sim/movement.js` | Beds, shelter from rain, rescue from water, and moveAround (walking around water). |
-| `sim/resting-spots.js` | How many cats fit at a perch, a tree, a building or beside a friend, and where a cat goes when a spot is full. |
+| `sim/resting-spots.js` | How many cats fit at a perch, a tree, a building, or beside a friend, and where a cat goes when a spot is full. |
 | `sim/step.js` | step(): one tick of the whole world. |
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
-| `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads and buildings into the background; fading from one picture of the land to the next; resizing. |
+| `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads, and buildings into the background; fading from one picture of the land to the next; resizing. |
 | `ui/draw.js` | Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds, and draw(). |
 | `ui/tabs.js` | The tabs under the map, the Map options and Sim options panels, and the chapters of How it works: what is shown and what is hidden. |
 | `ui/reality-check.js` | The reality check: this run beside figures measured in real cats, with their sources. |
 | `ui/charts-and-panels.js` | The labels on the map, the full list of counts, and the cards for cats and caretakers (ui()). |
 | `ui/dashboard.js` | The dashboard's charts (drawCharts()) and the shapes they are made of. |
-| `ui/batch.js` | Skip 10 days, batch runs and A/B comparisons. |
-| `ui/controls.js` | Buttons, sliders and map clicks. |
+| `ui/batch.js` | Skip 10 days, batch runs, and A/B comparisons. |
+| `ui/controls.js` | Buttons, sliders, and map clicks. |
 | `ui/inspect.js` | The inspect pane for the selected cat, info cards, following a cat. |
 | `ui/family.js` | Family tree and female lines over time. |
 | `ui/overlay-controls.js` | Overlay buttons. |
-| `ui/export-and-loop.js` | CSV export, the sim info strip and low-power mode, the animation loop and startup. |
+| `ui/export-and-loop.js` | CSV export, the sim info strip and low-power mode, the animation loop, and startup. |

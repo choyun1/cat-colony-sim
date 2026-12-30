@@ -99,7 +99,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1, 0.5],
     torpor: [0.1, 0, 0, 0.8],
     pred: [1.3, 1.2, 0.9, 0.9],
-    note: 'Cold, snowy winters and warm summers; cats breed spring to early autumn.',
+    note: 'Winters are cold and snowy, and summers are warm. Cats breed from spring to early autumn.',
   },
   'Midwest': {
     cold: [0.004, 0, 0.007, 0.016],
@@ -113,7 +113,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1, 0.45],
     torpor: [0.15, 0, 0, 0.85],
     pred: [1.3, 1.2, 0.9, 0.9],
-    note: 'The coldest, windiest winters and the hottest summers, with heatwaves; cats breed spring to early autumn.',
+    note: 'Winters are cold and windy, and summers are hot, with heatwaves. Cats breed from spring to early autumn.',
   },
   'Mid-Atlantic': {
     cold: [0.002, 0, 0.004, 0.008],
@@ -127,7 +127,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1.05, 0.7],
     torpor: [0, 0, 0, 0.4],
     pred: [1.3, 1.2, 0.9, 0.95],
-    note: 'Mild to cold winters with occasional snow, hot humid summers; a longer breeding season.',
+    note: 'Winters are mild to cold with occasional snow, and summers are hot and humid. The breeding season is longer than farther north.',
   },
   'Mediterranean': {
     cold: [0, 0, 0.001, 0.004],
@@ -141,7 +141,7 @@ export const CLIMS = {
     rats: [1.3, 1.1, 1.1, 1],
     torpor: [0, 0, 0, 0],
     pred: [1.25, 1.15, 1, 1],
-    note: 'Mild wet winters with no snow and hot dry summers; cats breed nearly all year with a winter lull.',
+    note: 'Winters are mild and wet with no snow, and summers are hot and dry. Cats breed nearly all year, with a winter lull.',
   },
   'Pacific Northwest': {
     cold: [0.001, 0, 0.002, 0.005],
@@ -155,7 +155,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1.1, 0.8],
     torpor: [0, 0, 0, 0.3],
     pred: [1.3, 1.2, 0.95, 0.95],
-    note: 'Mild, long, very wet winters with only the odd snow, and dry, warm summers; mostly evergreen.',
+    note: 'Winters are long, mild, and very wet with only the odd snow, and summers are dry and warm. Most trees are evergreen.',
   },
   'Gulf South': {
     cold: [0, 0, 0, 0.002],
@@ -169,7 +169,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1.2, 1.1],
     torpor: [0, 0, 0, 0],
     pred: [1.25, 1.15, 1, 1],
-    note: 'Hot, humid summers with thunderstorms and mild winters; cats breed almost all year.',
+    note: 'Summers are hot and humid with thunderstorms, and winters are mild. Cats breed almost all year.',
   },
   'Desert Southwest': {
     cold: [0, 0, 0, 0.003],
@@ -183,7 +183,7 @@ export const CLIMS = {
     rats: [1.2, 1, 1.1, 1],
     torpor: [0, 0, 0, 0.1],
     pred: [1.2, 1.1, 1, 1],
-    note: 'Very hot, dry summers with a short stormy monsoon and cool, dry winters; water is the hard part.',
+    note: 'Summers are very hot and dry with a short, stormy monsoon, and winters are cool and dry. Water is scarce.',
   },
 };
 /** @type {Record<string, string>} */
