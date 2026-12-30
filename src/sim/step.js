@@ -172,7 +172,7 @@ import {
   updateBowls,
 } from './caretaker-lives.js';
 import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
-import { stressEvent, stressFriendsOf, updateStress } from './stress.js';
+import { coyoteStress, stressEvent, stressFriendsOf, updateStress } from './stress.js';
 import { woodsCover } from './season-looks.js';
 import { standing, resolveContest } from './contests.js';
 import { choose } from './decisions.js';
@@ -864,6 +864,7 @@ function updateCoyotes(isNight, dayShare, tileCount) {
   // off it (it looks again every 5 ticks), and heads home at 2.4 when fed,
   // when its visit is over (coyote.until), at dawn, or when coyotes are turned off.
   for (const coyote of S.coys) {
+    coyote.chase = null; // the cat it is after this tick
     let goalX = coyote.wx,
       goalY = coyote.wy,
       speed = 1.6;
@@ -948,6 +949,7 @@ function updateCoyotes(isNight, dayShare, tileCount) {
       // tuning guesses); a mouse 40% of the time, which scares mice within 50
       // px, otherwise it jumps up to 25 px away.
       if (target) {
+        if (isCat) coyote.chase = target;
         goalX = target.x;
         goalY = target.y;
         speed = 2.9;
@@ -4424,7 +4426,7 @@ function reactToThreats(c, move, isNight) {
           move.speed = 0;
           break;
         }
-        stressEvent(c, 'coyote');
+        coyoteStress(c, coyote.chase === c);
         const refugeSpot = refuge(c, Math.min(160, dist * 1.2));
         if (refugeSpot) {
           move.x = refugeSpot[0];

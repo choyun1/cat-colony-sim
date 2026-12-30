@@ -1,0 +1,98 @@
+32 maps; before, after, after minus before (mean ± standard error, paired by map); * 2 or more SE
+  average stress                    31.39    31.43   +0.034 ± 0.276
+  stress points from coyotes         1.62     1.61   -0.019 ± 0.101
+  stress points from crowding        4.83     4.88   +0.046 ± 0.072
+  % time stressed (50+)              6.82     6.73   -0.091 ± 0.361
+  adults killed by coyotes/100 ad-yr     1.77     1.88   +0.103 ± 0.245
+  % of rest out of sight            66.27    66.57   +0.298 ± 0.284
+  % time out of sight               48.38    48.58   +0.197 ± 0.255
+  % time playing                     0.88     0.87   -0.011 ± 0.028
+  tag games per cat-yr              88.90    89.59   +0.697 ± 3.871
+  meals per cat-day                  1.63     1.62   -0.010 ± 0.009
+  energy                            57.50    57.32   -0.175 ± 0.454
+  body condition, adults             1.01     1.01   -0.003 ± 0.003
+  % adult time thin                  5.90     6.28   +0.379 ± 0.316
+  flu cases per weaned cat-yr        0.67     0.66   -0.013 ± 0.013
+  mammals per cat-yr                18.82    18.32   -0.506 ± 0.506
+  birds per cat-yr                   2.94     2.83   -0.113 ± 0.073
+  fights per cat-yr                  1.99     2.05   +0.059 ± 0.055
+  adult deaths/100 ad-yr            21.86    21.75   -0.111 ± 0.737
+  adults starved/100 ad-yr           4.67     4.51   -0.152 ± 0.496
+  adults left/100 ad-yr             22.81    23.61   +0.807 ± 1.333
+  births per adult-yr                1.23     1.24   +0.003 ± 0.028
+  kitten deaths/100 born            62.69    61.57   -1.115 ± 0.885
+  kittens starved/100 born           7.12     6.95   -0.163 ± 0.619
+  cats, average                     94.03    95.43   +1.399 ± 1.694
+  cats, end                         98.03    98.16   +0.125 ± 7.525
+Farmstead
+  average stress                    30.47    29.75   -0.715 ± 0.678
+  stress points from coyotes         1.34     0.96   -0.382 ± 0.278
+  % time stressed (50+)              5.14     3.93   -1.213 ± 1.024
+  % of rest out of sight            72.94    72.46   -0.479 ± 0.870
+  % time playing                     0.89     0.95   +0.067 ± 0.052
+  energy                            57.59    58.89   +1.297 ± 1.090
+  % adult time thin                  5.44     5.82   +0.376 ± 0.646
+  flu cases per weaned cat-yr        0.63     0.61   -0.023 ± 0.034
+  adult deaths/100 ad-yr            20.00    18.85   -1.147 ± 1.481
+  adults starved/100 ad-yr           4.66     4.06   -0.597 ± 1.334
+  cats, average                     78.43    82.75   +4.316 ± 4.990
+  cats, end                         65.00    79.00   +14.000 ± 18.774
+Suburban edge
+  average stress                    31.95    32.80   +0.853 ± 0.668
+  stress points from coyotes         3.80     3.98   +0.180 ± 0.228
+  % time stressed (50+)              9.14     9.99   +0.851 ± 0.686
+  % of rest out of sight            78.46    79.64   +1.177 ± 0.618
+  % time playing                     0.95     0.83   -0.114 ± 0.072
+  energy                            58.06    56.43   -1.627 ± 0.893
+  % adult time thin                  4.48     5.25   +0.767 ± 0.655
+  flu cases per weaned cat-yr        0.60     0.57   -0.025 ± 0.030
+  adult deaths/100 ad-yr            19.06    21.14   +2.079 ± 1.356
+  adults starved/100 ad-yr           2.11     3.25   +1.139 ± 1.090
+  cats, average                     82.13    83.27   +1.143 ± 2.396
+  cats, end                         92.88    66.00   -26.875 ± 13.413 *
+Industrial lot
+  average stress                    29.83    29.97   +0.142 ± 0.294
+  stress points from coyotes         1.36     1.49   +0.127 ± 0.158
+  % time stressed (50+)              4.85     4.98   +0.130 ± 0.301
+  % of rest out of sight            65.63    65.73   +0.100 ± 0.231
+  % time playing                     0.83     0.82   -0.009 ± 0.018
+  energy                            56.13    55.99   -0.144 ± 0.363
+  % adult time thin                  6.61     6.76   +0.151 ± 0.383
+  flu cases per weaned cat-yr        0.58     0.60   +0.014 ± 0.008
+  adult deaths/100 ad-yr            23.00    23.72   +0.725 ± 1.760
+  adults starved/100 ad-yr           5.16     4.40   -0.760 ± 0.774
+  cats, average                     72.06    71.01   -1.051 ± 2.175
+  cats, end                         67.88    79.50   +11.625 ± 5.441 *
+Old city
+  average stress                    33.33    33.19   -0.142 ± 0.424
+  stress points from coyotes         0.00     0.00   +0.000 ± 0.000
+  % time stressed (50+)              8.17     8.04   -0.131 ± 0.625
+  % of rest out of sight            48.03    48.43   +0.395 ± 0.171 *
+  % time playing                     0.86     0.87   +0.014 ± 0.051
+  energy                            58.20    57.98   -0.226 ± 0.962
+  % adult time thin                  7.07     7.30   +0.223 ± 0.859
+  flu cases per weaned cat-yr        0.86     0.85   -0.017 ± 0.026
+  adult deaths/100 ad-yr            25.37    23.27   -2.099 ± 0.998 *
+  adults starved/100 ad-yr           6.73     6.34   -0.390 ± 0.677
+  cats, average                    143.51   144.70   +1.187 ± 3.657
+  cats, end                        166.38   168.12   +1.750 ± 17.036
+By stress level (pooled over maps, no standard error)
+  before
+    under 20    8.5% of time | of rest out of sight 77.9% | playing 1.79% | energy 65.5 | thin 0.7%
+    20 to 35   60.2% of time | of rest out of sight 61.1% | playing 1.05% | energy 60.4 | thin 3.9%
+    35 to 50   24.1% of time | of rest out of sight 63.2% | playing 0.36% | energy 52.2 | thin 9.4%
+    50 to 70    6.5% of time | of rest out of sight 61.0% | playing 0.12% | energy 46.2 | thin 15.3%
+    70 and up   0.8% of time | of rest out of sight 51.9% | playing 0.00% | energy 40.6 | thin 25.7%
+  after
+    under 20    8.4% of time | of rest out of sight 77.8% | playing 1.76% | energy 65.2 | thin 0.8%
+    20 to 35   60.6% of time | of rest out of sight 61.2% | playing 1.04% | energy 60.1 | thin 4.1%
+    35 to 50   23.9% of time | of rest out of sight 64.8% | playing 0.35% | energy 52.1 | thin 9.8%
+    50 to 70    6.3% of time | of rest out of sight 63.1% | playing 0.11% | energy 45.7 | thin 16.5%
+    70 and up   0.7% of time | of rest out of sight 55.4% | playing 0.00% | energy 38.9 | thin 27.9%
+By stress level, after minus before, paired by map (mean ± standard error)
+    35 to 50   % playing                -0.012 ± 0.012 (32 maps)
+    35 to 50   % of rest out of sight   +0.491 ± 0.401 (32 maps)
+    35 to 50   energy                   -0.147 ± 0.357 (32 maps)
+    50 to 70   % playing                -0.023 ± 0.013 (32 maps)
+    50 to 70   % of rest out of sight   +0.446 ± 0.517 (32 maps)
+    50 to 70   energy                   -0.372 ± 0.402 (32 maps)

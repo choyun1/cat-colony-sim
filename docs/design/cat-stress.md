@@ -121,7 +121,8 @@ quarters when the resting level came in, because the room above it is 75 points 
 | Event | Points | Support |
 |---|---|---|
 | Caught in a trap, or taken to the vet | +30 | handling, Carlstead 1993 |
-| Chased by a dog, or ran from a coyote it noticed (see "What a review found") | +22 | no study of cats and predators found |
+| Chased by a dog or a coyote | +22 | no study of cats and predators found |
+| Ran from a coyote that was not after it (was +22; changed 2026-12-30, see "What came of it") | +8 | direction only: [Hammerschlag et al. 2017](https://doi.org/10.1002/ecy.2049), fur seals and sharks, abstract |
 | Lost a fight | +18 | fighting and cortisol go together, Finkler & Terkel 2010 |
 | Its best friend died or left | +11 | weak: owners' reports, Greene & Vonk 2024 |
 | Backed down over food | +4 | as for fights |
@@ -333,3 +334,8 @@ play. They hide only a little more, because most cats already rested out of sigh
 
 **2026-12-30, gradual effects:** the effects no longer switch on at 50. They build up from 20 to 70, and
 eating is put off until 50 energy instead of 60. See `docs/design/gradual-stress.md`.
+
+**2026-12-30, coyotes:** Cho chose to test fewer points for seeing a coyote than for being chased by one, and
+then to build it: 8 against 22. Over 32 maps x 6 years, average stress went from 33.7 to 31.4 (-2.3 ± 0.6) and
+time at 50 or more from 11.9% to 6.7%. Cat numbers (+4.1 ± 4.0) and deaths did not change measurably. See
+`notes/2026-12-30-coyote-sighting-points.md`.

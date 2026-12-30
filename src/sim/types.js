@@ -579,8 +579,9 @@
  *   level, from resting out of sight and from resting beside a friend or family
  * @property {number} nerve 0 to 1, drawn anew every quarter of a day; the cat
  *   keeps out of sight while the effect of its stress is above it
- * @property {Partial<Record<StressEvent, number>>} last tick when each kind of
- *   event last counted
+ * @property {Partial<Record<StressEvent | 'coyoteChase', number>>} last
+ *   tick when each kind of event last counted; coyoteChase is the tick of the
+ *   last coyote event that was a chase
  */
 
 /**

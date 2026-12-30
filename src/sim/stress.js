@@ -47,12 +47,18 @@ const EVENT_POINTS = {
   trap: 30, // caught in a trap
   vet: 30, // carried off to the vet or to be neutered
   dog: 22, // chased by a dog
-  coyote: 22, // ran from a coyote
+  coyote: 22, // ran from a coyote that was after it
   fight: 18, // lost a fight
   friend: 11, // its best friend died or left
   food: 4, // backed down over food
   person: 4, // a shy cat ran from a person
 };
+// Points for running from a coyote that is not after this cat. No study of cats
+// and coyotes was found. In fur seals, stress hormones followed how often
+// sharks attacked, not how many were around (Hammerschlag et al. 2017). The 8
+// is a guess, between running from a person and losing a fight
+// (notes/2026-12-30-coyote-sighting-points.md).
+const COYOTE_SEEN_POINTS = 8;
 // The same kind of event counts at most once in this long, so that one long
 // chase is one event.
 const EVENT_GAP = DAY / 4;
@@ -104,10 +110,11 @@ export const wantsToHide = cat => stressEffect(cat) > cat.stress.nerve;
 // stress / 100, so a cat at 100 is 2.4 times as likely to catch it as one at 0.
 // The direction is supported: anxious shelter cats that were not stroked were 2.4
 // times as likely to fall ill as those that were (Gourkow et al. 2014). They
-// did not compare stress levels, so using 2.4 for the whole scale is a guess. Divided by its value at the
-// average level on the 32 test maps, so that the amount of cat flu stays about
-// the same and moves toward stressed cats. Kittens not yet weaned have no stress.
-const AVERAGE_STRESS = 34;
+// did not compare stress levels, so using 2.4 for the whole scale is a guess.
+// Divided by its value at the average level on the 32 test maps, so that the
+// amount of cat flu stays about the same and moves toward stressed cats.
+// Kittens not yet weaned have no stress.
+const AVERAGE_STRESS = 31;
 /** @param {Cat} cat */
 export const stressIllnessFactor = cat =>
   cat.age < WEAN_A ? 1 : (0.7 + cat.stress.level / 100) / (0.7 + AVERAGE_STRESS / 100);
@@ -167,6 +174,24 @@ export function stressEvent(cat, event) {
   if (cat.age < WEAN_A || (before != null && S.tick - before < EVENT_GAP)) return;
   last[event] = S.tick;
   addStress(cat, event, EVENT_POINTS[event]);
+}
+
+// A cat ran from a coyote. Within EVENT_GAP it counts once: fewer points if the
+// coyote was not after this cat, topped up to those of a chase if one comes
+// after it.
+/**
+ * @param {Cat} cat
+ * @param {boolean} chased
+ */
+export function coyoteStress(cat, chased) {
+  const { last } = cat.stress,
+    before = last.coyote,
+    recent = before != null && S.tick - before < EVENT_GAP;
+  if (cat.age < WEAN_A || (recent && (!chased || last.coyoteChase === before))) return;
+  if (!recent) last.coyote = S.tick;
+  if (chased) last.coyoteChase = last.coyote;
+  const points = chased ? EVENT_POINTS.coyote : COYOTE_SEEN_POINTS;
+  addStress(cat, 'coyote', recent ? points - COYOTE_SEEN_POINTS : points);
 }
 
 // Out of sight: in a building, brush pile or hedge, at a tree, or in the
