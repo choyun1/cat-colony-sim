@@ -682,6 +682,10 @@
  * @property {boolean | null} amb whether it got close without being noticed;
  *   null while farther than 24 px from the prey
  * @property {Prey | null} ign prey it gave up on
+ * @property {{ prey: Prey, until: number } | undefined} funHunt the hunt for
+ *   fun it is on, and the tick when it gives up
+ * @property {number | undefined} nextFunHunt tick when it next feels like
+ *   hunting for fun
  * @property {[number, number, number] | undefined} huntSpot where it last
  *   caught a mouse or rat: x, y, and how good the spot is, up to 3
  *

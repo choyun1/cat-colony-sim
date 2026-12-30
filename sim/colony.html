@@ -1954,7 +1954,7 @@ canvas.line-chart {
       <p><b>Fat and breeding.</b> A cat that keeps eating past full stores the surplus as fat, up to half again its normal reserves. How far past full it eats depends on the food: kibble and scraps are dense and tasty enough to override a full stomach, while a full cat that catches a mouse usually eats a little and leaves the rest lying there, where rats, raccoons, opossums, foxes or coyotes soon find it. Neutered cats burn less and eat more, so a well-fed neutered colony fattens up; a hunting colony stays lean. Fat is a buffer for hard times, but carrying it costs energy and makes a cat slower, a clumsier pouncer and worse at dodging cars. A pregnant queen that eats well stores up to 1.4 times normal reserves and draws on them while she nurses. Queens come into heat at a daily rate set by season and climate (often in spring, rarely in autumn, almost never in a cold winter; much of the year in a Mediterranean climate), and a thin queen is less likely to come into heat and has smaller litters.</p>
     </details>
     <details><summary>Hunting rhythms</summary>
-      <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; a hungry cat goes after prey much more than a fed one does; they see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
+      <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; a hungry cat goes after prey much more than a fed one does. Fed cats also hunt for fun: about once a day on average, a fed, healthy adult feels like hunting and goes for the nearest prey it notices, if there is any. Playful cats feel it more often and cautious ones less, so a typical Gremlin gets the urge about twice a day and a typical Hider about once in four days. Cats see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
     </details>
     <details><summary>Bowl raiders</summary>
       <p><b>Bowl raiders.</b> Raccoons, opossums and skunks (switch them off with Bowl raiders) come out at dusk from the woods, raccoons also from the scraps, and make for any bowl or scrap point that still has food in it, eating until full or until about half the night has passed, then heading home. Raccoons take over a bowl: cats keep clear, and one that won't give way gets wounded, while kittens can be killed. Opossums are mostly tolerated and end up sharing; only cautious cats avoid them. Cats give skunks a wide berth; one that gets too close is sprayed, and for a while no other cat will groom it or sleep next to it. Like the coyotes, their numbers grow when they eat well and shrink when they don't. A caretaker whose bowls get raided often starts taking them in at dusk, the standard advice, which starves the raiders out over the following weeks. There are none in the old city.</p>
@@ -4567,7 +4567,9 @@ canvas.line-chart {
       carryP: void 0,
       carryKind: void 0,
       badW: void 0,
-      vocT: void 0
+      vocT: void 0,
+      funHunt: void 0,
+      nextFunHunt: void 0
     };
     c.G = genes || founderGenes(type);
     c.tr = express(c);
@@ -8226,7 +8228,25 @@ canvas.line-chart {
     });
     return seen;
   }
-  var FED_HUNTING = 0.1;
+  var FED_HUNTING = 0.03;
+  var FUN_HUNT_REACH = 200;
+  var FUN_HUNT_LASTS = 300;
+  var funHuntDrive = (cat) => (0.5 + cat.tr.play) * (1.25 - cat.tr.cau) / 0.8062;
+  var feelsLikeHunting = (cat, wetness) => cat.age >= ADULT && cat.E >= 35 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.5 && !cat.nestPos && cat.wound < 0.3 && S.tick >= (cat.nextFunHunt || 0);
+  function nearestPrey(cat, night2) {
+    const sight = sightRange(cat, night2), hearing = hearingRange(cat);
+    let nearest = null, nearestDistance = Infinity;
+    near(preyGrid, cat.x, cat.y, FUN_HUNT_REACH, (p, d2) => {
+      const d = Math.sqrt(d2);
+      if (d >= nearestDistance || p === cat.ign || p.hid || p.gone || p.grown || p.big) return;
+      const noticedWithin = p.bird ? night2 ? hearing : sight : p.run ? Math.max(sight, hearing * 1.5) : stillPreyRange(cat, night2, p);
+      if (d > noticedWithin || inRoad(p.x, p.y)) return;
+      if (crossesRoad(cat.x, cat.y, p.x, p.y) || crossesWater(cat.x, cat.y, p.x, p.y)) return;
+      nearest = p;
+      nearestDistance = d;
+    });
+    return nearest;
+  }
   var NURSE_ENERGY = 30;
   function choose(cat, night2) {
     if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= 0.3 && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
@@ -8420,6 +8440,19 @@ canvas.line-chart {
     }
     if (sleepDebt(cat) > 0.5 && cat.E > 25 && cat.age >= WEAN_A && !cat.nestPos && (cat.hyd ?? 1) >= 0.3 && napTry(cat))
       return;
+    if (cat.funHunt && S.tick < cat.funHunt.until && !cat.funHunt.prey.gone) {
+      if (cat.tgt && cat.tgt.k === "prey" && cat.tgt.p === cat.funHunt.prey) return;
+    }
+    if (feelsLikeHunting(cat, wetness)) {
+      const prey = nearestPrey(cat, night2);
+      if (prey) {
+        cat.funHunt = { prey, until: S.tick + FUN_HUNT_LASTS };
+        cat.nextFunHunt = S.tick + rnd(0.5, 1.5) * DAY / funHuntDrive(cat);
+        cat.tgt = { k: "prey", p: prey, x: prey.x, y: prey.y };
+        S.funHunts = (S.funHunts || 0) + 1;
+        return;
+      }
+    }
     if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * TICK_SCALE) {
       let best2 = null, bs = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {

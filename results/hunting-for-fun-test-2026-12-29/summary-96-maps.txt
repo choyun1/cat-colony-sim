@@ -1,0 +1,52 @@
+all 96
+  birds                  27.6     28.2  +0.6 ± 0.8
+  mammals               177.0    187.9  +10.8 ± 4.2 *
+  cats avg              100.7     97.7  -3.0 ± 1.9
+  cats end              112.3    111.6  -0.8 ± 4.2
+  adult deaths/100       19.6     20.2  +0.6 ± 0.6
+  starved/100             4.2      4.4  +0.1 ± 0.4
+  cars/100                3.8      3.9  +0.1 ± 0.2
+  left/100               22.1     22.3  +0.3 ± 0.9
+  mice                  118.4    116.2  -2.2 ± 1.5
+  fun birds               0.0      9.0  +9.0 ± 0.5 *
+  fun mammals             0.0     61.7  +61.7 ± 3.3 *
+  tries/day               0.0      0.5  +0.5 ± 0.0 *
+Farmstead 24
+  birds                  30.9     29.3  -1.6 ± 1.7
+  mammals               232.1    241.6  +9.5 ± 11.5
+  cats avg               82.1     83.1  +1.0 ± 4.8
+  adult deaths/100       17.0     17.4  +0.4 ± 1.0
+  starved/100             2.9      2.7  -0.2 ± 0.7
+  fun birds               0.0      6.8  +6.8 ± 0.4 *
+  fun mammals             0.0     77.9  +77.9 ± 2.7 *
+Suburban edge 24
+  birds                  30.3     27.6  -2.7 ± 0.9 *
+  mammals               210.7    220.8  +10.1 ± 6.9
+  cats avg               90.1     84.6  -5.4 ± 3.2
+  adult deaths/100       17.1     17.5  +0.4 ± 1.6
+  starved/100             3.2      2.6  -0.7 ± 0.5
+  fun birds               0.0      6.2  +6.2 ± 0.3 *
+  fun mammals             0.0     77.2  +77.2 ± 2.9 *
+Industrial lot 24
+  birds                  40.3     38.0  -2.3 ± 1.8
+  mammals               257.7    277.7  +20.0 ± 10.6
+  cats avg               85.9     80.0  -5.9 ± 4.2
+  adult deaths/100       21.5     21.9  +0.4 ± 1.1
+  starved/100             4.1      4.5  +0.4 ± 0.9
+  fun birds               0.0      6.7  +6.7 ± 0.3 *
+  fun mammals             0.0     81.2  +81.2 ± 3.3 *
+Old city 24
+  birds                   9.0     17.9  +8.9 ± 0.4 *
+  mammals                 7.6     11.3  +3.8 ± 0.5 *
+  cats avg              144.5    142.9  -1.7 ± 2.9
+  adult deaths/100       22.6     23.9  +1.2 ± 0.8
+  starved/100             6.7      7.7  +1.0 ± 0.7
+  fun birds               0.0     16.3  +16.3 ± 0.3 *
+  fun mammals             0.0     10.6  +10.6 ± 0.5 *
+Bully    fun hunts per cat-day 0.32, fun kills per cat a year 41
+Gremlin  fun hunts per cat-day 0.75, fun kills per cat a year 118
+Bold     fun hunts per cat-day 0.42, fun kills per cat a year 57
+Mellow   fun hunts per cat-day 0.42, fun kills per cat a year 56
+Loner    fun hunts per cat-day 0.24, fun kills per cat a year 32
+Hider    fun hunts per cat-day 0.18, fun kills per cat a year 22
+share by type, before/after: Bully 17.2/16.9 Gremlin 9.0/8.6 Bold 27.5/28.6 Mellow 9.3/10.0 Loner 16.7/17.5 Hider 20.4/18.4

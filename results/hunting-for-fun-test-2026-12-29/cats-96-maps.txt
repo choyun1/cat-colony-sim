@@ -1,0 +1,18 @@
+96 maps
+  cats avg                     100.7    97.7  -3.0 ± 1.9
+  cats avg Farmstead            82.1    83.1  +1.0 ± 4.8
+  cats avg Industrial lot       85.9    80.0  -5.9 ± 4.2
+  cats avg Old city            144.5   142.9  -1.7 ± 2.9
+  cats avg Suburban edge        90.1    84.6  -5.4 ± 3.2
+  cats year 1                   55.0    54.4  -0.5 ± 0.7
+  cats year 2                   90.2    87.5  -2.7 ± 2.3
+  cats year 3                  111.7   107.1  -4.7 ± 3.1
+  cats year 4                  114.6   108.6  -6.0 ± 3.6
+  cats year 5                  116.1   112.3  -3.8 ± 3.7
+  cats year 6                  113.4   112.5  -0.9 ± 3.8
+  maps with crMoved/crQuit       0.3     0.3  +0.0 ± 0.1
+  litters/intact female-yr       1.4     1.4  -0.0 ± 0.0
+  intact share of adults %      26.1    25.8  -0.3 ± 0.5
+  kitten deaths/100 born        60.9    60.6  -0.3 ± 0.4
+  adopted per 100 ad-yr         11.2    11.6  +0.4 ± 0.3
+  extinct                        0.0     0.0  +0.0 ± 0.0
