@@ -9940,7 +9940,8 @@ canvas.line-chart {
     }
     if (S.traps.length) S.traps = S.traps.filter((trap) => !trap.done);
     if (S.held.length) {
-      S.cats = S.cats.filter((cat) => !cat.held);
+      S.held = S.held.filter((stay) => !stay.c.dead);
+      S.cats = S.cats.filter((cat) => !cat.held || cat.dead);
       for (const stay of S.held)
         if (S.tick >= stay.until) {
           const cat = stay.c;
