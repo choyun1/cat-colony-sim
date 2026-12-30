@@ -1,7 +1,7 @@
 # Refactor the simulator into modules and publish it on GitHub Pages
 
-Design note, 2026-12-20. Status: **answered** (see the end); work in
-progress.
+Design note, 2026-12-20. Status: **answered** and built (see
+the end).
 
 ## In short
 
@@ -422,3 +422,31 @@ Today 7 papers are cited in the code and most rates have no source.
 - 2026-12-22: GitHub Pages now publishes every merge to `main` by itself
   (Cho's choice), replacing the pinned version of decision 10.
   `.github/pages-version` can still hold it at an older commit.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review.
+Nothing it found changes a decision. The text above is left as it was written, so read it with these
+corrections. Scripts: `results/design-note-reviews-2026-12-30/refactor-and-pages/`.
+
+1. **Matching traces do not prove that behavior is identical.** They prove it for what the traced
+   cases reach. PR 9 changed 2 of 32 maps and no trace, and a tiny change to the breeding rate
+   failed no case (`notes/NOTES.md`).
+2. **The Classic map was not traced during the refactor.** The case with that name ran on an
+   industrial patch until 2026-12-22. The review compared the real Classic map across PRs 10 to 17
+   and 30 to 31, and every hash was the same.
+3. **The tests differ from the plan.** Traces are taken every 5 days, not every day, and there is no
+   final snapshot. The planned fuzz check that cats add up was never written, and a death counted
+   twice was found only on 2026-12-30.
+4. **"Completes the citation audit" goes too far.** Every area was reviewed, but some constants were
+   grouped with "see code" or not listed, such as the 8 days over which past contests fade.
+5. **The simulation touched the page in more places than one.** `reset()` resized the canvas,
+   `step()` repainted it, and four places read the woods cover from the drawing code. PR 17 fixed
+   this.
+6. **The recovered v74 holds up as far as tested.** On 8 maps for one year, cats, mice, FeLV cases,
+   and average age match the saved v74 runs exactly.
+7. **Small errors:** 19 of the 59 long lines were JavaScript, not all. The drawing code was about 68
+   KB, not 73. The built page is committed, unlike decision 3 says.
+
+**Not verified:** exp5 after year 1, and the GitHub Pages settings.

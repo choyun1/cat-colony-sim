@@ -203,3 +203,36 @@ everywhere), on a copy. Two details were settled while building it:
 change: cats on average +1.8 ± 2.3 (32 maps x 6 years). The bigger colonies
 in Old city and less summer hunger expected above did not show clearly in
 the counts. See `notes/2026-12-24-feeding-by-colony-size.md`.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+arithmetic and the measured tables came out the same. The text above is left as it was written, so
+read it with these corrections. Scripts: `results/design-note-reviews-2026-12-30/caretaker-food/`.
+
+1. **The survey's large feeders fed several places, not one colony.** Those with 55 cats used 3.8
+   places on average, a mean of 413 m from home (Gunther 2016, Table 1). As a group they fed 1,869
+   cats at 128 places, about 15 per place. The sim uses the curve for one colony of 30 to 98 cats,
+   which goes beyond the survey. This also weakens the "3.8 places" argument for more bowls in one
+   colony.
+2. **The rule feeds less in summer, the season it was meant to help.** Shy and nesting cats are seen
+   less then: with 75 cats present, caretakers saw 57 a week in summer and 71 in winter. By the
+   formula that is 1.05 against 1.25 times a normal fill, about 16% less, before the winter extra.
+   Whether to change this is for Cho to decide.
+3. **"The colonies barely change" holds only for the default settings.** On 6 Old city maps without
+   neutering, a later test gave 158 cats with this rule and 128 without it (+30 ± 8;
+   `notes/2026-12-27-neutering-with-old-feeding.md`). The 32-map test also raised the highest count
+   by 10.1 ± 3.8.
+4. **Small colonies got less food mostly because of the season,** not because bowls were still full.
+   More was left before a refill at 45 to 59 cats (1,621) than at 30 to 44 (1,526). Maps start in
+   spring with about 36 cats, so in a rerun of 8 maps for a year, 70 of the 73 days under 45 cats
+   were in spring, which has no seasonal extra. The first table therefore mixes size with season.
+5. **One number has no source.** "Starvation rose by 7.4 deaths per 100 adult-years" without illness
+   is in no saved result or note, so it should not be relied on.
+6. **"Leftovers per cat also fell" means leftovers fed to cats,** not food left uneaten.
+
+**Changed since:** big colonies now get up to 4 bowls (2026-12-27), industrial lots always have 4
+(2026-12-29), and a caretaker who takes over keeps the last one's amount (2026-12-29).
+
+**Not verified:** the Alley Cat Allies guide, and "food once fell to 16%".

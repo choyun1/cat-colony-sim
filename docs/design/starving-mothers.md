@@ -168,3 +168,35 @@ Cho chose to test the recommended options, then to put them in the sim. Options
 
 Full tables: `notes/2026-12-27-mothers-eat-first.md`. The neutering comparison
 with Miller 2014 has not been rerun.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. All
+eleven trial rows and both final tests came out the same. The text above is left as it was written,
+so read it with these corrections. Scripts:
+`results/design-note-reviews-2026-12-30/starving-mothers/`.
+
+1. **The recommended change harmed kittens in the trial, and the note does not say so.** With
+   changes 2 and 3 together, kittens starved rose from 2.8 to 5.0 per 100 born (+2.2 ± 0.8), and
+   kitten deaths from 69.7 to 72.5 (+2.8 ± 0.6). This was known before the decision and should have
+   been in it. The final test found the same (kittens starved +5.7 ± 1.7). Cho saw the higher kitten
+   starvation on 2026-12-27 and left it as it is.
+2. **The final test had other costs that are missing here:** males starved +3.5 ± 1.5 per 100 a
+   year, all kitten deaths +5.2 ± 2.4 per 100 born, and adults leaving +8.6 ± 3.4 per 100. They are
+   in `notes/2026-12-27-mothers-eat-first.md`.
+3. **"What nursing costs a sim mother is about right" compares unlike things.** The formula's 257
+   kcal is for milk alone, about 100% on top of normal. The sim's 81 also holds the birth, nest
+   moves, and chases; its milk is 16 a day, about 39% on top. The textbook gives 2.3 to 5 times the
+   resting need, against 1.4 to 1.6 for other adults. So the sim may charge too little for milk.
+   That is for Cho to decide.
+4. **"Fixing the mothers alone does not lower starvation" is too strong.** The change was -4.9 ± 3.1
+   per 100 females, so no clear fall was found, but a large one is not ruled out.
+5. **Wrong or mixed numbers:** "20 of 48 adult deaths" should be 22.3 of 49.6. The 90 kcal is for
+   mothers with their kittens and the 229 for the mother alone, so they are not one series.
+
+**Changed since:** the neutering comparison was rerun
+(`notes/2026-12-27-neutering-three-landscapes.md`), and industrial lots always have 4 bowls
+(2026-12-29).
+
+**Not verified:** the journal article with the FEDIAF formula, and the papers the textbook cites.

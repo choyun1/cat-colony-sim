@@ -233,3 +233,33 @@ real suburban cats rely on people.
   age and older replacement toms merged in, 11 of 32 prey-only colonies die
   out against 15 on main, which could be chance. Cats on average rise by
   3.6 ± 0.9. Fed maps, Old city included, show no clear change.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+time budget and the number of colonies that died out came out the same. The text above is left as it
+was written, so read it with these corrections. Scripts:
+`results/design-note-reviews-2026-12-30/prey-only-hunting/`.
+
+1. **"64 hunting ticks per kill" is wrong. It is about 96.** The script counted every hunt whose
+   target was gone, including birds that flew off, and credited each cat chasing the same mouse. A
+   rerun of the six maps gives the same 3,452 such endings but only 2,296 kills. So 7.5 kills a day
+   needed about 723 ticks, more than the 600-tick day, not 480. Without switching it is about 57
+   ticks per kill, not 38, and hunting 40% of the day gives about 4.2 kills, not 6.3. "Close to
+   break-even" does not hold. The "64 to 59" in `notes/NOTES.md` should be about 96 to 88.
+2. **"So the sim is wrong here" does not follow.** Liberg's figure is cats per area, and the note
+   never checked the size of a map. `docs/design/rabbits.md` did later: at a guessed 2 to 4
+   hectares, a patch would hold 0.1 to 0.2 cats. It also found that 74% of these cats' energy came
+   from garbage. So Liberg does not support the aim that few or no rural colonies die out.
+3. **Most time-outs are missed pounces, not long chases.** Only 25 of 1,731 lasted over 80 ticks.
+   Each miss adds 25 to the chase counter, and 83% had at least two misses. Decision 4 should have
+   considered pounce success.
+4. **"About 1 to 4 cats" are averages that include dead colonies.** The 18 surviving rural maps
+   ended with 1 to 8 cats.
+5. **Smaller:** the median of 85 px is the distance when a hunt starts, not when it ends. "37 a day
+   die of other causes against 12 caught" is year 1; over six years it is 38.5 and 4.0.
+
+**Changed since:** a day is 1,200 ticks (2026-12-22).
+
+**Not verified:** the full text of Fugazza 2021. The 20-day trials were not rerun.

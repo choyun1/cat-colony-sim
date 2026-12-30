@@ -193,3 +193,33 @@ approved everything with three changes, which replace the text above:
   that gets away stays out of reach for half a day.
 
 Results: `notes/NOTES.md`, 2026-12-22.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+arithmetic, Flux's figures, and the saved catch rates came out the same. The text above is left as
+it was written, so read it with these corrections. Scripts:
+`results/design-note-reviews-2026-12-30/rabbits/`.
+
+1. **George 1974 can be read, and it gives a much higher catch rate.** Three fed farm cats in
+   Illinois caught 46.5 young cottontails a year together, 15.5 each, at 165 g on average (Table 3,
+   [scan](https://archive.org/download/biostor-197658/biostor-197658.pdf)). The author doubled the
+   logged catches to allow for missed ones, so 7.75 each were seen. The sim's cats catch 2.0 to 2.4
+   a year (200 maps, 2026-12-30). It is one site, three related cats, and cottontails were very
+   common there. If the sim's cats caught every young rabbit they would reach only 3.2 to 3.6, so a
+   higher rate needs more rabbits too. This reopens decision 5, option C, and is for Cho to decide.
+2. **At George's rate rabbits give 1.4 energy a day,** about 5% of what a cat uses, not 0.3 "at the
+   most". In the prey-only test they gave 0.5 to 1.0.
+3. **"Made no clear difference" holds only for the final count.** With mice worth double, there were
+   2.14 ± 0.64 more adults on average in years 2 and 3, from 3.25. Together with no leaving from
+   hunger it was +3.84 ± 0.59, a run the note does not report. Garbage is still the largest effect.
+4. **Young rabbits may grow faster than here.** The Kansas study gives 200 to 300 g at 4 to 6 weeks,
+   against 150 to 200 g in the guide used above, so they may be small enough to catch for a shorter
+   time.
+5. **"Whose catches were all written down" is wrong.** Flux says 320 rodent kills may have been
+   missed.
+
+**Changed since:** a day is 1,200 ticks (2026-12-22). Rates per day are the same.
+
+**Not verified:** the North Carolina guide and the full text of Parmalee 1953.
