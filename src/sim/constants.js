@@ -274,3 +274,11 @@ export function mulberry(seed) {
 }
 // how fast the simulation runs, in steps per frame, for the Speed slider
 export const SPEEDS = [0.5, 1, 3, 8, 20];
+
+// How long a cat, mouse, or rabbit stands still after running from something,
+// in ticks (0.75 s on screen at 20 ticks a second). Without it an animal
+// forgot the danger as soon as it was out of range, turned back toward it, and
+// ran again, several times a second. That animals wait after a flight before
+// they go on is known; the length is a guess, chosen for how it looks
+// (notes/2026-12-30-animals-dithering.md).
+export const PAUSE = 15;
