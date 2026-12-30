@@ -1,0 +1,65 @@
+
+ALL trap 0.2, vet 0.3, dog 1.1, coyote 3.1, fight 1.4, friend 0.3, food 1.0, person 1.0, arrival 0.4, crowd 5.1 | ease hidden 4.0, friend 1.3
+  all                avg 33.6 ge50 0.114 lt20 0.084
+  Bully              avg 34.0 ge50 0.091 lt20 0.020
+  male intact        avg 39.3 ge50 0.204 lt20 0.044
+  female intact      avg 35.8 ge50 0.144 lt20 0.060
+  Gremlin            avg 26.5 ge50 0.020 lt20 0.166
+  Bold               avg 29.1 ge50 0.048 lt20 0.121
+  Mellow             avg 28.0 ge50 0.060 lt20 0.236
+  Loner              avg 41.9 ge50 0.228 lt20 0.004
+  Hider              avg 41.6 ge50 0.246 lt20 0.013
+  male neutered      avg 30.6 ge50 0.072 lt20 0.126
+  female neutered    avg 30.7 ge50 0.068 lt20 0.114
+
+Farmstead trap 0.2, vet 0.2, dog 0.0, coyote 2.7, fight 1.3, friend 0.3, food 1.0, person 1.1, arrival 0.5, crowd 4.9 | ease hidden 4.6, friend 1.4
+  all                avg 31.2 ge50 0.081 lt20 0.133
+  Bully              avg 32.0 ge50 0.057 lt20 0.022
+  male intact        avg 36.4 ge50 0.150 lt20 0.071
+  female intact      avg 33.2 ge50 0.098 lt20 0.096
+  Gremlin            avg 24.7 ge50 0.015 lt20 0.240
+  Bold               avg 26.4 ge50 0.028 lt20 0.214
+  Mellow             avg 25.4 ge50 0.035 lt20 0.322
+  Loner              avg 38.9 ge50 0.155 lt20 0.008
+  Hider              avg 38.4 ge50 0.179 lt20 0.026
+  male neutered      avg 27.9 ge50 0.048 lt20 0.205
+  female neutered    avg 28.5 ge50 0.049 lt20 0.177
+
+Suburban edge trap 0.3, vet 0.2, dog 0.6, coyote 7.8, fight 1.0, friend 0.3, food 0.9, person 1.1, arrival 0.5, crowd 5.1 | ease hidden 5.3, friend 1.3
+  all                avg 36.2 ge50 0.176 lt20 0.101
+  Bully              avg 34.8 ge50 0.120 lt20 0.030
+  male intact        avg 41.8 ge50 0.267 lt20 0.047
+  female intact      avg 40.4 ge50 0.252 lt20 0.061
+  Gremlin            avg 26.3 ge50 0.026 lt20 0.224
+  Bold               avg 30.4 ge50 0.081 lt20 0.160
+  Mellow             avg 29.9 ge50 0.100 lt20 0.269
+  Loner              avg 46.5 ge50 0.347 lt20 0.004
+  Hider              avg 46.0 ge50 0.349 lt20 0.009
+  male neutered      avg 32.4 ge50 0.115 lt20 0.156
+  female neutered    avg 32.0 ge50 0.109 lt20 0.148
+
+Industrial lot trap 0.3, vet 0.3, dog 0.6, coyote 4.9, fight 1.3, friend 0.3, food 1.0, person 1.2, arrival 0.5, crowd 4.1 | ease hidden 4.1, friend 1.1
+  all                avg 34.3 ge50 0.135 lt20 0.093
+  Bully              avg 34.1 ge50 0.100 lt20 0.024
+  male intact        avg 38.8 ge50 0.210 lt20 0.062
+  female intact      avg 36.7 ge50 0.168 lt20 0.064
+  Gremlin            avg 26.3 ge50 0.024 lt20 0.195
+  Bold               avg 29.0 ge50 0.057 lt20 0.151
+  Mellow             avg 28.7 ge50 0.074 lt20 0.233
+  Loner              avg 43.4 ge50 0.273 lt20 0.003
+  Hider              avg 43.2 ge50 0.283 lt20 0.011
+  male neutered      avg 30.7 ge50 0.083 lt20 0.144
+  female neutered    avg 31.8 ge50 0.097 lt20 0.120
+
+Old city trap 0.2, vet 0.3, dog 2.2, coyote 0.0, fight 1.7, friend 0.3, food 1.1, person 0.8, arrival 0.3, crowd 5.8 | ease hidden 3.0, friend 1.4
+  all                avg 33.3 ge50 0.091 lt20 0.044
+  Bully              avg 34.5 ge50 0.086 lt20 0.010
+  female intact      avg 34.6 ge50 0.105 lt20 0.037
+  male intact        avg 39.9 ge50 0.198 lt20 0.016
+  Gremlin            avg 27.8 ge50 0.017 lt20 0.074
+  Bold               avg 29.8 ge50 0.040 lt20 0.060
+  Mellow             avg 28.6 ge50 0.046 lt20 0.139
+  Loner              avg 40.4 ge50 0.186 lt20 0.002
+  Hider              avg 40.0 ge50 0.205 lt20 0.007
+  female neutered    avg 30.5 ge50 0.042 lt20 0.056
+  male neutered      avg 31.3 ge50 0.059 lt20 0.055

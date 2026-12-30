@@ -561,6 +561,27 @@
  */
 
 /**
+ * Something that happens to a cat and stresses it (sim/stress.js).
+ * @typedef {'trap' | 'vet' | 'dog' | 'coyote' | 'fight' | 'friend' | 'food'
+ *   | 'person'} StressEvent
+ * @typedef {StressEvent | 'arrival' | 'crowd'} StressCause arrival: new to the
+ *   map; crowd: resting among cats that are not its friends
+ */
+
+/**
+ * A cat's stress (sim/stress.js).
+ * @typedef {object} Stress
+ * @property {number} level 0 fully relaxed to 100: the resting level, plus
+ *   from, less ease; the resting level until the cat is weaned
+ * @property {Record<StressCause, number>} from points above the resting
+ *   level, by cause
+ * @property {{ hidden: number, friend: number }} ease points below the resting
+ *   level, from resting out of sight and from resting beside a friend or family
+ * @property {Partial<Record<StressEvent, number>>} last tick when each kind of
+ *   event last counted
+ */
+
+/**
  * A cat (S.cats). Made by newCat in sim/cats.js, which creates every field
  * at birth: a cat never gains a field later.
  * @typedef {object} Cat
@@ -675,6 +696,9 @@
  * @property {number} fiv FIV: tick when infected, as for felv; 0 if not
  * @property {boolean} vacc vaccinated
  * @property {boolean | null} shel its home gives shelter
+ *
+ * Stress
+ * @property {Stress} stress
  *
  * Hunting
  * @property {number} sk hunting skill, 0 to 1

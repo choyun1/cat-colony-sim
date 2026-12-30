@@ -234,7 +234,8 @@ match, which proves that it moved nothing.
 
 ## What levels to expect
 
-**Made before the resting level, with the larger points.** Step 1's measured levels replace it.
+**Made before the resting level, with the larger points.** Step 1's measured levels, under "What
+came of it", replace it.
 
 A hand estimate from the newest 32-map test (`results/four-bowls-industrial-2026-12-29`, 6 years,
 579,000 adult-days), not a simulation. It assumes average caution, half of each day under cover
@@ -278,3 +279,11 @@ baseline.
 
 - **Other feelings.** Happiness or loneliness have much less to measure them by.
 - **Trust in people.** It stays as it is, and could get its own bar without changing behavior.
+
+## What came of it
+
+**2026-12-30:** Cho approved step 1, and asked for a resting level that stress can go below and
+a check on grooming (PR 129). Step 1 moved nothing else. Over 32 maps x 6 years the average is
+33.7 ± 0.9: Farmstead 30.7, Old city 33.3, Industrial lot 33.7, Suburban edge 37.0. Cats spend
+12% of their time at 50 or more and 10% under 20. Resting among cats that are not friends adds
+the most, not chases as estimated above. See `notes/2026-12-30-stress-level.md`.

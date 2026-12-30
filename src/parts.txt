@@ -20,6 +20,7 @@ sim/caretaker-lives.js
 sim/trust.js
 sim/season-looks.js
 sim/reset.js
+sim/stress.js
 sim/contests.js
 sim/decisions.js
 sim/resting-spots.js

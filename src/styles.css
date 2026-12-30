@@ -485,6 +485,12 @@ td i {
   font-variant-numeric: tabular-nums;
 }
 
+#insp .need-note {
+  margin: 0 0 2px 76px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
 #insp .facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

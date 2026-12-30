@@ -125,6 +125,7 @@ the page from top to bottom (the list is at the top of the file).
 | `sim/trust.js` | Trust between cats and caretakers, and what a caretaker does with a trusting cat (vet, hand TNR, rehoming). |
 | `sim/season-looks.js` | How the land looks through the year in each climate (the LOOKS keyframe table) and woods cover, which the simulation uses for hiding; the page paints the land from the same table. |
 | `sim/reset.js` | reset(): seeds the random generator, builds the map and the starting state S. |
+| `sim/stress.js` | Stress: what raises each cat's level, how it fades, and its main cause. Nothing cats do depends on it yet. |
 | `sim/contests.js` | Contest records, harassment and the range shift, familiarity, and contests over food (hawk-dove). |
 | `sim/decisions.js` | choose(): what a cat does next, from what it can sense and remember. |
 | `sim/movement.js` | Beds, shelter from rain, rescue from water, and moveAround (walking around water). |

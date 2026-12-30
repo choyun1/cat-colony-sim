@@ -491,6 +491,12 @@ td i {
   font-variant-numeric: tabular-nums;
 }
 
+#insp .need-note {
+  margin: 0 0 2px 76px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
 #insp .facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1911,6 +1917,9 @@ canvas.line-chart {
     <details><summary>Sleep</summary>
       <p><b>Sleep.</b> Every cat builds up sleep pressure while awake (kittens faster) and naps when it's high, most readily around midday and least at dawn and dusk; hunger keeps a cat up and wakes it. A sleeping cat burns less energy, but its senses are dulled to about a third, so a coyote gets much closer before it's noticed. Where to sleep is a choice: sociable cats curl up next to sleeping friends, forming piles that keep them warmer and deepen their friendships; cautious cats prefer a tree, a shed or a hedgerow; others just sleep at home. Only so many fit: two on a perch or at a tree, five in any other group, with mothers and their kittens not counted. A cat that finds a spot full tries the next one. A cat waking in a pile can wake its neighbors. Mice nest in cover through the day, where they're much harder to find, and come out at night.</p>
       <p><b>Naps and sleep debt.</b> Wakefulness in the cat's panel runs down as sleep pressure builds, and the cat beds down when it's tired enough and has eaten enough, nap times depending on the time of day. A cat that is hungry, or busy, naps instead: an hour or two dozing on a wall, under cover or near home. A cat kept up past empty builds a sleep debt, shown in hours; after the first six hours it hunts worse, notices cars and predators later, moves a little slower and is quicker to fight. Sleep pays the debt back first, so a worn-out cat sleeps longer when it finally gets the chance. Sleep is cheap: a sleeping cat burns well under half the energy of one that's up and about.</p>
+    </details>
+    <details><summary>Stress</summary>
+      <p><b>Stress.</b> Each weaned cat has a stress level from 0 (fully relaxed) to 100, shown in its panel with what most of it comes from; the bar turns red at 50. When nothing happens it settles at a resting level of 25. It jumps when the cat is trapped or carried off to the vet or to be neutered (30 points), chased by a dog or runs from a coyote (22), loses a fight (18), loses its best friend (11), backs down over food or, if shy, runs from a person (4 each). The same kind of event counts at most once in six hours, and cautious cats react more: a Hider gets about two and a half times the points of a Gremlin. A cat new to the map starts at 60. Resting beside cats that are neither friends nor family raises it slowly, most for unsociable cats. What is above the resting level falls by half every three days, or every day while the cat rests out of sight. In relaxed surroundings stress sinks below the resting level: by up to 15 points for resting out of sight and 10 for resting beside a friend or family, less if cats it is not friends with are close and bother it. Grooming does not calm a cat here, because no study was found that measured it. Studies of cats support what raises and lowers stress, but the points are guesses, and for now stress changes nothing that cats do. The dashboard (Behavior) shows the colony's average.</p>
     </details>
     <details><summary>Play and hunting skill</summary>
       <p><b>Play and hunting skill.</b> Every cat has its own hunting skill. Adults start anywhere from clumsy to expert; kittens are born nearly hopeless. Skill shifts the odds of a pounce landing by up to about 20 points either way, and it grows with practice: a little from every pounce, more from a catch. Kittens also learn by sticking near their mother (faster if she's a good hunter) and by playing. Play is mostly for the young: kittens play about three times as often as adults, and by type Gremlins are the most playful and Hiders the least. A cat that's fed, awake and dry may start a game of chase with a friend, a sibling or another youngster, the two swapping who chases whom each time one catches the other, or it bats a leaf around on its own. Play burns energy, builds hunting skill and friendship, and makes a cat sleepy, so a worn-out player often flops down for a nap right where it is. How a cat sleeps depends on warmth: curled tight in the cold (which saves a little heat), a loaf when it's mild, and sprawled out flat when it's warm, around midday, in a shed, or after a good play; cats in a pile curl up.</p>
@@ -3758,6 +3767,389 @@ canvas.line-chart {
     if (carer.log.length > 7) carer.log.pop();
   }
 
+  // colony:sim/contests.js
+  var standing = (cat, other) => {
+    const record2 = cat.rec && cat.rec.get(other.id);
+    if (!record2) return 0;
+    const age = S.tick - record2.t;
+    return age > 8 * DAY ? 0 : (record2.w - record2.l) * (1 - age / (8 * DAY));
+  };
+  var noteWin = (winner, loser, amount) => {
+    if (!winner.rec) winner.rec = /* @__PURE__ */ new Map();
+    if (!loser.rec) loser.rec = /* @__PURE__ */ new Map();
+    const winnerRecord = winner.rec.get(loser.id) || { w: 0, l: 0, t: 0 }, loserRecord = loser.rec.get(winner.id) || { w: 0, l: 0, t: 0 };
+    winnerRecord.w += amount;
+    winnerRecord.t = S.tick;
+    loserRecord.l += amount;
+    loserRecord.t = S.tick;
+    winner.rec.set(loser.id, winnerRecord);
+    loser.rec.set(winner.id, loserRecord);
+    {
+      const ticksSinceLast = S.tick - (loser.hsT || S.tick);
+      loser.hs = (loser.hs || 0) * Math.exp(-ticksSinceLast / (HARASS_FADE_DAYS * DAY)) + amount;
+      loser.hsT = S.tick;
+      loser.hsM = Math.max(loser.hsM || 0, loser.hs);
+      const weight = amount / (loser.hs || 1);
+      loser.hwx = loser.hwx == null ? winner.x : loser.hwx * (1 - weight) + winner.x * weight;
+      loser.hwy = loser.hwy == null ? winner.y : loser.hwy * (1 - weight) + winner.y * weight;
+      if (loser.hs >= HARASS_THRESHOLD && !(loser.moveOffT > S.tick))
+        loser.pushedOut = winner;
+    }
+    stressEvent(loser, amount >= 1 ? "fight" : "food");
+    if (amount >= 1) loser.avoid = { id: winner.id, until: S.tick + 2 * DAY };
+  };
+  var HARASS_THRESHOLD = 2;
+  var HARASS_FADE_DAYS = 10;
+  var familiar = (a, b) => clamp((S.tick - Math.max(a.joinT || 0, b.joinT || 0)) / (5 * DAY), 0, 1);
+  function resolveContest(group, prize) {
+    const fightCost = P.cost * prize;
+    S.contests++;
+    S.win.prize += prize;
+    S.all.prize += prize;
+    const hawks = [], doves = [];
+    for (const cat of group) {
+      let escalateChance = cat.tr.esc * (cat.neut ? 0.6 : 1);
+      {
+        let bestFriendship = 0;
+        for (const other of group)
+          if (other !== cat) bestFriendship = Math.max(bestFriendship, friend(cat, other));
+        escalateChance *= 1 - 0.4 * bestFriendship;
+      }
+      {
+        const hunger = desperation(cat);
+        escalateChance += (1 - escalateChance) * hunger * (0.15 + 0.6 * (1 - cat.tr.cau));
+      }
+      if (cat.fem && cat.litter && litterOf(cat).some((kitten) => kitten.age < WEAN_A))
+        escalateChance += (1 - escalateChance) * 0.4;
+      if (P.hier) {
+        let topDominance = -1e9;
+        for (const other of group)
+          if (other !== cat) topDominance = Math.max(topDominance, other.dom);
+        if (cat.dom < topDominance - 1) escalateChance *= cat.tr.learn;
+      }
+      {
+        let worstStanding = 0, leastFamiliar = 1, strangerPresent = 0;
+        for (const other of group)
+          if (other !== cat) {
+            worstStanding = Math.min(worstStanding, standing(cat, other));
+            const familiarity = familiar(cat, other);
+            leastFamiliar = Math.min(leastFamiliar, familiarity);
+            if (familiarity < 0.3) strangerPresent = 1;
+          }
+        if (worstStanding <= -1) escalateChance *= 0.12 + 0.5 * desperation(cat);
+        escalateChance *= 1 - 0.55 * leastFamiliar;
+        if (strangerPresent) escalateChance = Math.min(1, escalateChance * 1.4);
+      }
+      escalateChance = Math.min(1, escalateChance * (1 + 0.3 * tiredness(cat)));
+      (SR() < escalateChance ? hawks : doves).push(cat);
+    }
+    S.hawkSum += hawks.length;
+    const lose = (amount) => {
+      S.win.lost += amount;
+      S.all.lost += amount;
+    };
+    if (!hawks.length) {
+      for (const cat of group) {
+        gain(cat, prize / group.length);
+        logEvent(cat, "share", null, "shared");
+      }
+      for (let i = 0; i < group.length; i++)
+        for (let j = i + 1; j < group.length; j++) bump(group[i], group[j], 0.12);
+      return;
+    }
+    if (hawks.length === 1) {
+      const bully = hawks[0];
+      if (P.ally && doves.length >= 2) {
+        const coalition = doves.filter((dove) => {
+          let bestFriendship = 0;
+          for (const other of doves)
+            if (other !== dove) bestFriendship = Math.max(bestFriendship, friend(dove, other));
+          return bestFriendship > 0.2 && SR() < (0.25 + 0.75 * bestFriendship) * (1 - dove.tr.cau * 0.4);
+        });
+        const coalitionStrength = coalition.reduce((sum2, cat) => sum2 + fightAbility(cat), 0), coalitionWinChance = coalitionStrength / (coalitionStrength + fightAbility(bully) * 1.4);
+        if (coalition.length >= 2 && coalitionWinChance > 0.5) {
+          S.fights++;
+          addNoise(bully.x, bully.y, 6);
+          view.scuffle([bully, ...coalition]);
+          if (SR() < coalitionWinChance) {
+            S.coalWin++;
+            coalition.forEach(
+              (cat) => logEvent(
+                cat,
+                "ally",
+                "Stood up to " + catName(bully) + " with " + coalition.filter((other) => other !== cat).map(catName).join(", ") + ", and won",
+                "allyWin"
+              )
+            );
+            logEvent(
+              bully,
+              "ganged",
+              "Got driven off by " + coalition.length + " cats ganging up",
+              "lost"
+            );
+            coalition.forEach((cat) => {
+              gain(cat, prize / coalition.length);
+              cat.dom += 0.5;
+            });
+            hurt(bully, fightCost, prize);
+            stressEvent(bully, "fight");
+            bully.dom -= 1;
+            lose(fightCost);
+            for (let i = 0; i < coalition.length; i++)
+              for (let j = i + 1; j < coalition.length; j++) bump(coalition[i], coalition[j], 0.15);
+          } else {
+            S.coalLoss++;
+            coalition.forEach(
+              (cat) => logEvent(
+                cat,
+                "ally",
+                "Stood up to " + catName(bully) + " with " + coalition.filter((other) => other !== cat).map(catName).join(", ") + ", and lost",
+                "allyLoss"
+              )
+            );
+            logEvent(
+              bully,
+              "ganged",
+              "Beat off " + coalition.length + " cats ganging up on " + (bully.fem ? "her" : "him"),
+              "won"
+            );
+            gain(bully, prize);
+            bully.dom += 1;
+            coalition.forEach((cat) => {
+              hurt(cat, fightCost / coalition.length, prize);
+              stressEvent(cat, "fight");
+              cat.dom -= 0.7;
+            });
+            lose(fightCost);
+          }
+          return;
+        }
+      }
+      gain(bully, prize);
+      bully.dom += 0.25;
+      doves.forEach((dove) => {
+        dove.dom -= 0.15;
+        noteWin(bully, dove, 0.5);
+        logEvent(dove, "backed", "Backed down and let " + catName(bully) + " take a meal", "backed");
+      });
+      logEvent(
+        bully,
+        "took",
+        "Took a meal by pushing " + doves.length + (doves.length > 1 ? " cats" : " cat") + " aside",
+        "took"
+      );
+      return;
+    }
+    S.fights++;
+    addNoise(hawks[0].x, hawks[0].y, 6);
+    for (const hawk of hawks) view.say(hawk, "hiss");
+    view.scuffle(hawks);
+    let totalWeight = 0;
+    const winWeights = hawks.map((hawk) => {
+      const weight = Math.exp(2.2 * fightAbility(hawk) + 0.15 * hawk.dom);
+      totalWeight += weight;
+      return weight;
+    });
+    let remaining = SR() * totalWeight, winner = hawks[hawks.length - 1];
+    for (let i = 0; i < hawks.length; i++) {
+      remaining -= winWeights[i];
+      if (remaining <= 0) {
+        winner = hawks[i];
+        break;
+      }
+    }
+    gain(winner, prize);
+    winner.dom += 1;
+    const losers = hawks.filter((hawk) => hawk !== winner);
+    logEvent(winner, "fw", "Won a fight against " + losers.map(catName).join(", "), "won");
+    losers.forEach((loser) => logEvent(loser, "fl", "Lost a fight to " + catName(winner), "lost"));
+    for (const loser of losers) {
+      hurt(loser, fightCost, prize);
+      bite(winner, loser);
+      loser.dom -= 1;
+      lose(fightCost);
+      noteWin(winner, loser, 1);
+    }
+  }
+
+  // colony:sim/toms-and-queens.js
+  var isTom = (cat) => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
+  var sameLine = (a, b) => a.line != null && a.line === b.line;
+  function pickDadFrom(mother) {
+    const dads = mother.dads || [];
+    if (!dads.length) {
+      const outsideType = Math.floor(rnd(0, 6));
+      return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
+    }
+    let totalMatings = dads.reduce((sum2, [, matings]) => sum2 + matings, 0), remaining = SR() * totalMatings;
+    for (const [tom, matings] of dads) {
+      remaining -= matings;
+      if (remaining <= 0) return tom;
+    }
+    return dads[0][0];
+  }
+  function tomFight(toms, queen) {
+    addNoise(toms[0].x, toms[0].y, 5);
+    const fighters = toms.filter(
+      (tom) => SR() < (tom.tr.esc * 1.3 + 0.15 * desperation(tom)) * (toms.some((rival) => rival !== tom && standing(tom, rival) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((rival) => rival !== tom).map((rival) => familiar(tom, rival))))
+    );
+    for (const tom of fighters) view.say(tom, "yowl");
+    S.tomFights = (S.tomFights || 0) + 1;
+    if (fighters.length < 2) {
+      const bold = fighters[0];
+      if (bold) {
+        queen.suitors.set(bold, (queen.suitors.get(bold) || 0) + 2);
+        for (const tom of toms)
+          if (tom !== bold) {
+            tom.court = null;
+            tom.courtCool = S.tick + clockTicks(200);
+            logEvent(tom, "tomback", "Backed off from another tom over a queen");
+          }
+      }
+      return;
+    }
+    view.scuffle(fighters);
+    let totalWeight = 0;
+    const winWeights = fighters.map((tom) => {
+      const weight = Math.exp(2.2 * fightAbility(tom) + 0.15 * tom.dom);
+      totalWeight += weight;
+      return weight;
+    });
+    let remaining = SR() * totalWeight, winner = fighters[0];
+    for (let i = 0; i < fighters.length; i++) {
+      remaining -= winWeights[i];
+      if (remaining <= 0) {
+        winner = fighters[i];
+        break;
+      }
+    }
+    queen.suitors.set(winner, (queen.suitors.get(winner) || 0) + 4);
+    winner.dom += 0.5;
+    logEvent(winner, "tomwin", "Won a fight with another tom over " + catName(queen), "won");
+    for (const loser of fighters)
+      if (loser !== winner) {
+        hurt(loser, 2 * BOUT, BOUT);
+        bite(winner, loser);
+        loser.dom -= 0.5;
+        noteWin(winner, loser, 1);
+        loser.court = null;
+        loser.courtCool = S.tick + clockTicks(300);
+        logEvent(loser, "tomloss", "Lost a fight with " + catName(winner) + " over a queen", "lost");
+      }
+  }
+
+  // colony:sim/stress.js
+  var RESTING_STRESS = 25;
+  var EASE_HIDDEN = 15;
+  var EASE_FRIEND = 10;
+  var EASE_HALVING_DAYS = 1;
+  var EVENT_POINTS = {
+    trap: 30,
+    // caught in a trap
+    vet: 30,
+    // carried off to the vet or to be neutered
+    dog: 22,
+    // chased by a dog
+    coyote: 22,
+    // ran from a coyote
+    fight: 18,
+    // lost a fight
+    friend: 11,
+    // its best friend died or left
+    food: 4,
+    // backed down over food
+    person: 4
+    // a shy cat ran from a person
+  };
+  var EVENT_GAP = DAY / 4;
+  var ARRIVAL_STRESS = 60;
+  var CROWD_POINTS_PER_DAY = 15;
+  var CROWD_RADIUS = 30;
+  var FRIENDSHIP = 0.15;
+  var HALVING_DAYS = 3;
+  var HALVING_DAYS_HIDDEN = 1;
+  var UPDATE_EVERY = 10;
+  var LEFT = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS * DAY));
+  var LEFT_HIDDEN = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS_HIDDEN * DAY));
+  var EASE_LEFT = 0.5 ** (UPDATE_EVERY / (EASE_HALVING_DAYS * DAY));
+  var STRESSED = 50;
+  function newStress(fromOutside) {
+    const arrival = fromOutside ? ARRIVAL_STRESS - RESTING_STRESS : 0;
+    return {
+      level: RESTING_STRESS + arrival,
+      from: {
+        trap: 0,
+        vet: 0,
+        dog: 0,
+        coyote: 0,
+        fight: 0,
+        friend: 0,
+        food: 0,
+        person: 0,
+        arrival,
+        crowd: 0
+      },
+      ease: { hidden: 0, friend: 0 },
+      last: {}
+    };
+  }
+  function addStress(cat, cause, points) {
+    const { stress } = cat, added = Math.min(Math.max(0, 100 - stress.level), points * (0.5 + cat.tr.cau));
+    stress.level += added;
+    stress.from[cause] += added;
+  }
+  function stressEvent(cat, event) {
+    const { last } = cat.stress, before = last[event];
+    if (cat.age < WEAN_A || before != null && S.tick - before < EVENT_GAP) return;
+    last[event] = S.tick;
+    addStress(cat, event, EVENT_POINTS[event]);
+  }
+  var hidden = (cat) => inShed(cat.x, cat.y) || atTree(cat.x, cat.y) || inPile(cat.x, cat.y) || inWoods(cat.x, cat.y) || inHedge(cat.x, cat.y);
+  function updateStress(cat) {
+    if ((S.tick + cat.id) % UPDATE_EVERY !== 0 || cat.age < WEAN_A) return;
+    const { stress } = cat, { from, ease } = stress, resting = (cat.sleep || !cat.moving) && !cat.inTrap, outOfSight = resting && hidden(cat);
+    let friends = 0, others = 0;
+    if (resting)
+      near(catGrid, cat.x, cat.y, CROWD_RADIUS, (other) => {
+        if (other === cat || other.dead || other.age < WEAN_A) return;
+        if (friend(cat, other) >= FRIENDSHIP || sameLine(cat, other)) friends++;
+        else others++;
+      });
+    const bother = clamp((1 - cat.tr.soc) / 2, 0, 1) * Math.min(1, others / 2);
+    const easeHidden = outOfSight ? EASE_HIDDEN * (1 - bother) : 0, easeFriend = friends ? EASE_FRIEND * (1 - bother) : 0;
+    ease.hidden = easeHidden + (ease.hidden - easeHidden) * EASE_LEFT;
+    ease.friend = easeFriend + (ease.friend - easeFriend) * EASE_LEFT;
+    const left = outOfSight ? LEFT_HIDDEN : LEFT;
+    let level = RESTING_STRESS - ease.hidden - ease.friend;
+    for (const cause of Object.keys(from))
+      level += from[cause] *= left;
+    stress.level = level;
+    if (bother) addStress(cat, "crowd", CROWD_POINTS_PER_DAY / DAY * UPDATE_EVERY * bother);
+  }
+  function stressFriendsOf(gone) {
+    for (const cat of S.cats) {
+      const friendship = friend(cat, gone);
+      if (cat.dead || friendship <= FRIENDSHIP || cat.mom === gone || gone.mom === cat) continue;
+      const closer = S.cats.some(
+        (other) => other !== gone && other.mom !== cat && cat.mom !== other && friend(cat, other) > friendship
+      );
+      if (!closer) stressEvent(cat, "friend");
+    }
+  }
+  function mainStressCause(cat) {
+    let main = null, most = 0;
+    for (const cause of Object.keys(cat.stress.from))
+      if (cat.stress.from[cause] > most) {
+        most = cat.stress.from[cause];
+        main = cause;
+      }
+    return main;
+  }
+  function averageStress(cats) {
+    const weaned = cats.filter((cat) => cat.age >= WEAN_A);
+    return weaned.length ? weaned.reduce((total, cat) => total + cat.stress.level, 0) / weaned.length : null;
+  }
+
   // colony:sim/trust.js
   var trustCap = (cat) => Math.min(1, 0.3 + 1.1 * cat.tr.tame);
   var carerOf = (cat) => S.carers && S.carers[tileOf(cat.hx ?? cat.x, cat.hy ?? cat.y)];
@@ -3820,6 +4212,7 @@ canvas.line-chart {
           why: "vet"
         });
         cat.held = true;
+        stressEvent(cat, "vet");
         logEvent(cat, "vet", carer.name + " took " + (cat.fem ? "her" : "him") + " to the vet");
         caretakerLog(carer, "Took " + catName(cat) + " to the vet");
         return false;
@@ -3842,6 +4235,7 @@ canvas.line-chart {
           why: "hand"
         });
         cat.held = true;
+        stressEvent(cat, "vet");
         logEvent(
           cat,
           "handtnr",
@@ -4522,6 +4916,8 @@ canvas.line-chart {
       hero: false,
       line: 0,
       wound: 0,
+      stress: newStress(!genes && S.tick > 0),
+      // a cat without parents came from outside
       G: null,
       tr: null,
       cg: null,
@@ -4690,274 +5086,6 @@ canvas.line-chart {
   var friend = (a, b) => a.fr.get(b.id) || 0;
   var TYPE_PLAYFULNESS = [0.25, 1, 0.6, 0.45, 0.2, 0.15];
 
-  // colony:sim/contests.js
-  var standing = (cat, other) => {
-    const record2 = cat.rec && cat.rec.get(other.id);
-    if (!record2) return 0;
-    const age = S.tick - record2.t;
-    return age > 8 * DAY ? 0 : (record2.w - record2.l) * (1 - age / (8 * DAY));
-  };
-  var noteWin = (winner, loser, amount) => {
-    if (!winner.rec) winner.rec = /* @__PURE__ */ new Map();
-    if (!loser.rec) loser.rec = /* @__PURE__ */ new Map();
-    const winnerRecord = winner.rec.get(loser.id) || { w: 0, l: 0, t: 0 }, loserRecord = loser.rec.get(winner.id) || { w: 0, l: 0, t: 0 };
-    winnerRecord.w += amount;
-    winnerRecord.t = S.tick;
-    loserRecord.l += amount;
-    loserRecord.t = S.tick;
-    winner.rec.set(loser.id, winnerRecord);
-    loser.rec.set(winner.id, loserRecord);
-    {
-      const ticksSinceLast = S.tick - (loser.hsT || S.tick);
-      loser.hs = (loser.hs || 0) * Math.exp(-ticksSinceLast / (HARASS_FADE_DAYS * DAY)) + amount;
-      loser.hsT = S.tick;
-      loser.hsM = Math.max(loser.hsM || 0, loser.hs);
-      const weight = amount / (loser.hs || 1);
-      loser.hwx = loser.hwx == null ? winner.x : loser.hwx * (1 - weight) + winner.x * weight;
-      loser.hwy = loser.hwy == null ? winner.y : loser.hwy * (1 - weight) + winner.y * weight;
-      if (loser.hs >= HARASS_THRESHOLD && !(loser.moveOffT > S.tick))
-        loser.pushedOut = winner;
-    }
-    if (amount >= 1) loser.avoid = { id: winner.id, until: S.tick + 2 * DAY };
-  };
-  var HARASS_THRESHOLD = 2;
-  var HARASS_FADE_DAYS = 10;
-  var familiar = (a, b) => clamp((S.tick - Math.max(a.joinT || 0, b.joinT || 0)) / (5 * DAY), 0, 1);
-  function resolveContest(group, prize) {
-    const fightCost = P.cost * prize;
-    S.contests++;
-    S.win.prize += prize;
-    S.all.prize += prize;
-    const hawks = [], doves = [];
-    for (const cat of group) {
-      let escalateChance = cat.tr.esc * (cat.neut ? 0.6 : 1);
-      {
-        let bestFriendship = 0;
-        for (const other of group)
-          if (other !== cat) bestFriendship = Math.max(bestFriendship, friend(cat, other));
-        escalateChance *= 1 - 0.4 * bestFriendship;
-      }
-      {
-        const hunger = desperation(cat);
-        escalateChance += (1 - escalateChance) * hunger * (0.15 + 0.6 * (1 - cat.tr.cau));
-      }
-      if (cat.fem && cat.litter && litterOf(cat).some((kitten) => kitten.age < WEAN_A))
-        escalateChance += (1 - escalateChance) * 0.4;
-      if (P.hier) {
-        let topDominance = -1e9;
-        for (const other of group)
-          if (other !== cat) topDominance = Math.max(topDominance, other.dom);
-        if (cat.dom < topDominance - 1) escalateChance *= cat.tr.learn;
-      }
-      {
-        let worstStanding = 0, leastFamiliar = 1, strangerPresent = 0;
-        for (const other of group)
-          if (other !== cat) {
-            worstStanding = Math.min(worstStanding, standing(cat, other));
-            const familiarity = familiar(cat, other);
-            leastFamiliar = Math.min(leastFamiliar, familiarity);
-            if (familiarity < 0.3) strangerPresent = 1;
-          }
-        if (worstStanding <= -1) escalateChance *= 0.12 + 0.5 * desperation(cat);
-        escalateChance *= 1 - 0.55 * leastFamiliar;
-        if (strangerPresent) escalateChance = Math.min(1, escalateChance * 1.4);
-      }
-      escalateChance = Math.min(1, escalateChance * (1 + 0.3 * tiredness(cat)));
-      (SR() < escalateChance ? hawks : doves).push(cat);
-    }
-    S.hawkSum += hawks.length;
-    const lose = (amount) => {
-      S.win.lost += amount;
-      S.all.lost += amount;
-    };
-    if (!hawks.length) {
-      for (const cat of group) {
-        gain(cat, prize / group.length);
-        logEvent(cat, "share", null, "shared");
-      }
-      for (let i = 0; i < group.length; i++)
-        for (let j = i + 1; j < group.length; j++) bump(group[i], group[j], 0.12);
-      return;
-    }
-    if (hawks.length === 1) {
-      const bully = hawks[0];
-      if (P.ally && doves.length >= 2) {
-        const coalition = doves.filter((dove) => {
-          let bestFriendship = 0;
-          for (const other of doves)
-            if (other !== dove) bestFriendship = Math.max(bestFriendship, friend(dove, other));
-          return bestFriendship > 0.2 && SR() < (0.25 + 0.75 * bestFriendship) * (1 - dove.tr.cau * 0.4);
-        });
-        const coalitionStrength = coalition.reduce((sum2, cat) => sum2 + fightAbility(cat), 0), coalitionWinChance = coalitionStrength / (coalitionStrength + fightAbility(bully) * 1.4);
-        if (coalition.length >= 2 && coalitionWinChance > 0.5) {
-          S.fights++;
-          addNoise(bully.x, bully.y, 6);
-          view.scuffle([bully, ...coalition]);
-          if (SR() < coalitionWinChance) {
-            S.coalWin++;
-            coalition.forEach(
-              (cat) => logEvent(
-                cat,
-                "ally",
-                "Stood up to " + catName(bully) + " with " + coalition.filter((other) => other !== cat).map(catName).join(", ") + ", and won",
-                "allyWin"
-              )
-            );
-            logEvent(
-              bully,
-              "ganged",
-              "Got driven off by " + coalition.length + " cats ganging up",
-              "lost"
-            );
-            coalition.forEach((cat) => {
-              gain(cat, prize / coalition.length);
-              cat.dom += 0.5;
-            });
-            hurt(bully, fightCost, prize);
-            bully.dom -= 1;
-            lose(fightCost);
-            for (let i = 0; i < coalition.length; i++)
-              for (let j = i + 1; j < coalition.length; j++) bump(coalition[i], coalition[j], 0.15);
-          } else {
-            S.coalLoss++;
-            coalition.forEach(
-              (cat) => logEvent(
-                cat,
-                "ally",
-                "Stood up to " + catName(bully) + " with " + coalition.filter((other) => other !== cat).map(catName).join(", ") + ", and lost",
-                "allyLoss"
-              )
-            );
-            logEvent(
-              bully,
-              "ganged",
-              "Beat off " + coalition.length + " cats ganging up on " + (bully.fem ? "her" : "him"),
-              "won"
-            );
-            gain(bully, prize);
-            bully.dom += 1;
-            coalition.forEach((cat) => {
-              hurt(cat, fightCost / coalition.length, prize);
-              cat.dom -= 0.7;
-            });
-            lose(fightCost);
-          }
-          return;
-        }
-      }
-      gain(bully, prize);
-      bully.dom += 0.25;
-      doves.forEach((dove) => {
-        dove.dom -= 0.15;
-        noteWin(bully, dove, 0.5);
-        logEvent(dove, "backed", "Backed down and let " + catName(bully) + " take a meal", "backed");
-      });
-      logEvent(
-        bully,
-        "took",
-        "Took a meal by pushing " + doves.length + (doves.length > 1 ? " cats" : " cat") + " aside",
-        "took"
-      );
-      return;
-    }
-    S.fights++;
-    addNoise(hawks[0].x, hawks[0].y, 6);
-    for (const hawk of hawks) view.say(hawk, "hiss");
-    view.scuffle(hawks);
-    let totalWeight = 0;
-    const winWeights = hawks.map((hawk) => {
-      const weight = Math.exp(2.2 * fightAbility(hawk) + 0.15 * hawk.dom);
-      totalWeight += weight;
-      return weight;
-    });
-    let remaining = SR() * totalWeight, winner = hawks[hawks.length - 1];
-    for (let i = 0; i < hawks.length; i++) {
-      remaining -= winWeights[i];
-      if (remaining <= 0) {
-        winner = hawks[i];
-        break;
-      }
-    }
-    gain(winner, prize);
-    winner.dom += 1;
-    const losers = hawks.filter((hawk) => hawk !== winner);
-    logEvent(winner, "fw", "Won a fight against " + losers.map(catName).join(", "), "won");
-    losers.forEach((loser) => logEvent(loser, "fl", "Lost a fight to " + catName(winner), "lost"));
-    for (const loser of losers) {
-      hurt(loser, fightCost, prize);
-      bite(winner, loser);
-      loser.dom -= 1;
-      lose(fightCost);
-      noteWin(winner, loser, 1);
-    }
-  }
-
-  // colony:sim/toms-and-queens.js
-  var isTom = (cat) => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
-  var sameLine = (a, b) => a.line != null && a.line === b.line;
-  function pickDadFrom(mother) {
-    const dads = mother.dads || [];
-    if (!dads.length) {
-      const outsideType = Math.floor(rnd(0, 6));
-      return { G: founderGenes(outsideType), cg: founderCoat(false), outside: true };
-    }
-    let totalMatings = dads.reduce((sum2, [, matings]) => sum2 + matings, 0), remaining = SR() * totalMatings;
-    for (const [tom, matings] of dads) {
-      remaining -= matings;
-      if (remaining <= 0) return tom;
-    }
-    return dads[0][0];
-  }
-  function tomFight(toms, queen) {
-    addNoise(toms[0].x, toms[0].y, 5);
-    const fighters = toms.filter(
-      (tom) => SR() < (tom.tr.esc * 1.3 + 0.15 * desperation(tom)) * (toms.some((rival) => rival !== tom && standing(tom, rival) <= -1) ? 0.15 : 1) * (1 - 0.35 * Math.min(...toms.filter((rival) => rival !== tom).map((rival) => familiar(tom, rival))))
-    );
-    for (const tom of fighters) view.say(tom, "yowl");
-    S.tomFights = (S.tomFights || 0) + 1;
-    if (fighters.length < 2) {
-      const bold = fighters[0];
-      if (bold) {
-        queen.suitors.set(bold, (queen.suitors.get(bold) || 0) + 2);
-        for (const tom of toms)
-          if (tom !== bold) {
-            tom.court = null;
-            tom.courtCool = S.tick + clockTicks(200);
-            logEvent(tom, "tomback", "Backed off from another tom over a queen");
-          }
-      }
-      return;
-    }
-    view.scuffle(fighters);
-    let totalWeight = 0;
-    const winWeights = fighters.map((tom) => {
-      const weight = Math.exp(2.2 * fightAbility(tom) + 0.15 * tom.dom);
-      totalWeight += weight;
-      return weight;
-    });
-    let remaining = SR() * totalWeight, winner = fighters[0];
-    for (let i = 0; i < fighters.length; i++) {
-      remaining -= winWeights[i];
-      if (remaining <= 0) {
-        winner = fighters[i];
-        break;
-      }
-    }
-    queen.suitors.set(winner, (queen.suitors.get(winner) || 0) + 4);
-    winner.dom += 0.5;
-    logEvent(winner, "tomwin", "Won a fight with another tom over " + catName(queen), "won");
-    for (const loser of fighters)
-      if (loser !== winner) {
-        hurt(loser, 2 * BOUT, BOUT);
-        bite(winner, loser);
-        loser.dom -= 0.5;
-        noteWin(winner, loser, 1);
-        loser.court = null;
-        loser.courtCool = S.tick + clockTicks(300);
-        logEvent(loser, "tomloss", "Lost a fight with " + catName(winner) + " over a queen", "lost");
-      }
-  }
-
   // colony:sim/archive.js
   function archiveAdd(cat) {
     if (!S.arch) S.arch = /* @__PURE__ */ new Map();
@@ -4997,11 +5125,11 @@ canvas.line-chart {
   }
   function leaveBody(cat) {
     if (!S.bodies) S.bodies = [];
-    const hidden = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
+    const hidden2 = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
       cat.dead
     ) && !cat.nest && SR() < 0.65;
     let x = cat.x, y = cat.y;
-    if (hidden) {
+    if (hidden2) {
       const shelter = shelterFor(cat);
       if (shelter && Math.hypot(shelter[0] - x, shelter[1] - y) < 200) {
         x = shelter[0];
@@ -5011,7 +5139,7 @@ canvas.line-chart {
     const tileIndex = tileOf(x, y), layout = LY[tileIndex], [originX, originY] = tileOrigin(tileIndex), onRoad = inRoad(x, y), nearBuilding = Math.hypot(x - originX - layout.house[0], y - originY - layout.house[1]) < 170 || layout.sheds.some(
       (shed) => Math.hypot(x - originX - shed.x - shed.w / 2, y - originY - shed.y - shed.h / 2) < 110
     );
-    const spot = onRoad ? "road" : !hidden && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearBuilding && !hidden ? "yard" : "cover";
+    const spot = onRoad ? "road" : !hidden2 && !inWoods(x, y) && !inHedge(x, y) && !inPile(x, y) || nearBuilding && !hidden2 ? "yard" : "cover";
     S.bodies.push({
       x,
       y,
@@ -5181,6 +5309,9 @@ canvas.line-chart {
         // out of energy and living off reserves
         thirsty: cats.filter((cat) => cat.hyd != null && cat.hyd < 0.2).length,
         body_condition: cats.length ? +(cats.reduce((sum2, cat) => sum2 + (cat.bc ?? 1), 0) / cats.length).toFixed(3) : "",
+        stress: +(averageStress(cats) ?? 0).toFixed(1),
+        // average, weaned cats
+        stressed: cats.filter((cat) => cat.stress.level >= STRESSED).length,
         // running totals since the start
         births_total: S.births,
         deaths_total: Object.values(S.deaths).reduce((sum2, count2) => sum2 + (count2 || 0), 0),
@@ -11259,6 +11390,7 @@ canvas.line-chart {
         c.inTrap = trap;
         c.tgt = null;
         logEvent(c, "trapped", "Walked into a trap");
+        stressEvent(c, "trap");
       }
     } else if (c.tgt.k === "court" && c.court) {
       move.x = c.court.x + Math.cos(c.id) * 16;
@@ -11376,6 +11508,7 @@ canvas.line-chart {
         const dist = Math.hypot(c.x - person.x, c.y - person.y) || 1, tameness = tameTo(c, person);
         if (tameness < 0.5 && dist < (40 + (1 - tameness) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)) {
           c.fl = "hum";
+          stressEvent(c, "person");
           move.x = c.x + (c.x - person.x) / dist * 60;
           move.y = c.y + (c.y - person.y) / dist * 60;
           move.speed = traits.spd * 1.2;
@@ -11395,6 +11528,7 @@ canvas.line-chart {
         const dist = Math.hypot(c.x - walker.x, c.y - walker.y) || 1;
         if (tameness < 0.3 && dist < 30) {
           c.fl = "hum";
+          stressEvent(c, "person");
           move.x = c.x + (c.x - walker.x) / dist * 40;
           move.y = c.y + (c.y - walker.y) / dist * 40;
           break;
@@ -11421,6 +11555,7 @@ canvas.line-chart {
             move.speed = 0;
             break;
           }
+          stressEvent(c, "coyote");
           const refugeSpot = refuge(c, Math.min(160, dist * 1.2));
           if (refugeSpot) {
             move.x = refugeSpot[0];
@@ -11449,6 +11584,7 @@ canvas.line-chart {
         const fleeRange = animal.kind === "dog" ? animal.chase === c ? 200 : (animal.rest > 0 && !(animal.food && Math.hypot(animal.x - animal.food.x, animal.y - animal.food.y) < 50) ? 30 : c.dogFear && c.dogFear.get(animal.id) > S.tick ? 100 : 50) * ((c.hyd ?? 1) < 0.2 ? 0.5 : 1) : animal.kind === "fox" ? c.age < WEAN_A * 1.5 ? 90 : 0 : animal.kind === "raccoon" ? WILD.raccoon.r * (1 - 0.5 * desperation(c)) : animal.kind === "skunk" ? 32 : animal.kind === "opossum" && traits.cau > 0.6 ? 25 : 0;
         if (dist < fleeRange) {
           c.fl = "wild";
+          if (animal.chase === c) stressEvent(c, "dog");
           move.speed = traits.spd * (animal.kind === "dog" || animal.kind === "fox" ? 1.5 : 1.1);
           if (animal.kind === "dog" || animal.kind === "fox") {
             if (safeSpot(c)) {
@@ -11826,7 +11962,7 @@ canvas.line-chart {
       c.litter = [];
       c.nestPos = nest;
       c.lastNurse = -1e9;
-      const hidden = inShed(nest[0], nest[1]) || inPile(nest[0], nest[1]) ? true : inHedge(nest[0], nest[1]) || inWoods(nest[0], nest[1]) ? SR() < 0.7 : false;
+      const hidden2 = inShed(nest[0], nest[1]) || inPile(nest[0], nest[1]) ? true : inHedge(nest[0], nest[1]) || inWoods(nest[0], nest[1]) ? SR() < 0.7 : false;
       for (let i = 0; i < litterSize; i++) {
         const dad = pickDadFrom(c), isFemale = SR() < 0.5, kitten = newCat(
           c.t,
@@ -11851,7 +11987,7 @@ canvas.line-chart {
         kitten.sk = clamp(0.08 + 0.08 * c.sk + gauss() * 0.03, 0.02, 0.25);
         kitten.mom = c;
         kitten.nest = nest;
-        kitten.nestHid = hidden;
+        kitten.nestHid = hidden2;
         kitten.nOff = [rnd(-5, 5), rnd(-5, 5)];
         kitten.para = 0.1;
         kitten.fedT = S.tick;
@@ -12005,6 +12141,7 @@ canvas.line-chart {
       for (const c of S.cats)
         if (c.dead) {
           archiveDeath(c);
+          stressFriendsOf(c);
           if (![
             "Adopted",
             "Removed",
@@ -12098,6 +12235,7 @@ canvas.line-chart {
     for (const c of S.cats) {
       if (c.dead) continue;
       beginCatTick(c);
+      updateStress(c);
       if (updateHealth(c)) continue;
       tomLeavesHome(c);
       tomKillsKittens(c);
@@ -14699,6 +14837,27 @@ canvas.line-chart {
     if (c.perchOn && !c.moving) return "Up on a perch";
     return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Looking around";
   }
+  var STRESS_TEXT = {
+    trap: "caught in a trap",
+    vet: "taken away by a person",
+    dog: "chased by a dog",
+    coyote: "ran from a coyote",
+    fight: "lost a fight",
+    friend: "lost its best friend",
+    food: "backed down over food",
+    person: "ran from a person",
+    arrival: "new here",
+    crowd: "rests among cats it is not friends with"
+  };
+  function stressText(c) {
+    const cause = mainStressCause(c);
+    const { level, ease } = c.stress;
+    if (level < RESTING_STRESS - 5)
+      return "calmer than usual: rests " + (ease.friend > ease.hidden ? "beside a friend" : "out of sight");
+    if (!cause || level < RESTING_STRESS + 5) return "about its resting level";
+    const last = c.stress.last[cause], days = last == null ? null : Math.floor(S.tick / DAY) - Math.floor(last / DAY), when = days == null ? "" : days < 1 ? ", today" : days < 2 ? ", yesterday" : `, ${days} days ago`;
+    return "mostly: " + STRESS_TEXT[cause] + when;
+  }
   function updateInsp() {
     const pane = $("insp"), c = SEL;
     if (!c || !S) {
@@ -14731,6 +14890,13 @@ canvas.line-chart {
         c.sd > 0.02 ? "#e0603a" : "#a58bd8",
         c.sd > 0.02 ? "−" + Math.round(c.sd * 24) + "h" : Math.round((1 - c.sp) * 100)
       );
+      if (c.age >= WEAN_A)
+        html += meter(
+          "Stress",
+          c.stress.level / 100,
+          c.stress.level >= STRESSED ? "#e0603a" : "#d58fb5",
+          Math.round(c.stress.level)
+        ) + `<div class="need-note">${stressText(c)}</div>`;
       const catsById = new Map(S.cats.map((other) => [other.id, other])), rank = [...S.cats].sort((a, b) => b.dom - a.dom).indexOf(c) + 1;
       let bestFriend = null, bestFriendship = 0.15;
       for (const [id, friendship] of c.fr)
@@ -15979,6 +16145,25 @@ canvas.line-chart {
         "What fight losers paid, as a share of the food contested, per day",
         fightLosses,
         "It can pass 100% when several losers each pay the full cost; the chart stops there. The one-prize theory says 50% for two cats, rising to 58% for a big crowd."
+      ],
+      [
+        6,
+        "Stress",
+        "Average of all weaned cats, from 0 (fully relaxed) to 100, day by day",
+        (host) => lineOverDays(host, "Average stress", "stress", ORANGE),
+        "With nothing happening it settles at 25. Stress does not change what cats do yet."
+      ],
+      [
+        6,
+        "Stress now",
+        "Weaned cats by stress level",
+        (host) => histogram(host, (cat) => cat.age >= WEAN_A ? cat.stress.level : -1, [
+          ["0 to 20, relaxed", 0, 20],
+          ["20 to 35, usual", 20, 35],
+          ["35 to 50", 35, STRESSED],
+          ["50 to 75, stressed", STRESSED, 75],
+          ["75 and up", 75, Infinity]
+        ])
       ],
       [4, "Top of the hierarchy", "Rank score; bars wear the cat's collar color", topCats],
       [4, "How contests end", "Meals wanted by two or more cats, whole run", contestEnds],

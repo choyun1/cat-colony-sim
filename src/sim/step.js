@@ -172,6 +172,7 @@ import {
   updateBowls,
 } from './caretaker-lives.js';
 import { carerOf, tameTo, trustAdd, carerHands } from './trust.js';
+import { stressEvent, stressFriendsOf, updateStress } from './stress.js';
 import { woodsCover } from './season-looks.js';
 import { standing, resolveContest } from './contests.js';
 import { choose } from './decisions.js';
@@ -4205,6 +4206,7 @@ function actOnTarget(c, move) {
       c.inTrap = trap;
       c.tgt = /** @type {any} */ (null);
       logEvent(c, 'trapped', 'Walked into a trap');
+      stressEvent(c, 'trap');
     }
   } else if (c.tgt.k === 'court' && c.court) {
     move.x = c.court.x + Math.cos(c.id) * 16;
@@ -4359,6 +4361,7 @@ function reactToThreats(c, move, isNight) {
           (40 + (1 - tameness) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)
       ) {
         c.fl = 'hum';
+        stressEvent(c, 'person');
         move.x = c.x + ((c.x - person.x) / dist) * 60;
         move.y = c.y + ((c.y - person.y) / dist) * 60;
         move.speed = traits.spd * 1.2;
@@ -4387,6 +4390,7 @@ function reactToThreats(c, move, isNight) {
       const dist = Math.hypot(c.x - walker.x, c.y - walker.y) || 1;
       if (tameness < 0.3 && dist < 30) {
         c.fl = 'hum';
+        stressEvent(c, 'person');
         move.x = c.x + ((c.x - walker.x) / dist) * 40;
         move.y = c.y + ((c.y - walker.y) / dist) * 40;
         break;
@@ -4416,6 +4420,7 @@ function reactToThreats(c, move, isNight) {
           move.speed = 0;
           break;
         }
+        stressEvent(c, 'coyote');
         const refugeSpot = refuge(c, Math.min(160, dist * 1.2));
         if (refugeSpot) {
           move.x = refugeSpot[0];
@@ -4473,6 +4478,7 @@ function reactToThreats(c, move, isNight) {
                   : 0;
       if (dist < fleeRange) {
         c.fl = 'wild';
+        if (animal.chase === c) stressEvent(c, 'dog');
         move.speed = traits.spd * (animal.kind === 'dog' || animal.kind === 'fox' ? 1.5 : 1.1);
         if (animal.kind === 'dog' || animal.kind === 'fox') {
           if (safeSpot(c)) {
@@ -5277,6 +5283,7 @@ function recordDeaths() {
     for (const c of S.cats)
       if (c.dead) {
         archiveDeath(c);
+        stressFriendsOf(c);
         if (
           ![
             'Adopted',
@@ -5404,6 +5411,7 @@ export function step() {
   for (const c of S.cats) {
     if (c.dead) continue;
     beginCatTick(c);
+    updateStress(c);
     if (updateHealth(c)) continue;
     tomLeavesHome(c);
     tomKillsKittens(c);

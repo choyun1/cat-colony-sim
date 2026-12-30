@@ -10,6 +10,7 @@ import { W, H } from './map/tiles.js';
 import { SEAS, seas, dayNumber } from './weather.js';
 import { ADULT } from './disease-and-life-cycle.js';
 import { archiveAdd } from './archive.js';
+import { averageStress, STRESSED } from './stress.js';
 
 // ---------- map overlays: where cats eat, sleep, live and die, on a 20 px grid for the whole run ----------
 export let /** @type {OverlayGrids | null} */ overlayGrids = null,
@@ -136,6 +137,8 @@ function recordArchive() {
       body_condition: cats.length
         ? +(cats.reduce((sum, cat) => sum + (cat.bc ?? 1), 0) / cats.length).toFixed(3)
         : '',
+      stress: +(averageStress(cats) ?? 0).toFixed(1), // average, weaned cats
+      stressed: cats.filter(cat => cat.stress.level >= STRESSED).length,
       // running totals since the start
       births_total: S.births,
       deaths_total: Object.values(S.deaths).reduce((sum, count) => sum + (count || 0), 0),
