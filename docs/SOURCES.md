@@ -907,6 +907,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Rats kill kittens | `ratStep` | 1% (grown rat) or 0.3% per check for a newborn left alone | 52 kittens, 0.7 per 100 born | uncited: tuning guess. |
 | Walking speeds, steering, beds, perches | `sim/movement.js`, `sim/knowledge.js` | see code | | uncited: tuning guess (no scale in meters). |
 | Most cats that rest together | `sim/resting-spots.js` | `GROUP_LIMIT` 5, `PERCH_LIMIT` 2 | room for 3 to 5 cats in an outdoor shelter ([Alley Cat Allies](https://www.alleycat.org/outdoor-cat-cold-weather-tips/), advice, not a study); farm cats were asleep alone in 31.7% of observations and in bodily contact in 16% (Macdonald et al. 1987, as reported in Vitale 2022, *Animals* 12:126) | 5 is the top of the advice; 2 is a guess. See `docs/design/cats-sharing-a-spot.md`. |
+| Stress level (shown only; changes no behavior) | `sim/stress.js` | `RESTING_STRESS` 25; points per event 4 to 30; falls by half in 3 days, or 1 out of sight | average 33.7 of 100 over 32 maps | resting level: settled shelter cats averaged 2.6 on a 1 to 7 score, which is 27 of 100 ([Kessler & Turner 1997](https://doi.org/10.1017/s0962728600019837)). Fall: shelter cats settled by day 9, or day 2 with a hiding box ([van der Leij et al. 2019](https://doi.org/10.1371/journal.pone.0223492)). Points and the pull below 25: uncited: tuning guess. |
 
 ### Differences to decide
 

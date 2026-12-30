@@ -13,6 +13,7 @@ import { catGrid, near } from './spatial-grid.js';
 import { catName, logEvent } from './cats.js';
 import { WEAN_A, ADULT, litterOf } from './disease-and-life-cycle.js';
 import { caretakerLog } from './caretaker-lives.js';
+import { stressEvent } from './stress.js';
 
 // ---------- trust: a cat's bond with the caretaker of its patch ----------
 // (all trust values are tuning guesses: docs/SOURCES.md, area 5)
@@ -127,6 +128,7 @@ export function carerHands(carer) {
         why: 'vet',
       });
       cat.held = true;
+      stressEvent(cat, 'vet');
       logEvent(cat, 'vet', carer.name + ' took ' + (cat.fem ? 'her' : 'him') + ' to the vet');
       caretakerLog(carer, 'Took ' + catName(cat) + ' to the vet');
       return false;
@@ -153,6 +155,7 @@ export function carerHands(carer) {
         why: 'hand',
       });
       cat.held = true;
+      stressEvent(cat, 'vet');
       logEvent(
         cat,
         'handtnr',

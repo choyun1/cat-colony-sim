@@ -15,6 +15,7 @@ import { express, founderGenes, founderCoat, coatOf } from './genetics.js';
 import { YEAR, WEAN_A, ADULT, poseFor } from './disease-and-life-cycle.js';
 import { underCover } from './movement.js';
 import { freeSpot, roomAt } from './resting-spots.js';
+import { newStress } from './stress.js';
 
 // ---------- senses ----------
 // How far a cat sees, in px: 220 times its senses trait, x0.75 at night,
@@ -259,6 +260,7 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     hero: false,
     line: 0,
     wound: 0,
+    stress: newStress(!genes && S.tick > 0), // a cat without parents came from outside
     G: /** @type {any} */ (null),
     tr: /** @type {any} */ (null),
     cg: /** @type {any} */ (null),

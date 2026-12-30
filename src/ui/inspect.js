@@ -13,6 +13,7 @@ import { COMPLAINT_CAUSES, complaintThreshold, annoyanceTotal } from '../sim/peo
 import { trustCap, carerOf, myTrust } from '../sim/trust.js';
 import { standing } from '../sim/contests.js';
 import { archiveName } from '../sim/archive.js';
+import { mainStressCause, RESTING_STRESS, STRESSED } from '../sim/stress.js';
 import { map, scale } from './looks.js';
 import { openTab } from './tabs.js';
 import { ACTIVITY_TEXT, FLEE_TEXT, placesKnownText, ui } from './charts-and-panels.js';
@@ -35,6 +36,34 @@ function activityText(c) {
   if (c.sleep) return c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep';
   if (c.perchOn && !c.moving) return 'Up on a perch';
   return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Looking around';
+}
+// Where most of a cat's stress comes from, in words, with the day it last
+// happened.
+const STRESS_TEXT = {
+  trap: 'caught in a trap',
+  vet: 'taken away by a person',
+  dog: 'chased by a dog',
+  coyote: 'ran from a coyote',
+  fight: 'lost a fight',
+  friend: 'lost its best friend',
+  food: 'backed down over food',
+  person: 'ran from a person',
+  arrival: 'new here',
+  crowd: 'rests among cats it is not friends with',
+};
+function stressText(c) {
+  const cause = mainStressCause(c);
+  const { level, ease } = c.stress;
+  if (level < RESTING_STRESS - 5)
+    return (
+      'calmer than usual: rests ' + (ease.friend > ease.hidden ? 'beside a friend' : 'out of sight')
+    );
+  if (!cause || level < RESTING_STRESS + 5) return 'about its resting level';
+  const last = c.stress.last[cause],
+    days = last == null ? null : Math.floor(S.tick / DAY) - Math.floor(last / DAY),
+    when =
+      days == null ? '' : days < 1 ? ', today' : days < 2 ? ', yesterday' : `, ${days} days ago`;
+  return 'mostly: ' + STRESS_TEXT[cause] + when;
 }
 export function updateInsp() {
   const pane = $('insp'),
@@ -87,6 +116,15 @@ export function updateInsp() {
       c.sd > 0.02 ? '#e0603a' : '#a58bd8',
       c.sd > 0.02 ? '−' + Math.round(c.sd * 24) + 'h' : Math.round((1 - c.sp) * 100),
     );
+    // stress has no meaning before weaning (sim/stress.js)
+    if (c.age >= WEAN_A)
+      html +=
+        meter(
+          'Stress',
+          c.stress.level / 100,
+          c.stress.level >= STRESSED ? '#e0603a' : '#d58fb5',
+          Math.round(c.stress.level),
+        ) + `<div class="need-note">${stressText(c)}</div>`;
     // Rank: place in the colony by rank score (c.dom), 1 at the top.
     // Best friend: the strongest friendship over 0.15, leaving out its
     // mother and its own kittens. Rival: the cat it has been losing to most,

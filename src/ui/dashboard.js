@@ -6,7 +6,8 @@
 import { TY, DAY, P, $ } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
 import { catName } from '../sim/cats.js';
-import { ADULT, YEAR } from '../sim/disease-and-life-cycle.js';
+import { ADULT, WEAN_A, YEAR } from '../sim/disease-and-life-cycle.js';
+import { STRESSED } from '../sim/stress.js';
 import { escapeHtml } from './inspect.js';
 import { openTabId, whenTabOpens } from './tabs.js';
 import { ui } from './charts-and-panels.js';
@@ -615,6 +616,26 @@ const VIEWS = {
       'What fight losers paid, as a share of the food contested, per day',
       fightLosses,
       'It can pass 100% when several losers each pay the full cost; the chart stops there. The one-prize theory says 50% for two cats, rising to 58% for a big crowd.',
+    ],
+    [
+      6,
+      'Stress',
+      'Average of all weaned cats, from 0 (fully relaxed) to 100, day by day',
+      host => lineOverDays(host, 'Average stress', 'stress', ORANGE),
+      'With nothing happening it settles at 25. Stress does not change what cats do yet.',
+    ],
+    [
+      6,
+      'Stress now',
+      'Weaned cats by stress level',
+      host =>
+        histogram(host, cat => (cat.age >= WEAN_A ? cat.stress.level : -1), [
+          ['0 to 20, relaxed', 0, 20],
+          ['20 to 35, usual', 20, 35],
+          ['35 to 50', 35, STRESSED],
+          ['50 to 75, stressed', STRESSED, 75],
+          ['75 and up', 75, Infinity],
+        ]),
     ],
     [4, 'Top of the hierarchy', "Rank score; bars wear the cat's collar color", topCats],
     [4, 'How contests end', 'Meals wanted by two or more cats, whole run', contestEnds],
