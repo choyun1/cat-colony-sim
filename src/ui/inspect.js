@@ -29,7 +29,7 @@ export const escapeHtml = v =>
     /[&<>"']/g,
     ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
   );
-// What the cat is doing, in words: nest, sleep and perch first, then
+// What the cat is doing, in words: nest, sleep, and perch first, then
 // fleeing (c.fl), then what its current target is (c.tgt.k).
 function activityText(c) {
   if (c.nest) return 'In the nest';
@@ -286,7 +286,7 @@ document.addEventListener('keydown', e => {
 });
 // ---------- info card for anything that isn't a cat ----------
 // A small card beside a clicked neighbor, body, leftover, wild animal,
-// person or prey animal: a title, what it is doing, and a line on what it
+// person, or prey animal: a title, what it is doing, and a line on what it
 // does in the sim. INFO is { k: kind of thing, o: the thing } or null.
 export let INFO = null;
 // setters for INFO,

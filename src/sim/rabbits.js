@@ -27,7 +27,7 @@ const GROWN_PER_PATCH = 3,
   // young rabbits leaving the nest, per patch per day, at the summer peak
   // (tuned so that a fed cat catches about 2 to 5 per 365 days)
   YOUNG_PER_DAY = 1.2,
-  // share of that peak in spring, summer, autumn and winter
+  // share of that peak in spring, summer, autumn, and winter
   YOUNG_BY_SEASON = [0.7, 1, 0.4, 0],
   // grams when it leaves the nest, and when it is too big for most cats
   YOUNG_WEIGHT = [75, 220],
@@ -60,7 +60,7 @@ export const rabbitRemains = rabbit =>
   Math.min(22, ENERGY_PER_GRAM * Math.max(0, rabbit.weight - MEAL_WEIGHT));
 
 // A place for a rabbit to sit out the day on patch tileIndex, as [x, y]: a
-// hedge, brush pile, woods or tall meadow.
+// hedge, brush pile, woods, or tall meadow.
 /**
  * @param {number} tileIndex
  * @returns {Point}
@@ -147,7 +147,7 @@ export function addRabbits() {
 export function rabbitStep(rabbit, night) {
   const age = S.tick - rabbit.born;
   if (rabbit.grown) {
-    // disease, old age and anything else not simulated
+    // disease, old age, and anything else not simulated
     if (SR() < 1 / (GROWN_OTHER_DEATHS * YEAR)) {
       loseRabbit(rabbit, 'other');
       return;
@@ -171,7 +171,7 @@ export function rabbitStep(rabbit, night) {
     fromHome = Math.hypot(rabbit.x - rabbit.homeX, rabbit.y - rabbit.homeY);
   rabbit.nest = !active && !rabbit.run && fromHome < 6;
 
-  // What it runs from: a cat, fox, stray dog or coyote it has noticed. It
+  // What it runs from: a cat, fox, stray dog, or coyote it has noticed. It
   // notices a running cat from farther off than one that is creeping up,
   // and a grown rabbit notices sooner. (Distances are tuning guesses.)
   let threat = /** @type {Cat | WildAnimal | null} */ (null),

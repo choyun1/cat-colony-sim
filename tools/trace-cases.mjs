@@ -1,7 +1,7 @@
 // The fixed set of runs behind the golden traces (tools/trace.mjs).
 //
 // Each case starts from the simulator's default settings, changes the
-// ones listed, resets the map and runs `days` simulated days (a year is
+// ones listed, resets the map, and runs `days` simulated days (a year is
 // 40 days at the default season length of 10). Together they touch every
 // landscape and climate, the starting mixes, the TNR modes, the caretaker
 // experiments, Noki and Meko, small and large colonies, a 2 x 2 map, and

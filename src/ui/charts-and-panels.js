@@ -1,4 +1,4 @@
-//# The labels on the map, the full list of counts and the cards for cats
+//# The labels on the map, the full list of counts, and the cards for cats
 //# and caretakers (ui()). The charts are in dashboard.js.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file

@@ -12,7 +12,7 @@
 // (tools/lib/test-page.mjs), one fresh page per map, pauses the page's own
 // loop, applies the settings, calls reset() and steps the simulation. It
 // runs in Chromium, the same engine as the golden traces, because Node and
-// Chromium round Math.sin, exp, log and similar functions differently in
+// Chromium round Math.sin, exp, log, and similar functions differently in
 // the last bit, so a map run in Node drifts away from the same map in the
 // browser (NOTES.md, 2026-12-21).
 //
@@ -39,7 +39,7 @@
 //            years 3 to 6 is years[5] minus years[2];
 //   seas     one snapshot per season: cats, adults, kittens, neutered
 //            adults, and cats of each personality type; since 2026-12-24
-//            also adult toms, adults with FeLV, with FIV and thin ones (body
+//            also adult toms, adults with FeLV, with FIV, and thin ones (body
 //            condition under 0.8), cats away at the clinic to be neutered
 //            (atClinic; the other counts leave them out), mice on the map, the adults' average
 //            traits, cats by coat color (black or blue, tabby, orange or
@@ -71,8 +71,8 @@ function parseOptions(args) {
     else if (flag === '--seeds') options.seeds = range(value);
     else if (flag === '--years') options.years = Number(value);
     else if (flag === '--set') {
-      const at = value.indexOf('=');
-      const [key, raw] = [value.slice(0, at), value.slice(at + 1)];
+      const equalsAt = value.indexOf('=');
+      const [key, raw] = [value.slice(0, equalsAt), value.slice(equalsAt + 1)];
       options.set[key] = raw === 'true' ? true : raw === 'false' ? false : raw !== '' && !isNaN(raw) ? Number(raw) : raw;
     } else throw new Error(`unknown option ${flag}`);
     i++;
@@ -82,8 +82,8 @@ function parseOptions(args) {
 
 function range(text) {
   return text.split(',').flatMap((part) => {
-    const [a, b] = part.split('-').map(Number);
-    return b === undefined ? [a] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const [first, last] = part.split('-').map(Number);
+    return last === undefined ? [first] : Array.from({ length: last - first + 1 }, (_, i) => first + i);
   });
 }
 
@@ -110,8 +110,8 @@ async function runMap(page, { land, seed, set, years }) {
       const season = () => {
         const cats = S().cats;
         const adults = cats.filter((c) => c.age >= colony.adultAge);
-        const ty = colony.TY.map(() => 0);
-        for (const c of cats) ty[c.t]++;
+        const byType = colony.TY.map(() => 0);
+        for (const c of cats) byType[c.t]++;
         const count = (list, test) => list.filter(test).length;
         const traits = {};
         for (const trait of TRAITS) traits[trait] = adults.length ? adults.reduce((sum, c) => sum + c.tr[trait], 0) / adults.length : null;
@@ -122,7 +122,7 @@ async function runMap(page, { land, seed, set, years }) {
           if (c.coat.white) coats.white++;
         }
         return {
-          cats: cats.length, adults: adults.length, kits: cats.length - adults.length, neut: count(adults, (c) => c.neut), ty,
+          cats: cats.length, adults: adults.length, kits: cats.length - adults.length, neut: count(adults, (c) => c.neut), ty: byType,
           toms: count(adults, (c) => !c.fem), felv: count(adults, (c) => c.felv), fiv: count(adults, (c) => c.fiv), thin: count(adults, (c) => c.bc < 0.8),
           atClinic: (S().held || []).length, mice: S().mice || 0, foodOut: Math.round(foodOut), traits, coats,
         };
@@ -145,11 +145,11 @@ async function runMap(page, { land, seed, set, years }) {
       const out = { years: [], seas: [season()], minC: S().cats.length, maxC: S().cats.length, extinct: null };
       for (let day = 1; day <= totalDays; day++) {
         for (let t = 0; t < colony.DAY; t++) step();
-        const n = S().cats.length;
-        samples.push(n);
-        out.minC = Math.min(out.minC, n);
-        out.maxC = Math.max(out.maxC, n);
-        if (n === 0 && out.extinct === null) out.extinct = day;
+        const catCount = S().cats.length;
+        samples.push(catCount);
+        out.minC = Math.min(out.minC, catCount);
+        out.maxC = Math.max(out.maxC, catCount);
+        if (catCount === 0 && out.extinct === null) out.extinct = day;
         if (day % daysPerSeason === 0) out.seas.push(season());
         if (day % (4 * daysPerSeason) === 0) out.years.push(counters());
       }
@@ -197,17 +197,17 @@ function compare(pathA, pathB) {
   const keys = [...A.keys()].filter((k) => B.has(k));
   if (!keys.length) throw new Error('no maps in common (maps are paired by landscape and seed)');
   const measures = Object.keys(A.get(keys[0]).summary);
-  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
   const fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(3));
   console.log(`A: ${pathA}\nB: ${pathB}\n${keys.length} pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences\n`);
-  const rows = measures.map((m) => {
-    const a = keys.map((k) => A.get(k).summary[m]);
-    const b = keys.map((k) => B.get(k).summary[m]);
-    const d = b.map((v, i) => v - a[i]);
-    const md = mean(d);
-    const se = d.length > 1 ? Math.sqrt(d.reduce((s, v) => s + (v - md) ** 2, 0) / (d.length - 1) / d.length) : NaN;
-    const flag = se > 0 && Math.abs(md) / se >= 2 ? '*' : se === 0 && md !== 0 ? '*' : '';
-    return [m, fmt(mean(a)), fmt(mean(b)), `${md >= 0 ? '+' : ''}${fmt(md)} ± ${fmt(se)}`, flag];
+  const rows = measures.map((measure) => {
+    const valuesA = keys.map((k) => A.get(k).summary[measure]);
+    const valuesB = keys.map((k) => B.get(k).summary[measure]);
+    const differences = valuesB.map((v, i) => v - valuesA[i]);
+    const meanDifference = mean(differences);
+    const standardError = differences.length > 1 ? Math.sqrt(differences.reduce((s, v) => s + (v - meanDifference) ** 2, 0) / (differences.length - 1) / differences.length) : NaN;
+    const flag = standardError > 0 && Math.abs(meanDifference) / standardError >= 2 ? '*' : standardError === 0 && meanDifference !== 0 ? '*' : '';
+    return [measure, fmt(mean(valuesA)), fmt(mean(valuesB)), `${meanDifference >= 0 ? '+' : ''}${fmt(meanDifference)} ± ${fmt(standardError)}`, flag];
   });
   const widths = [0, 1, 2, 3].map((i) => Math.max(...rows.map((r) => r[i].length), ['measure', 'A', 'B', 'B - A'][i].length));
   const line = (r) => r.slice(0, 4).map((c, i) => (i ? c.padStart(widths[i]) : c.padEnd(widths[i]))).join('  ') + ' ' + (r[4] || '');

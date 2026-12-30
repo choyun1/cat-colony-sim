@@ -14,7 +14,7 @@
 //     fast-forward and batch runs. While it is set the animation loop does
 //     not step or draw, and the visual-only speech bubbles and fight dust
 //     are skipped, so a script controls every tick;
-//   - drawOnlyLoop() and the drawing functions draw, ui, drawCharts and
+//   - drawOnlyLoop() and the drawing functions draw, ui, drawCharts, and
 //     updateInsp, so the smoke test can check that drawing between ticks
 //     does not change the simulation;
 //   - water(x, y), the simulator's own water test, for the fuzz test;

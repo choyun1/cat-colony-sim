@@ -14,7 +14,7 @@ import { newPrey, hasPlotArmor } from './cats.js';
 import { YEAR, NEST_A, ADULT } from './disease-and-life-cycle.js';
 import { nearestDry } from './movement.js';
 
-// rats live around trash, sheds, brush piles, the house and the cat bowls, more of them in town than in the country
+// rats live around trash, sheds, brush piles, the house, and the cat bowls, more of them in town than in the country
 //
 // Builds S.ratHome: for each patch, the list of burrow spots (the garbage
 // pile, beside the house, the back of each shed, each brush pile, beside

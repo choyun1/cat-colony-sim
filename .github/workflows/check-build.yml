@@ -1,5 +1,5 @@
 # Checks that sim/colony.html is exactly what src/ builds, so the page the
-# tools, Pages and the artifact use never drifts from the source files.
+# tools, Pages, and the artifact use never drifts from the source files.
 name: Check the built page
 
 on:

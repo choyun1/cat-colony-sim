@@ -54,7 +54,7 @@ export function nearList(grid, x, y, radius) {
   return found;
 }
 
-// Refills the grids of wild animals, people, dog walkers and coyotes from
+// Refills the grids of wild animals, people, dog walkers, and coyotes from
 // their lists in the colony state. (Cats and prey are filled in step.)
 export function fillAgents() {
   fillGrid(wildGrid, S.wild || []);

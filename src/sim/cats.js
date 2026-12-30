@@ -1,4 +1,4 @@
-//# Senses, sleep debt and catnaps, newCat (every field a cat starts with),
+//# Senses, sleep debt, and catnaps, newCat (every field a cat starts with),
 //# spawning mice and birds, cat names and life events, and small helpers
 //# about cats.
 //#
@@ -133,7 +133,7 @@ export function napTry(cat) {
  * @returns {Cat}
  */
 export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
-  // G, tr, cg and coat are filled in right after this
+  // G, tr, cg, and coat are filled in right after this
   /** @type {Cat} */
   const c = {
     id: S.nid++,
@@ -268,7 +268,7 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     tame0: 0,
     // Fields that other code creates on first use. They start here as
     // undefined, which reads exactly like a missing field (no code checks
-    // whether a cat has a field, lists a cat's fields or copies a whole
+    // whether a cat has a field, lists a cat's fields, or copies a whole
     // cat), so behavior is unchanged. Creating every field up front gives
     // all cats the same layout in memory, which lets the browser's
     // compiler keep step() and choose() optimized (NOTES.md, 2026-12-21).

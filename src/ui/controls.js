@@ -1,4 +1,4 @@
-//# Buttons, sliders and map clicks.
+//# Buttons, sliders, and map clicks.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -208,7 +208,7 @@ $('gen').onclick = () => {
   restart();
 };
 // on/off toggles, one group per panel section; TOG lists each toggle's key
-// in P, its label and its group
+// in P, its label, and its group
 ['tg_world', 'tg_food', 'tg_cats', 'tg_people', 'tg_tnr'].forEach(id => {
   $(id).innerHTML = TOG.filter(t => 'tg_' + t[2] === id)
     .map(([k, l]) => `<button data-t="${k}" id="t_${k}">${l}</button>`)
@@ -226,7 +226,7 @@ markPendingSetup();
 // A click on the map picks the nearest cat within 20 px (more when zoomed
 // out) and shows it in the inspector; or, if something else is clearly
 // closer, shows a note about that (a body, a neighbor, leftover prey,
-// wildlife, a coyote, a person, a walker or prey). Map coordinates are
+// wildlife, a coyote, a person, a walker, or prey). Map coordinates are
 // screen pixels divided by the scale.
 map.addEventListener('click', e => {
   if (busy) return;

@@ -13,7 +13,7 @@ import { bite, desperation, ADULT, hurt } from './disease-and-life-cycle.js';
 import { addNoise } from './people.js';
 import { standing, noteWin, familiar } from './contests.js';
 
-// ---------- toms, queens and female lines ----------
+// ---------- toms, queens, and female lines ----------
 // an intact adult male, alive
 /** @param {Cat} cat */
 export const isTom = cat => !cat.fem && !cat.neut && cat.age > ADULT && !cat.dead;
@@ -110,7 +110,7 @@ export function tomFight(toms, queen) {
   winner.dom += 0.5;
   logEvent(winner, 'tomwin', 'Won a fight with another tom over ' + catName(queen), 'won');
   // Each loser is hurt, may pass or catch a bite-borne disease (FeLV),
-  // drops in dominance, remembers the loss and stays away for half a day.
+  // drops in dominance, remembers the loss, and stays away for half a day.
   for (const loser of fighters)
     if (loser !== winner) {
       hurt(loser, 2 * BOUT, BOUT);

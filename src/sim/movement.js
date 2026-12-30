@@ -58,7 +58,7 @@ export function findBed(cat) {
       best = [place[0], place[1], other, true];
     }
   });
-  // a perch, tree or building with room within 250 px: 0.2 + 0.9 * caution
+  // a perch, tree, or building with room within 250 px: 0.2 + 0.9 * caution
   // (no perch for a cat that wants to hide, as it is in plain sight there)
   const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, hiding ? 'cover' : 'any');
   if (refugeSpot) {
@@ -107,7 +107,7 @@ export const envOf = cat => {
   }
   return cat;
 };
-// under a shed, at a tree, in a hedgerow or in the woods
+// under a shed, at a tree, in a hedgerow, or in the woods
 /** @param {Cat} cat */
 export const underCover = cat => {
   envOf(cat);

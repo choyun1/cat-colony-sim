@@ -1,4 +1,4 @@
-//# Skip 10 days, batch runs and A/B comparisons.
+//# Skip 10 days, batch runs, and A/B comparisons.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -182,7 +182,7 @@ const DGROUP = {
 };
 // The outcomes of one finished run, from the state at its end. samples is
 // the number of cats at the start of each day. Death rows are shares of all
-// deaths (adoptions, removals and cats leaving are not deaths), and type rows
+// deaths (adoptions, removals, and cats leaving are not deaths), and type rows
 // are shares of the cats alive at the end.
 function runStats(samples) {
   const cats = S.cats,
@@ -221,7 +221,7 @@ function runStats(samples) {
   TY.forEach((t, i) => (stats['Share that are ' + t.k + 's'] = countByType[i] / catCount));
   return stats;
 }
-// how each outcome is printed: shares as percents, averages and yearly
+// how each outcome is printed: shares as percents, averages, and yearly
 // rates with 2 decimals, counts as whole numbers
 const isPercentMeasure = measure =>
     /share|surviving|neutered|Deaths:/i.test(measure) && !/Kittens born/.test(measure),
@@ -238,7 +238,7 @@ const isPercentMeasure = measure =>
 // B share one seed: with the same map every run, the map seed with random
 // stream P.rix = round; otherwise a seed made from the round number (7919
 // is a prime, to spread the seeds out). At the end the settings are put
-// back, the table is filled in and the sim starts over.
+// back, the table is filled in, and the sim starts over.
 function runBatch(setups) {
   if (busy) return;
   P.rix = 0;
@@ -372,7 +372,7 @@ $('bgo').onclick = () => runBatch([JSON.parse(JSON.stringify(P))]);
 $('bab').onclick = () => {
   if (setupA) runBatch([setupA, JSON.parse(JSON.stringify(P))]);
 };
-// Stop: ends the batch where it is, puts the settings back and starts over.
+// Stop: ends the batch where it is, puts the settings back, and starts over.
 $('bstop').onclick = () => {
   setBusyFlag(null);
   lockSettings(false);

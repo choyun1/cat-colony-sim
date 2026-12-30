@@ -41,7 +41,7 @@ export function reset() {
   initGrids();
   const tileCount = K * K; // patches on the map
   // The colony state: counters start at 0 and lists empty. Deaths are
-  // counted by cause; adopted, neutered and arrived by personality type.
+  // counted by cause; adopted, neutered, and arrived by personality type.
   // @ts-expect-error: the lists missing here are filled in further down
   setS({
     tick: 0,
@@ -241,7 +241,7 @@ export function reset() {
   S.raided = 0;
   S.sprayed = 0;
   S.dogT = LY.map(layout => (layout.kind === 'city' ? 1.3 : 0));
-  // Each city patch starts with 0, 1 or 2 resident stray dogs (chance 20%,
+  // Each city patch starts with 0, 1, or 2 resident stray dogs (chance 20%,
   // then 55% of the rest for 1, otherwise 2).
   for (let tileIndex = 0; tileIndex < tileCount; tileIndex++) {
     if (LY[tileIndex].kind !== 'city') continue;

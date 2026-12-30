@@ -1,4 +1,4 @@
-//# Perches, fences and drinking spots, and what each cat knows of the map:
+//# Perches, fences, and drinking spots, and what each cat knows of the map:
 //# learning places, looking about, exploring, forgetting, finding water.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
@@ -273,10 +273,10 @@ export function buildWater() {
     }
   }
 }
-// what a cat knows of the map: the bowls, scraps, water spots and stretches of water's edge it has seen, and when it last saw each
+// what a cat knows of the map: the bowls, scraps, water spots, and stretches of water's edge it has seen, and when it last saw each
 // (c.kn: place -> tick last seen).
 // Cats living here at the start know their home ground: every bowl,
-// scrap pile, water spot and water's edge on their home patch or within
+// scrap pile, water spot, and water's edge on their home patch or within
 // `radius` px of home, as seen just now.
 /**
  * @param {Cat} cat
