@@ -1,0 +1,19 @@
+fix None checks/100 kitten-days {'wait': 8.8, 'walk': 38.5, 'adopt': 26.2, 'pass': 237.7} weaned 1440 mean hc 28.7 mean boost 0.165 share>=7 0.74 soc/100born 42.7
+fix Farmstead checks/100 kitten-days {'wait': 13.0, 'walk': 56.1, 'adopt': 29.2, 'pass': 0.0} weaned 209 mean hc 15.4 mean boost 0.107 share>=7 0.60 soc/100born 32.0
+fix Industrial lot checks/100 kitten-days {'wait': 6.3, 'walk': 53.7, 'adopt': 39.7, 'pass': 0.0} weaned 320 mean hc 14.1 mean boost 0.098 share>=7 0.55 soc/100born 31.4
+fix Old city checks/100 kitten-days {'wait': 7.4, 'walk': 20.1, 'adopt': 15.4, 'pass': 557.4} weaned 621 mean hc 47.8 mean boost 0.253 share>=7 0.98 soc/100born 57.5
+fix Suburban edge checks/100 kitten-days {'wait': 11.5, 'walk': 47.5, 'adopt': 31.9, 'pass': 0.0} weaned 290 mean hc 13.6 mean boost 0.094 share>=7 0.55 soc/100born 32.4
+main None checks/100 kitten-days {'wait': 8.2, 'walk': 37.3, 'adopt': 29.2, 'pass': 239.6} weaned 1572 mean hc 22.5 mean boost 0.131 share>=7 0.62 soc/100born 36.2
+main Farmstead checks/100 kitten-days {'wait': 10.3, 'walk': 58.9, 'adopt': 23.1, 'pass': 0.0} weaned 264 mean hc 6.3 mean boost 0.047 share>=7 0.36 soc/100born 20.1
+main Industrial lot checks/100 kitten-days {'wait': 5.8, 'walk': 42.2, 'adopt': 53.5, 'pass': 0.0} weaned 276 mean hc 6.0 mean boost 0.045 share>=7 0.34 soc/100born 19.4
+main Old city checks/100 kitten-days {'wait': 7.5, 'walk': 22.8, 'adopt': 16.9, 'pass': 545.3} weaned 683 mean hc 43.9 mean boost 0.241 share>=7 0.97 soc/100born 55.6
+main Suburban edge checks/100 kitten-days {'wait': 9.7, 'walk': 46.5, 'adopt': 38.7, 'pass': 0.0} weaned 349 mean hc 6.1 mean boost 0.045 share>=7 0.36 soc/100born 22.9
+slow None checks/100 kitten-days {'wait': 35.4, 'walk': 100.1, 'adopt': 18.5, 'pass': 201.3} weaned 1440 mean hc 25.1 mean boost 0.150 share>=7 0.71 soc/100born 41.0
+slow Farmstead checks/100 kitten-days {'wait': 48.8, 'walk': 187.9, 'adopt': 20.3, 'pass': 0.0} weaned 311 mean hc 16.3 mean boost 0.112 share>=7 0.66 soc/100born 35.0
+slow Industrial lot checks/100 kitten-days {'wait': 46.1, 'walk': 83.9, 'adopt': 29.1, 'pass': 0.0} weaned 220 mean hc 10.3 mean boost 0.070 share>=7 0.39 soc/100born 21.6
+slow Old city checks/100 kitten-days {'wait': 23.8, 'walk': 56.0, 'adopt': 11.4, 'pass': 506.2} weaned 599 mean hc 42.7 mean boost 0.237 share>=7 0.97 soc/100born 58.6
+slow Suburban edge checks/100 kitten-days {'wait': 35.2, 'walk': 104.8, 'adopt': 21.6, 'pass': 0.0} weaned 310 mean hc 10.6 mean boost 0.076 share>=7 0.49 soc/100born 29.3
+slow -main boost 0.029 +- 0.008 16
+slow -main soc/100born 6.741 +- 2.794 16
+fix -main boost 0.042 +- 0.008 16
+fix -main soc/100born 8.364 +- 1.825 16

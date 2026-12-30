@@ -1,0 +1,43 @@
+32 maps; * marks 2 standard errors or more
+  kittens grown tamer / 100 born            29.51    39.51   +9.99 ± 1.65 *
+  average tameness, adults at end            0.54     0.54   -0.00 ± 0.01
+  adopted, all ways / 100 ad-yr             12.27    12.65   +0.38 ± 0.58
+  homes found by caretakers / 100 ad-yr      1.97     1.92   -0.05 ± 0.11
+  adult deaths / 100 ad-yr                  21.75    20.19   -1.55 ± 0.91
+  adults left / 100 ad-yr                   23.61    20.34   -3.27 ± 1.75
+  kitten deaths / 100 born                  61.57    61.21   -0.36 ± 0.94
+  births / adult-yr                          1.24     1.17   -0.06 ± 0.03
+  neutered by hand / 100 ad-yr              15.03    15.85   +0.82 ± 0.95
+  share of adults neutered at end, %        59.24    58.61   -0.62 ± 2.95
+  vet trips / 100 ad-yr                      1.43     1.89   +0.46 ± 0.25
+  treats / adult-yr                          8.18     8.00   -0.18 ± 0.48
+  cats, average over the run                95.43    94.16   -1.27 ± 2.71
+  cats at the end                           98.16   104.19   +6.03 ± 7.87
+Farmstead
+  kittens grown tamer / 100 born            21.98    35.09   +13.11 ± 3.01 *
+  average tameness, adults at end            0.51     0.51   -0.01 ± 0.02
+  adopted, all ways / 100 ad-yr             11.46    11.95   +0.49 ± 0.94
+  homes found by caretakers / 100 ad-yr      1.87     2.06   +0.19 ± 0.13
+  cats, average over the run                82.75    81.62   -1.12 ± 2.94
+  cats at the end                           79.00   101.00   +22.00 ± 14.69
+Suburban edge
+  kittens grown tamer / 100 born            19.58    32.41   +12.83 ± 1.71 *
+  average tameness, adults at end            0.49     0.47   -0.02 ± 0.03
+  adopted, all ways / 100 ad-yr             12.87    14.14   +1.28 ± 1.14
+  homes found by caretakers / 100 ad-yr      2.00     2.11   +0.11 ± 0.23
+  cats, average over the run                83.27    78.44   -4.83 ± 6.84
+  cats at the end                           66.00    96.00   +30.00 ± 15.93
+Industrial lot
+  kittens grown tamer / 100 born            19.15    34.87   +15.72 ± 2.79 *
+  average tameness, adults at end            0.51     0.50   -0.01 ± 0.04
+  adopted, all ways / 100 ad-yr             15.34    14.59   -0.75 ± 1.69
+  homes found by caretakers / 100 ad-yr      2.79     2.33   -0.47 ± 0.34
+  cats, average over the run                71.01    77.84   +6.82 ± 7.25
+  cats at the end                           79.50    82.50   +3.00 ± 13.40
+Old city
+  kittens grown tamer / 100 born            57.35    55.65   -1.69 ± 1.36
+  average tameness, adults at end            0.65     0.67   +0.02 ± 0.01 *
+  adopted, all ways / 100 ad-yr              9.42     9.94   +0.51 ± 0.73
+  homes found by caretakers / 100 ad-yr      1.20     1.18   -0.02 ± 0.08
+  cats, average over the run               144.70   138.75   -5.95 ± 2.81 *
+  cats at the end                          168.12   137.25   -30.88 ± 11.57 *

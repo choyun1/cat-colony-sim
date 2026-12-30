@@ -160,14 +160,14 @@ function numbersFor(maps) {
 // traits (results/default-2026-12-24) does not say how many those were, only
 // whether there were any: its last counters have an empty list "held" if not.
 // source.json can list maps where the simulator is known to have counted a
-// death twice ("countedTwice": land, seed, deaths, and why); any other
-// difference stops the build.
-function checkFlows(map, countedTwice = []) {
-  const known = countedTwice.find(({ land, seed }) => land === map.land && seed === map.seed);
+// death twice ("countedTwice": land, seed, deaths, and why) or not at all
+// ("notCounted", the same fields); any other difference stops the build.
+function checkFlows(map, { countedTwice = [], notCounted = [] }) {
+  const deathsListed = (list) => list.find(({ land, seed }) => land === map.land && seed === map.seed)?.deaths ?? 0;
   const end = map.years.at(-1);
   const joined = end.births + sum(end.arrived) + end.petsIn;
   const gone = sum(Object.values(end.adD)) + sum(Object.values(end.kD));
-  const expected = map.seas[0].cats + joined - gone + (known?.deaths ?? 0);
+  const expected = map.seas[0].cats + joined - gone + deathsListed(countedTwice) - deathsListed(notCounted);
   const { cats, atClinic } = map.seas.at(-1);
   const missing = expected - cats;
   const right = atClinic != null ? missing === atClinic : end.held ? missing === 0 : missing > 0;
@@ -182,7 +182,7 @@ export function buildResults() {
   if (new Set(maps.map((map) => map.years_run)).size !== 1) throw new Error('the maps ran for different numbers of years');
   if (maps.some((map) => Object.keys(map.settings).length)) throw new Error('the page describes default settings, but this batch changed some');
   if (!maps[0].seas[0].traits) throw new Error('this batch was run before batches saved traits, coats and food; run it again');
-  maps.forEach((map) => checkFlows(map, source.countedTwice));
+  maps.forEach((map) => checkFlows(map, source));
   const data = { source, years: maps[0].years_run, types: TYPES, lands: { All: numbersFor(maps) } };
   for (const land of LANDS) data.lands[land] = numbersFor(maps.filter((map) => map.land === land));
   const read = (name) => readFileSync(join(root, 'dashboard', name), 'utf8');

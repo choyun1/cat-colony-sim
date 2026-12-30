@@ -79,3 +79,8 @@ were compared, so about two would pass 2 standard errors by chance; the vet trip
 times (4 for the version before), the known kind, and nothing else. The smoke test's dashboard check needs a
 map on which a caretaker picks up a cat within 20 days; on its map, seed 3005, that no longer happened, so
 it now uses seed 3007. Pickups in the 32 maps did not fall. With that, it reports no errors.
+
+**After merging #157** (more handling of kittens): the traces were recorded again and match. On the
+merged version seed 3005 has pickups again and seed 3007 has none, so the smoke test is back on seed 3005
+and reports no errors. The fuzz test reports `stalled` 6 times and nothing else. The 32 maps were not
+run again on the merged version.

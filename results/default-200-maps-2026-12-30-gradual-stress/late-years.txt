@@ -1,0 +1,27 @@
+before: year 6 to 10, all +2.3 +- 2.8 (n=200)
+  a caretaker left in years 7 to 10: -4.2 +- 5.6 (n=64)
+  none left in years 7 to 10: +5.4 +- 3.1 (n=136)
+  none left in the whole run: +3.4 +- 3.8 (n=71)
+  yearly average cats, years 1 to 10: 62 93 104 105 107 107 107 109 108 109
+  departures 192, handed over 129, maps ever under 10 cats 15, at 0 0
+after: year 6 to 10, all +0.7 +- 2.8 (n=200)
+  a caretaker left in years 7 to 10: -6.5 +- 5.4 (n=68)
+  none left in years 7 to 10: +4.4 +- 3.1 (n=132)
+  none left in the whole run: +3.1 +- 4.5 (n=70)
+  yearly average cats, years 1 to 10: 63 95 105 108 109 107 105 106 105 106
+  departures 207, handed over 144, maps ever under 10 cats 15, at 0 0
+change in the year 6 to 10 difference, paired: -1.6 +- 4.1 (n=200)
+  cats in year 1, after minus before: +1.2 +- 1.0 (n=200)
+  cats in year 2, after minus before: +1.4 +- 1.9 (n=200)
+  cats in year 3, after minus before: +0.8 +- 2.4 (n=200)
+  cats in year 4, after minus before: +2.7 +- 2.6 (n=200)
+  cats in year 5, after minus before: +1.9 +- 2.9 (n=200)
+  cats in year 6, after minus before: -0.3 +- 3.1 (n=200)
+  cats in year 7, after minus before: -1.9 +- 3.1 (n=200)
+  cats in year 8, after minus before: -2.3 +- 3.0 (n=200)
+  cats in year 9, after minus before: -2.6 +- 3.0 (n=200)
+  cats in year 10, after minus before: -3.1 +- 2.9 (n=200)
+Farmstead: year 6 to 10 before +14.6 +- 4.5 (n=50), after -2.2 +- 6.6 (n=50)
+Suburban edge: year 6 to 10 before -3.9 +- 5.0 (n=50), after +8.1 +- 4.6 (n=50)
+Industrial lot: year 6 to 10 before -0.3 +- 6.2 (n=50), after +1.4 +- 5.3 (n=50)
+Old city: year 6 to 10 before -1.2 +- 6.1 (n=50), after -4.5 +- 5.5 (n=50)

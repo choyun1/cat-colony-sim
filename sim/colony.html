@@ -10341,6 +10341,19 @@ canvas.line-chart {
   var TRUST_IN_VIEW = 0.025;
   var TRUST_CLOSE = 0.07;
   var TRUST_TREAT = 0.04;
+  var CARER_HANDLING = 3;
+  function handlingNear(kitten) {
+    let counts = 0;
+    for (const person of S.hum) {
+      if (Math.hypot(person.x - kitten.x, person.y - kitten.y) >= 70) continue;
+      if (person.kind === "care") return CARER_HANDLING;
+      counts = 1;
+    }
+    if (counts || kitten.nest || !S.walk) return counts;
+    return S.walk.some(
+      (walker) => Math.hypot(walker.x - kitten.x, walker.y - kitten.y) < 50
+    ) ? 1 : 0;
+  }
   var ADOPTER_LOOK = DAY / 6;
   var ADOPTER_WALK = 2.4;
   var ADOPTER_SPARE = DAY / 60;
@@ -11072,15 +11085,11 @@ canvas.line-chart {
       c.v = 0;
       c.E += 0.025 * TICK_SCALE;
       c.sp = 0.5;
-      if ((S.tick + c.id) % 10 === 0 && S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70))
-        c.hc = (c.hc || 0) + 1;
+      if ((S.tick + c.id) % 10 === 0) c.hc = (c.hc || 0) + handlingNear(c);
       if (S.tick - c.fedT > clockTicks(650)) c.E -= 0.08 * TICK_SCALE;
       return true;
     }
-    if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0 && (S.hum.some((person) => Math.hypot(person.x - c.x, person.y - c.y) < 70) || S.walk && S.walk.some(
-      (walker) => Math.hypot(walker.x - c.x, walker.y - c.y) < 50
-    )))
-      c.hc = (c.hc || 0) + 1;
+    if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0) c.hc = (c.hc || 0) + handlingNear(c);
     if (c.age === WEAN_A && c.hc) {
       const tameBoost = 0.3 * Math.min(1, c.hc / 40);
       c.tr.tame = clamp(c.tr.tame + tameBoost, 0, 1);
