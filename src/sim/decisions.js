@@ -75,12 +75,75 @@ function catEatingAt(cat, bowl, sight) {
 }
 
 // How much prey tempts a cat with 35 energy or more, compared with a starving
-// one. Fed cats still hunt, but less: owned cats that were poorly fed were more
-// likely to prey on wild vertebrates (odds ratio 4.7; Silva-Rodríguez & Sieving
-// 2011). The value is tuned so that mammals killed stay within the 139 to 329
-// per cat per year of Loss et al. 2013 at 1,200 ticks a day, when cats cover
-// more ground in a day (NOTES.md, 2026-12-22).
-const FED_HUNTING = 0.1;
+// one. Owned cats that were poorly fed were more likely to prey on wild
+// vertebrates (odds ratio 4.7; Silva-Rodríguez & Sieving 2011). It was 0.1
+// until 2026-12-29; most hunting by fed cats is now for fun (below). Tuned so
+// that kills stay within the 139 to 329 mammals and 23 to 46 birds per cat per
+// year of Loss et al. 2013.
+const FED_HUNTING = 0.03;
+
+// Hunting for fun: about once a day, a fed cat goes after the nearest prey it
+// notices, whatever its hunger. Cats that are not hungry kill too (Biben 1979),
+// and hungry cats leave their food to kill a rat (Adamec 1976). How often, how
+// far and how long are guesses, checked against the yearly kills (docs/design/
+// hunting-for-fun.md; notes/2026-12-29-hunting-for-fun.md).
+const FUN_HUNT_REACH = 200; // px
+const FUN_HUNT_LASTS = 300; // ticks, 6 hours
+
+// How strong a cat's urge to hunt for fun is: about 1 on average, 2.2 for a
+// typical Gremlin and 0.2 for a typical Hider. Playful cats feel it more and
+// cautious cats less: pet cats that bring home prey score high on extraversion
+// or low on neuroticism (docs/design/hunting-for-fun.md, decision 4). The
+// formula is a guess. 0.8062 is its average over the six personality types.
+/** @param {Cat} cat */
+const funHuntDrive = cat => ((0.5 + cat.tr.play) * (1.25 - cat.tr.cau)) / 0.8062;
+
+// Is the urge due, and is this cat fit for it? Only fed, healthy, rested
+// adults that are not looking after a nest, and not in heavy rain.
+/**
+ * @param {Cat} cat
+ * @param {number} wetness
+ */
+const feelsLikeHunting = (cat, wetness) =>
+  cat.age >= ADULT &&
+  cat.E >= 35 &&
+  cat.bc > 0.85 &&
+  cat.sp < 0.92 &&
+  wetness < 0.5 &&
+  !cat.nestPos &&
+  cat.wound < 0.3 &&
+  S.tick >= (cat.nextFunHunt || 0);
+
+// The nearest prey this cat notices within FUN_HUNT_REACH, by the same senses
+// as when it is hungry. Big rats, grown rabbits, prey in hiding, and prey on or
+// across a road or water are left alone.
+/**
+ * @param {Cat} cat
+ * @param {boolean} night
+ * @returns {Prey | null}
+ */
+function nearestPrey(cat, night) {
+  const sight = sightRange(cat, night),
+    hearing = hearingRange(cat);
+  let nearest = /** @type {Prey | null} */ (null),
+    nearestDistance = Infinity;
+  near(preyGrid, cat.x, cat.y, FUN_HUNT_REACH, (p, d2) => {
+    const d = Math.sqrt(d2);
+    if (d >= nearestDistance || p === cat.ign || p.hid || p.gone || p.grown || p.big) return;
+    const noticedWithin = p.bird
+      ? night
+        ? hearing
+        : sight
+      : p.run
+        ? Math.max(sight, hearing * 1.5)
+        : stillPreyRange(cat, night, p);
+    if (d > noticedWithin || inRoad(p.x, p.y)) return;
+    if (crossesRoad(cat.x, cat.y, p.x, p.y) || crossesWater(cat.x, cat.y, p.x, p.y)) return;
+    nearest = p;
+    nearestDistance = d;
+  });
+  return nearest;
+}
 
 // A mother with this much energy or less eats before she nurses again. Until
 // 2026-12-27 she went back to nurse with no energy at all while her reserves
@@ -93,7 +156,7 @@ const NURSE_ENERGY = 30;
 // urgency, and the first that applies wins: stay in bed, nap, leave the
 // map, drink when badly thirsty, carry a kitten, court, look after a
 // nest, nurse, perch, top up at a full bowl, shelter from rain, drink and
-// shade in the heat, go to bed, catnap, play, follow mother, go home when
+// shade in the heat, go to bed, catnap, hunt for fun, play, follow mother, go home when
 // full, meet the caretaker at breakfast; otherwise it scores every known
 // bowl, trap and prey in reach and takes the best (or patrols, naps,
 // explores, rests or wanders). step() calls this every 15 ticks or so.
@@ -404,6 +467,21 @@ export function choose(cat, night) {
     napTry(cat)
   )
     return;
+  // hunting for fun: stay on the prey it is after until the time is up, or
+  // start a new hunt if the urge is due
+  if (cat.funHunt && S.tick < cat.funHunt.until && !cat.funHunt.prey.gone) {
+    if (cat.tgt && cat.tgt.k === 'prey' && cat.tgt.p === cat.funHunt.prey) return;
+  }
+  if (feelsLikeHunting(cat, wetness)) {
+    const prey = nearestPrey(cat, night);
+    if (prey) {
+      cat.funHunt = { prey, until: S.tick + FUN_HUNT_LASTS };
+      cat.nextFunHunt = S.tick + (rnd(0.5, 1.5) * DAY) / funHuntDrive(cat);
+      cat.tgt = { k: 'prey', p: prey, x: prey.x, y: prey.y };
+      S.funHunts = (S.funHunts || 0) + 1;
+      return;
+    }
+  }
   // play: kittens most, Gremlins most of the types; never when hungry, sleepy, wet or at the peak of the hunt.
   // Chance 15% x playfulness x age factor. The partner is the best
   // nearby (110 px) free, awake, fed cat by friendship, +0.5 for family,

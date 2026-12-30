@@ -305,6 +305,8 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     carryKind: undefined,
     badW: undefined,
     vocT: undefined,
+    funHunt: undefined,
+    nextFunHunt: undefined,
   };
   // traits from genes; toms are 15% stronger fighters (at most 1.9),
   // unless the ability was given
