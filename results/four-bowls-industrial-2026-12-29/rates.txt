@@ -1,0 +1,18 @@
+Industrial lot, 16 maps
+  birds killed per cat          51.3      39.6  -11.7 +- 2.0
+  mammals killed per cat       311.3     248.2  -63.1 +- 12.4
+  cats, average                 69.7      86.1  +16.4 +- 4.3
+  cats at the end               69.6      87.6  +18.0 +- 9.8
+  adult deaths per 100          20.0      20.1  +0.1 +- 1.2
+  adults starved per 100         4.3       4.1  -0.2 +- 0.8
+  adults left per 100           27.8      26.9  -0.9 +- 2.3
+  food put out per year     105062.7  138392.8  +33330.1 +- 7035.1
+32-map Default
+  birds killed per cat          32.1      29.2  -3.0 +- 1.2
+  mammals killed per cat       195.2     180.7  -14.5 +- 6.3
+  cats, average                 94.3      99.0  +4.7 +- 2.3
+  cats at the end              101.0     108.7  +7.6 +- 4.0
+  adult deaths per 100          20.4      20.4  -0.0 +- 0.5
+  adults starved per 100         4.4       4.3  -0.1 +- 0.3
+  adults left per 100           23.1      23.3  +0.2 +- 0.9
+  food put out per year     123973.7  133118.7  +9145.1 +- 4139.4

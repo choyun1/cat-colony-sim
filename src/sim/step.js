@@ -295,7 +295,7 @@ function refillUntendedFood(supply) {
   if (!P.care)
     for (const bowl of S.act) {
       bowl.stock = P.autoBowls
-        ? Math.min(70, bowl.stock + ((supply * P.share) / P.st) * TICK_SCALE)
+        ? Math.min(70, bowl.stock + ((supply * P.share) / bowlsInUse(bowl.ti)) * TICK_SCALE)
         : 0;
       bowl.water = 1;
     }
