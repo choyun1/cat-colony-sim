@@ -1,14 +1,14 @@
 //# Stress: how strained a cat is, 0 (fully relaxed) to 100. It drifts back to
 //# a resting level of 25, and sinks below it in relaxed surroundings. Shown in
-//# the cat's panel and on the dashboard. Cats at 50 or more keep to cover, do
-//# not play and put off eating (sim/decisions.js, sim/movement.js); the more
-//# stressed a cat is, the more easily it catches cat flu.
+//# the cat's panel and on the dashboard. The more stressed a cat is, the more
+//# it keeps to cover, the less it plays and the longer it puts off eating
+//# (sim/decisions.js, sim/movement.js), and the more easily it catches cat flu.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
 // @ts-check
-import { DAY, clamp } from './constants.js';
+import { DAY, SR, clamp } from './constants.js';
 import { S } from './shared-state.js';
 import { inWoods } from './routing.js';
 import { atTree, inHedge, inPile, inShed } from './weather.js';
@@ -77,16 +77,34 @@ const UPDATE_EVERY = 10;
 const LEFT = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS * DAY)),
   LEFT_HIDDEN = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS_HIDDEN * DAY)),
   EASE_LEFT = 0.5 ** (UPDATE_EVERY / (EASE_HALVING_DAYS * DAY));
-// At this level or more a cat counts as stressed. It is 4 on the Cat Stress
-// Score, "very tense".
+// At this level or more a cat is shown as stressed, on the dashboard and in its
+// panel. It is 4 on the Cat Stress Score, "very tense".
 export const STRESSED = 50;
+
+// How strongly stress changes what a cat does: 0 at a stress of 20 or less,
+// rising evenly to 1 at 70 or more, so 0.28 for an average cat (34) and 0.6 at
+// 50. Kittens not yet weaned have no stress. A gradual rise, because the more
+// stressed shelter cats were, the less they ate (Tanaka et al. 2012); 20 and 70
+// are guesses (docs/design/gradual-stress.md).
+const NO_EFFECT = 20,
+  FULL_EFFECT = 70;
 /** @param {Cat} cat */
-export const isStressed = cat => cat.stress.level >= STRESSED;
+export const stressEffect = cat =>
+  cat.age < WEAN_A ? 0 : clamp((cat.stress.level - NO_EFFECT) / (FULL_EFFECT - NO_EFFECT), 0, 1);
+
+// Whether a cat wants to keep out of sight now. Every quarter of a day it draws
+// a number from 0 to 1 (nerve), and it hides while its stress effect is above
+// it: 28% of the time for an average cat, always at 70 or more. It is drawn that
+// seldom so that a cat does not turn back halfway to a hiding place.
+const NERVE_LASTS = DAY / 4;
+/** @param {Cat} cat */
+export const wantsToHide = cat => stressEffect(cat) > cat.stress.nerve;
 
 // How much more easily a cat catches cat flu because of its stress: 0.7 +
 // stress / 100, so a cat at 100 is 2.4 times as likely to catch it as one at 0.
-// Anxious shelter cats that were not stroked were 2.4 times as likely to fall
-// ill as those that were (Gourkow et al. 2014). Divided by its value at the
+// The direction is supported: anxious shelter cats that were not stroked were 2.4
+// times as likely to fall ill as those that were (Gourkow et al. 2014). They
+// did not compare stress levels, so using 2.4 for the whole scale is a guess. Divided by its value at the
 // average level on the 32 test maps, so that the amount of cat flu stays about
 // the same and moves toward stressed cats. Kittens not yet weaned have no stress.
 const AVERAGE_STRESS = 34;
@@ -117,6 +135,7 @@ export function newStress(fromOutside) {
       crowd: 0,
     },
     ease: { hidden: 0, friend: 0 },
+    nerve: SR(),
     last: {},
   };
 }
@@ -163,6 +182,7 @@ export const outOfSightAt = (x, y) =>
 /** @param {Cat} cat */
 export function updateStress(cat) {
   if ((S.tick + cat.id) % UPDATE_EVERY !== 0 || cat.age < WEAN_A) return;
+  if ((S.tick + cat.id) % NERVE_LASTS === 0) cat.stress.nerve = SR();
   const { stress } = cat,
     { from, ease } = stress,
     resting = (cat.sleep || !cat.moving) && !cat.inTrap,

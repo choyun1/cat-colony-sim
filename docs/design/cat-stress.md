@@ -292,3 +292,6 @@ cat numbers (+2.6 ± 3.7), adult deaths and starvation did not change measurably
 catch more cat flu than calm ones (1.20 against 1.05 times per 100 healthy cat-days) and no longer
 play. They hide only a little more, because most cats already rested out of sight. See
 `notes/2026-12-30-stress-effects.md`.
+
+**2026-12-30, gradual effects:** the effects no longer switch on at 50. They build up from 20 to 70, and
+eating is put off until 50 energy instead of 60. See `docs/design/gradual-stress.md`.

@@ -1,0 +1,70 @@
+32 maps; before, after, after minus before (mean ± standard error, paired by map); * 2 or more SE
+  average stress                    33.94    33.74   -0.200 ± 0.496
+  % of rest out of sight            64.94    66.46   +1.518 ± 0.733 *
+  % time out of sight               47.39    48.53   +1.133 ± 0.716
+  % time playing                     0.96     0.86   -0.108 ± 0.026 *
+  tag games per cat-yr              96.24    88.78   -7.462 ± 3.044 *
+  meals per cat-day                  1.65     1.63   -0.020 ± 0.022
+  energy                            57.78    57.43   -0.355 ± 0.637
+  body condition, adults             1.02     1.01   -0.002 ± 0.005
+  % adult time thin                  6.31     6.22   -0.087 ± 0.608
+  flu cases per weaned cat-yr        0.64     0.69   +0.051 ± 0.022 *
+  mammals per cat-yr                19.17    18.49   -0.686 ± 1.094
+  birds per cat-yr                   2.90     2.84   -0.053 ± 0.166
+  fights per cat-yr                  1.96     2.03   +0.067 ± 0.115
+  adult deaths/100 ad-yr            21.41    21.73   +0.318 ± 0.908
+  adults starved/100 ad-yr           4.31     4.50   +0.192 ± 0.442
+  adults left/100 ad-yr             21.94    22.94   +1.001 ± 1.605
+  births per adult-yr                1.20     1.25   +0.052 ± 0.035
+  kitten deaths/100 born            61.38    63.33   +1.945 ± 1.101
+  kittens starved/100 born           6.81     6.64   -0.166 ± 0.558
+  cats, average                     94.29    91.33   -2.962 ± 4.713
+  cats, end                         98.56    99.69   +1.125 ± 8.207
+Farmstead
+  % of rest out of sight            70.95    72.15   +1.201 ± 0.675
+  energy                            58.02    58.96   +0.949 ± 1.587
+  % adult time thin                  5.70     4.60   -1.105 ± 1.267
+  adults starved/100 ad-yr           2.38     2.45   +0.069 ± 0.818
+  cats, average                     92.31    78.47   -13.845 ± 7.661
+  cats, end                         99.50    87.50   -12.000 ± 11.787
+Suburban edge
+  % of rest out of sight            79.01    79.09   +0.073 ± 0.939
+  energy                            58.16    56.66   -1.495 ± 0.969
+  % adult time thin                  4.93     5.58   +0.649 ± 0.717
+  adults starved/100 ad-yr           2.81     3.69   +0.886 ± 0.853
+  cats, average                     68.86    80.76   +11.901 ± 12.268
+  cats, end                         68.25    83.00   +14.750 ± 19.331
+Industrial lot
+  % of rest out of sight            63.31    66.58   +3.264 ± 2.582
+  energy                            56.38    55.87   -0.512 ± 1.421
+  % adult time thin                  6.51     7.63   +1.114 ± 1.666
+  adults starved/100 ad-yr           4.31     5.12   +0.807 ± 0.873
+  cats, average                     70.49    62.57   -7.922 ± 9.703
+  cats, end                         83.25    61.88   -21.375 ± 9.955 *
+Old city
+  % of rest out of sight            46.50    48.03   +1.535 ± 0.875
+  energy                            58.56    58.20   -0.360 ± 1.134
+  % adult time thin                  8.08     7.07   -1.006 ± 1.052
+  adults starved/100 ad-yr           7.73     6.73   -0.994 ± 0.986
+  cats, average                    145.49   143.51   -1.982 ± 6.172
+  cats, end                        143.25   166.38   +23.125 ± 19.718
+By stress level (pooled over maps, no standard error)
+  before
+    under 20    7.8% of time | of rest out of sight 76.7% | playing 1.81% | energy 64.9 | thin 0.7%
+    20 to 35   56.4% of time | of rest out of sight 59.1% | playing 1.19% | energy 60.9 | thin 4.0%
+    35 to 50   24.7% of time | of rest out of sight 59.4% | playing 0.64% | energy 54.4 | thin 9.1%
+    50 to 70    8.5% of time | of rest out of sight 68.9% | playing 0.03% | energy 47.4 | thin 14.8%
+    70 and up   2.5% of time | of rest out of sight 61.7% | playing 0.01% | energy 44.3 | thin 18.4%
+  after
+    under 20    7.8% of time | of rest out of sight 76.9% | playing 1.81% | energy 65.7 | thin 0.6%
+    20 to 35   56.9% of time | of rest out of sight 60.3% | playing 1.07% | energy 60.5 | thin 3.9%
+    35 to 50   23.9% of time | of rest out of sight 64.3% | playing 0.39% | energy 52.8 | thin 9.1%
+    50 to 70    8.9% of time | of rest out of sight 68.0% | playing 0.13% | energy 47.1 | thin 13.7%
+    70 and up   2.5% of time | of rest out of sight 65.6% | playing 0.00% | energy 43.2 | thin 18.8%
+By stress level, after minus before, paired by map (mean ± standard error)
+    35 to 50   % playing                -0.239 ± 0.017 (32 maps)
+    35 to 50   % of rest out of sight   +3.049 ± 1.018 (32 maps)
+    35 to 50   energy                   -1.480 ± 0.623 (32 maps)
+    50 to 70   % playing                +0.107 ± 0.010 (32 maps)
+    50 to 70   % of rest out of sight   -0.924 ± 1.167 (32 maps)
+    50 to 70   energy                   -0.276 ± 0.665 (32 maps)

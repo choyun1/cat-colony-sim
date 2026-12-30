@@ -15,13 +15,13 @@ import { catGrid, near } from './spatial-grid.js';
 import { friend } from './cats.js';
 import { perchNear } from './knowledge.js';
 import { freeSpot, placeBeside, roomAt } from './resting-spots.js';
-import { isStressed, outOfSightAt } from './stress.js';
+import { outOfSightAt, stressEffect, wantsToHide } from './stress.js';
 
 // where to sleep: next to a sleeping friend (sociable cats), in a tree or shed (cautious cats), a hedgerow, or just at home
 //
 // Each option gets a score and the highest wins; walking distance costs
-// 1 point per 600 px. A stressed cat takes a place out of sight if there is
-// one: stressed cats tried to hide (Carlstead et al. 1993), and settled sooner
+// 1 point per 600 px. The more stressed a cat is, the more often it takes a
+// place out of sight if there is one (wantsToHide in sim/stress.js): stressed cats tried to hide (Carlstead et al. 1993), and settled sooner
 // with somewhere to do so (van der Leij et al. 2019). Returns [x, y, the friend slept beside or null, whether
 // the place is only for a cat that finds room there (home always has room)].
 /**
@@ -30,10 +30,10 @@ import { isStressed, outOfSightAt } from './stress.js';
  */
 export function findBed(cat) {
   const traits = cat.tr,
-    stressed = isStressed(cat);
+    hiding = wantsToHide(cat);
   // 3 points, more than any other option can score
   /** @type {(x: number, y: number) => number} */
-  const hidingBonus = (x, y) => (stressed && outOfSightAt(x, y) ? 3 : 0);
+  const hidingBonus = (x, y) => (hiding && outOfSightAt(x, y) ? 3 : 0);
   // home: 0.25, less the walk back
   /** @type {[number, number, Cat | null, boolean]} */
   let best = [cat.hx, cat.hy, null, false],
@@ -59,8 +59,8 @@ export function findBed(cat) {
     }
   });
   // a perch, tree or building with room within 250 px: 0.2 + 0.9 * caution
-  // (no perch for a stressed cat, as it is in plain sight there)
-  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, stressed ? 'cover' : 'any');
+  // (no perch for a cat that wants to hide, as it is in plain sight there)
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, hiding ? 'cover' : 'any');
   if (refugeSpot) {
     const score =
       0.2 +
@@ -118,7 +118,8 @@ export const underCover = cat => {
 // way there that is just inside them (60% of the woods' x radius from
 // their center); otherwise, with `squeeze`, the nearest refuge although it is
 // full; otherwise null. For a stressed cat that wants to hide, perches do not
-// count (`kind` cover).
+// count (`kind` cover), and it looks for a refuge farther away the more
+// stressed it is, up to 400 px (a guess).
 /**
  * @param {Cat} cat
  * @param {boolean} [squeeze]
@@ -126,7 +127,8 @@ export const underCover = cat => {
  * @returns {Point | null}
  */
 export function shelterFor(cat, squeeze, kind = 'any') {
-  const refugeSpot = freeSpot(cat, cat.x, cat.y, 300, kind);
+  const maxDist = kind === 'cover' ? 300 + 100 * stressEffect(cat) : 300,
+    refugeSpot = freeSpot(cat, cat.x, cat.y, maxDist, kind);
   if (refugeSpot) return refugeSpot;
   const layout = patchAt(cat.x, cat.y),
     [originX, originY] = tileOrigin(tileOf(cat.x, cat.y)),

@@ -39,7 +39,7 @@ export const ACTIVITY_TEXT = {
     follow: 'Following mom',
     defend: 'Defending the kittens',
     carry: 'Carrying prey back for the kittens',
-    hide: 'Stressed, keeping out of sight',
+    hide: 'On edge, keeping out of sight',
     shelter: 'Sheltering from the rain',
     bed: 'Heading off to sleep',
     breakfast: 'Waiting for the caretaker',
