@@ -11,7 +11,7 @@
 // Settings: each run picks a landscape, a climate, a starting mix, a TNR
 // mode, the other choice buttons, every on/off toggle (on with chance
 // 0.7), and every slider the page shows, within that slider's own min,
-// max and step (map grid size k is held to 1 or 2 to keep runs short).
+// max, and step (map grid size k is held to 1 or 2 to keep runs short).
 // The picks come from a generator seeded by the fuzz seed, so a failing
 // run can be repeated exactly; each run prints its settings.
 //
@@ -20,7 +20,7 @@
 //                  (anywhere in S, not only on cats);
 //   off-map        position outside the map;
 //   energy-range   energy E above 100 or below -100. E can dip below 0
-//                  between ticks (a fight, a car or giving birth subtracts
+//                  between ticks (a fight, a car, or giving birth subtracts
 //                  energy after the cat's own update); the cat turns the
 //                  deficit into body condition at its next update, so only
 //                  a large deficit is flagged. Hydration hyd must stay in
@@ -112,12 +112,12 @@ for (let run = 0; run < runs; run++) {
   console.error(`run ${run}: ${JSON.stringify(settings)}`);
 
   const found = await page.evaluate(({ settings, days }) => {
-    const c = window.__colony;
-    c.pauseUi();
-    Object.assign(c.P, settings);
-    c.reset();
+    const colony = window.__colony;
+    colony.pauseUi();
+    Object.assign(colony.P, settings);
+    colony.reset();
     const out = [];
-    const flag = (kind, text) => out.push({ kind, text: `day ${c.S.tick / c.DAY | 0}: ${text}` });
+    const flag = (kind, text) => out.push({ kind, text: `day ${colony.S.tick / colony.DAY | 0}: ${text}` });
     const nonFinite = (root) => {
       const seen = new Set(), stack = [[root, 'S']];
       while (stack.length) {
@@ -136,29 +136,29 @@ for (let run = 0; run < runs; run++) {
     // cat id -> {x, y, since, flagged}: where a thin cat's current stay began, and the tick it began
     const stays = new Map();
     // two days: thin cats can sleep or shelter from rain in one spot for a day and a half (NOTES.md, 2026-12-20)
-    const stallTicks = 2 * c.DAY;
+    const stallTicks = 2 * colony.DAY;
     const checkStay = (cat) => {
-      const nursing = (cat.litter || []).some((k) => !k.dead && k.age < c.weanAge);
+      const nursing = (cat.litter || []).some((k) => !k.dead && k.age < colony.weanAge);
       const exempt = cat.nest || cat.held || cat.inTrap || nursing;
       const stay = stays.get(cat.id);
-      if (exempt || cat.bc >= 0.8 || cat.age < c.weanAge) { stays.delete(cat.id); return; }
-      if (!stay || Math.hypot(stay.x - cat.x, stay.y - cat.y) >= 20) { stays.set(cat.id, { x: cat.x, y: cat.y, since: c.S.tick, flagged: false }); return; }
-      if (!stay.flagged && c.S.tick - stay.since >= stallTicks) {
+      if (exempt || cat.bc >= 0.8 || cat.age < colony.weanAge) { stays.delete(cat.id); return; }
+      if (!stay || Math.hypot(stay.x - cat.x, stay.y - cat.y) >= 20) { stays.set(cat.id, { x: cat.x, y: cat.y, since: colony.S.tick, flagged: false }); return; }
+      if (!stay.flagged && colony.S.tick - stay.since >= stallTicks) {
         stay.flagged = true;
-        flag('stalled', `cat ${cat.id} at (${cat.x.toFixed(0)}, ${cat.y.toFixed(0)}) since day ${stay.since / c.DAY | 0}, body condition ${cat.bc.toFixed(2)}`);
+        flag('stalled', `cat ${cat.id} at (${cat.x.toFixed(0)}, ${cat.y.toFixed(0)}) since day ${stay.since / colony.DAY | 0}, body condition ${cat.bc.toFixed(2)}`);
       }
     };
     for (let day = 1; day <= days; day++) {
-      for (let t = 0; t < c.DAY; t++) {
-        c.step();
-        for (const person of c.S.hum)
-          if (person.kind === 'adopt' && c.night() && !lateAdopters.has(person)) {
+      for (let t = 0; t < colony.DAY; t++) {
+        colony.step();
+        for (const person of colony.S.hum)
+          if (person.kind === 'adopt' && colony.night() && !lateAdopters.has(person)) {
             lateAdopters.add(person);
             flag('adopter-after-dark', `at (${person.x.toFixed(0)}, ${person.y.toFixed(0)}), here for ${person.age} ticks`);
           }
-        if (t % 10 === 0) for (const cat of c.S.cats) if (!cat.dead) checkStay(cat);
+        if (t % 10 === 0) for (const cat of colony.S.cats) if (!cat.dead) checkStay(cat);
       }
-      const S = c.S, { W, H } = c.map;
+      const S = colony.S, { W, H } = colony.map;
       const bad = nonFinite(S);
       if (bad) flag('non-finite', bad);
       const ids = new Set();
@@ -170,13 +170,13 @@ for (let run = 0; run < runs; run++) {
         if (!(cat.x >= 0 && cat.x <= W && cat.y >= 0 && cat.y <= H)) flag('off-map', who);
         if (!(cat.E >= -100 && cat.E <= 100)) flag('energy-range', `${who} E=${cat.E}`);
         if (cat.hyd != null && !(cat.hyd >= 0 && cat.hyd <= 1)) flag('energy-range', `${who} hyd=${cat.hyd}`);
-        const wet = c.water(cat.x, cat.y);
+        const wet = colony.water(cat.x, cat.y);
         const prev = lastSeen.get(cat.id);
         if (prev && prev.wet && wet) flag('in-water', who);
         lastSeen.set(cat.id, { wet });
       }
     }
-    return { issues: out, cats: c.S.cats.length };
+    return { issues: out, cats: colony.S.cats.length };
   }, { settings, days });
   for (const { kind, text } of found.issues) note(kind, `run ${run} (seed ${settings.seed}, ${settings.land}): ${text}`);
   console.error(`run ${run}: ${found.cats} cats after ${days} days, ${found.issues.length} issues`);

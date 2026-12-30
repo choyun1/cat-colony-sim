@@ -13,7 +13,7 @@
 // src/parts.txt. Some of those files are real modules (they import and
 // export); the rest are legacy pieces that still share one scope, joined
 // in parts.txt order into one "legacy chunk" (see tools/lib/source-parts.mjs,
-// which also checks load order, undefined names and duplicate names before
+// which also checks load order, undefined names, and duplicate names before
 // anything is bundled). esbuild puts the modules and the chunk into one
 // function, in load order, keeping every name as written. It leaves out
 // comments: the built page carries none of the comments in src/, which is

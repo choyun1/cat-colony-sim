@@ -167,3 +167,35 @@ city should have more mice or rats is a separate question.
 maps x 6 years, Old city birds went from 9.0 to 17.9 per cat a year and the averages over
 all maps stayed inside the real ranges. Cat numbers fell in the first 32 maps (-8.2 ± 3.7)
 but not in 64 new ones (-0.4 ± 2.2). See `notes/2026-12-29-hunting-for-fun.md`.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+trial table and the saved 96-map numbers came out the same. The text above is left as it was
+written, so read it with these corrections. Scripts:
+`results/design-note-reviews-2026-12-30/hunting-for-fun/`.
+
+1. **A result in the French study was left out.** Cats rated high in dominance (bullying, dominant,
+   aggressive to other cats) brought home more birds (estimate 0.194, SE 0.084, p = 0.021;
+   Cordonnier et al. 2023, section 3.3), but not clearly more mammals. The paper's abstract says the
+   opposite of its own results. This points toward a stronger urge for Bullies, which now get 0.8 of
+   the average. Whether to change it is for Cho to decide. The prey part of that study used 719
+   owners, not 2,508.
+2. **"The short runs may read high" is wrong.** The four seeds read high, not the length. With the
+   same version, the four Industrial lot maps gave 51.9 birds per cat in year 2 and 58.6 in year 6,
+   and 24 maps gave 34.3 and 40.3. So "42.9 birds" for option B is mostly the choice of maps, and
+   the two urge versions differ by only -6.2 ± 4.3 birds. The argument that B counts hunting twice
+   still stands.
+3. **The Loyd comparison mixes groups.** The sim's 78 catches a year are averaged over all adults.
+   Loyd's 125 is only for the 30% of pet cats that caught something. Over all her cats it is about
+   37 a year, so the sim's rate is about twice as high. It stays a guess.
+4. **The recommended version also went above the ranges on some landscapes in the trial:** 334 and
+   378 mammals on Farmstead and Industrial lot (at most 329), and 57.8 birds on Industrial lot (at
+   most 46). Over 96 maps, mammals were inside or below the range everywhere.
+5. **"Hunting from hunger does not change" is not exact.** A cat at 30 energy now values prey 20%
+   less, and at 34 energy 49% less.
+6. **The planned test was missed at first.** It asked that cats not clearly fall, and the first 32
+   maps gave -8.2 ± 3.7. All 96 maps together give -3.0 ± 1.9.
+
+**Not verified:** Adamec, Biben, the Exeter page, and the full text of Loyd.

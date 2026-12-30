@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 # Building and publishing are two jobs. As one job, the publish step often
-# looked for the uploaded site before GitHub listed it, found none and
+# looked for the uploaded site before GitHub listed it, found none, and
 # failed. A retry of the failed job then uploaded a second copy and failed
 # on that. Now the publish job first waits until the upload is listed, and
 # retrying it alone does not upload again.

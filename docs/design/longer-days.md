@@ -1,6 +1,6 @@
 # Longer simulated days
 
-Status: accepted by Cho on 2026-12-22, being built (see "What came of it").
+Status: accepted by Cho on 2026-12-22, built the same day (see "What came of it").
 Written with AI help and under review.
 
 ## In short
@@ -239,3 +239,30 @@ average, was 7.7. Checks while waiting come about 3 times as often, which
 kept the day's treats and trust without raising the trust rates. The number
 of cats did not clearly change (+1.3 ± 2.5 on the 32-map Default test).
 Details: `notes/2026-12-22-shorter-caretaker-rounds.md`.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+day table, the run times, and the saved comparisons came out the same. It did not question the
+choice of 1,200 ticks. The text above is left as it was written, so read it with these corrections.
+Scripts: `results/design-note-reviews-2026-12-30/longer-days/`.
+
+1. **Shorter rounds left fewer kittens tame, which was not noticed then.** A kitten counts one contact per
+   10 ticks with a person near. Step 5 cut a caretaker's wait at a bowl from 30 to 90 ticks to 10 to
+   30, and sped up the checks for treats and trust but not this one. Kittens that grew up tamer went
+   from 31.2 to 24.4 per 100 born (-6.8 ± 1.8, 32 maps). Before the longer day it was 27.5. The
+   cause is read from the code; no fix was tried. Average tameness did not clearly change (-0.006 ±
+   0.021). This is a problem in the sim, for Cho to decide.
+2. **The search for missed clock numbers could not find this kind of miss.** It doubled every plain
+   "every N ticks" check, so a daily check that was never converted looked the same as a converted
+   one. Some were missed and fixed later (`notes/NOTES.md`, "a day is 1,200 ticks").
+3. **Side effects that are not in this note.** At the switch, litters per breeding queen fell from
+   1.36 to 1.27 (-0.09 ± 0.02), and vet trips from 5.0 to 3.2 a year per map. Exploring trips rose
+   from 79 to 761 a year per map (+682 ± 61), and the cause is unknown.
+4. **The sleep target is not a range.** 12.2 hours is all sleep and 8.9 is sleep without drowsiness,
+   for the same cats (`docs/SOURCES.md`). The sim went from 9.6 to 11.5 hours, so it moved from near
+   one to near the other.
+5. **The round takes 3.1 hours,** a little over the target of 2 to 3.
+
+**Not verified:** Nutter 2004 and Guitterres-Rivas 1980.

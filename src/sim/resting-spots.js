@@ -134,7 +134,7 @@ export const freePerch = (cat, x, y, maxDist) => freeSpot(cat, x, y, maxDist, 'p
 
 // The nearest place to rest with room, closer than maxDist to (x, y): on a
 // perch (weaned cats only), at a tree, or anywhere inside a building. Distances
-// are to the perch, the trunk or the building's center, as in refuge()
+// are to the perch, the trunk, or the building's center, as in refuge()
 // (weather.js), which cats in flight still use, full or not.
 /**
  * @param {Cat} cat

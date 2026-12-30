@@ -1,0 +1,3 @@
+import {chromium} from 'playwright';
+const f=`(()=>{let a=12345;const r=()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};const o={};for(const n of ['sin','cos','exp','log','atan2','sqrt','hypot','pow']){o[n]=[];for(let i=0;i<20000;i++){const x=r()*20,y=r()*3;o[n].push(n==='atan2'||n==='hypot'||n==='pow'?Math[n](x,y):Math[n](n==='exp'?y:x))}}return o})()`;
+const b=await chromium.launch();const p=await b.newPage();const A=await p.evaluate(f),B=eval(f);for(const n in A)console.log(n,(A[n].filter((v,i)=>v!==B[n][i]).length/200).toFixed(1)+'%');console.log(b.version(),process.version);await b.close()

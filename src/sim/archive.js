@@ -13,7 +13,7 @@ import { ADULT } from './disease-and-life-cycle.js';
 import { addAnnoyance } from './people.js';
 import { shelterFor } from './movement.js';
 
-// ---------- archive: every cat that has lived here, for family trees, female lines and the CSV export ----------
+// ---------- archive: every cat that has lived here, for family trees, female lines, and the CSV export ----------
 // Adds a cat to the archive (S.arch, by id) the first time it is seen,
 // which for a kitten or a newcomer is the tick it is born or arrives,
 // and returns its entry. The entry keeps what the family tree and export
@@ -64,7 +64,7 @@ export function archiveAdd(cat) {
 /** @param {Cat} cat */
 export function leaveBody(cat) {
   if (!S.bodies) S.bodies = [];
-  // A cat dying of illness, old age, hunger, thirst or a fight injury
+  // A cat dying of illness, old age, hunger, thirst, or a fight injury
   // (not in a nest) crawls into cover first with chance 0.65.
   const hidden =
     ['Disease', 'Cat flu', 'FeLV', 'Old age', 'Starved', 'Dehydration', 'Fight injury'].includes(
@@ -181,7 +181,7 @@ export function archiveDeath(cat) {
 
 // What became of the kittens born here: how many grew up, and how many died
 // before that. Kittens still growing are left out, and so are those that were
-// adopted, removed or left first.
+// adopted, removed, or left first.
 export function kittenFates() {
   let grewUp = 0,
     died = 0;

@@ -8,10 +8,10 @@
 //
 // 1. Loads the page and lets it run on its own for 3 seconds.
 // 2. For every landscape: picks it, presses Generate map, sets the top
-//    speed, lets it run and draw for 4 seconds, clicks the middle of the
-//    map (selects whatever is there), presses Track, then Skip 10 days and
+//    speed, lets it run, and draw for 4 seconds, clicks the middle of the
+//    map (selects whatever is there), presses Track, then Skip 10 days, and
 //    waits for the skip to finish.
-// 3. Clicks every toggle twice, every climate, TNR mode, starting mix and
+// 3. Clicks every toggle twice, every climate, TNR mode, starting mix, and
 //    overlay button, then Restart, and lets it run. The options sit in two
 //    panels (Map options, Sim options), and the sim options in groups, so
 //    it opens each one first.
@@ -23,13 +23,13 @@
 //    #reality opens that tab.
 // 5. Drawing check: for two maps, runs 3 days twice from the same seed,
 //    once with the page paused (as in batch runs) and once drawing the map,
-//    the panels and the charts after every tick, and compares the full
+//    the panels, and the charts after every tick, and compares the full
 //    state hashes (tools/lib/fingerprint.js). They must be equal: drawing
 //    must never change the simulation.
 // 6. Dashboard sum, tick by tick: steps one map for 20 days with many
 //    abandoned pets and immigrants, and after every tick that changes who
 //    is on the map checks the sum from step 4 again. Fails too if the run
-//    had no arrivals, litters or cats picked up by a caretaker, because
+//    had no arrivals, litters, or cats picked up by a caretaker, because
 //    then it checked nothing.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
@@ -95,7 +95,7 @@ for (const land of landscapes) {
   console.error(`${land}: ok so far (${errors.length} errors)`);
 }
 
-// 3: every toggle, climate, TNR mode, mix and overlay button
+// 3: every toggle, climate, TNR mode, mix, and overlay button
 const clicksPerToggle = {};
 await page.click('#simOptions');
 for (const group of await page.locator('#simGroups button').all()) {
@@ -161,21 +161,21 @@ await linked.close();
 for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   const hashes = [];
   for (const drawing of [false, true]) {
-    const p = await openPage();
-    await p.addScriptTag({ content: fingerprintSource });
-    hashes.push(await p.evaluate(async ({ land, seed, drawing }) => {
-      const c = window.__colony;
-      c.pauseUi();
-      Object.assign(c.P, { land, seed, rix: 0 });
-      c.reset();
-      if (drawing) c.drawOnlyLoop();
-      for (let t = 0; t < 3 * c.DAY; t++) {
-        c.step();
-        if (drawing) { c.draw(); if (t % 8 === 0) { c.ui(); c.drawCharts(); c.updateInsp(); } }
+    const testPage = await openPage();
+    await testPage.addScriptTag({ content: fingerprintSource });
+    hashes.push(await testPage.evaluate(async ({ land, seed, drawing }) => {
+      const colony = window.__colony;
+      colony.pauseUi();
+      Object.assign(colony.P, { land, seed, rix: 0 });
+      colony.reset();
+      if (drawing) colony.drawOnlyLoop();
+      for (let t = 0; t < 3 * colony.DAY; t++) {
+        colony.step();
+        if (drawing) { colony.draw(); if (t % 8 === 0) { colony.ui(); colony.drawCharts(); colony.updateInsp(); } }
       }
       return (await window.__fingerprint()).hash;
     }, { land, seed, drawing }));
-    await p.close();
+    await testPage.close();
   }
   if (hashes[0] !== hashes[1]) errors.push(`drawing changed the simulation: ${land} seed ${seed} (paused ${hashes[0].slice(0, 12)}, drawing ${hashes[1].slice(0, 12)})`);
   console.error(`drawing check ${land}: ${hashes[0] === hashes[1] ? 'same state' : 'DIFFERENT'}`);
@@ -183,22 +183,22 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
 
 // 6: joined minus left is the number of cats after every tick
 {
-  const p = await openPage();
-  const { wrong, seen } = await p.evaluate(() => {
-    const c = window.__colony, S = () => c.S;
-    c.pauseUi();
-    Object.assign(c.P, { land: 'Suburban edge', seed: 3005, rix: 0, dump: 8, imm: 4 });
-    c.reset();
+  const testPage = await openPage();
+  const { wrong, seen } = await testPage.evaluate(() => {
+    const colony = window.__colony, S = () => colony.S;
+    colony.pauseUi();
+    Object.assign(colony.P, { land: 'Suburban edge', seed: 3005, rix: 0, dump: 8, imm: 4 });
+    colony.reset();
     document.querySelector('#dashViews [data-view="overview"]').click();
     document.querySelector('#dashViews [data-days="0"]').click();
     const wrong = [], seen = { arrivals: 0, litters: 0, pickups: 0 };
     let before = '';
-    for (let t = 0; t < 20 * c.DAY; t++) {
-      c.step();
+    for (let t = 0; t < 20 * colony.DAY; t++) {
+      colony.step();
       const now = [S().cats.map((cat) => cat.id), S().held.map((stay) => stay.c.id), S().arch.size].join('|');
       if (now === before) continue;
       before = now;
-      c.drawCharts();
+      colony.drawCharts();
       const note = [...document.querySelectorAll('#dash .note')].find((n) => n.textContent.includes('joined'));
       const total = Number(note.textContent.match(/= (\d+) cats now/)[1]);
       if (total !== S().cats.length) wrong.push(`tick ${S().tick}: ${total}, not ${S().cats.length}`);
@@ -211,7 +211,7 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   console.error(`dashboard sum: ${JSON.stringify(seen)}, wrong after ${wrong.length} changes`);
   if (wrong.length) errors.push(`joined minus left is wrong after ${wrong.length} changes, first at ${wrong[0]}`);
   for (const [what, count] of Object.entries(seen)) if (!count) errors.push(`dashboard sum check saw no ${what}`);
-  await p.close();
+  await testPage.close();
 }
 
 await browser.close();

@@ -1,5 +1,5 @@
 <title>Feral colony simulator</title>
-<meta name="claude:search" content="An agent-based simulation of a feral cat colony on a top-down map, with live mice that breed, flee and get hunted. Six personality types (bully, gremlin, bold, mellow, loner, hider) roam a field, compete over feeding stations and prey in hawk-dove contests, form dominance hierarchies and alliances, face a road and a nighttime coyote, meet a caretaker and adopters who favor certain types, and can be trapped and neutered while newcomers wander in. Two named main characters, Noki and Meko, can be followed with a running biography. Cats only know what they can see and hear. The map can grow to a 5×5 grid of colonies holding about a thousand cats, and a batch mode runs repeated simulations and averages the results. Sliders set food, crowding and fight cost; live charts track the type mix and food lost to fights. Like an evolutionary game theory sandbox.">
+<meta name="claude:search" content="An agent-based simulation of a feral cat colony on a top-down map, with mice that breed, flee, and get hunted. Six personality types (bully, gremlin, bold, mellow, loner, hider) roam a field, compete over feeding stations and prey in hawk-dove contests, form dominance hierarchies and alliances, face a road and a nighttime coyote, meet a caretaker and adopters who favor certain types, and can be trapped and neutered while newcomers wander in. Two named main characters, Noki and Meko, can be followed with a running biography. Cats only know what they can see and hear. The map can grow to a 5×5 grid of colonies that starts with 900 cats by default, and a batch mode runs repeated simulations and averages the results. Sliders set food, crowding, and fight cost; live charts track the type mix and food lost to fights.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -192,7 +192,7 @@ input:focus-visible {
   margin-bottom: 12px;
 }
 
-/* a label, its value and the slider under them */
+/* a label, its value, and the slider under them */
 label.slider {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1733,7 +1733,7 @@ canvas.line-chart {
 <div class="page-margins"><div class="page-width">
   <div class="top">
     <h1>Feral colony simulator</h1>
-    <p>Street cats living out their lives on a generated map: eating, fighting, breeding, and dodging cars. <a href="https://choyun1.github.io/cat-colony-sim/results/">What usually happens: results from many maps</a></p>
+    <p>Street cats live on a generated map, where they eat, fight, breed, and dodge cars. <a href="https://choyun1.github.io/cat-colony-sim/results/">See what usually happens to a colony on many maps</a></p>
   </div>
   <div class="stage">
     <div>
@@ -1768,7 +1768,7 @@ canvas.line-chart {
         <div class="button-group" id="lands"></div>
         <div class="group-heading">Map seed</div>
         <div class="seed-row"><input id="seed" type="number" min="1" max="99999" step="1" inputmode="numeric" aria-label="Map seed"><button id="dice">New seed</button></div>
-        <p class="note">The same seed, landscape and map size always make the same map, and with the same settings the colony plays out the same way too (changing a setting while it runs sends it down a different path).</p>
+        <p class="note">The same seed, landscape, and map size always make the same map, and with the same settings the colony plays out the same way too (changing a setting while it runs sends it down a different path).</p>
         <label class="slider" style="margin-top:10px">Map size <b id="v_k"></b><input type="range" id="k" min="1" max="5" step="1"></label>
         <div class="group-heading">Climate</div>
         <div class="button-group" id="climates"></div>
@@ -1872,7 +1872,7 @@ canvas.line-chart {
   <div class="pane" role="tabpanel" id="pane-reality" aria-labelledby="tab-reality" hidden>
     <div class="panel">
       <h2>Does this colony look like real ones?</h2>
-      <p class="note">Green bar: a range we count as plausible. Only the two kill ranges come from a study; the other limits are our own judgment, set wider than the figures measured in real cats, which stand beside each measure. Dot: this run, with a tick when it is inside the bar. Birds, mammals and litters were tuned toward their figures, so a tick there is not independent evidence. Values settle down after a few weeks of simulated time, and a single run can wander, so use Batch runs in the Experiments tab for a firmer answer. The simulated year is four seasons long (set by Season length).</p>
+      <p class="note">The green bar is a range we count as plausible. Only the two kill ranges come from a study; the other limits are our own judgment, set wider than the figures measured in real cats, which stand beside each measure. The dot is this run, and it gets a tick when it is inside the bar. Birds, mammals, and litters were tuned toward their figures, so a tick there is not independent evidence. Values settle down after a few weeks of simulated time, and a single run can wander, so use Batch runs in the Experiments tab for a firmer answer. The simulated year is four seasons long (set by Season length).</p>
       <div id="reality"></div>
     </div>
   </div>
@@ -1893,7 +1893,7 @@ canvas.line-chart {
 </div>
 <div class="panel">
   <h2>Download this run</h2>
-  <p class="note">Spreadsheet files (CSV) of the run so far. Every cat: one row per cat that has ever lived here, with its parents, line, coat, origin, dates, fate, kittens and traits. Daily colony: one row per day with headcounts, prey, disease, weather and caretakers. Stats and reality check: the dashboard's All numbers and the Reality check as they stand now.</p>
+  <p class="note">These buttons save the run so far as spreadsheet files (CSV). Every cat has one row per cat that has ever lived here, with its parents, line, coat, origin, dates, fate, kittens, and traits. Daily colony has one row per day, with headcounts, prey, disease, weather, and caretakers. Stats and reality check holds the dashboard's All numbers and the Reality check as they stand now.</p>
   <div class="download-row"><button id="csvCats">Every cat</button><button id="csvDaily">Daily colony</button><button id="csvStats">Stats and reality check</button></div>
   <p class="note" id="csvNote" style="margin-top:6px"></p>
 </div>
@@ -1905,167 +1905,167 @@ canvas.line-chart {
     <button data-chapter="fights-and-rank">Fights and rank</button>
     <button data-chapter="dangers-and-health">Dangers and health</button>
     <button data-chapter="people">People</button>
-    <button data-chapter="map-weather-and-seasons">Map, weather and seasons</button>
+    <button data-chapter="map-weather-and-seasons">Map, weather, and seasons</button>
   </div>
   <div class="topics" data-chapter-of="the-cats">
     <details><summary>Personality types</summary>
-      <p><b>Personality types.</b> Each cat has an escalation chance (Bully 100%, Gremlin 70%, Bold 60%, Mellow 20%, Loner 10%, Hider 0%), a caution level that governs how early it spots danger and whether it checks for cars, a sociability that pulls it toward or away from crowds, a speed, and its own fighting ability drawn at birth.</p>
+      <p>Each cat has an escalation chance (Bully 100%, Gremlin 70%, Bold 60%, Mellow 20%, Loner 10%, Hider 0%), a caution level that governs how early it spots danger and whether it checks for cars, a sociability that pulls it toward or away from crowds, a speed, and its own fighting ability drawn at birth.</p>
     </details>
     <details><summary>Senses</summary>
-      <p><b>Senses.</b> Nothing is known from across the map. Each cat sees about 220 px by day (a little over half that at night) and hears about 70 px, scaled by type: hiders 130%, loners 115%, mellows 100%, bold 95%, bullies 90%, gremlins 80%. A mouse sitting still is noticed only up close, less in the meadow's tall grass; a running mouse is seen or heard from far off. Threats are spotted at a range that grows with caution. A cat judges how crowded a station is only when it can see it; otherwise it goes by what it saw on its last visit, which goes stale after two days. A bowl it has never seen stocked is different: it stays empty in the cat's memory, with no special trips to check, until the cat passes within sight of food there or sees another cat eating at it.</p>
+      <p>Nothing is known from across the map. Each cat sees about 220 px by day (a little over half that at night) and hears about 70 px, scaled by type: hiders 130%, loners 115%, mellows 100%, bold 95%, bullies 90%, gremlins 80%. A mouse sitting still is noticed only up close, less in the meadow's tall grass; a running mouse is seen or heard from far off. Threats are spotted at a range that grows with caution. A cat judges how crowded a station is only when it can see it; otherwise it goes by what it saw on its last visit, which goes stale after two days. A bowl it has never seen stocked is different: it stays empty in the cat's memory, with no special trips to check, until the cat passes within sight of food there or sees another cat eating at it.</p>
     </details>
     <details><summary>Sleep</summary>
-      <p><b>Sleep.</b> Every cat builds up sleep pressure while awake (kittens faster) and naps when it's high, most readily around midday and least at dawn and dusk; hunger keeps a cat up and wakes it. A sleeping cat burns less energy, but its senses are dulled to about a third, so a coyote gets much closer before it's noticed. Where to sleep is a choice: sociable cats curl up next to sleeping friends, forming piles that keep them warmer and deepen their friendships; cautious cats prefer a tree, a shed or a hedgerow; others just sleep at home. Only so many fit: two on a perch or at a tree, five in any other group, with mothers and their kittens not counted. A cat that finds a spot full tries the next one. A cat waking in a pile can wake its neighbors. Mice nest in cover through the day, where they're much harder to find, and come out at night.</p>
-      <p><b>Naps and sleep debt.</b> Wakefulness in the cat's panel runs down as sleep pressure builds, and the cat beds down when it's tired enough and has eaten enough, nap times depending on the time of day. A cat that is hungry, or busy, naps instead: an hour or two dozing on a wall, under cover or near home. A cat kept up past empty builds a sleep debt, shown in hours; after the first six hours it hunts worse, notices cars and predators later, moves a little slower and is quicker to fight. Sleep pays the debt back first, so a worn-out cat sleeps longer when it finally gets the chance. Sleep is cheap: a sleeping cat burns well under half the energy of one that's up and about.</p>
+      <p>Every cat builds up sleep pressure while awake (kittens faster) and naps when it's high, most readily around midday and least at dawn and dusk; hunger keeps a cat up and wakes it. A sleeping cat burns less energy, but its senses are dulled to about a third, so a coyote gets much closer before it's noticed. Where to sleep is a choice: sociable cats curl up next to sleeping friends, forming piles that keep them warmer and deepen their friendships; cautious cats prefer a tree, a shed, or a hedgerow; others just sleep at home. Only so many fit: two on a perch or at a tree, five in any other group, with mothers and their kittens not counted. A cat that finds a spot full tries the next one. A cat waking in a pile can wake its neighbors. Mice nest in cover through the day, where they're much harder to find, and come out at night.</p>
+      <p><b>Naps and sleep debt.</b> Wakefulness in the cat's panel runs down as sleep pressure builds, and the cat beds down when it's tired enough and has eaten enough, nap times depending on the time of day. A cat that is hungry, or busy, naps instead: an hour or two dozing on a wall, under cover, or near home. A cat kept up past empty builds a sleep debt, shown in hours; after the first six hours it hunts worse, notices cars and predators later, moves a little slower, and is quicker to fight. Sleep pays the debt back first, so a worn-out cat sleeps longer when it finally gets the chance. Sleep is cheap: a sleeping cat burns well under half the energy of one that's up and about.</p>
     </details>
     <details><summary>Stress</summary>
-      <p><b>Stress.</b> Each weaned cat has a stress level from 0 (fully relaxed) to 100, shown in its panel with what most of it comes from; the bar turns red at 50. When nothing happens it settles at a resting level of 25. It jumps when the cat is trapped or carried off to the vet or to be neutered (30 points), chased by a dog or coyote (22), loses a fight (18), loses its best friend (11), runs from a coyote that is not after it (8), backs down over food or, if shy, runs from a person (4 each). The same kind of event counts at most once in six hours, and cautious cats react more: a Hider gets about two and a half times the points of a Gremlin. A cat new to the map starts at 60. Resting beside cats that are neither friends nor family raises it slowly, most for unsociable cats. What is above the resting level falls by half every three days, or every day while the cat rests out of sight. In relaxed surroundings stress sinks below the resting level: by up to 15 points for resting out of sight and 10 for resting beside a friend or family, less if cats it is not friends with are close and bother it. Grooming does not calm a cat here, because no study was found that measured it. <b>What it does.</b> The effects start at a stress of 20 and grow evenly until 70: an average cat (34) feels 28% of them, a cat at 50 feels 60%. The stronger they are, the more of the time the cat sleeps and rests out of sight if there is a place nearby, the less often it plays or climbs a perch, and, unless it is thin, the hungrier it gets before it looks for food: under an energy of 88 (72 in quiet hours) at 20, and under 50 at 70 or more. At 70 or more it does not play at all. The more stressed a cat is, the more easily it catches cat flu: at 100 it is about 2.4 times as likely as at 0. Studies of cats support what raises and lowers stress and these effects, but the points are guesses. The dashboard (Behavior) shows the colony's average.</p>
+      <p>Each weaned cat has a stress level from 0 (fully relaxed) to 100, shown in its panel with what most of it comes from; the bar turns red at 50. When nothing happens it settles at a resting level of 25. It jumps when the cat is trapped or carried off to the vet or to be neutered (30 points), chased by a dog or coyote (22), loses a fight (18), loses its best friend (11), runs from a coyote that is not after it (8), backs down over food or, if shy, runs from a person (4 each). The same kind of event counts at most once in six hours, and cautious cats react more: a Hider gets about two and a half times the points of a Gremlin. A cat new to the map starts at 60. Resting beside cats that are neither friends nor family raises it slowly, most for unsociable cats. What is above the resting level falls by half every three days, or every day while the cat rests out of sight. In relaxed surroundings stress sinks below the resting level: by up to 15 points for resting out of sight and 10 for resting beside a friend or family, less if cats it is not friends with are close and bother it. Grooming does not calm a cat here, because no study was found that measured it. <b>What it does.</b> The effects start at a stress of 20 and grow evenly until 70: an average cat (31) feels 22% of them, and a cat at 50 feels 60%. The stronger they are, the more of the time the cat sleeps and rests out of sight if there is a place nearby, the less often it plays or climbs a perch, and, unless it is thin, the hungrier it gets before it looks for food: under an energy of 88 (72 in quiet hours) at 20, and under 50 at 70 or more. At 70 or more it does not play at all. The more stressed a cat is, the more easily it catches cat flu: at 100 it is about 2.4 times as likely as at 0. Studies of cats support what raises and lowers stress and these effects, but the points are guesses. The dashboard (Behavior) shows the colony's average.</p>
     </details>
     <details><summary>Play and hunting skill</summary>
-      <p><b>Play and hunting skill.</b> Every cat has its own hunting skill. Adults start anywhere from clumsy to expert; kittens are born nearly hopeless. Skill shifts the odds of a pounce landing by up to about 20 points either way, and it grows with practice: a little from every pounce, more from a catch. Kittens also learn by sticking near their mother (faster if she's a good hunter) and by playing. Play is mostly for the young: kittens play about three times as often as adults, and by type Gremlins are the most playful and Hiders the least. A cat that's fed, awake and dry may start a game of chase with a friend, a sibling or another youngster, the two swapping who chases whom each time one catches the other, or it bats a leaf around on its own. Play burns energy, builds hunting skill and friendship, and makes a cat sleepy, so a worn-out player often flops down for a nap right where it is. How a cat sleeps depends on warmth: curled tight in the cold (which saves a little heat), a loaf when it's mild, and sprawled out flat when it's warm, around midday, in a shed, or after a good play; cats in a pile curl up.</p>
+      <p>Every cat has its own hunting skill. Adults start anywhere from clumsy to expert; kittens are born nearly hopeless. Skill shifts the odds of a pounce landing by up to about 20 points either way, and it grows with practice: a little from every pounce, more from a catch. Kittens also learn by sticking near their mother (faster if she's a good hunter) and by playing. Play is mostly for the young: kittens play about three times as often as adults, and by type Gremlins are the most playful and Hiders the least. A cat that's fed, awake, and dry may start a game of chase with a friend, a sibling, or another youngster, the two swapping who chases whom each time one catches the other, or it bats a leaf around on its own. Play burns energy, builds hunting skill and friendship, and makes a cat sleepy, so a worn-out player often flops down for a nap right where it is. How a cat sleeps depends on warmth: curled tight in the cold (which saves a little heat), a loaf when it's mild, and sprawled out flat when it's warm, around midday, in a shed, or after a good play; cats in a pile curl up.</p>
     </details>
     <details><summary>Kittenhood</summary>
-      <p><b>Kittenhood.</b> A mother has a litter of 2 to 4 kittens in a nest she picks for shelter: a shed or cat house, under a brush pile, just inside the woods or in a hedgerow, or failing all that at home. At most two litters share a nest, and only if their mothers are related or friends; a big building has room for several nests. For the first stretch the kittens can't walk or feed themselves; they sleep curled together in the nest, and she comes back every few hours to nurse them. Milk is expensive: a newborn is small, so it costs her about a third of what it gains, rising as the kittens grow, and a nursing mother has to eat for the whole litter. She prepares for this in pregnancy by storing extra reserves (see Fat and breeding), and lives on them while she raises the kittens. She goes for the bowls sooner than other cats and stands her ground there, and she sleeps at the nest. When her own energy is low (30 or less out of 100) she eats before she nurses again, going as far as she needs to for food, so the kittens may have to wait; a thin mother has less milk. She grooms them while they feed, which keeps their parasite load (and their risk of illness) down. Next comes weaning: the kittens follow her around, sleep beside her, still suckle when they're hungry, and eat at the bowls. Adult cats generally let young kittens eat without a contest, and they get more when their mother is there. When she catches a mouse she often carries it back to the hungriest of them instead of eating it, and a kitten that gets a mouse to practice on gains hunting skill. After weaning they're on their own. A mother defends her kittens: she charges a fox, stray dog or raccoon that comes near them, and an unrelated tom that comes near the nest, and usually drives it off, though sometimes she gets bitten, and once in a while a dog kills her. She does not charge a coyote. After trouble near the nest, a coyote passing close by, and now and then anyway, she sometimes moves the litter, picking a new nest and carrying the kittens there one at a time by the scruff; while she's at it, the kittens left behind are unguarded. Queens who nest together, usually relatives, take turns: one stays on guard at the shared den while the other goes to eat. If a mother dies while her kittens are still in the nest, another nursing mother nearby may take them in; if there isn't one, they starve. A mother won't have another litter until the last one is weaned.</p>
+      <p>A mother has a litter of 2 to 4 kittens in a nest she picks for shelter: a shed or cat house, under a brush pile, just inside the woods or in a hedgerow, or failing all that at home. At most two litters share a nest, and only if their mothers are related or friends; a big building has room for several nests. For the first stretch the kittens can't walk or feed themselves; they sleep curled together in the nest, and she comes back every few hours to nurse them. Milk is expensive: a newborn is small, so it costs her about a third of what it gains, rising as the kittens grow, and a nursing mother has to eat for the whole litter. She prepares for this in pregnancy by storing extra reserves (see Fat and breeding), and lives on them while she raises the kittens. She goes for the bowls sooner than other cats and stands her ground there, and she sleeps at the nest. When her own energy is low (30 or less out of 100) she eats before she nurses again, going as far as she needs to for food, so the kittens may have to wait; a thin mother has less milk. She grooms them while they feed, which keeps their parasite load (and their risk of illness) down. Next comes weaning: the kittens follow her around, sleep beside her, still suckle when they're hungry, and eat at the bowls. Adult cats generally let young kittens eat without a contest, and they get more when their mother is there. When she catches a mouse she often carries it back to the hungriest of them instead of eating it, and a kitten that gets a mouse to practice on gains hunting skill. After weaning they're on their own. A mother defends her kittens: she charges a fox, stray dog, or raccoon that comes near them, and an unrelated tom that comes near the nest, and usually drives it off, though sometimes she gets bitten, and once in a while a dog kills her. She does not charge a coyote. After trouble near the nest, a coyote passing close by, and now and then anyway, she sometimes moves the litter, picking a new nest and carrying the kittens there one at a time by the scruff; while she's at it, the kittens left behind are unguarded. Queens who nest together, usually relatives, take turns: one stays on guard at the shared den while the other goes to eat. If a mother dies while her kittens are still in the nest, another nursing mother nearby may take them in; if there isn't one, they starve. A mother won't have another litter until the last one is weaned.</p>
     </details>
     <details><summary>Grooming</summary>
-      <p><b>Grooming.</b> Cats groom themselves after a meal, often on waking, after a scare or a lost contest (it seems to settle them), and to dry off after rain. A wet coat keeps chilling a cat for a while after the rain stops and grooming dries it faster; grooming also clears parasites, which build up over time and raise the risk of illness. A cat waking in a sleeping pile often grooms a pile-mate, its best friend among those close by. Friends resting together also groom each other, more often the higher-ranked cat grooming the lower-ranked one (one reading of colony studies is that it channels tension that might otherwise become a fight); it strengthens their friendship, and friends are less likely to escalate against each other at a bowl. A scare interrupts grooming and nursing.</p>
+      <p>Cats groom themselves after a meal, often on waking, after a scare or a lost contest (it seems to settle them), and to dry off after rain. A wet coat keeps chilling a cat for a while after the rain stops and grooming dries it faster; grooming also clears parasites, which build up over time and raise the risk of illness. A cat waking in a sleeping pile often grooms a pile-mate, its best friend among those close by. Friends resting together also groom each other, more often the higher-ranked cat grooming the lower-ranked one (one reading of colony studies is that it channels tension that might otherwise become a fight); it strengthens their friendship, and friends are less likely to escalate against each other at a bowl. A scare interrupts grooming and nursing.</p>
     </details>
     <details><summary>Genetics and coats</summary>
-      <p><b>Genetics and coats.</b> Each cat has its own value for every personality trait (aggression, caution, sociability, tameness, playfulness, speed, senses, how readily it defers to higher-ranked cats, and fighting ability), made of its genes plus its own environment, with genes explaining a little under half the variation (roughly what studies of cat personality find). The founding cats get the averages of their type plus individual variation. A kitten's genes are the average of its mother's and father's plus random scatter, so kittens resemble their parents without copying them; its type label is whichever of the six profiles it most resembles, so the type mix can shift as traits evolve. The father is an unneutered tom from nearby, more often a dominant one, and about a third of the kittens in a litter have a different father, as in real colonies; with no tom around, it's a tom from outside. Kittens that spend time around people while young (near the caretaker, adopters or, in the old city, passers-by) grow up tamer whatever their genes. Coats are inherited too: orange is carried on the X chromosome, so toms are orange or not, queens with one copy each way are torties (calico with white), and an orange tom's color comes from his mother; dilute turns black to blue and orange to cream; agouti makes non-orange cats tabby, with mackerel stripes dominant over classic blotches; white spotting gives a white chest and paws, or a mostly white cat. A colored collar shows each cat's personality type, and a starving cat looks visibly thinner.</p>
+      <p>Each cat has its own value for every personality trait (aggression, caution, sociability, tameness, playfulness, speed, senses, how readily it defers to higher-ranked cats, and fighting ability), made of its genes plus its own environment, with genes explaining a little under half the variation (roughly what studies of cat personality find). The founding cats get the averages of their type plus individual variation. A kitten's genes are the average of its mother's and father's plus random scatter, so kittens resemble their parents without copying them; its type label is whichever of the six profiles it most resembles, so the type mix can shift as traits evolve. The father is an unneutered tom from nearby, more often a dominant one, and about a third of the kittens in a litter have a different father, as in real colonies; with no tom around, it's a tom from outside. Kittens that spend time around people while young (near the caretaker, adopters or, in the old city, passers-by) grow up tamer whatever their genes. Coats are inherited too: orange is carried on the X chromosome, so toms are orange or not, queens with one copy each way are torties (calico with white), and an orange tom's color comes from his mother; dilute turns black to blue and orange to cream; agouti makes non-orange cats tabby, with mackerel stripes dominant over classic blotches; white spotting gives a white chest and paws, or a mostly white cat. A colored collar shows each cat's personality type, and a starving cat looks visibly thinner.</p>
     </details>
     <details><summary>Toms, queens, and female lines</summary>
-      <p><b>Toms, queens, and female lines.</b> Toms are bigger and stronger fighters, and unneutered toms roam about twice as far. Every cat belongs to its mother's female line, the backbone of a real colony: related queens tend to nest together and nurse whichever kittens are in the shared nest. A queen in heat (shown with a small heart) draws the unneutered toms nearby; the ones that stay close court her, rivals that escalate fight (the loser is wounded and backs off), and each kitten's father is drawn from her suitors, weighted by time spent with her and fights won, so a litter can have several fathers. Pregnancy follows, then the litter. Many young toms leave home at one to two years old, fewer if they are neutered or live in the old city: some settle on another patch, others leave the area for good, while newcomers to the colony are mostly toms. An unrelated tom that comes across an unguarded nest may kill the kittens; a mother or related queen nearby keeps them safe.</p>
+      <p>Toms are bigger and stronger fighters, and unneutered toms roam about twice as far. Every cat belongs to its mother's female line, the backbone of a real colony: related queens tend to nest together and nurse whichever kittens are in the shared nest. A queen in heat (shown with a small heart) draws the unneutered toms nearby; the ones that stay close court her, rivals that escalate fight (the loser is wounded and backs off), and each kitten's father is drawn from her suitors, weighted by time spent with her and fights won, so a litter can have several fathers. Pregnancy follows, then the litter. Many young toms leave home at one to two years old, fewer if they are neutered or live in the old city: some settle on another patch, others leave the area for good, while newcomers to the colony are mostly toms. An unrelated tom that comes across an unguarded nest may kill the kittens; a mother or related queen nearby keeps them safe.</p>
     </details>
     <details><summary>Up high</summary>
-      <p><b>Up high.</b> Cats climb: walls, fence tops, shed and warehouse roofs, pallet stacks and, in the old city, ledges and steps are perches. A well-fed cat sometimes spends a while up on one by day, resting and watching, and sees farther from there; a cat up on a perch is drawn a little higher with a shadow below. Perches are refuges too: a cat chased by a dog or a coyote makes for the nearest wall, fence, roof or tree, where neither can reach it, even if the spot is full, and a fence or wall between a dog or coyote and a cat stops the chase. A low-ranking cat that finds a stronger cat at the bowl often waits on a nearby perch and comes down once it has gone, instead of fighting for a turn, the way real colonies share a feeding spot.</p>
+      <p>Cats climb: walls, fence tops, shed and warehouse roofs, pallet stacks, and, in the old city, ledges and steps are perches. A well-fed cat sometimes spends a while up on one by day, resting and watching, and sees farther from there; a cat up on a perch is drawn a little higher with a shadow below. Perches are refuges too: a cat chased by a dog or a coyote makes for the nearest wall, fence, roof, or tree, where neither can reach it, even if the spot is full, and a fence or wall between a dog or coyote and a cat stops the chase. A low-ranking cat that finds a stronger cat at the bowl often waits on a nearby perch and comes down once it has gone, instead of fighting for a turn, the way real colonies share a feeding spot.</p>
     </details>
     <details><summary>Knowing the ground</summary>
-      <p><b>Knowing the ground.</b> Each cat knows only the places it has seen: feeding stations, scraps, water spots and stretches of water's edge. Cats living on the map at the start know their home ground. A newcomer, such as a dumped pet or a tom wandering in, knows nothing and finds bowls and water by looking about as it goes, and kittens pick up their mother's places while they are with her. A place a cat hasn't seen for 20 days drops out of its memory, and a feeding station that gets moved has to be found again. A hungry or thirsty cat that knows of nothing useful goes exploring past its usual ground. Cats know the way to the places they know: where water lies in the way, they take the way round it or over a bridge.</p>
+      <p>Each cat knows only the places it has seen: feeding stations, scraps, water spots, and stretches of water's edge. Cats living on the map at the start know their home ground. A newcomer, such as a dumped pet or a tom wandering in, knows nothing and finds bowls and water by looking about as it goes, and kittens pick up their mother's places while they are with her. A place a cat hasn't seen for 20 days drops out of its memory, and a feeding station that gets moved has to be found again. A hungry or thirsty cat that knows of nothing useful goes exploring past its usual ground. Cats know the way to the places they know: where water lies in the way, they take the way round it or over a bridge.</p>
     </details>
     <details><summary>Cat calls</summary>
-      <p><b>Cat calls.</b> Small bubbles show the moments a colony is loudest (switch them off with Cat calls): a hiss when a contest turns into a real fight, yowls from toms squaring off and from a queen in heat, a mew from a hungry kitten, a mother's trill as she heads back to her nest, and tame cats meowing at the caretaker on rounds. Adult cats rarely meow at each other; meowing is mostly kittens to their mother and cats to people. Purring shows only for cats you're following, curled up in a pile. To keep the map readable, only a few calls show at once (the cats you follow always get theirs), and none at 8× and 20× or when the map is zoomed far out.</p>
+      <p>Small bubbles show the moments a colony is loudest (switch them off with Cat calls): a hiss when a contest turns into a real fight, yowls from toms squaring off and from a queen in heat, a mew from a hungry kitten, a mother's trill as she heads back to her nest, and tame cats meowing at the caretaker on rounds. Adult cats rarely meow at each other; meowing is mostly kittens to their mother and cats to people. Purring shows only for cats you're following, curled up in a pile. To keep the map readable, only a few calls show at once (the cats you follow always get theirs), and none at 8× and 20× or when the map is zoomed far out.</p>
     </details>
     <details><summary>Main characters</summary>
-      <p><b>Main characters.</b> Off by default. Turn on Include Noki &amp; Meko and two named littermates join colony one: Noki (bold, cream) and Meko (mellow, orange), whose friendship never fades, so they back each other in alliance stands. Select any other cat on the map and press Track in its panel to follow it too. Plot armor switches on with them. It is not invulnerability but a stack of big advantages: a 90% chance to walk away from a car (hurt, but alive), an 85% chance to slip a coyote, a tenth of the usual illness and fatal-injury risk, half the energy lost in fights, 30% less hunger, extra fighting strength, earlier warning of coyotes, always checking before crossing, and a 50% longer life. They can still starve, lose fights, or run out of luck. Turn Plot armor off to give them the same odds as everyone else.</p>
+      <p>They are off by default. Turn on Include Noki &amp; Meko and two named littermates join colony one: Noki (bold, cream) and Meko (mellow, orange), whose friendship never fades, so they back each other in alliance stands. Select any other cat on the map and press Track in its panel to follow it too. Plot armor switches on with them. It is not invulnerability but a stack of big advantages: a 90% chance to walk away from a car (hurt, but alive), an 85% chance to slip a coyote, a tenth of the usual illness and fatal-injury risk, half the energy lost in fights, 30% less hunger, extra fighting strength, earlier warning of coyotes, always checking before crossing, and a 50% longer life. They can still starve, lose fights, or run out of luck. Turn Plot armor off to give them the same odds as everyone else.</p>
     </details>
   </div>
   <div class="topics" data-chapter-of="food-and-hunting" hidden>
     <details><summary>Food</summary>
-      <p><b>Food.</b> The supply is split between caretaker stations (concentrated, predictable) and live mice. Mice wander, breed toward a carrying capacity in each habitat (half of it in the meadow across the road, a fifth in the woods), and bolt when they notice a cat. They notice a running cat from far off but a stalking one only up close, so cautious cats creep in and pounce while impulsive ones sprint and often lose the mouse. A mouse that sits still is hard to spot, especially in the meadow's tall grass, and only becomes visible from afar once it runs. The map shows mice the way you might see them: one in its nest or under a brush pile is not drawn, and one in tall grass, grain, a hedgerow or the woods is drawn faintly until it runs, so there are more mice than you see (the dashboard counts them all). Other animals in cover, cats included, are drawn a little faintly too; a followed or selected cat never is. When a cat pounces, the mouse may dodge (the dodge slider sets the base chance); an ambush on an unaware mouse cuts its odds, and a fresh mouse being chased raises them. Mice are wary too. Each mouse has a wariness that rises when it escapes a chase or a pounce, or when a neighbor is caught nearby, and fades over a few days; kittens of wary mice start half as wary. A wary mouse spots cats from farther off, sticks to cover (meadow, woods, hedgerows), and is less likely to dash into the open. Mice are mostly active at night; by day many sit in a nest or burrow, on open ground as well as in cover (never on a road), flee coyotes as well as cats, avoid the road, almost never cross it on purpose, swerve away from it when fleeing, and get run over if they do end up on it. The map is a window onto a larger countryside, not a walled box: a mouse that runs off the edge is gone, and another wanders in somewhere else along the edge, so prey can't be cornered against a wall. Each patch can hold mice in proportion to how much of each habitat it has, by area (grain fields densest, then meadow, cover, and open field), so roads and ponds that eat up land leave room for fewer mice. Mice also die of old age and other causes (about an eight-day lifespan here), and more of them die when a habitat is over capacity. Hunting cats deplete mice locally, which can set up predator-prey cycles. Hungry cats pick the best option they can see, weighing amount, distance, crowding, and the risk of crossing the road or entering the woods at night.</p>
+      <p>The supply is split between caretaker stations (concentrated, predictable) and live mice. Mice wander, breed toward a carrying capacity in each habitat (half of it in the meadow across the road, a fifth in the woods), and bolt when they notice a cat. They notice a running cat from far off but a stalking one only up close, so cautious cats creep in and pounce while impulsive ones sprint and often lose the mouse. A mouse that sits still is hard to spot, especially in the meadow's tall grass, and only becomes visible from afar once it runs. The map shows mice the way you might see them: one in its nest or under a brush pile is not drawn, and one in tall grass, grain, a hedgerow, or the woods is drawn faintly until it runs, so there are more mice than you see (the dashboard counts them all). Other animals in cover, cats included, are drawn a little faintly too; a followed or selected cat never is. When a cat pounces, the mouse may dodge (the dodge slider sets the base chance); an ambush on an unaware mouse cuts its odds, and a fresh mouse being chased raises them. Mice are wary too. Each mouse has a wariness that rises when it escapes a chase or a pounce, or when a neighbor is caught nearby, and fades over a few days; kittens of wary mice start half as wary. A wary mouse spots cats from farther off, sticks to cover (meadow, woods, hedgerows), and is less likely to dash into the open. Mice are mostly active at night; by day many sit in a nest or burrow, on open ground as well as in cover (never on a road), flee coyotes as well as cats, avoid the road, almost never cross it on purpose, swerve away from it when fleeing, and get run over if they do end up on it. The map is a window onto a larger countryside, not a walled box: a mouse that runs off the edge is gone, and another wanders in somewhere else along the edge, so prey can't be cornered against a wall. Each patch can hold mice in proportion to how much of each habitat it has, by area (grain fields densest, then meadow, cover, and open field), so roads and ponds that eat up land leave room for fewer mice. Mice also die of old age and other causes (about an eight-day lifespan here), and more of them die when a habitat is over capacity. Hunting cats deplete mice locally, which can set up predator-prey cycles. Hungry cats pick the best option they can see, weighing amount, distance, crowding, and the risk of crossing the road or entering the woods at night.</p>
     </details>
     <details><summary>Other food</summary>
-      <p><b>Other food.</b> Birds fly in during the day, peck around and leave; they don't breed here, so they are a steady inflow. They take off when a fast-moving cat comes close and dodge more often than mice, but are worth more. A bird scared by a passing cat flies off and usually lands again nearby; one that dodges a pounce leaves for good. A trash spot by the house trickles out scraps that any cat can contest. Mice also drift in from outside, so a crashed population recovers. Hungry cats take more risks: the road and night woods count for less as their energy drops. With Caretakers and passers-by off, the bowls refill by themselves; switch off Bowls refill without caretakers as well and they stay empty, so the cats live only on what they hunt and scavenge.</p>
+      <p>Birds fly in during the day, peck around, and leave; they don't breed here, so they are a steady inflow. They take off when a fast-moving cat comes close and dodge more often than mice, but are worth more. A bird scared by a passing cat flies off and usually lands again nearby; one that dodges a pounce leaves for good. A trash spot by the house trickles out scraps that any cat can contest. Mice also drift in from outside, so a crashed population recovers. Hungry cats take more risks: the road and night woods count for less as their energy drops. With Caretakers and passers-by off, the bowls refill by themselves; switch off Bowls refill without caretakers as well and they stay empty, so the cats live only on what they hunt and scavenge.</p>
     </details>
     <details><summary>Starvation</summary>
-      <p><b>Starvation.</b> Running out of energy isn't instantly fatal. A cat then lives off its body reserves (about two days' worth for an adult, less for a kitten) and gets steadily weaker as they drain: slower, worse at pouncing, weaker in fights, more prone to illness and to cold. It dies only if the reserves run out. Hunger also changes behavior: a hungry cat values prey more, braves roads and people it would normally avoid, and is far more willing to escalate over food, bold and aggressive cats much more so than cautious ones. When there's nothing to eat in sight, a starving cat lies still to save energy rather than wandering. Once it eats well again it rebuilds its reserves, which takes extra food, so a recovering cat eats more than usual for a while.</p>
+      <p>Running out of energy isn't instantly fatal. A cat then lives off its body reserves (about two days' worth for an adult, less for a kitten) and gets steadily weaker as they drain: slower, worse at pouncing, weaker in fights, more prone to illness and to cold. It dies only if the reserves run out. Hunger also changes behavior: a hungry cat values prey more, braves roads and people it would normally avoid, and is far more willing to escalate over food, bold and aggressive cats much more so than cautious ones. When there's nothing to eat in sight, a starving cat lies still to save energy rather than wandering. Once it eats well again it rebuilds its reserves, which takes extra food, so a recovering cat eats more than usual for a while.</p>
     </details>
     <details><summary>Fat and breeding</summary>
-      <p><b>Fat and breeding.</b> A cat that keeps eating past full stores the surplus as fat, up to half again its normal reserves. How far past full it eats depends on the food: kibble and scraps are dense and tasty enough to override a full stomach, while a full cat that catches a mouse usually eats a little and leaves the rest lying there, where rats, raccoons, opossums, foxes or coyotes soon find it. Neutered cats burn less and eat more, so a well-fed neutered colony fattens up; a hunting colony stays lean. Fat is a buffer for hard times, but carrying it costs energy and makes a cat slower, a clumsier pouncer and worse at dodging cars. A pregnant queen that eats well stores up to 1.4 times normal reserves and draws on them while she nurses. Queens come into heat at a daily rate set by season and climate (often in spring, rarely in autumn, almost never in a cold winter; much of the year in a Mediterranean climate), and a thin queen is less likely to come into heat and has smaller litters.</p>
+      <p>A cat that keeps eating past full stores the surplus as fat, up to half again its normal reserves. How far past full it eats depends on the food: kibble and scraps are dense and tasty enough to override a full stomach, while a full cat that catches a mouse usually eats a little and leaves the rest lying there, where rats, raccoons, opossums, foxes, or coyotes soon find it. Neutered cats burn less and eat more, so a well-fed neutered colony fattens up; a hunting colony stays lean. Fat is a buffer for hard times, but carrying it costs energy and makes a cat slower, a clumsier pouncer, and worse at dodging cars. A pregnant queen that eats well stores up to 1.4 times normal reserves and draws on them while she nurses. Queens come into heat at a daily rate set by season and climate (often in spring, rarely in autumn, almost never in a cold winter; much of the year in a Mediterranean climate), and a thin queen is less likely to come into heat and has smaller litters.</p>
     </details>
     <details><summary>Hunting rhythms</summary>
-      <p><b>Hunting rhythms.</b> Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; a hungry cat goes after prey much more than a fed one does. Fed cats also hunt for fun: about once a day on average, a fed, healthy adult feels like hunting and goes for the nearest prey it notices, if there is any. Playful cats feel it more often and cautious ones less, so a typical Gremlin gets the urge about twice a day and a typical Hider about once in four days. Cats see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
+      <p>Cats hunt hardest at dawn and dusk, keep at it through the night, and rest through the middle of the day unless hungry; a hungry cat goes after prey much more than a fed one does. Fed cats also hunt for fun: about once a day on average, a fed, healthy adult feels like hunting and goes for the nearest prey it notices, if there is any. Playful cats feel it more often and cautious ones less, so a typical Gremlin gets the urge about twice a day and a typical Hider about once in four days. Cats see well in low light, while darkness makes them harder for mice to spot. A cat remembers where it last caught a mouse and goes back to check on it, giving up on a spot that keeps coming up empty. The hungrier a cat is, the more it sticks with the animal it is already after instead of dropping the hunt for something else. For the final rush it runs at about 2.4 times its walking speed. Every hunt leaves a trace of danger on the ground, strongest where mice were caught, fading over a couple of days. Mice steer away from recently dangerous ground, and wary mice range further to find quieter spots, so the good hunting grounds keep shifting instead of staying fixed bases.</p>
     </details>
     <details><summary>Bowl raiders</summary>
-      <p><b>Bowl raiders.</b> Raccoons, opossums and skunks (switch them off with Bowl raiders) come out at dusk from the woods, raccoons also from the scraps, and make for any bowl or scrap point that still has food in it, eating until full or until about half the night has passed, then heading home. Raccoons take over a bowl: cats keep clear, and one that won't give way gets wounded, while kittens can be killed. Opossums are mostly tolerated and end up sharing; only cautious cats avoid them. Cats give skunks a wide berth; one that gets too close is sprayed, and for a while no other cat will groom it or sleep next to it. Like the coyotes, their numbers grow when they eat well and shrink when they don't. A caretaker whose bowls get raided often starts taking them in at dusk, the standard advice, which starves the raiders out over the following weeks. There are none in the old city.</p>
+      <p>Raccoons, opossums, and skunks (switch them off with Bowl raiders) come out at dusk from the woods, raccoons also from the scraps, and make for any bowl or scrap point that still has food in it, eating until full or until about half the night has passed, then heading home. Raccoons take over a bowl: cats keep clear, and one that won't give way gets wounded, while kittens can be killed. Opossums are mostly tolerated and end up sharing; only cautious cats avoid them. Cats give skunks a wide berth; one that gets too close is sprayed, and for a while no other cat will groom it or sleep next to it. Like the coyotes, their numbers grow when they eat well and shrink when they don't. A caretaker whose bowls get raided often starts taking them in at dusk, the standard advice, which starves the raiders out over the following weeks. There are none in the old city.</p>
     </details>
     <details><summary>Rats</summary>
-      <p><b>Rats.</b> Rats (switch them off with Rats) live around the trash, sheds, brush piles, the house and the cat bowls: most in the old city, then industrial lots and farms, fewest in the suburbs. They lie up by day and forage at night within a short range of home, breed quickly up to what the patch can hold (slower in winter), and raid the cat bowls. A young rat is a good meal; a grown one is worth more but bites back, and most cats won't take one on (in a New York study cats killed two rats in 79 days). Rats kill newborn kittens left alone in the nest.</p>
+      <p>Rats (switch them off with Rats) live around the trash, sheds, brush piles, the house, and the cat bowls: most in the old city, then industrial lots and farms, fewest in the suburbs. They lie up by day and forage at night within a short range of home, breed quickly up to what the patch can hold (slower in winter), and raid the cat bowls. A young rat is a good meal; a grown one is worth more but bites back, and most cats won't take one on (in a New York study cats killed two rats in 79 days). Rats kill newborn kittens left alone in the nest.</p>
     </details>
     <details><summary>Rabbits</summary>
-      <p><b>Rabbits.</b> Cottontails (switch them off with Rabbits) live everywhere but the old city: about three grown ones a patch, and young ones just out of the nest from spring to autumn. They sit tight in cover by day and graze from dusk to dawn. Cats mostly catch young rabbits, up to about 220 grams (Paul & Friend 2020). One feeds a cat as much as 4 to 11 mice, but they are few: a fed cat catches about 2 to 5 a year at the daily rate. A grown rabbit nearly always gets away, and only strong, skilled adults try. Foxes and coyotes hunt both, and hawks and owls take young ones. Grown rabbits also die of other causes, and a new one moves in within about a month.</p>
+      <p>Cottontails (switch them off with Rabbits) live everywhere but the old city: about three grown ones a patch, and young ones just out of the nest from spring to autumn. They sit tight in cover by day and graze from dusk to dawn. Cats mostly catch young rabbits, up to about 220 grams (Paul & Friend 2020). One feeds a cat as much as 4 to 11 mice, but they are few: with the default settings a cat catches about 2 to 2.5 a year at the daily rate on the landscapes that have them (150 maps, on the results page). A grown rabbit nearly always gets away, and only strong, skilled adults try. Foxes and coyotes hunt both, and hawks and owls take young ones. Grown rabbits also die of other causes, and a new one moves in within about a month.</p>
     </details>
     <details><summary>Wildlife killed</summary>
-      <p><b>Wildlife killed.</b> The dashboard counts every mouse, rat, rabbit and bird caught. Because a simulated day is a real day of behavior (only the year is compressed), the reality check turns kills per cat per day into a real yearly rate and compares it with Loss et al. 2013: 139 to 329 mammals and 23 to 46 birds a year for un-owned cats.</p>
+      <p>The dashboard counts every mouse, rat, rabbit, and bird caught. Because a simulated day is a real day of behavior (only the year is compressed), the reality check turns kills per cat per day into a real yearly rate and compares it with Loss et al. 2013: 139 to 329 mammals and 23 to 46 birds a year for un-owned cats.</p>
     </details>
     <details><summary>Heat and water</summary>
-      <p><b>Heat and water.</b> Cats get thirsty over a day or two, faster on hot afternoons, on the move and while nursing. Mice, rats, rabbits and birds carry water, and young kittens get it from milk. To drink, a cat goes to the edge of a pond or stream, a patch's small water spot (a trough on a farm that is always full, a birdbath in a suburban yard that dries up in a heatwave and refills with rain, plus a dog's water bowl on a back porch that is topped up most days and a garden sprinkler that leaves puddles on hot or dry days, dripping taps and drains in town that run most days, and in the old city also an air-conditioner drip that runs on hot days and plant saucers that fill with rain), or the water bowl a caretaker fills on rounds (a stand-in who feeds while the caretaker is away refills it too), which evaporates faster in the heat. Rain leaves puddles everywhere. A cat with no water weakens and dies within a couple of days. Summer afternoons are hot, and heatwaves come a few times a summer for several days each. In the heat, cats hunt less in the middle of the day, nap more, and get into the shade; one caught out in the sun loses energy.</p>
+      <p>Cats get thirsty over a day or two, faster on hot afternoons, on the move, and while nursing. Mice, rats, rabbits, and birds carry water, and young kittens get it from milk. To drink, a cat goes to the edge of a pond or stream, a patch's small water spot (a trough on a farm that is always full, a birdbath in a suburban yard that dries up in a heatwave and refills with rain, plus a dog's water bowl on a back porch that is topped up most days and a garden sprinkler that leaves puddles on hot or dry days, dripping taps and drains in town that run most days, and in the old city also an air-conditioner drip that runs on hot days and plant saucers that fill with rain), or the water bowl a caretaker fills on rounds (a stand-in who feeds while the caretaker is away refills it too), which evaporates faster in the heat. Rain leaves puddles everywhere. A cat with no water weakens and dies within a couple of days. Summer afternoons are hot, and heatwaves come a few times a summer for several days each. In the heat, cats hunt less in the middle of the day, nap more, and get into the shade; one caught out in the sun loses energy.</p>
     </details>
   </div>
   <div class="topics" data-chapter-of="fights-and-rank" hidden>
     <details><summary>Contests</summary>
-      <p><b>Contests.</b> When two or more cats want the same meal, each escalates or backs down. No escalators: they share. One: it takes everything. Several: they fight, ability tips the odds, one wins, and each loser pays the fight cost in energy, with a small chance of fatal injury.</p>
+      <p>When two or more cats want the same meal, each escalates or backs down. If none escalates, they share. If one does, it takes everything. If several do, they fight: ability tips the odds, one wins, and each loser pays the fight cost in energy, with a small chance of fatal injury.</p>
     </details>
     <details><summary>Hierarchy</summary>
-      <p><b>Hierarchy.</b> Wins raise a cat's rank score and losses lower it; scores fade slowly. A cat facing someone clearly above it mostly backs down for free, so rank replaces repeated fights. Cats also remember each other: a cat that has recently lost to another (in a fight, or by backing down) rarely takes it on again, and keeps clear of it for a couple of days, eating when it isn't at the bowl or waiting on a perch nearby. Toms remember rivals over queens the same way. Cats that have lived alongside each other for a few days are far more tolerant of each other than of a stranger, so newcomers draw most of the aggression. A cat that keeps getting chased off, by one bully or several, shifts its haunts toward the edge of the colony, away from the cats harrying it, while keeping some food within reach; field studies describe such peripheral cats as common in larger colonies. If there's nowhere to go, a young tom may leave altogether (less often in the old city, where ranges are packed and dispersal is rarer), and so may a young female in poor condition. Most fight wounds heal; an abscess occasionally makes a cat seriously ill.</p>
+      <p>Wins raise a cat's rank score and losses lower it; scores fade slowly. A cat facing someone clearly above it mostly backs down for free, so rank replaces repeated fights. Cats also remember each other: a cat that has recently lost to another (in a fight, or by backing down) rarely takes it on again, and keeps clear of it for a couple of days, eating when it isn't at the bowl or waiting on a perch nearby. Toms remember rivals over queens the same way. Cats that have lived alongside each other for a few days are far more tolerant of each other than of a stranger, so newcomers draw most of the aggression. A cat that keeps getting chased off, by one bully or several, shifts its haunts toward the edge of the colony, away from the cats harrying it, while keeping some food within reach; field studies describe such peripheral cats as common in larger colonies. If there's nowhere to go, a young tom may leave altogether (less often in the old city, where ranges are packed and dispersal is rarer), and so may a young female in poor condition. Most fight wounds heal; an abscess occasionally makes a cat seriously ill.</p>
     </details>
     <details><summary>Alliances</summary>
-      <p><b>Alliances.</b> Cats that share meals peacefully build friendships. When one escalator tries to take a meal from several backing-down cats, friends among them may jointly stand up to it. Their odds depend on combined ability; if they win, the escalator pays the fight cost.</p>
+      <p>Cats that share meals peacefully build friendships. When one escalator tries to take a meal from several backing-down cats, friends among them may jointly stand up to it. Their odds depend on combined ability; if they win, the escalator pays the fight cost.</p>
     </details>
     <details><summary>Crowding</summary>
-      <p><b>Crowding.</b> Each patch keeps a running sense of how well its adult cats are eating over the last few days. As food per cat gets tight, well before anyone starves, queens come into heat less often (down to a fifth as often) and cat flu breaks out more (up to three times as often). Cats packed together also pass on flu, FeLV and FIV more, since those spread by contact. So a crowded colony slows its own growth, mostly through fewer and sicker kittens rather than adults starving.</p>
+      <p>Each patch keeps a running sense of how well its adult cats are eating over the last few days. As food per cat gets tight, well before anyone starves, queens come into heat less often (down to a fifth as often) and cat flu breaks out more (up to three times as often). Cats packed together also pass on flu, FeLV, and FIV more, since those spread by contact. So a crowded colony slows its own growth, mostly through fewer and sicker kittens rather than adults starving.</p>
     </details>
     <details><summary>Fight clouds</summary>
-      <p><b>Fight clouds.</b> When a contest turns into a real fight (several cats escalate, friends gang up on a bully, or toms fight over a queen), a cartoon cloud of dust, flying paws in the fighters' coat colors and stars hides the scuffle for a moment (switch it off with Fight clouds).</p>
+      <p>When a contest turns into a real fight (several cats escalate, friends gang up on a bully, or toms fight over a queen), a cartoon cloud of dust, flying paws in the fighters' coat colors, and stars hides the scuffle for a moment (switch it off with Fight clouds).</p>
     </details>
   </div>
   <div class="topics" data-chapter-of="dangers-and-health" hidden>
     <details><summary>Hazards and generations</summary>
-      <p><b>Hazards and generations.</b> Traffic follows the clock: heavy at the morning and evening rush, steady by day, light at night (the Traffic slider scales all of it). Cats treat the road as dangerous in proportion to their caution, what they've learned, and how busy it sounds, so most crossings shift to quiet hours. At the curb a cat stops to look and listen (cautious and experienced cats almost always do; gremlins often don't), waits while a car is coming, gives up after a long wait, and dashes across. A near miss or seeing another cat hit makes a cat lastingly warier, and kittens start with half their mother's wariness. Cats don't hunt on the road. At night the resident coyotes (one to start) hunt from the woods. They mostly eat mice, competing with the cats, but take a cat when one is closer; a coyote goes home once fed. Each week the pack grows if its members mostly went home fed and shrinks if they mostly went hungry, and a transient wanders in when the area is empty. Kittens are fragile: illness kills a little over half before they mature, with a much smaller risk for adults. With generations on, well-fed adults have kittens that take after both parents (a kitten's type comes from the traits it inherits) and old cats die, so the type mix evolves.</p>
+      <p>Traffic follows the clock: heavy at the morning and evening rush, steady by day, light at night (the Traffic slider scales all of it). Cats treat the road as dangerous in proportion to their caution, what they've learned, and how busy it sounds, so most crossings shift to quiet hours. At the curb a cat stops to look and listen (cautious and experienced cats almost always do; gremlins often don't), waits while a car is coming, gives up after a long wait, and dashes across. A near miss or seeing another cat hit makes a cat lastingly warier, and kittens start with half their mother's wariness. Cats don't hunt on the road. At night the resident coyotes (one to start) hunt from the woods. They mostly eat mice, competing with the cats, but take a cat when one is closer; a coyote goes home once fed. Each week the pack grows if its members mostly went home fed and shrinks if they mostly went hungry, and a transient wanders in when the area is empty. Kittens are fragile: with the default settings about 37% of those born grow up, and illness, which kills about 35%, is the most common cause of death (200 maps of ten years, on the results page). The risk of illness is much smaller for adults. With generations on, well-fed adults have kittens that take after both parents (a kitten's type comes from the traits it inherits) and old cats die, so the type mix evolves.</p>
     </details>
     <details><summary>Other predators</summary>
-      <p><b>Other predators.</b> Hawks by day and owls by night mostly hunt mice and young rats out in the open (a few a day per patch, fewer in town; hawks take the odd bird too), and now and then take a kitten or weanling caught away from trees, hedgerows, buildings and woods (watch for a passing shadow). Foxes hunt mice and kittens at night, an unguarded nest included, but back off from a bold adult cat. Dogs chase cats the way real dogs do: what sets one off is a cat that runs, bolts or crosses right in front of it, while a cat that sits tight or walks calmly away is mostly left alone. Each dog has its own chase drive (loose pet dogs in the suburbs tend to be keen chasers, most street dogs barely bother), street dogs get used to the local cats and mostly leave the ones they know alone, a pair or pack is bolder, and a dog resting by the scraps guards them. A cat that's been chased by a dog gives that dog a wide berth for days. Stray dogs roam the old city day and night, usually one or two about a patch at a time: their ranges cover many blocks, so dogs wander in, stay a while and move on, and now and then the city collects one; and a loose dog sometimes roams a suburb or industrial lot by day; a dog now and then gives chase to a cat out in the open, and the cat runs for a tree, building or cat house. Most chases end with the cat safe; a caught cat is bitten and wounded, and sometimes killed, kittens much more often. Coyotes stay out of the old city, so there dogs are the main danger. Switch these off with Other predators.</p>
+      <p>Hawks by day and owls by night mostly hunt mice and young rats out in the open (a few a day per patch, fewer in town; hawks take the odd bird too), and now and then take a kitten or weanling caught away from trees, hedgerows, buildings, and woods (watch for a passing shadow). Foxes hunt mice and kittens at night, an unguarded nest included, but back off from a bold adult cat. Dogs chase cats the way real dogs do: what sets one off is a cat that runs, bolts, or crosses right in front of it, while a cat that sits tight or walks calmly away is mostly left alone. Each dog has its own chase drive (loose pet dogs in the suburbs tend to be keen chasers, most street dogs barely bother), street dogs get used to the local cats and mostly leave the ones they know alone, a pair or pack is bolder, and a dog resting by the scraps guards them. A cat that's been chased by a dog gives that dog a wide berth for days. Stray dogs roam the old city day and night, usually one or two about a patch at a time: their ranges cover many blocks, so dogs wander in, stay a while, and move on, and now and then the city collects one; and a loose dog sometimes roams a suburb or industrial lot by day; a dog now and then gives chase to a cat out in the open, and the cat runs for a tree, building, or cat house. Most chases end with the cat safe; a caught cat is bitten and wounded, and sometimes killed, kittens much more often. Coyotes stay out of the old city, so there dogs are the main danger. Switch these off with Other predators.</p>
     </details>
     <details><summary>Coyotes</summary>
-      <p><b>Coyotes</b> forage the woods, meadows, fields and overgrown ground and cross yards and streets quickly without hunting there. They take mice first and rarely go after a cat close to a house, shed or other building, so cats that keep near buildings are fairly safe from them.</p>
+      <p>Coyotes forage the woods, meadows, fields, and overgrown ground, and cross yards and streets quickly without hunting there. They take mice first and rarely go after a cat close to a house, shed, or other building, so cats that keep near buildings are fairly safe from them.</p>
     </details>
     <details><summary>Contagious disease</summary>
-      <p><b>Contagious disease.</b> Three infections spread between cats (switch them off with Contagious disease). Cat flu (an upper respiratory infection) passes through sleeping piles, grooming, nursing and shared bowls; sick cats sneeze, lose energy and are ill for one to three weeks (measured, like ages, on the shortened year), it kills mostly kittens and weak cats, and survivors are immune for three months of that year, then only partly protected: meeting it again makes them ill about one time in five; outbreaks start more often in winter and wet weather. FeLV passes through grooming, bowls and from mother to kittens; most infected adults clear it, but kittens usually don't, and a progressive infection is fatal within a couple of weeks and weakens the immune system along the way. FIV passes through bites, so it spreads mainly through tom fights; it's slow and weakens immunity a little later in life. TNR vaccinates as well as neuters, protecting against FeLV and reducing cat flu.</p>
+      <p>Three infections spread between cats (switch them off with Contagious disease). Cat flu (an upper respiratory infection) passes through sleeping piles, grooming, nursing, and shared bowls; sick cats sneeze, lose energy, and are ill for one to three weeks (measured, like ages, on the shortened year), it kills mostly kittens and weak cats, and survivors are immune for three months of that year, then only partly protected: meeting it again makes them ill about one time in five; outbreaks start more often in winter and wet weather. FeLV passes through grooming, through shared bowls, and from mother to kittens; most infected adults clear it, but kittens usually don't, and a progressive infection is fatal within a couple of weeks and weakens the immune system along the way. FIV passes through bites, so it spreads mainly through tom fights; it's slow and weakens immunity a little later in life. TNR vaccinates as well as neuters, protecting against FeLV and reducing cat flu.</p>
     </details>
     <details><summary>Injuries and old age</summary>
-      <p><b>Injuries and old age.</b> Losing a fight leaves a wound (a red mark) instead of a flat chance of death. Wounded cats limp: they're slower, worse at pouncing and weaker in the next fight. Wounds heal over a day or so, faster when the cat grooms and is well fed, but they can turn into abscesses (an amber mark), which drain energy, heal slowly and occasionally kill. Some cats hit by a car survive, badly hurt. In the last stretch of its life a cat ages: slower, weaker in fights, losing rank, sleepier, and more prone to illness.</p>
+      <p>Losing a fight leaves a wound (a red mark) instead of a flat chance of death. Wounded cats limp: they're slower, worse at pouncing, and weaker in the next fight. Wounds heal over a day or so, faster when the cat grooms and is well fed, but they can turn into abscesses (an amber mark), which drain energy, heal slowly, and occasionally kill. Some cats hit by a car survive, badly hurt. In the last stretch of its life a cat ages: slower, weaker in fights, losing rank, sleepier, and more prone to illness.</p>
     </details>
     <details><summary>Dead cats</summary>
-      <p><b>Dead cats.</b> A cat that dies leaves a body for up to three days (less in summer heat), unless its killer ate it. Sick and starving cats usually die hidden in cover. Foxes, coyotes, raccoons, opossums and rats would rather eat a body than hunt or raid the bowls, and crows gather on bodies in the open by day. People collect bodies they come across, most on roads and in town; caretakers bury the ones near their rounds; cats steer clear of a bowl with a fresh body near it. Tap a body to see whose it was.</p>
+      <p>A cat that dies leaves a body for up to three days (less in summer heat), unless its killer ate it. Sick and starving cats usually die hidden in cover. Foxes, coyotes, raccoons, opossums, and rats would rather eat a body than hunt or raid the bowls, and crows gather on bodies in the open by day. People collect bodies they come across, most on roads and in town; caretakers bury the ones near their rounds; cats steer clear of a bowl with a fresh body near it. Tap a body to see whose it was.</p>
     </details>
     <details><summary>Wild animals' year</summary>
-      <p><b>Wild animals' year.</b> In cold climates raccoons and skunks mostly hole up in winter (opossums, which don't hibernate, stay in on the coldest nights), so less cat food is stolen in the hardest season; in autumn raccoons feed up before winter. Foxes, coyotes, owls and hawks hunt hardest in spring and summer, while feeding their young, which is also kitten season.</p>
+      <p>In cold climates raccoons and skunks mostly hole up in winter (opossums, which don't hibernate, stay in on the coldest nights), so less cat food is stolen in the hardest season; in autumn raccoons feed up before winter. Foxes, coyotes, owls, and hawks hunt hardest in spring and summer, while feeding their young, which is also kitten season.</p>
     </details>
   </div>
   <div class="topics" data-chapter-of="people" hidden>
     <details><summary>People</summary>
-      <p><b>People.</b> Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food and hand out treats, a round of about 3 hours. How much food depends on how many cats they saw on their last 7 rounds, following a survey of 222 people who feed cats: more cats get more food in all, but less each. Seeing 54 cats (a colony of about 60) means a normal day's food; seeing 30 means about 0.6 times that, and the most is 1.5 times, from 88 cats seen. Shy cats that stay out of sight aren't counted, and a new caretaker puts out a normal day's food for the first 7 rounds. A big colony also gets more bowls, so that fewer cats have to wait at each: one for every 30 cats seen, up to 4 in all and never fewer than the Number of stations setting (2 to start with). An industrial lot always has 4, because its cats often sleep by the warehouses, far from the office. The food is the same in all, split over the bowls, and a bowl is taken away again once the caretaker sees at least 10 fewer cats than it was added for. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, pick one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. They don't always take the cat home: the chance is 59% times its tameness, so about 53% for a typical Mellow and 5% for a typical Hider. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
+      <p>Each type has a tameness toward humans (Mellow 90%, Bold 70%, Gremlin 55%, Bully 35%, Loner 20%, Hider 8%); shy cats keep their distance, tame ones come close. Every patch has one caretaker who lives in the house, with a name and a personality drawn from the map number: how generous they are with food, how reliably they do their rounds (some skip days), how punctual, how long they linger at each bowl, how strongly they play favorites, and their own taste in cats on top of the chosen preference. Each day they walk the bowls, fill them with the day's food, and hand out treats, a round of about 3 hours. How much food depends on how many cats they saw on their last 7 rounds, following a survey of 222 people who feed cats: more cats get more food in all, but less each. Seeing 54 cats (a colony of about 60) means a normal day's food; seeing 30 means about 0.6 times that, and the most is 1.5 times, from 88 cats seen. Shy cats that stay out of sight aren't counted, and a new caretaker puts out a normal day's food for the first 7 rounds. A big colony also gets more bowls, so that fewer cats have to wait at each: one for every 30 cats seen, up to 4 in all and never fewer than the Number of stations setting (2 to start with). An industrial lot always has 4, because its cats often sleep by the warehouses, far from the office. The food is the same in all, split over the bowls, and a bowl is taken away again once the caretaker sees at least 10 fewer cats than it was added for. They remember every cat that comes up to them; cats they feed often become favorites and eventually get a name, and they notice when a named cat is gone. Skipped days leave the bowls running low, and tame, hungry cats learn the routine and wait at the first bowl around the usual time. Adopters visit on random days: they walk in from the nearest road, look around for about 4 hours, pick one cat they can get near, and are gone by dark. Their pick is weighted by preference and tameness. They don't always take the cat home: the chance is 59% times its tameness, so about 53% for a typical Mellow and 5% for a typical Hider. A mother still nursing kittens keeps her distance and is rarely taken (a twentieth as often); when she is, her kittens go with her. Feeding favorites helps them breed; adopting favorites removes them from the colony.</p>
     </details>
     <details><summary>Trust</summary>
-      <p><b>Trust.</b> Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
+      <p>Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
     </details>
     <details><summary>Caretakers' lives</summary>
-      <p><b>Caretakers' lives.</b> Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
+      <p>Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
     </details>
     <details><summary>TNR program</summary>
-      <p><b>TNR program.</b> TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Adults neutered chart (Dashboard, People) shows how close the colony is to the target; models suggest a colony shrinks only once roughly three quarters of its adults are neutered, because the intact remainder breeds faster when there's more food to go round.</p>
+      <p>TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped, and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Adults neutered chart (Dashboard, People) shows how close the colony is to the target; one model suggests a colony shrinks only once roughly three quarters of its adults are neutered (later authors dispute it), because the intact remainder breeds faster when there's more food to go round.</p>
     </details>
     <details><summary>TNR and newcomers</summary>
-      <p><b>TNR and newcomers.</b> Traps near the stations catch intact cats at the set weekly rate, favoring aggressive, less wary ones. A neutered cat has a tipped left ear, never breeds, and escalates 40% less often. Newcomers (strays, dumped pets, roaming toms) walk in from the field edges and the woods at the set rate, intact, with a type drawn from the chosen likelihoods: Equal; Dumped pets (mostly mellow and bold); Roaming toms (mostly bully and bold); Feral-born (mostly hider and loner).</p>
+      <p>Traps near the stations catch intact cats at the set weekly rate, favoring aggressive, less wary ones. A neutered cat has a tipped left ear, never breeds, and escalates 40% less often. Newcomers (strays, dumped pets, roaming toms) walk in from the field edges and the woods at the set rate, intact, with a type drawn from the chosen likelihoods: Equal; Dumped pets (mostly mellow and bold); Roaming toms (mostly bully and bold); Feral-born (mostly hider and loner).</p>
     </details>
     <details><summary>Neighbors and animal control</summary>
-      <p><b>Neighbors and animal control.</b> Each colony has a few neighbors (the houses on a suburban street, the warehouse managers on an industrial lot, the nearest buildings in the old city, a farm or two out in the country), shown as a small house badge by the door that turns from green to red as they lose patience; tap one to see who they are. Annoyance builds from what happens near their house: a dead cat in the yard or on the road out front (the quickest way to a complaint), toms yowling and fighting and queens calling at night, spraying, kittens under the porch and raccoons drawn to the bowls, and simply too many cats around. It fades over a few days. Some neighbors like the cats and some can't stand them, and every complaint leaves a grudge. A managed colony draws fewer complaints for real reasons: neutered toms rarely fight or spray, and spayed queens don't call or raise kittens. When a neighbor is about to call, the caretaker may talk them down; if they call anyway, the caretaker moves the nearest bowl away from their house, clears away dead cats and, unless the TNR program is off, traps more cats for neutering for a few days. Animal control doesn't always come (rural counties least often) and sets its traps (orange-edged) mostly by the complaining house. What happens to a caught cat depends on where: in the old city the shelter neuters, ear-tips and returns healthy adults and adopts out kittens; on suburban and industrial land it removes cats but lets ear-tipped ones go; in the country it removes everything it catches. Removal opens up space and food, so more newcomers drift in over the following weeks (the vacuum effect).</p>
+      <p>Each colony has a few neighbors (the houses on a suburban street, the warehouse managers on an industrial lot, the nearest buildings in the old city, a farm or two out in the country), shown as a small house badge by the door that turns from green to red as they lose patience; tap one to see who they are. Annoyance builds from what happens near their house: a dead cat in the yard or on the road out front (the quickest way to a complaint), toms yowling and fighting and queens calling at night, spraying, kittens under the porch, and raccoons drawn to the bowls, and simply too many cats around. It fades over a few days. Some neighbors like the cats and some can't stand them, and every complaint leaves a grudge. A managed colony draws fewer complaints for real reasons: neutered toms rarely fight or spray, and spayed queens don't call or raise kittens. When a neighbor is about to call, the caretaker may talk them down; if they call anyway, the caretaker moves the nearest bowl away from their house, clears away dead cats and, unless the TNR program is off, traps more cats for neutering for a few days. Animal control doesn't always come (rural counties least often) and sets its traps (orange-edged) mostly by the complaining house. What happens to a caught cat depends on where: in the old city the shelter neuters, ear-tips, and returns healthy adults and adopts out kittens; on suburban and industrial land it removes cats but lets ear-tipped ones go; in the country it removes everything it catches. Removal opens up space and food, so more newcomers drift in over the following weeks (the vacuum effect).</p>
     </details>
     <details><summary>Abandoned pets</summary>
-      <p><b>Abandoned pets.</b> About once a season per colony by default (set it with Abandoned pets), someone dumps a pet cat by the roadside, sometimes a whole box of kittens: dumped pets are tame, poor hunters and naive about roads, and adult ones are often already neutered.</p>
+      <p>About once a season per colony by default (set it with Abandoned pets), someone dumps a pet cat by the roadside, sometimes a whole box of kittens: dumped pets are tame, poor hunters, and naive about roads, and adult ones are often already neutered.</p>
     </details>
   </div>
   <div class="topics" data-chapter-of="map-weather-and-seasons" hidden>
     <details><summary>The map</summary>
-      <p><b>The map.</b> On every landscape but Classic, the map seed generates the whole landscape, built in layers the way real places are. First the lie of the land: hills, hollows and a gentle overall slope. Streams start on high ground at the map edge and run downhill, cutting a valley as they go; footbridges and road bridges cross them. Main roads cross the map or end at a T-junction with another road; they edge away from water running beside them and cross streams head-on. Each patch is then one of four kinds of place (Landscape picks one, or Mix rolls each patch: about 35% farmsteads, 25% suburban edges, 20% industrial lots, 20% old city), built around its road. If no road passes through, the patch gets its own street, access road or farm lane, which ends at another road, the map edge or a turnaround. Side roads carry less traffic than main roads, farm lanes very little.</p>
+      <p>On every landscape but Classic, the map seed generates the whole landscape, built in layers the way real places are. First comes the lie of the land, with hills, hollows, and a gentle overall slope. Streams start on high ground at the map edge and run downhill, cutting a valley as they go; footbridges and road bridges cross them. Main roads cross the map or end at a T-junction with another road; they edge away from water running beside them and cross streams head-on. Each patch is then one of four kinds of place (Landscape picks one, or Mix rolls each patch: about 35% farmsteads, 25% suburban edges, 20% industrial lots, 20% old city), built around its road. If no road passes through, the patch gets its own street, access road, or farm lane, which ends at another road, the map edge, or a turnaround. Side roads carry less traffic than main roads, farm lanes very little.</p>
     </details>
     <details><summary>The four landscapes</summary>
-      <p><b>Farmstead:</b> a farmhouse set back from the road with a gravel drive, a barn and maybe a shed around the farmyard, scraps behind the barn, a pond in a hollow, and a woodlot out on the far, rough ground. The rest is fields on a rough grid (hay meadows, pasture and often a grain field) divided by dry-stone walls and hedgerows, sometimes with a wall along the road, trees along the walls, the stream and the yard, and brush piles at wall ends and the woods edge. <b>Suburban edge:</b> the caretaker's house and the neighbors' houses line the street, each with a driveway, a mowed back lawn and a wooden fence or hedge; some have a garden shed. A strip of woods runs behind the back row of houses, often with a retention pond and an overgrown vacant lot. Street trees line the road; cats shelter under the neighbors' porches. <b>Industrial lot:</b> warehouses set back behind their parking lots, an office where the caretaker works, chain-link fences, pallets and a dumpster out back, maybe a drainage ditch and a detention basin, and scrubby woods and overgrown lots at the edges. Parking lots hold no mice at all, so industrial and suburban patches feed far fewer cats from hunting than farms do. <b>Old city</b> (loosely modelled on cities like Istanbul, where street cats are everyone's cats): a rough grid of narrow cobbled streets with slow traffic, buildings packed shoulder to shoulder along the street fronts with courtyards behind, a small park or mosque garden with a fountain, a market square with food stalls, cafés, doorstep food bowls, and little cat houses that residents put out on the sidewalk. Almost the whole patch is paved, so there are hardly any mice, and no coyotes come into the city. The people make up for it: besides the caretaker, passers-by walk the streets all day (fewer at night, in the rain and in winter), and most carry a little something; a cat that comes up to them usually gets a bite, tame cats walk up to anyone who looks like they have food, and only the shyest cats step out of the way. Stalls, cafés and doorstep bowls are all scrap points, and cats cross the quiet streets to reach them far more readily than they would a real road. The result is the biggest, steadiest colonies of any landscape, with the fewest cats starving.</p>
-      <p>Grain fields and meadows are the richest mouse habitat and their tall growth hides still mice; hedgerows, walls and fences are cover; a brush pile or pallet stack is a mouse refuge no cat can reach into. Ponds, streams and ditches block cats, mice and coyotes. Trees and buildings are cat refuges from coyotes, and cats living near one get shelter that halves their risk of illness. Restart keeps the current map; New seed followed by Generate map builds a fresh one; the Classic landscape is the original layout.</p>
+      <p>A <b>farmstead</b> has a farmhouse set back from the road with a gravel drive, a barn and maybe a shed around the farmyard, scraps behind the barn, a pond in a hollow, and a woodlot out on the far, rough ground. The rest is fields on a rough grid (hay meadows, pasture, and often a grain field) divided by dry-stone walls and hedgerows, sometimes with a wall along the road, trees along the walls, the stream, and the yard, and brush piles at wall ends and the woods edge. On a <b>suburban edge</b>, the caretaker's house and the neighbors' houses line the street, each with a driveway, a mowed back lawn, and a wooden fence or hedge; some have a garden shed. A strip of woods runs behind the back row of houses, often with a retention pond and an overgrown vacant lot. Street trees line the road; cats shelter under the neighbors' porches. An <b>industrial lot</b> has warehouses set back behind their parking lots, an office where the caretaker works, chain-link fences, pallets, and a dumpster out back, maybe a drainage ditch and a detention basin, and scrubby woods and overgrown lots at the edges. Parking lots hold no mice at all. An <b>old city</b> (loosely modeled on cities like Istanbul, where street cats are everyone's cats) has a rough grid of narrow cobbled streets with slow traffic, buildings packed shoulder to shoulder along the street fronts with courtyards behind, a small park or mosque garden with a fountain, a market square with food stalls, cafés, doorstep food bowls, and little cat houses that residents put out on the sidewalk. Almost the whole patch is paved, so there are hardly any mice, and no coyotes come into the city. The people make up for it: besides the caretaker, passers-by walk the streets all day (fewer at night, in the rain, and in winter), and most carry a little something; a cat that comes up to them usually gets a bite, tame cats walk up to anyone who looks like they have food, and only the shyest cats step out of the way. Stalls, cafés, and doorstep bowls are all scrap points, and cats cross the quiet streets to reach them far more readily than they would a real road. The result is the biggest colonies of any landscape: with the default settings the middle map holds 165 cats after ten years, against 77 to 103 on the others. More of its cats starve, though: about 6 in 100 adults a year, against 2 to 4 elsewhere (50 maps per landscape, on the results page).</p>
+      <p>Grain fields and meadows are the richest mouse habitat and their tall growth hides still mice; hedgerows, walls, and fences are cover; a brush pile or pallet stack is a mouse refuge no cat can reach into. Ponds, streams, and ditches block cats, mice, and coyotes. Trees and buildings are cat refuges from coyotes, and cats living near one get shelter that halves their risk of illness. Restart keeps the current map; New seed followed by Generate map builds a fresh one; the Classic landscape is the original layout.</p>
     </details>
     <details><summary>Weather</summary>
-      <p><b>Weather.</b> Weather comes in spells: a dry spell (clear or overcast, clouding over before rain), then a wet spell (drizzle building to rain or a storm, then easing off), then dry again. Each spell's length is random. On the default Wetness a wet spell lasts about half a day on average and a dry spell about two days, so it's wet roughly a fifth of the time, a little more in spring and less in summer; the Wetness slider makes wet spells longer and dry spells shorter. In the rain, cats out in the open lose extra energy (kittens most), so well-fed cats head for a shed, a tree, a hedgerow or the woods and nap more, and hunt less; sleeping in a pile halves the chill. Illness rises in wet weather, especially for kittens, unless they live by a shed. Rain dulls everyone's senses: cats hear and see less, mice notice cats later, and drivers see cats later, though traffic is a little lighter and slower. Mice hunker down in their nests. Steady rain soaks the ground: low meadows and grain fields lose mice, and once it's soaked, streams and ponds spill over their banks and footbridges go under until it dries out. Food in the bowls goes soggy, some caretakers (depending on how hardy they are) skip their rounds in bad weather, birds stay away, and fewer coyotes go out on stormy nights.</p>
+      <p>Weather comes in spells: a dry spell (clear or overcast, clouding over before rain), then a wet spell (drizzle building to rain or a storm, then easing off), then dry again. Each spell's length is random. On the default Wetness a wet spell lasts about half a day on average and a dry spell about two days, so it's wet roughly a fifth of the time, a little more in spring and less in summer; the Wetness slider makes wet spells longer and dry spells shorter. In the rain, cats out in the open lose extra energy (kittens most), so well-fed cats head for a shed, a tree, a hedgerow, or the woods and nap more, and hunt less; sleeping in a pile halves the chill. Illness rises in wet weather, especially for kittens, unless they live by a shed. Rain dulls everyone's senses: cats hear and see less, mice notice cats later, and drivers see cats later, though traffic is a little lighter and slower. Mice hunker down in their nests. Steady rain soaks the ground: low meadows and grain fields lose mice, and once it's soaked, streams and ponds spill over their banks and footbridges go under until it dries out. Food in the bowls goes soggy, some caretakers (depending on how hardy they are) skip their rounds in bad weather, birds stay away, and fewer coyotes go out on stormy nights.</p>
     </details>
     <details><summary>Seasons</summary>
-      <p><b>Seasons.</b> The year runs spring, summer, autumn, winter (each 10 days by default; Season length in the map options sets it, for the next map you generate), starting in spring. Nights are short in summer and long in winter, and the dusk hunting peak moves with them. Cold costs energy, a little in spring and autumn and a lot in winter; a shed cuts it most, a sleeping pile a lot, the woods and hedgerows a bit, and kittens feel it most. Cats breed mainly in spring and summer and hardly at all in winter, and mice breed fastest in spring and slowest in winter, when more of them die. Spring and winter are wetter, summer drier. In winter the rain falls as snow: it piles up, slows cats down and hides mice underneath, the ground stays frozen so nothing floods, and then the spring melt soaks the ground and can flood the streams. Two days into autumn the grain field is harvested, killing about half the mice in it and leaving bare stubble with little cover or food until it grows back in spring. Meadow grass is tallest in summer and shortest in winter, and fewer birds visit in winter.</p>
+      <p>The year runs spring, summer, autumn, winter (each 10 days by default; Season length in the map options sets it, for the next map you generate), starting in spring. Nights are short in summer and long in winter, and the dusk hunting peak moves with them. Cold costs energy, a little in spring and autumn and a lot in winter; a shed cuts it most, a sleeping pile a lot, the woods and hedgerows a bit, and kittens feel it most. Cats breed mainly in spring and summer and hardly at all in winter, and mice breed fastest in spring and slowest in winter, when more of them die. Spring and winter are wetter, summer drier. In winter the rain falls as snow: it piles up, slows cats down, and hides mice underneath, the ground stays frozen so nothing floods, and then the spring melt soaks the ground and can flood the streams. Two days into autumn the grain field is harvested, killing about half the mice in it and leaving bare stubble with little cover or food until it grows back in spring. Meadow grass is tallest in summer and shortest in winter, and fewer birds visit in winter.</p>
     </details>
     <details><summary>Climate</summary>
-      <p><b>Climate.</b> Each map has one climate, set with the map (by default New England for a farmstead, Midwest for a suburban edge, Mid-Atlantic for an industrial lot and Mediterranean for the old city; a mixed map can take any, and there are also the Pacific Northwest, the Gulf South and the Desert Southwest). The climate sets how cold winters are and whether it snows, how hot summers get, when the rain falls, how long the cats' breeding season runs (nearly all year round in the Mediterranean, with a winter lull), the year of mice, birds and rats, and the year of the wild animals.</p>
+      <p>Each map has one climate, set with the map (by default New England for a farmstead, Midwest for a suburban edge, Mid-Atlantic for an industrial lot, and Mediterranean for the old city; a mixed map can take any, and there are also the Pacific Northwest, the Gulf South, and the Desert Southwest). The climate sets how cold winters are and whether it snows, how hot summers get, when the rain falls, how long the cats' breeding season runs (nearly all year round in the Mediterranean, with a winter lull), the year of mice, birds, and rats, and the year of the wild animals.</p>
     </details>
     <details><summary>The year on the map</summary>
-      <p><b>The year on the map.</b> The land changes with the climate and the time of year, smoothly rather than all at once. Deciduous trees bud, fill out, turn orange, red and yellow, drop their leaves and stand bare through the winter, each tree a little before or after its neighbors, while evergreens keep theirs: most trees in the Mediterranean, the Pacific Northwest and the desert are evergreen, few in the Midwest. Grass greens in spring and goes golden and then dull brown over autumn and winter in the cold climates; in the Mediterranean it's the other way round, green in the wet winter and straw-colored by late summer. The grain field goes from bare earth to green to gold, then stubble after the harvest. Snow settles on the ground and on the evergreens in snowy climates (now and then in late autumn and early spring too) and melts off over the following days. Day length follows each climate's latitude: in New England a midsummer day is over fifteen hours of light and a midwinter one about nine, in the Gulf South the difference is much smaller. Bare winter woods hide less: hawks and owls spot cats and mice there more easily, coyotes see cats from further off, and a cat stalking a mouse through them is seen coming. Under snow, mice are hard to catch and out of sight of hawks, and cold bites harder for a cat outside a shed.</p>
+      <p>The land changes with the climate and the time of year, smoothly rather than all at once. Deciduous trees bud, fill out, turn orange, red, and yellow, drop their leaves, and stand bare through the winter, each tree a little before or after its neighbors, while evergreens keep theirs: most trees in the Mediterranean, the Pacific Northwest, and the desert are evergreen, few in the Midwest. Grass greens in spring and goes golden and then dull brown over autumn and winter in the cold climates; in the Mediterranean it's the other way round, green in the wet winter and straw-colored by late summer. The grain field goes from bare earth to green to gold, then stubble after the harvest. Snow settles on the ground and on the evergreens in snowy climates (now and then in late autumn and early spring too) and melts off over the following days. Day length follows each climate's latitude: in New England a midsummer day is over fifteen hours of light and a midwinter one about nine, in the Gulf South the difference is much smaller. Bare winter woods hide less: hawks and owls spot cats and mice there more easily, coyotes see cats from farther off, and a cat stalking a mouse through them is seen coming. Under snow, mice are hard to catch and out of sight of hawks, and cold bites harder for a cat outside a shed.</p>
     </details>
     <details><summary>Bigger worlds</summary>
-      <p><b>Bigger worlds.</b> Map size lays out a grid of patches, each with its own house, caretaker, stations, woods and stretch of road, with cats free to roam between them. Cats per colony, food, coyotes, newcomers, adopters and TNR all scale with the number of colonies, so density stays the same while the total grows: a 5×5 map holds roughly a thousand cats. Each animal only checks the grid cells around it, which keeps big maps fast enough to run.</p>
+      <p>Map size lays out a grid of patches, each with its own house, caretaker, stations, woods, and stretch of road, with cats free to roam between them. Cats per colony, food, coyotes, newcomers, adopters, and TNR all scale with the number of colonies, so the density at the start stays the same while the total grows: a 5×5 map starts with 900 cats by default. Each animal only checks the grid cells around it, which keeps the work down on big maps.</p>
     </details>
   </div>
   </div>
@@ -3464,7 +3464,7 @@ canvas.line-chart {
   var COMPLAINT_CAUSES = {
     body: "a dead cat by the house",
     noise: "cats yowling and fighting at night",
-    mess: "cats spraying, digging and drawing raccoons",
+    mess: "cats spraying, digging, and drawing raccoons",
     crowd: "too many cats"
   };
   function makeNeighbors() {
@@ -4944,7 +4944,7 @@ canvas.line-chart {
       tame0: 0,
       // Fields that other code creates on first use. They start here as
       // undefined, which reads exactly like a missing field (no code checks
-      // whether a cat has a field, lists a cat's fields or copies a whole
+      // whether a cat has a field, lists a cat's fields, or copies a whole
       // cat), so behavior is unchanged. Creating every field up front gives
       // all cats the same layout in memory, which lets the browser's
       // compiler keep step() and choose() optimized (NOTES.md, 2026-12-21).
@@ -5707,7 +5707,7 @@ canvas.line-chart {
       rats: [1.3, 1.2, 1, 0.5],
       torpor: [0.1, 0, 0, 0.8],
       pred: [1.3, 1.2, 0.9, 0.9],
-      note: "Cold, snowy winters and warm summers; cats breed spring to early autumn."
+      note: "Winters are cold and snowy, and summers are warm. Cats breed from spring to early autumn."
     },
     "Midwest": {
       cold: [4e-3, 0, 7e-3, 0.016],
@@ -5721,7 +5721,7 @@ canvas.line-chart {
       rats: [1.3, 1.2, 1, 0.45],
       torpor: [0.15, 0, 0, 0.85],
       pred: [1.3, 1.2, 0.9, 0.9],
-      note: "The coldest, windiest winters and the hottest summers, with heatwaves; cats breed spring to early autumn."
+      note: "Winters are cold and windy, and summers are hot, with heatwaves. Cats breed from spring to early autumn."
     },
     "Mid-Atlantic": {
       cold: [2e-3, 0, 4e-3, 8e-3],
@@ -5735,7 +5735,7 @@ canvas.line-chart {
       rats: [1.3, 1.2, 1.05, 0.7],
       torpor: [0, 0, 0, 0.4],
       pred: [1.3, 1.2, 0.9, 0.95],
-      note: "Mild to cold winters with occasional snow, hot humid summers; a longer breeding season."
+      note: "Winters are mild to cold with occasional snow, and summers are hot and humid. The breeding season is longer than farther north."
     },
     "Mediterranean": {
       cold: [0, 0, 1e-3, 4e-3],
@@ -5749,7 +5749,7 @@ canvas.line-chart {
       rats: [1.3, 1.1, 1.1, 1],
       torpor: [0, 0, 0, 0],
       pred: [1.25, 1.15, 1, 1],
-      note: "Mild wet winters with no snow and hot dry summers; cats breed nearly all year with a winter lull."
+      note: "Winters are mild and wet with no snow, and summers are hot and dry. Cats breed nearly all year, with a winter lull."
     },
     "Pacific Northwest": {
       cold: [1e-3, 0, 2e-3, 5e-3],
@@ -5763,7 +5763,7 @@ canvas.line-chart {
       rats: [1.3, 1.2, 1.1, 0.8],
       torpor: [0, 0, 0, 0.3],
       pred: [1.3, 1.2, 0.95, 0.95],
-      note: "Mild, long, very wet winters with only the odd snow, and dry, warm summers; mostly evergreen."
+      note: "Winters are long, mild, and very wet with only the odd snow, and summers are dry and warm. Most trees are evergreen."
     },
     "Gulf South": {
       cold: [0, 0, 0, 2e-3],
@@ -5777,7 +5777,7 @@ canvas.line-chart {
       rats: [1.3, 1.2, 1.2, 1.1],
       torpor: [0, 0, 0, 0],
       pred: [1.25, 1.15, 1, 1],
-      note: "Hot, humid summers with thunderstorms and mild winters; cats breed almost all year."
+      note: "Summers are hot and humid with thunderstorms, and winters are mild. Cats breed almost all year."
     },
     "Desert Southwest": {
       cold: [0, 0, 0, 3e-3],
@@ -5791,7 +5791,7 @@ canvas.line-chart {
       rats: [1.2, 1, 1.1, 1],
       torpor: [0, 0, 0, 0.1],
       pred: [1.2, 1.1, 1, 1],
-      note: "Very hot, dry summers with a short stormy monsoon and cool, dry winters; water is the hard part."
+      note: "Summers are very hot and dry with a short, stormy monsoon, and winters are cool and dry. Water is scarce."
     }
   };
   var CLIMDEF = {
@@ -8411,24 +8411,30 @@ canvas.line-chart {
       return;
     }
     if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < 0.3) {
-      const w = findWater(cat);
-      if (w) {
-        cat.tgt = { k: "drink", x: w[0], y: w[1], s: w[2], urgent: 1 };
+      const waterPlace = findWater(cat);
+      if (waterPlace) {
+        cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2], urgent: 1 };
         return;
       }
       if (!(S.tick - (cat._hw || -1e9) < 120)) {
         cat._hw = S.tick;
         if (senseWater(cat)) {
-          const w2 = findWaterNow(cat);
-          if (w2) {
-            cat.tgt = { k: "drink", x: w2[0], y: w2[1], s: w2[2], urgent: 1 };
+          const sensedPlace = findWaterNow(cat);
+          if (sensedPlace) {
+            cat.tgt = {
+              k: "drink",
+              x: sensedPlace[0],
+              y: sensedPlace[1],
+              s: sensedPlace[2],
+              urgent: 1
+            };
             return;
           }
         }
       }
-      const e = exploreTo(cat);
-      if (e) {
-        cat.tgt = e;
+      const trip = exploreTo(cat);
+      if (trip) {
+        cat.tgt = trip;
         return;
       }
     }
@@ -8437,9 +8443,9 @@ canvas.line-chart {
       return;
     }
     if (cat.court) {
-      const q = cat.court;
-      if (isTom(cat) && !q.dead && q.estrus > 0 && cat.E > 35 && cat.bc > 0.8) {
-        cat.tgt = { k: "court", x: q.x, y: q.y };
+      const queen = cat.court;
+      if (isTom(cat) && !queen.dead && queen.estrus > 0 && cat.E > 35 && cat.bc > 0.8) {
+        cat.tgt = { k: "court", x: queen.x, y: queen.y };
         return;
       }
       cat.court = null;
@@ -8448,10 +8454,10 @@ canvas.line-chart {
       if (!cat.moveNest && S.tick - (cat.lastMove || -1e9) > 1.5 * DAY && (S.tick + cat.id) % DAY < 15 && SR() < 0.1 && (cat.hyd ?? 1) > 0.5 && (cat.lastMove = S.tick) && litterOf(cat).some((k) => k.nest && k.age > NEST_A * 0.2))
         cat.moveNest = { pending: true, why: "routine" };
       if (cat.moveNest && cat.moveNest.pending) {
-        const to = findNest(cat, cat.nestPos);
-        if (to && Math.hypot(to[0] - cat.nestPos[0], to[1] - cat.nestPos[1]) >= 70) {
-          const hid = inShed(to[0], to[1]) || inPile(to[0], to[1]) ? true : inHedge(to[0], to[1]) || inWoods(to[0], to[1]) ? SR() < 0.7 : false;
-          cat.moveNest = { to, hid, why: cat.moveNest.why };
+        const newNest = findNest(cat, cat.nestPos);
+        if (newNest && Math.hypot(newNest[0] - cat.nestPos[0], newNest[1] - cat.nestPos[1]) >= 70) {
+          const hid = inShed(newNest[0], newNest[1]) || inPile(newNest[0], newNest[1]) ? true : inHedge(newNest[0], newNest[1]) || inWoods(newNest[0], newNest[1]) ? SR() < 0.7 : false;
+          cat.moveNest = { to: newNest, hid, why: cat.moveNest.why };
           S.nestMoves = (S.nestMoves || 0) + 1;
           if (cat.moveNest.why !== "routine") S.nestMovesT = (S.nestMovesT || 0) + 1;
           logEvent(
@@ -8476,10 +8482,10 @@ canvas.line-chart {
           return;
         }
         if (left.length) {
-          const k = left.reduce(
+          const nearestKitten = left.reduce(
             (a, b) => Math.hypot(a.x - cat.x, a.y - cat.y) < Math.hypot(b.x - cat.x, b.y - cat.y) ? a : b
           );
-          cat.tgt = { k: "fetch", o: k, x: k.x, y: k.y };
+          cat.tgt = { k: "fetch", o: nearestKitten, x: nearestKitten.x, y: nearestKitten.y };
           return;
         }
         cat.nestPos = cat.moveNest.to;
@@ -8519,64 +8525,69 @@ canvas.line-chart {
       cat.onGuard = 0;
     }
     {
-      const wk = litterOf(cat).filter((k) => !k.nest && k.age < WEAN_A && k.E < 60);
-      if (wk.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && cat.E > NURSE_ENERGY) {
-        const k = wk.reduce((a, b) => a.E < b.E ? a : b);
-        cat.tgt = { k: "nurse", x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
+      const hungryKittens = litterOf(cat).filter((k) => !k.nest && k.age < WEAN_A && k.E < 60);
+      if (hungryKittens.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && cat.E > NURSE_ENERGY) {
+        const hungriest = hungryKittens.reduce((a, b) => a.E < b.E ? a : b);
+        cat.tgt = { k: "nurse", x: hungriest.x + rnd(-3, 3), y: hungriest.y + rnd(-3, 3) };
         return;
       }
     }
     if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && SR() < 0.12 * (1 - stress) * TICK_SCALE) {
-      const p = freePerch(cat, cat.x, cat.y, 150);
-      if (p) {
-        cat.tgt = { k: "perch", x: p[0], y: p[1] };
+      const perch = freePerch(cat, cat.x, cat.y, 150);
+      if (perch) {
+        cat.tgt = { k: "perch", x: perch[0], y: perch[1] };
         cat.perchT = Math.round(rnd(80, 220));
         return;
       }
     }
     if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * (1 - stress) * TICK_SCALE) {
-      let b = null, bd = 150;
+      let nearestBowl = null, nearestDistance = 150;
       for (const st of S.act) {
         if (st.stock < 200 || !cat.kn.has(st)) continue;
         const d = Math.hypot(st.x - cat.x, st.y - cat.y);
-        if (d < bd) {
-          bd = d;
-          b = st;
+        if (d < nearestDistance) {
+          nearestDistance = d;
+          nearestBowl = st;
         }
       }
-      if (b) {
-        cat.tgt = { k: "stn", s: b, x: b.x + rnd(-14, 14), y: b.y + rnd(-14, 14) };
+      if (nearestBowl) {
+        cat.tgt = {
+          k: "stn",
+          s: nearestBowl,
+          x: nearestBowl.x + rnd(-14, 14),
+          y: nearestBowl.y + rnd(-14, 14)
+        };
         return;
       }
     }
     if (wetness > 0.25 && cat.E > 45 && !underCover(cat)) {
-      const r = shelterFor(cat, true);
-      if (r) {
-        cat.tgt = { k: "shelter", x: r[0], y: r[1] };
+      const shelter = shelterFor(cat, true);
+      if (shelter) {
+        cat.tgt = { k: "shelter", x: shelter[0], y: shelter[1] };
         return;
       }
     }
     if (P.heat && cat.age >= WEAN_A) {
-      const hn = heatNow();
+      const heat = heatNow();
       const shy = tameTo(cat, null) < 0.5;
-      if (cat.hyd != null && cat.hyd < (shy ? night2 ? 0.7 : hn > 0.4 ? 0.45 : 0.3 : hn > 0.4 ? 0.55 : 0.4)) {
-        const w = findWater(cat);
-        if (w) {
-          cat.tgt = { k: "drink", x: w[0], y: w[1], s: w[2] };
+      if (cat.hyd != null && cat.hyd < (shy ? night2 ? 0.7 : heat > 0.4 ? 0.45 : 0.3 : heat > 0.4 ? 0.55 : 0.4)) {
+        const waterPlace = findWater(cat);
+        if (waterPlace) {
+          cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
           return;
         }
         if (cat.hyd < 0.4) {
-          const e = exploreTo(cat);
-          if (e) {
-            cat.tgt = e;
+          const trip = exploreTo(cat);
+          if (trip) {
+            cat.tgt = trip;
             return;
           }
         }
       }
-      if (hn > 0.5 && cat.E > 40 && !underCover(cat)) {
-        const r = shelterFor(cat);
-        if (r) {
-          cat.tgt = { k: "shade", x: r[0], y: r[1] };
+      if (heat > 0.5 && cat.E > 40 && !underCover(cat)) {
+        const shelter = shelterFor(cat);
+        if (shelter) {
+          cat.tgt = { k: "shade", x: shelter[0], y: shelter[1] };
           return;
         }
       }
@@ -8584,8 +8595,8 @@ canvas.line-chart {
     {
       const thr = (huntMood < 0.8 ? 0.35 : huntMood > 1.3 ? 0.97 : 0.85) - 0.3 * wetness - 0.4 * heatNow();
       if (cat.sp > thr && (cat.E > 60 || cat.sp > 0.97 && cat.E > 35) && !(cat.bc < 0.8 && cat.E < 92 && cat.sp < 0.97)) {
-        const b = findBed(cat);
-        cat.tgt = { k: "bed", x: b[0], y: b[1], with: b[2], t0: S.tick, room: b[3] };
+        const bed = findBed(cat);
+        cat.tgt = { k: "bed", x: bed[0], y: bed[1], with: bed[2], t0: S.tick, room: bed[3] };
         return;
       }
     }
@@ -8605,48 +8616,54 @@ canvas.line-chart {
       }
     }
     if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * (1 - stress) * TICK_SCALE) {
-      let best2 = null, bs = -1;
+      let best2 = null, bestLiking = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {
         if (o === cat || o.sleep || wantsToHide(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
           return;
-        const f = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
-        if (f > 0.25 && f > bs && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
-          bs = f;
+        const liking = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
+        if (liking > 0.25 && liking > bestLiking && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
+          bestLiking = liking;
           best2 = o;
         }
       });
-      const n = Math.round(rnd(80, 170));
+      const playTicks = Math.round(rnd(80, 170));
       if (best2) {
         cat.tgt = { k: "play", o: best2, chase: true, x: best2.x, y: best2.y };
         best2.tgt = { k: "play", o: cat, chase: false, x: cat.x, y: cat.y };
-        cat.pl = best2.pl = n;
-        best2.dec = n;
+        cat.pl = best2.pl = playTicks;
+        best2.dec = playTicks;
       } else {
-        const a = rnd(0, 6.28), x = cat.x + Math.cos(a) * 40, y = cat.y + Math.sin(a) * 40;
+        const angle = rnd(0, 6.28), x = cat.x + Math.cos(angle) * 40, y = cat.y + Math.sin(angle) * 40;
         if (!water(x, y) && !inRoad(x, y)) {
           cat.tgt = { k: "play", x, y, toy: true };
-          cat.pl = Math.round(n * 0.6);
+          cat.pl = Math.round(playTicks * 0.6);
         }
       }
       if (cat.tgt && cat.tgt.k === "play") return;
     }
     if (cat.mom && !cat.mom.dead && cat.age >= NEST_A && cat.age < WEAN_A && !(cat.E < 55 && !((m_) => m_.tgt && m_.tgt.k === "stn")(cat.mom))) {
-      const m = cat.mom;
-      if (m.sleep) {
-        cat.tgt = { k: "bed", x: m.x + rnd(-6, 6), y: m.y + rnd(-6, 6), with: m, t0: S.tick };
-        return;
-      }
-      if (m.tgt && m.tgt.k === "stn" && cat.E < 90 && (m.tgt.s.dump || S.act.includes(m.tgt.s))) {
+      const mother = cat.mom;
+      if (mother.sleep) {
         cat.tgt = {
-          k: "stn",
-          s: m.tgt.s,
-          x: m.tgt.s.x + rnd(-12, 12),
-          y: m.tgt.s.y + rnd(-12, 12)
+          k: "bed",
+          x: mother.x + rnd(-6, 6),
+          y: mother.y + rnd(-6, 6),
+          with: mother,
+          t0: S.tick
         };
         return;
       }
-      if (Math.hypot(m.x - cat.x, m.y - cat.y) > 18 || cat.E > 60) {
-        cat.tgt = { k: "follow", x: m.x, y: m.y };
+      if (mother.tgt && mother.tgt.k === "stn" && cat.E < 90 && (mother.tgt.s.dump || S.act.includes(mother.tgt.s))) {
+        cat.tgt = {
+          k: "stn",
+          s: mother.tgt.s,
+          x: mother.tgt.s.x + rnd(-12, 12),
+          y: mother.tgt.s.y + rnd(-12, 12)
+        };
+        return;
+      }
+      if (Math.hypot(mother.x - cat.x, mother.y - cat.y) > 18 || cat.E > 60) {
+        cat.tgt = { k: "follow", x: mother.x, y: mother.y };
         return;
       }
     }
@@ -8668,9 +8685,9 @@ canvas.line-chart {
       return;
     }
     if (P.care && cat.E < 85 && S.carers && tameTo(cat, S.carers[tileOf(cat.x, cat.y)]) >= 0.5) {
-      const cr = S.carers[tileOf(cat.x, cat.y)], ph = S.tick % DAY / DAY;
-      if (cr && cr.inside && !cr.went && !cr.vacant && !(cr.away >= dayNumber()) && ph > cr.start - 0.05 && ph < cr.start + 0.04) {
-        const st = S.act.find((s) => s.ti === cr.ti && cat.kn.has(s));
+      const carer = S.carers[tileOf(cat.x, cat.y)], dayPoint = S.tick % DAY / DAY;
+      if (carer && carer.inside && !carer.went && !carer.vacant && !(carer.away >= dayNumber()) && dayPoint > carer.start - 0.05 && dayPoint < carer.start + 0.04) {
+        const st = S.act.find((s) => s.ti === carer.ti && cat.kn.has(s));
         if (st && Math.hypot(st.x - cat.x, st.y - cat.y) < 500 && (!crossesWater(cat.x, cat.y, st.x, st.y) || routeLen(cat.x, cat.y, st.x, st.y) < 700)) {
           cat.tgt = { k: "breakfast", x: st.x + rnd(-24, 24), y: st.y + rnd(-24, 24) };
           return;
@@ -8681,34 +8698,34 @@ canvas.line-chart {
     const nursing = cat.nestPos && litterOf(cat).some((k) => k.nest && k.age < NEST_A), distanceCost = (x, y) => Math.hypot(x - cat.x, y - cat.y) / 300 * 4;
     const riskWeight = 0.3 + 0.7 * Math.min(1, cat.E / 70), shyDay = !night2 && tameTo(cat, null) < 0.5;
     const hazard = (x, y, rt) => {
-      let p = 0, q = 0;
+      let penalty = 0, detourCost = 0;
       if (crossesWater(cat.x, cat.y, x, y)) {
         if (rt) {
-          const L = routeLen(cat.x, cat.y, x, y);
-          q = L === Infinity ? 99 : 0.5 + (L - Math.hypot(x - cat.x, y - cat.y)) / 300 * 4;
-        } else p = 6;
+          const pathLength = routeLen(cat.x, cat.y, x, y);
+          detourCost = pathLength === Infinity ? 99 : 0.5 + (pathLength - Math.hypot(x - cat.x, y - cat.y)) / 300 * 4;
+        } else penalty = 6;
       }
       if (P.road) {
-        const ri = crossesRoad(cat.x, cat.y, x, y);
-        if (ri)
-          p += (2 + traits.cau * 12 + cat.rf * 15 + S.busy[ri - 1] * 12) * (ROADS[ri - 1].k === "alley" ? 0.3 : 1);
+        const roadNumber = crossesRoad(cat.x, cat.y, x, y);
+        if (roadNumber)
+          penalty += (2 + traits.cau * 12 + cat.rf * 15 + S.busy[roadNumber - 1] * 12) * (ROADS[roadNumber - 1].k === "alley" ? 0.3 : 1);
       }
-      if (P.coyote && night2 && inWoods(x, y)) p += traits.cau * 14;
-      return p * riskWeight * (1 - 0.5 * desperation(cat)) + q;
+      if (P.coyote && night2 && inWoods(x, y)) penalty += traits.cau * 14;
+      return penalty * riskWeight * (1 - 0.5 * desperation(cat)) + detourCost;
     };
     const sight = sightRange(cat, night2);
     for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
-      const ds = Math.hypot(s.x - cat.x, s.y - cat.y);
-      if (ds > 650) continue;
+      const distance = Math.hypot(s.x - cat.x, s.y - cat.y);
+      if (distance > 650) continue;
       if (!cat.kn.has(s)) {
-        if (ds < sight) {
+        if (distance < sight) {
           cat.kn.set(s, S.tick);
           if (cat.age >= ADULT) S.finds = (S.finds || 0) + 1;
         } else continue;
       }
       let crowd = 0, mxd = -1e9, stock;
       let bully = false;
-      if (ds < sight) {
+      if (distance < sight) {
         near(catGrid, s.x, s.y, 45, (o) => {
           if (o !== cat) {
             crowd++;
@@ -8717,42 +8734,50 @@ canvas.line-chart {
           }
         });
         stock = s.stock;
-        const m = cat.mem.get(s);
-        const fed = stock >= 3 || m && m.fed || catEatingAt(cat, s, sight);
+        const memory = cat.mem.get(s);
+        const fed = stock >= 3 || memory && memory.fed || catEatingAt(cat, s, sight);
         cat.mem.set(s, { crowd, mxd, stock, t: S.tick, bully, fed });
       } else {
-        let m = cat.mem.get(s);
-        if (m && !m.fed && !s.dump && catEatingAt(cat, s, sight)) {
-          m = { crowd: m.crowd, mxd: m.mxd, stock: 30, t: S.tick, bully: m.bully, fed: true };
-          cat.mem.set(s, m);
+        let memory = cat.mem.get(s);
+        if (memory && !memory.fed && !s.dump && catEatingAt(cat, s, sight)) {
+          memory = {
+            crowd: memory.crowd,
+            mxd: memory.mxd,
+            stock: 30,
+            t: S.tick,
+            bully: memory.bully,
+            fed: true
+          };
+          cat.mem.set(s, memory);
           S.bowlTips = (S.bowlTips || 0) + 1;
         }
-        if (m && (S.tick - m.t < 2 * DAY || !m.fed && !s.dump)) {
-          crowd = m.crowd;
-          mxd = m.mxd;
-          stock = m.stock;
-          bully = !!m.bully && cat.avoid && cat.avoid.until > S.tick;
+        if (memory && (S.tick - memory.t < 2 * DAY || !memory.fed && !s.dump)) {
+          crowd = memory.crowd;
+          mxd = memory.mxd;
+          stock = memory.stock;
+          bully = !!memory.bully && cat.avoid && cat.avoid.until > S.tick;
         } else stock = s.dump ? 15 : 30;
       }
       if (stock < 3) continue;
-      const cr = crowd * riskWeight;
-      let v = BOUT * Math.min(1, stock / (BOUT * 3)) / (1 + cr * (0.9 - 0.6 * traits.esc));
-      if (cat.tgt && cat.tgt.s === s) v += 3;
-      if (traits.soc < 0) v /= 1 + cr * 0.6;
-      v /= 1 + cr * traits.cau * 0.25;
-      if (P.hier && cat.dom < mxd - 1) v *= 0.35 + 0.65 * (1 - riskWeight);
-      if (bully) v *= 0.2 + 0.8 * desperation(cat);
-      v *= (1 + 1.5 * (1 - riskWeight)) * (1 + 3 * desperation(cat));
+      const crowdWeight = crowd * riskWeight;
+      let value = BOUT * Math.min(1, stock / (BOUT * 3)) / (1 + crowdWeight * (0.9 - 0.6 * traits.esc));
+      if (cat.tgt && cat.tgt.s === s) value += 3;
+      if (traits.soc < 0) value /= 1 + crowdWeight * 0.6;
+      value /= 1 + crowdWeight * traits.cau * 0.25;
+      if (P.hier && cat.dom < mxd - 1) value *= 0.35 + 0.65 * (1 - riskWeight);
+      if (bully) value *= 0.2 + 0.8 * desperation(cat);
+      value *= (1 + 1.5 * (1 - riskWeight)) * (1 + 3 * desperation(cat));
       if (s.raid && S.tick - s.raid < 12)
-        v -= (s.raidK === "opossum" ? 3 * traits.cau : 8 * (0.3 + traits.cau)) * (1 - desperation(cat));
-      v -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
-      if (shyDay && strangerNear(cat, s.x, s.y)) v -= 3 * (1 - traits.tame) * (1 - desperation(cat));
+        value -= (s.raidK === "opossum" ? 3 * traits.cau : 8 * (0.3 + traits.cau)) * (1 - desperation(cat));
+      value -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
+      if (shyDay && strangerNear(cat, s.x, s.y))
+        value -= 3 * (1 - traits.tame) * (1 - desperation(cat));
       if (S.bodies && S.bodies.some(
         (b) => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45
       ))
-        v -= 3 + 5 * traits.cau;
-      if (v > bestValue) {
-        bestValue = v;
+        value -= 3 + 5 * traits.cau;
+      if (value > bestValue) {
+        bestValue = value;
         best = { k: "stn", s, x: s.x + rnd(-14, 14), y: s.y + rnd(-14, 14) };
       }
     }
@@ -8761,9 +8786,9 @@ canvas.line-chart {
         if (t.caught) continue;
         const d = Math.hypot(t.x - cat.x, t.y - cat.y);
         if (d > Math.min(sight, 350)) continue;
-        const v = BOUT * 1.3 * (1 + 1.5 * (1 - riskWeight)) - traits.cau * 7 - (t.kind === "ac" ? 0 : 0) - distanceCost(t.x, t.y) - hazard(t.x, t.y);
-        if (v > bestValue) {
-          bestValue = v;
+        const value = BOUT * 1.3 * (1 + 1.5 * (1 - riskWeight)) - traits.cau * 7 - (t.kind === "ac" ? 0 : 0) - distanceCost(t.x, t.y) - hazard(t.x, t.y);
+        if (value > bestValue) {
+          bestValue = value;
           best = { k: "trap", t, x: t.x, y: t.y };
         }
       }
@@ -8779,19 +8804,19 @@ canvas.line-chart {
         // half its worth, as a young one is harder to catch than a mouse; a grown one tempts only a strong, skilled
         // adult, and not much (tuning guesses; docs/design/rabbits.md)
         rabbitMeal(p) / PREY_V * (!p.grown ? 0.5 : cat.ab > 0.95 && cat.sk > 0.6 && cat.age >= ADULT ? 0.05 : 0)
-      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, dc = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
-      if (gross + keep - dc <= bestValue) return;
-      const vis = p.bird ? night2 ? hearing : sight : p.run ? reach : stillPreyRange(cat, night2, p);
-      if (d > vis) return;
-      const hv = hazard(p.x, p.y);
-      if (gross + keep - dc - hv <= bestValue) return;
+      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, walkCost = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
+      if (gross + keep - walkCost <= bestValue) return;
+      const senseRange = p.bird ? night2 ? hearing : sight : p.run ? reach : stillPreyRange(cat, night2, p);
+      if (d > senseRange) return;
+      const hazardCost = hazard(p.x, p.y);
+      if (gross + keep - walkCost - hazardCost <= bestValue) return;
       let rivals = 0;
       near(catGrid, p.x, p.y, 60, (o) => {
         if (o !== cat && o.tgt && o.tgt.p === p) rivals++;
       });
-      const v = gross / (1 + rivals * 1.5) + keep - dc - hv;
-      if (v > bestValue) {
-        bestValue = v;
+      const value = gross / (1 + rivals * 1.5) + keep - walkCost - hazardCost;
+      if (value > bestValue) {
+        bestValue = value;
         best = { k: "prey", p, x: p.x, y: p.y };
       }
     });
@@ -8804,9 +8829,9 @@ canvas.line-chart {
     if (!best && cat.sp > 0.9 && cat.E > 15 && cat.age >= WEAN_A && !nursing && (cat.hyd ?? 1) >= 0.3 && SR() < 0.5 + 0.5 * sleepDebt(cat) && napTry(cat))
       return;
     if (!best && cat.E >= 15 && cat.E < 50 && cat.age >= WEAN_A * 1.5 && !nursing && !cat.nestPos && SR() < 0.5) {
-      const e = exploreTo(cat);
-      if (e) {
-        cat.tgt = e;
+      const trip = exploreTo(cat);
+      if (trip) {
+        cat.tgt = trip;
         return;
       }
     }
@@ -8818,9 +8843,9 @@ canvas.line-chart {
       if (!cat.tgt || cat.tgt.k !== "wander" && cat.tgt.k !== "patrol" || Math.hypot(cat.tgt.x - cat.x, cat.tgt.y - cat.y) < 10) {
         let x, y, i = 0;
         do {
-          const rr = isTom(cat) ? 2 : 1;
-          x = clamp(cat.hx + rnd(-90, 90) * rr, 15, W - 15);
-          y = clamp(cat.hy + rnd(-70, 70) * rr, 15, H - 15);
+          const roaming = isTom(cat) ? 2 : 1;
+          x = clamp(cat.hx + rnd(-90, 90) * roaming, 15, W - 15);
+          y = clamp(cat.hy + rnd(-70, 70) * roaming, 15, H - 15);
         } while ((water(x, y) || inRoad(x, y) || crossesWater(cat.x, cat.y, x, y)) && ++i < 10);
         cat.tgt = { k: "wander", x, y };
       } else if (cat.tgt.k === "patrol" && Math.hypot(cat.tgt.x - cat.x, cat.tgt.y - cat.y) < 10)
@@ -13262,9 +13287,10 @@ canvas.line-chart {
   }
   function seasonRepaint() {
     if (!S || busy) return;
-    const yp = yearPhase();
-    if (yp < 0) return;
-    if (landKey(yp) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS) fadeToNewBg();
+    const yearShare = yearPhase();
+    if (yearShare < 0) return;
+    if (landKey(yearShare) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS)
+      fadeToNewBg();
   }
   function fadeToNewBg() {
     if (!S) return;
@@ -13327,13 +13353,13 @@ canvas.line-chart {
 
   // colony:ui/draw.js
   function drawCoatMarkings(g, c, s, path) {
-    const C = c.coat;
-    if (!C || !C.patch && !C.stripe && !C.white) return;
+    const coat = c.coat;
+    if (!coat || !coat.patch && !coat.stripe && !coat.white) return;
     g.save();
     path();
     g.clip();
-    if (C.patch) {
-      g.fillStyle = C.patch;
+    if (coat.patch) {
+      g.fillStyle = coat.patch;
       g.beginPath();
       g.ellipse(-s * 0.35, s * 0.05, s * 0.42, s * 0.55, 0.4, 0, 7);
       g.fill();
@@ -13341,11 +13367,11 @@ canvas.line-chart {
       g.ellipse(s * 0.38, s * 0.75, s * 0.34, s * 0.38, 0, 0, 7);
       g.fill();
     }
-    if (C.stripe) {
-      g.strokeStyle = C.stripe;
+    if (coat.stripe) {
+      g.strokeStyle = coat.stripe;
       g.lineWidth = s * 0.17;
       g.beginPath();
-      if (C.mack)
+      if (coat.mack)
         for (let i = -1; i <= 3; i++) {
           g.moveTo(-s * 1.2, i * s * 0.42 - s * 0.05);
           g.lineTo(s * 1.2, i * s * 0.42 + s * 0.08);
@@ -13357,10 +13383,10 @@ canvas.line-chart {
       }
       g.stroke();
     }
-    if (C.white) {
+    if (coat.white) {
       g.fillStyle = "#f3efe6";
       g.beginPath();
-      if (C.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
+      if (coat.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
       else g.ellipse(0, -s * 0.25, s * 0.42, s * 0.36, 0, 0, 7);
       g.fill();
     }
@@ -14012,8 +14038,8 @@ canvas.line-chart {
         g.restore();
       }
     for (const s of S.stn) {
-      const on = s.q < bowlsInUse(s.ti);
-      g.globalAlpha = on ? 1 : 0.25;
+      const inUse = s.q < bowlsInUse(s.ti);
+      g.globalAlpha = inUse ? 1 : 0.25;
       g.fillStyle = "#3d7cc9";
       g.beginPath();
       g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
@@ -14022,11 +14048,11 @@ canvas.line-chart {
       g.beginPath();
       g.ellipse(s.x, s.y, 15, 9, 0, 0, 7);
       g.fill();
-      if (on) {
+      if (inUse) {
         g.fillStyle = "#b9824a";
-        const f = Math.min(1, s.stock / (P.care ? 500 : 70));
+        const fullness = Math.min(1, s.stock / (P.care ? 500 : 70));
         g.beginPath();
-        g.ellipse(s.x, s.y, 15 * f, 9 * f, 0, 0, 7);
+        g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
         g.fill();
       }
     }
@@ -14180,8 +14206,8 @@ canvas.line-chart {
     }
     if (!zoomedOut && !ovMode && P.ac && S.nbrs)
       for (const n of S.nbrs) {
-        const f = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
-        g.fillStyle = `hsl(${Math.round(120 - 120 * f)},65%,${48 - 8 * f}%)`;
+        const annoyedShare = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
+        g.fillStyle = `hsl(${Math.round(120 - 120 * annoyedShare)},65%,${48 - 8 * annoyedShare}%)`;
         g.strokeStyle = "rgba(20,17,14,.85)";
         g.lineWidth = 1.2;
         g.beginPath();
@@ -14203,15 +14229,15 @@ canvas.line-chart {
       }
     if (!zoomedOut && S.bodies)
       for (const b of S.bodies) {
-        const f = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1), z = b.kit ? 0.6 : 1;
+        const foodLeft = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1), z = b.kit ? 0.6 : 1;
         g.save();
         g.translate(b.x, b.y);
-        g.globalAlpha = 0.55 + 0.35 * f;
+        g.globalAlpha = 0.55 + 0.35 * foodLeft;
         g.fillStyle = b.col;
         g.strokeStyle = "rgba(20,17,14,.8)";
         g.lineWidth = 1;
         g.beginPath();
-        g.ellipse(0, 0, 9 * z, 4.5 * z * f + 1, 0.3, 0, 7);
+        g.ellipse(0, 0, 9 * z, 4.5 * z * foodLeft + 1, 0.3, 0, 7);
         g.fill();
         g.stroke();
         g.beginPath();
@@ -14245,13 +14271,13 @@ canvas.line-chart {
         }
     }
     if (!zoomedOut) {
-      const lc = ["#8fc45a", "#6fae4a", "#d08a2e", "#a87a4a"][Math.max(0, seas())];
+      const leafColor = ["#8fc45a", "#6fae4a", "#d08a2e", "#a87a4a"][Math.max(0, seas())];
       for (const c of S.cats)
         if (c.tgt && c.tgt.toy) {
           g.save();
           g.translate(c.tgt.x, c.tgt.y);
           g.rotate(c.id + S.tick * 0.03);
-          g.fillStyle = lc;
+          g.fillStyle = leafColor;
           g.strokeStyle = "rgba(0,0,0,.4)";
           g.lineWidth = 0.8;
           g.beginPath();
@@ -14338,16 +14364,16 @@ canvas.line-chart {
     g.textAlign = "center";
     for (const c of S.mcs)
       if (!c.mc.end) {
-        const rr = Math.max(17, 8 / viewScale);
+        const ringRadius = Math.max(17, 8 / viewScale);
         g.strokeStyle = "#ffd84d";
         g.lineWidth = Math.max(2, 1.5 / viewScale);
         g.beginPath();
-        g.arc(c.x, c.y, rr, 0, 7);
+        g.arc(c.x, c.y, ringRadius, 0, 7);
         g.stroke();
         g.fillStyle = "#0b1214";
-        g.fillText(c.mc.name, c.x + 1, c.y - rr - 4);
+        g.fillText(c.mc.name, c.x + 1, c.y - ringRadius - 4);
         g.fillStyle = "#ffd84d";
-        g.fillText(c.mc.name, c.x, c.y - rr - 5);
+        g.fillText(c.mc.name, c.x, c.y - ringRadius - 5);
       }
     g.textAlign = "left";
     if (SEL && S.cats.includes(SEL)) {
@@ -14463,14 +14489,14 @@ canvas.line-chart {
       g.textAlign = "left";
     }
     {
-      const si = seas();
-      if (si >= 0) {
+      const season = seas();
+      if (season >= 0) {
         g.fillStyle = [
           "rgba(120,210,90,.07)",
           "rgba(210,190,80,.09)",
           "rgba(200,110,40,.14)",
           "rgba(190,200,215,.14)"
-        ][si];
+        ][season];
         g.fillRect(0, 0, W, H);
       }
       if (S.snowing) {
@@ -14483,15 +14509,15 @@ canvas.line-chart {
         setFloodBg(document.createElement("canvas"));
         floodBg.width = MW;
         floodBg.height = MH;
-        const fg = floodBg.getContext("2d"), id = fg.createImageData(MW, MH);
+        const floodContext = floodBg.getContext("2d"), image = floodContext.createImageData(MW, MH);
         for (let i = 0; i < FM.length; i++)
           if (FM[i] && !WM[i]) {
-            id.data[i * 4] = 70;
-            id.data[i * 4 + 1] = 130;
-            id.data[i * 4 + 2] = 170;
-            id.data[i * 4 + 3] = 200;
+            image.data[i * 4] = 70;
+            image.data[i * 4 + 1] = 130;
+            image.data[i * 4 + 2] = 170;
+            image.data[i * 4 + 3] = 200;
           }
-        fg.putImageData(id, 0, 0);
+        floodContext.putImageData(image, 0, 0);
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(floodBg, 0, 0, MW * MRES, MH * MRES);
@@ -14502,8 +14528,8 @@ canvas.line-chart {
       g.strokeStyle = `rgba(200,215,235,${0.25 + 0.3 * S.wet})`;
       g.lineWidth = 1.2 / Math.max(viewScale, 0.3);
       g.beginPath();
-      const n = Math.round(260 * S.wet * Math.min(4, K * K)), t = S.tick;
-      for (let i = 0; i < n; i++) {
+      const dropCount = Math.round(260 * S.wet * Math.min(4, K * K)), t = S.tick;
+      for (let i = 0; i < dropCount; i++) {
         const x = ((i * 7919 + t * 13 * (1 + i % 3)) % W + W) % W, y = ((i * 104729 + t * 41) % H + H) % H;
         if (seas() === 3) {
           g.moveTo(x + 2, y);
@@ -14518,9 +14544,10 @@ canvas.line-chart {
     const dayPoint = S.tick % DAY / DAY;
     let darkness = 0;
     {
-      const n = nightStart();
-      if (dayPoint > n - 0.07 && dayPoint < n + 0.03) darkness = (dayPoint - (n - 0.07)) / 0.1;
-      else if (dayPoint >= n + 0.03 && dayPoint < 0.92) darkness = 1;
+      const duskTime = nightStart();
+      if (dayPoint > duskTime - 0.07 && dayPoint < duskTime + 0.03)
+        darkness = (dayPoint - (duskTime - 0.07)) / 0.1;
+      else if (dayPoint >= duskTime + 0.03 && dayPoint < 0.92) darkness = 1;
       else if (dayPoint >= 0.92) darkness = 1 - (dayPoint - 0.92) / 0.08;
     }
     if (darkness > 0) {
@@ -14564,7 +14591,7 @@ canvas.line-chart {
           drawDog(g, a);
           continue;
         }
-        const A = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline = 1.1 / z;
+        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline = 1.1 / z;
         g.save();
         g.translate(a.x, a.y);
         g.rotate((a.h || 0) + Math.PI / 2);
@@ -14572,7 +14599,7 @@ canvas.line-chart {
         g.strokeStyle = "#1a1612";
         g.lineWidth = outline;
         g.lineCap = "round";
-        g.strokeStyle = k === "opossum" ? "#d9a3a0" : k === "skunk" ? "#1c1c1e" : k === "fox" ? "#c8642a" : A.col;
+        g.strokeStyle = k === "opossum" ? "#d9a3a0" : k === "skunk" ? "#1c1c1e" : k === "fox" ? "#c8642a" : look2.col;
         g.lineWidth = k === "skunk" || k === "fox" ? 6 : k === "opossum" ? 2 : 4.5;
         g.beginPath();
         g.moveTo(0, 10);
@@ -14601,7 +14628,7 @@ canvas.line-chart {
         g.beginPath();
         g.ellipse(1.5, 4, halfWidth + 0.5, 11, 0, 0, 7);
         g.fill();
-        g.fillStyle = A.col;
+        g.fillStyle = look2.col;
         g.beginPath();
         g.ellipse(0, 3, halfWidth, 10, 0, 0, 7);
         g.fill();
@@ -14622,7 +14649,7 @@ canvas.line-chart {
             g.stroke();
           }
         }
-        g.fillStyle = A.col;
+        g.fillStyle = look2.col;
         g.beginPath();
         g.moveTo(-4.5, -5);
         g.lineTo(-4, -11);
@@ -15055,17 +15082,23 @@ canvas.line-chart {
   var WILDLIFE_INFO = {
     raccoon: [
       "Raccoon",
-      "Bowl raider. Comes out at dusk from the woods or the scraps, eats cat food until full, and fights a cat that won't give way; kittens can die."
+      "A raccoon raids the bowls. It comes out at dusk from the woods or the scraps, eats cat food until it is full, and fights a cat that won't give way. Kittens can die."
     ],
-    opossum: ["Opossum", "Bowl raider. Slow and mild: eats cat food at night and gives way to cats."],
-    skunk: ["Skunk", "Bowl raider. Eats cat food at night and sprays a cat that won't give way."],
+    opossum: [
+      "Opossum",
+      "An opossum raids the bowls. It is slow and mild, eats cat food at night, and gives way to cats."
+    ],
+    skunk: [
+      "Skunk",
+      "A skunk raids the bowls. It eats cat food at night and sprays a cat that won't give way."
+    ],
     fox: [
       "Red fox",
-      "Hunts mice, young rats and kittens at night, an unguarded nest included, and backs off from a bold adult cat."
+      "A fox hunts mice, young rats, and kittens at night, also in an unguarded nest, and backs off from a bold adult cat."
     ],
     dog: [
       "Stray dog",
-      "Lives on the streets. Chases cats; one that can't reach cover in time can be killed."
+      "This dog lives on the streets and chases cats. One that can't reach cover in time can be killed."
     ]
   };
   function infoText(kind, thing) {
@@ -15081,21 +15114,21 @@ canvas.line-chart {
       return [
         "Neighbor: " + thing.name + (thing.biz ? " (warehouse manager)" : ""),
         (thing.tol * (1 - thing.grudge) < 0.8 ? "can't stand the cats" : thing.tol * (1 - thing.grudge) < 1.6 ? "puts up with the cats" : "likes the cats") + " · " + thing.complaints + " complaint" + (thing.complaints === 1 ? "" : "s") + (thing.talked ? " · talked down " + thing.talked + "×" : ""),
-        "Annoyance " + Math.round(100 * Math.min(annoyance, 1)) + "% of the way to complaining" + (topCount > 2 ? ", mostly about " + COMPLAINT_CAUSES[cause] : "") + (thing.grudge > 0.1 ? ". Holds a grudge from past trouble." : ".")
+        "Annoyance " + Math.round(100 * Math.min(annoyance, 1)) + "% of the way to complaining" + (topCount > 2 ? ", mostly about " + COMPLAINT_CAUSES[cause] : "") + (thing.grudge > 0.1 ? ". This neighbor holds a grudge from past trouble." : ".")
       ];
     }
     if (kind === "left")
       return [
         "Leftover " + thing.prey,
         "killed " + (S.tick - thing.t < DAY / 4 ? "just now" : "earlier today") + " by a cat that was already full",
-        "Rats, raccoons, opossums, foxes and coyotes will find it before it spoils."
+        "Rats, raccoons, opossums, foxes, and coyotes will find it before it spoils."
       ];
     if (kind === "body") {
       const record2 = S.arch && S.arch.get(thing.id), days = Math.floor((S.tick - thing.t) / DAY);
       return [
         "Dead " + (thing.kit ? "kitten" : "cat") + (record2 ? ": " + archiveName(record2) : ""),
         (thing.cause || "").toLowerCase() + " · " + (days < 1 ? "today" : days + " day" + (days > 1 ? "s" : "") + " ago") + " · " + Math.round(100 * thing.food / (thing.kit ? 6 : 22)) + "% left",
-        thing.spot === "road" ? "On the road: road crews or animal control usually collect it within a day, sooner in town." : thing.spot === "yard" ? "In the open near buildings: someone may report it, or a caretaker may bury it." : "Hidden in cover: likely left to scavengers and decay."
+        thing.spot === "road" ? "It lies on the road, where road crews or animal control usually collect it within a day, sooner in town." : thing.spot === "yard" ? "It lies in the open near buildings. Someone may report it, or a caretaker may bury it." : "It lies hidden in cover and will likely be left to scavengers and decay."
       ];
     }
     if (kind === "wild") {
@@ -15117,19 +15150,19 @@ canvas.line-chart {
       return [
         "Coyote",
         thing.need > 0 ? "Hunting: wants " + thing.need + " more meal" + (thing.need > 1 ? "s" : "") + " tonight" : "Heading back to the den",
-        "Comes out of the woods at night, mostly hunting mice; it also takes kittens, and sometimes an adult cat caught in the open. Coyotes here have taken " + (S.coyMice || 0) + " mice and rats so far."
+        "A coyote comes out of the woods at night, mostly to hunt mice. It also takes kittens, and sometimes an adult cat caught in the open. Coyotes here have taken " + (S.coyMice || 0) + " mice and rats so far."
       ];
     if (kind === "hum" && thing.kind === "care")
       return [
         thing.name,
         "Caretaker of patch " + (thing.ti + 1) + " · " + (thing.wait > 0 ? "waiting at a bowl, hand-feeding" : "on the feeding round"),
-        "Fills the bowls each day and gets to know individual cats; see the Caretakers cards below the map."
+        "A caretaker fills the bowls each day and gets to know individual cats. The Caretakers cards below the map say more."
       ];
     if (kind === "hum")
       return [
         "Adopter",
         thing.leaving ? thing.took ? "Leaving with a cat" : thing.declined ? "Leaving without a cat: decided against it" : "Leaving empty-handed: no cat came close" : thing.arriving ? "Walking in from the road" : "Looking for a cat to take home",
-        "Comes by day, looks around for about 4 hours, is gone by dark, and may take home one cat it can get near, favoring tame cats and the chosen preference. The less tame the cat, the more often the adopter decides against it."
+        "An adopter comes by day, looks around for about 4 hours, and is gone by dark. Adopters may take home one cat they can get near, and they favor tame cats and the chosen preference. The less tame the cat, the more often the adopter decides against it."
       ];
     if (kind === "walk")
       return [
@@ -15141,24 +15174,24 @@ canvas.line-chart {
       return [
         thing.big ? "Rat (grown)" : "Rat (young)",
         thing.hid ? "In its burrow" : thing.run ? "Running for home" : "Foraging",
-        "Lives around trash, sheds and the cat bowls, eats cat food at night and kills newborn kittens left alone. Grown rats bite back; few cats take them on."
+        "Rats live around trash, sheds, and the cat bowls, eat cat food at night, and kill newborn kittens left alone. Grown rats bite back, and few cats take them on."
       ];
     if (thing.rabbit)
       return [
         thing.grown ? "Rabbit (grown)" : "Rabbit (young, about " + Math.round(thing.weight / 10) * 10 + " g)",
         thing.run ? "Dashing for cover" : thing.nest ? "Sitting tight in cover" : "Grazing",
-        thing.grown ? "Rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it; only a strong, skilled cat tries, and it nearly always gets away." : "Not long out of the nest. Cats, foxes, coyotes, hawks and owls all take young rabbits; one is worth 4 to 11 mice to a cat."
+        thing.grown ? "A grown rabbit rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it. Only a strong, skilled cat tries, and it nearly always gets away." : "This rabbit is not long out of the nest. Cats, foxes, coyotes, hawks, and owls all take young rabbits. One is worth 4 to 11 mice to a cat."
       ];
     if (thing.bird)
       return [
         "Bird",
         "Visiting to peck around",
-        "Flies in by day and leaves; spots a running cat from far off, so cats have to creep up."
+        "Birds fly in by day and leave again. They spot a running cat from far off, so cats have to creep up."
       ];
     return [
       "Mouse",
       thing.nest ? "Lying low in its nest" : thing.run ? "Bolting" : "Foraging" + ((thing.fear || 0) > 0.4 ? ", jumpy" : ""),
-      "Breeds in the fields, meadow, hedges and woods. Hunted by cats, foxes, coyotes, owls and hawks."
+      "Mice breed in the fields, meadow, hedges, and woods. Cats, foxes, coyotes, owls, and hawks hunt them."
     ];
   }
   function showInfo() {
@@ -15359,10 +15392,10 @@ canvas.line-chart {
   }
   var OVERLAY_NOTES = {
     "": "",
-    eat: "Where cats have eaten this run (bowls, scraps, handouts and kills). Brighter means more meals.",
-    sleep: "Where cats have slept this run. Brighter means more cat-hours of sleep.",
-    death: "Where cats have died this run: one cross per death, small crosses for kittens, colored by cause. Neighbors are hidden while an overlay is on.",
-    home: "Where each personality type spends its time, added up since the start of this run (cats that have since died still count). Every few hours each cat marks the 20 px square it is in. Each square takes the collar color of the type marked there most, brighter where cats are more often and paler where types mix. A type that is outnumbered somewhere does not show there, and this is not one cat's home range."
+    eat: "This shows where cats have eaten during this run (bowls, scraps, handouts, and kills). Brighter means more meals.",
+    sleep: "This shows where cats have slept during this run. Brighter means more cat-hours of sleep.",
+    death: "This shows where cats have died during this run. Each cross is a death, colored by its cause, and small crosses are kittens. Neighbors are hidden while an overlay is on.",
+    home: "This shows where each personality type spends its time, added up since the start of this run (cats that have since died still count). Every few hours each cat marks the 20 px square it is in. Each square takes the collar color of the type marked there most, brighter where cats are more often and paler where types mix. A type that is outnumbered somewhere does not show there, and this is not one cat's home range."
   };
   function ovInfo(force) {
     if (ovMode !== "death") {
@@ -15692,7 +15725,7 @@ canvas.line-chart {
     }).join("") + memoCard() : memoCard() || '<p class="note">Turn on "Include Noki & Meko" and restart, or select a cat on the map and press Track.</p>';
     {
       const shownCarers = (S.carers || []).slice(0, 4);
-      $("carenote").textContent = P.care ? (S.carers.length > 4 ? "Showing 4 of " + S.carers.length + ". " : "") + "Each lives in the house, fills the bowls on rounds, hand-feeds, and gets to know individual cats." : "Caretaker is switched off: bowls refill on their own and nobody hand-feeds.";
+      $("carenote").textContent = P.care ? (S.carers.length > 4 ? "Showing 4 of " + S.carers.length + ". " : "") + "Each caretaker lives in the house, fills the bowls on rounds, hand-feeds, and gets to know individual cats." : "Caretakers are switched off, so nobody hand-feeds the cats.";
       $("carers").innerHTML = P.care ? shownCarers.map((cr) => {
         const favorites = [...cr.mem.entries()].filter(([, memory]) => memory.aff > 0.15).sort((a, b) => b[1].aff - a[1].aff).slice(0, 4);
         const manner = [
@@ -16098,26 +16131,41 @@ canvas.line-chart {
       [
         8,
         "Cats by personality",
-        "How many cats of each type live here, day by day",
+        "The bands show how many cats of each type live here, day by day.",
         catsByPersonality
       ],
-      [4, "Every cat's condition right now", "One dot per cat; small dots are kittens", conditions],
+      [
+        4,
+        "Every cat's condition right now",
+        "Each dot is a cat, and the small dots are kittens.",
+        conditions
+      ],
       [
         8,
         "Where cats come from and where they go",
-        "Cats that joined and left; the difference is the change in the colony",
+        "The bars count the cats that joined and left. The difference is the change in the colony.",
         comingsAndGoings
       ],
-      [4, "What they are doing", "Cats at this moment", activities]
+      [
+        4,
+        "What they are doing",
+        "The bars count the cats doing each thing at this moment.",
+        activities
+      ]
     ],
     "life-and-death": [
-      [6, "Why cats died", "Adults and kittens, by cause", deathCauses],
-      [6, "Adults and kittens", "Living cats, day by day", adultsAndKittens],
-      [4, "Health problems now", "Cats with each one; a cat can have several", healthProblems],
+      [6, "Why cats died", "The bars count the deaths of adults and kittens by cause.", deathCauses],
+      [6, "Adults and kittens", "The lines show the living cats, day by day.", adultsAndKittens],
+      [
+        4,
+        "Health problems now",
+        "The bars count the cats with each problem. A cat can have several.",
+        healthProblems
+      ],
       [
         4,
         "Body condition now",
-        "Cats by how full their reserves are (100% is a healthy adult)",
+        "The bars group the cats by how full their reserves are (100% is a healthy adult).",
         (host) => histogram(host, (cat) => cat.bc ?? 1, [
           ["Under 40%", -Infinity, 0.4],
           ["40 to 60%, thin", 0.4, 0.6],
@@ -16129,7 +16177,7 @@ canvas.line-chart {
       [
         4,
         "Ages now",
-        "Living cats, in simulated years",
+        "The bars group the living cats by age in simulated years.",
         (host) => histogram(host, (cat) => cat.age / YEAR, [
           ["Under 6 months", -Infinity, 0.5],
           ["6 to 12 months", 0.5, 1],
@@ -16143,13 +16191,13 @@ canvas.line-chart {
       [
         6,
         "Mice on the map",
-        "Living mice, day by day",
+        "The line shows the living mice, day by day.",
         (host) => lineOverDays(host, "Mice", "mice", BLUE)
       ],
       [
         6,
         "Prey caught by cats",
-        "Whole run",
+        "The bars count the prey caught over the whole run.",
         (host) => host.innerHTML = countBars(
           [
             ["Mice", S.kills.mouse],
@@ -16160,11 +16208,11 @@ canvas.line-chart {
           BLUE
         )
       ],
-      [4, "Other animals about now", "Counts on the map", otherAnimals],
+      [4, "Other animals about now", "The bars count the animals on the map.", otherAnimals],
       [
         8,
         "Starving cats",
-        "Cats out of energy and living off their reserves, day by day",
+        "The line shows the cats that are out of energy and living off their reserves, day by day.",
         (host) => lineOverDays(host, "Starving", "starving", ORANGE)
       ]
     ],
@@ -16172,28 +16220,28 @@ canvas.line-chart {
       [
         6,
         "Personality of adults over time",
-        "Average trait, from 0 to 100%",
+        "The lines show the average of each trait, from 0 to 100%.",
         personality,
-        "Traits are inherited, so adoption, cars, coyotes, fights and early handling shift them over generations."
+        "Traits are inherited, so adoption, cars, coyotes, fights, and early handling shift them over generations."
       ],
       [
         6,
         "Energy burned in fights",
-        "What fight losers paid, as a share of the food contested, per day",
+        "The line shows what fight losers paid each day, as a share of the food contested.",
         fightLosses,
         "It can pass 100% when several losers each pay the full cost; the chart stops there. The one-prize theory says 50% for two cats, rising to 58% for a big crowd."
       ],
       [
         6,
         "Stress",
-        "Average of all weaned cats, from 0 (fully relaxed) to 100, day by day",
+        "The line shows the average of all weaned cats, from 0 (fully relaxed) to 100, day by day.",
         (host) => lineOverDays(host, "Average stress", "stress", ORANGE),
-        "With nothing happening it settles at 25. From 20 up, the more stressed a cat is, the more it hides, the less it plays and the longer it puts off eating, in full from 70."
+        "With nothing happening it settles at 25. From 20 up, the more stressed a cat is, the more it hides, the less it plays, and the longer it puts off eating, in full from 70."
       ],
       [
         6,
         "Stress now",
-        "Weaned cats by stress level",
+        "The bars group the weaned cats by stress level.",
         (host) => histogram(host, (cat) => cat.age >= WEAN_A ? cat.stress.level : -1, [
           ["0 to 20, relaxed", 0, 20],
           ["20 to 35, usual", 20, 35],
@@ -16202,12 +16250,22 @@ canvas.line-chart {
           ["75 and up", 75, Infinity]
         ])
       ],
-      [4, "Top of the hierarchy", "Rank score; bars wear the cat's collar color", topCats],
-      [4, "How contests end", "Meals wanted by two or more cats, whole run", contestEnds],
+      [
+        4,
+        "Top of the hierarchy",
+        "The bars show the highest rank scores, in each cat's collar color.",
+        topCats
+      ],
+      [
+        4,
+        "How contests end",
+        "The top bar covers the meals that two or more cats wanted, over the whole run.",
+        contestEnds
+      ],
       [
         4,
         "Social life",
-        "Times so far, whole run",
+        "The bars count how often each thing has happened over the whole run.",
         (host) => host.innerHTML = countBars(
           [
             ["Play tags", S.plays || 0],
@@ -16223,14 +16281,14 @@ canvas.line-chart {
       [
         6,
         "Adults neutered",
-        "Share of adults, day by day",
+        "The line shows the share of adults that are neutered, day by day.",
         neuteredShare,
-        "Field studies suggest colonies shrink only once roughly three quarters of the adults are neutered."
+        "One model suggests that a colony shrinks only once roughly three quarters of its adults are neutered. Later authors dispute it."
       ],
       [
         6,
         "What people did",
-        "Whole run",
+        "The bars count the cats over the whole run.",
         (host) => host.innerHTML = countBars(
           [
             ["Neutered", sum(S.neutered)],
@@ -16244,7 +16302,7 @@ canvas.line-chart {
       [
         6,
         "Neighbor complaints",
-        "By reason, whole run",
+        "The bars count the complaints by reason over the whole run.",
         (host) => host.innerHTML = countBars(
           [
             ["Dead cats", S.cmpBody || 0],
@@ -16256,7 +16314,12 @@ canvas.line-chart {
           "No complaints yet."
         )
       ],
-      [6, "Caretaker rounds", "Days done and skipped, whole run", caretakerRounds]
+      [
+        6,
+        "Caretaker rounds",
+        "The bars count the days each caretaker did or skipped the rounds, over the whole run.",
+        caretakerRounds
+      ]
     ]
   };
   var drawCards = [];
@@ -16498,7 +16561,7 @@ canvas.line-chart {
           return formatMeasure(measure, average) + ' <span style="color:var(--mute)">±' + formatMeasure(measure, spread) + "</span>";
         };
         if (setups.length === 1) {
-          $("bstat").textContent = `${runs} runs of ${days} days, ${K === 1 ? "1 colony" : K * K + " colonies"}, ${P.rmap ? sameMapEveryRun ? "map " + P.seed : "a different map each run" : "classic map"}, current settings.`;
+          $("bstat").textContent = `The current settings ran ${runs} times for ${days} days, with ${K === 1 ? "1 colony" : K * K + " colonies"} on ${P.rmap ? sameMapEveryRun ? "map " + P.seed : "a different map each run" : "the classic map"}.`;
           $("bres").innerHTML = `<div class="table-scroll"><table><thead><tr><th>Outcome</th><th>Average ± spread (sd) over ${runs} runs</th></tr></thead><tbody>${measures.map(
             (measure) => `<tr><td>${measure}</td><td>${cell(
               measure,
@@ -16506,7 +16569,7 @@ canvas.line-chart {
             )}</td></tr>`
           ).join("")}</tbody></table></div>`;
         } else {
-          $("bstat").textContent = `${runs} paired runs of ${days} days each for A and B. ${settingsDiffAB().length ? "B differs from A in: " + settingsDiffAB().join("; ") + "." : ""}`;
+          $("bstat").textContent = `A and B each ran ${runs} times for ${days} days, in pairs. ${settingsDiffAB().length ? "B differs from A in: " + settingsDiffAB().join("; ") + "." : ""}`;
           const verdict = (measure) => {
             const differences = results[1].map((run2, i) => run2[measure] - results[0][i][measure]), meanDiff = mean(differences), sdDiff = sd(differences) * Math.sqrt(differences.length / (differences.length - 1 || 1));
             if (!sdDiff) return meanDiff ? ["Clear", "#7fd1a3"] : ["No difference", "var(--mute)"];

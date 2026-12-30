@@ -1,4 +1,4 @@
-//# What a cat, a bowl and a caretaker are made of: every field, its type,
+//# What a cat, a bowl, and a caretaker are made of: every field, its type,
 //# its unit and what it means.
 //#
 //# This file holds only comments. It is not listed in src/parts.txt, so
@@ -18,7 +18,7 @@
 //# 48000 at the default season length (YEAR). Positions are in px on the
 //# whole map. Settings (P) and other short names are in docs/GLOSSARY.md.
 //#
-//# When you add, rename or remove a field, change it here too.
+//# When you add, rename, or remove a field, change it here too.
 
 // @ts-check
 // ---------- small shapes the main objects share ----------
@@ -87,7 +87,7 @@
  */
 
 /**
- * A mouse, bird, rat or rabbit (S.prey). Made by newPrey in sim/cats.js; rat
+ * A mouse, bird, rat, or rabbit (S.prey). Made by newPrey in sim/cats.js; rat
  * and rabbit fields are added by sim/rats.js and sim/rabbits.js. In one of
  * those, use Rat or Rabbit, where these extra fields always exist.
  * @typedef {object} Prey
@@ -102,7 +102,7 @@
  * @property {number} run 1 while running away, else 0
  * @property {boolean} hid hidden: a mouse in a brush pile, a rat in its burrow
  * @property {boolean} hedge mouse: in a hedge
- * @property {boolean} nest sitting tight in its nest, burrow or cover
+ * @property {boolean} nest sitting tight in its nest, burrow, or cover
  * @property {number | null} z mouse: habitat it is in: 0 meadow, 1 woods or
  *   cover, 2 open, 3 crop; null until worked out
  * @property {number} gone 1 once dead or off the map, else 0
@@ -137,7 +137,7 @@
  */
 
 /**
- * A raccoon, opossum, skunk, fox or stray dog (S.wild), or a coyote (S.coys).
+ * A raccoon, opossum, skunk, fox, or stray dog (S.wild), or a coyote (S.coys).
  * Not described yet: only the position is checked.
  * @typedef {{ x: number, y: number } & Record<string, any>} WildAnimal
  */
@@ -226,7 +226,7 @@
  * @property {boolean} adopt adopters
  * @property {number} rate adopters' visits per week
  * @property {number} tnr traps set per week per colony
- * @property {string} tnrMode Off, Steady or Campaign
+ * @property {string} tnrMode Off, Steady, or Campaign
  * @property {number} tgt campaign target, share of adults neutered, 0 to 1
  * @property {boolean} kitadopt adopt out tame kittens
  * @property {boolean} ac animal control
@@ -261,7 +261,7 @@
 // ---------- the map ----------
 
 /**
- * The kind of a patch: farmstead, suburban edge, industrial lot or old city.
+ * The kind of a patch: farmstead, suburban edge, industrial lot, or old city.
  * @typedef {'farm' | 'suburb' | 'ind' | 'city'} LandKind
  */
 
@@ -280,7 +280,7 @@
  */
 
 /**
- * A building: barn, garden shed, neighbor's house, warehouse or cat house.
+ * A building: barn, garden shed, neighbor's house, warehouse, or cat house.
  * col is a neighbor's house's color, 0 to 4.
  * @typedef {Box & { k: 'barn' | 'shed' | 'house' | 'wh' | 'cathouse',
  *   col?: number }} Shed
@@ -310,7 +310,7 @@
  * @property {(Box & { rect: true })[]} meadows
  * @property {(Box & { ang: number }) | null} crop ang: 0 if wider than tall,
  *   else 1
- * @property {[number, number, number][]} piles brush, rubble or pallets:
+ * @property {[number, number, number][]} piles brush, rubble, or pallets:
  *   x, y, radius
  * @property {Wall[]} walls
  * @property {(Box & { k?: 'square' })[]} lots parking lots; square: the
@@ -371,7 +371,7 @@
 
 /**
  * One climate (CLIMS in sim/weather.js, which says what each value does).
- * Lists give spring, summer, autumn and winter.
+ * Lists give spring, summer, autumn, and winter.
  * @typedef {object} Climate
  * @property {number[]} cold
  * @property {number[]} heat
@@ -387,7 +387,7 @@
  * @property {string} note
  */
 
-// ---------- places: bowls, scraps and water ----------
+// ---------- places: bowls, scraps, and water ----------
 
 /**
  * A feeding station (S.stn). S.act holds the ones in use, the first bowlsInUse() on
@@ -404,7 +404,7 @@
  *   meal is shared out every 2 to 6 ticks, sooner when there is more food
  * @property {number} [mealT] tick of the last meal eaten here; other cats
  *   can see it
- * @property {number} [raid] tick when a raccoon, opossum or skunk last ate here
+ * @property {number} [raid] tick when a raccoon, opossum, or skunk last ate here
  * @property {'raccoon' | 'opossum' | 'skunk'} [raidK] which animal that was
  * @property {number} [stash] food the caretaker took in at dusk, put back in
  *   the morning
@@ -451,7 +451,7 @@
  * @property {number} x
  * @property {number} y
  * @property {string} k what it is: 'fence post', 'fence', 'wall', 'roof',
- *   'pallets' or 'ledge'
+ *   'pallets', or 'ledge'
  * @property {number} [bad] 1 if in water or on a road; those are dropped
  */
 
@@ -892,7 +892,7 @@
  * Today
  * @property {number} today day these fields were last reset
  * @property {number} todayStart start of today's round, as a share of the day
- * @property {boolean} [went] today's round is decided: done, under way or
+ * @property {boolean} [went] today's round is decided: done, under way, or
  *   skipped
  * @property {boolean} [went2] today's evening look at the bowls is done
  * @property {number} rounds rounds done, in all
@@ -904,7 +904,7 @@
  * @property {number} x
  * @property {number} y
  * @property {number} [h] direction they face, radians
- * @property {[number, number, Bowl | null][]} route stops left: x, y and the
+ * @property {[number, number, Bowl | null][]} route stops left: x, y, and the
  *   bowl there; the last is home, with null
  * @property {number} wait ticks left at this stop
  * @property {number} [age] ticks since the round began (not their age)
@@ -995,7 +995,7 @@
 
 /**
  * Anyone who walks around water (unstick and moveAround in
- * sim/movement.js): cats, people and wild animals.
+ * sim/movement.js): cats, people, and wild animals.
  * @typedef {object} Walker
  * @property {number} x
  * @property {number} y
@@ -1080,7 +1080,7 @@
  *
  * @typedef {object} StateLists
  * @property {number} tick ticks since the start
- * @property {number} nid next free id, for cats, traps and wild animals
+ * @property {number} nid next free id, for cats, traps, and wild animals
  * @property {Cat[]} cats
  * @property {Cat[]} mcs Noki and Meko, when they are on
  * @property {HeldCat[]} held
@@ -1107,7 +1107,7 @@
  * @property {number[][]} hist history for the charts: cats of each type
  * @property {number[]} mhist history: mice
  * @property {(number | null)[][]} thist history: adults' average tameness,
- *   escalation, caution and playfulness (null when there are no adults), then
+ *   escalation, caution, and playfulness (null when there are no adults), then
  *   the day
  * @property {[number, number][]} nhist history: share of adults neutered, and
  *   number of cats

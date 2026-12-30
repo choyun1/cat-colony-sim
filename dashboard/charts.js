@@ -15,7 +15,7 @@ let chosenLand = 'All';
 
 // ---------- small helpers ----------
 const byId = id => document.getElementById(id);
-// An element with a class, text and children: make('div', 'card', ['text', child])
+// An element with a class, text, and children: make('div', 'card', ['text', child])
 function make(tag, className, children = []) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -434,7 +434,7 @@ function foodChart(host, points, label) {
     make(
       'p',
       'about',
-      'Across: cats on the map, average over the year. Up: energy put out per cat a day.',
+      'The horizontal axis is the average number of cats on the map over the year. The vertical axis is the energy put out per cat a day.',
     ),
   );
 }
@@ -448,7 +448,7 @@ function writeSummary() {
     `Colonies started with about ${whole(fates.start)} cats and ended with a median of ${whole(fates.median)}. ` +
     `${fates.grew} grew by more than a quarter, ${fates.shrank} shrank by more than a quarter, and ${fates.diedOut || 'none'} ran out of cats${fates.diedOut ? ' at some point (strays can move in again)' : ''}.`;
   byId('run').textContent =
-    `Every map used the simulator's default settings: caretakers feeding, steady trap-neuter-return, and animal control on. Simulator version ${DATA.source.simulator}, run on ${DATA.source.date}. Made with AI help and under review.`;
+    `Every map used the simulator's default settings: caretakers feed the cats, a steady trap-neuter-return program runs, and animal control is on. The maps ran on ${DATA.source.date} with simulator version ${DATA.source.simulator}. This page was made with AI help, and the results are still under review.`;
   byId('tiles').append(
     ...LANDS.map(land =>
       make('div', 'card tile w3', [
@@ -498,7 +498,7 @@ function drawPopulation() {
     make(
       'p',
       'about',
-      'Line: the middle map (median). Darker band: the middle half of the maps. Lighter band: the middle 80%.',
+      'The line is the middle map (the median). The darker band holds the middle half of the maps, and the lighter band the middle 80%.',
     ),
     buttons,
     charts,
@@ -600,41 +600,41 @@ const REALITY = [
 const sortedDown = (entries, value = v => v) => entries.sort((a, b) => value(b[1]) - value(a[1]));
 
 function sections(land) {
-  const d = DATA.lands[land];
+  const landData = DATA.lands[land];
   const where = land === 'All' ? 'all landscapes' : land;
-  const deaths = sortedDown(Object.entries(d.adultDeaths), v => v.rate);
+  const deaths = sortedDown(Object.entries(landData.adultDeaths), v => v.rate);
   const allDeaths = deaths.reduce((total, [, v]) => total + v.rate, 0),
     deathCount = deaths.reduce((total, [, v]) => total + v.count, 0);
-  const kittenTotal = Object.values(d.kittenFates).reduce((a, b) => a + b, 0),
-    kittenRows = sortedDown(Object.entries(d.kittenFates)).map(([name, n]) => [
+  const kittenTotal = Object.values(landData.kittenFates).reduce((a, b) => a + b, 0),
+    kittenRows = sortedDown(Object.entries(landData.kittenFates)).map(([name, n]) => [
       name,
       n / kittenTotal,
       n,
     ]);
   const flowRows = [
     ['In'],
-    ...sortedDown(Object.entries(d.flows.in)).map(([name, n]) => [name, n, BLUE]),
+    ...sortedDown(Object.entries(landData.flows.in)).map(([name, n]) => [name, n, BLUE]),
     ['Out'],
-    ...sortedDown(Object.entries(d.flows.out)).map(([name, n]) => [name, n, ORANGE]),
+    ...sortedDown(Object.entries(landData.flows.out)).map(([name, n]) => [name, n, ORANGE]),
   ];
-  const traits = traitRows(d.traits);
+  const traits = traitRows(landData.traits);
   const interval = (v, format) =>
     v.low == null ? '' : `${format(Math.max(0, v.low))} to ${format(v.high)}`;
   const healthSeries = [
-    ['Neutered', TEAL, d.health.neut],
-    ['Toms', VIOLET, d.health.toms],
-    ['Thin', ORANGE, d.health.thin],
-    ['FeLV', '#e24d8b', d.health.felv],
-    ['FIV', BLUE, d.health.fiv],
+    ['Neutered', TEAL, landData.health.neut],
+    ['Toms', VIOLET, landData.health.toms],
+    ['Thin', ORANGE, landData.health.thin],
+    ['FeLV', '#e24d8b', landData.health.felv],
+    ['FIV', BLUE, landData.health.fiv],
   ];
-  const f = DATA.lands;
+  const allLands = DATA.lands;
   return [
     [
       'How the maps turned out',
       [
         card(
           'Every landscape, at the end',
-          'Grew or shrank: more than 25% above or below the start. Low and high: 10% of maps ended below or above.',
+          'A map grew or shrank if it ended more than 25% above or below its start. 10% of maps ended below the low number, and 10% above the high one.',
           host =>
             host.append(
               table([
@@ -651,14 +651,14 @@ function sections(land) {
                 ],
                 ...[...LANDS, 'All'].map(name => [
                   name === 'All' ? 'All landscapes' : name,
-                  f[name].maps,
-                  whole(f[name].fates.low),
-                  whole(f[name].fates.median),
-                  whole(f[name].fates.high),
-                  f[name].fates.grew,
-                  f[name].fates.shrank,
-                  f[name].fates.under10,
-                  f[name].fates.diedOut,
+                  allLands[name].maps,
+                  whole(allLands[name].fates.low),
+                  whole(allLands[name].fates.median),
+                  whole(allLands[name].fates.high),
+                  allLands[name].fates.grew,
+                  allLands[name].fates.shrank,
+                  allLands[name].fates.under10,
+                  allLands[name].fates.diedOut,
                 ]),
               ]),
             ),
@@ -672,7 +672,7 @@ function sections(land) {
       [
         card(
           'What adults die of',
-          `Deaths per 100 adult-years: of 100 adults living for a year, how many die of each cause. All causes together: ${oneDecimal(allDeaths)}, from ${whole(deathCount)} deaths in ${whole(d.adultYears)} adult-years. Adopted, removed and departed cats are not deaths.`,
+          `The bars show deaths per 100 adult-years, which is how many of 100 adults living for a year die of each cause. All causes together come to ${oneDecimal(allDeaths)}, from ${whole(deathCount)} deaths in ${whole(landData.adultYears)} adult-years. Adopted, removed, and departed cats are not deaths.`,
           host =>
             bars(
               host,
@@ -691,7 +691,7 @@ function sections(land) {
         ),
         card(
           'What becomes of kittens',
-          `Share of the ${whole(kittenTotal)} kittens that grew up, died or left before growing up. Kittens still growing at the end are not counted.`,
+          `The bars show what share of ${whole(kittenTotal)} kittens grew up, died, or left before growing up. Kittens still growing at the end are not counted.`,
           host =>
             bars(
               host,
@@ -714,21 +714,24 @@ function sections(land) {
         ),
         card(
           'Cats coming and going',
-          'Average number of cats per map per year.',
+          'The bars show the average number of cats per map per year.',
           host => bars(host, flowRows, oneDecimal),
           [
             ['', 'Cats per map per year'],
-            ...Object.entries(d.flows.in).map(([name, n]) => ['In: ' + name, oneDecimal(n)]),
-            ...Object.entries(d.flows.out).map(([name, n]) => ['Out: ' + name, oneDecimal(n)]),
+            ...Object.entries(landData.flows.in).map(([name, n]) => ['In: ' + name, oneDecimal(n)]),
+            ...Object.entries(landData.flows.out).map(([name, n]) => [
+              'Out: ' + name,
+              oneDecimal(n),
+            ]),
           ],
         ),
         card(
           'Health and sex of the adults',
-          'Share of the living adults at the end of each season, all maps together. Thin: body condition under 80%.',
+          'The lines show the share of living adults at the end of each season, on all maps together. A thin cat has a body condition under 80%.',
           host => lineChart(host, healthSeries, `Shares of adults over time, ${where}`),
           [
             ['When', ...healthSeries.map(([name]) => name)],
-            ...d.health.neut
+            ...landData.health.neut
               .map((_, i) => [
                 seasonName(i),
                 ...healthSeries.map(([, , values]) => finePercent(values[i] || 0)),
@@ -743,21 +746,24 @@ function sections(land) {
       [
         card(
           'The six types, year by year',
-          "Share of all cats. A kitten's type follows from the traits it inherits, so the mix shifts when some lines leave more kittens, and when newcomers arrive.",
+          "The bands show each type's share of all cats. A kitten's type follows from the traits it inherits, so the mix shifts when some lines leave more kittens, and when newcomers arrive.",
           host =>
             stackedShares(
               host,
-              d.types,
+              landData.types,
               DATA.types,
               TYPE_COLORS,
               `Personality types by year, ${where}`,
             ),
-          [['Year', ...DATA.types], ...d.types.map((shares, i) => [i, ...shares.map(percent)])],
+          [
+            ['Year', ...DATA.types],
+            ...landData.types.map((shares, i) => [i, ...shares.map(percent)]),
+          ],
           'w4',
         ),
         card(
           'How average traits change',
-          "Change in the adults' average from the start to the end, in percent of the start. Dot: average over maps. Line: 95% interval. Gray: the interval includes zero, so no clear change.",
+          "This is the change in the adults' average from the start to the end, in percent of the start. The dot is the average over maps, and the line is its 95% interval. A gray interval includes zero, so there is no clear change.",
           host => traitChart(host, traits, `Change of average traits, ${where}`),
           [
             ['Trait', 'Start', 'End', 'Change', '95% interval'],
@@ -773,12 +779,12 @@ function sections(land) {
         ),
         card(
           'Coat colors',
-          'Share of all cats, at the start and at the end. Coat color does not affect survival here, so changes come from chance and newcomers.',
+          'The bars show the share of all cats at the start and at the end. Coat color does not affect survival here, so changes come from chance and newcomers.',
           host => {
             const items = Object.entries(COAT_NAMES).flatMap(([key, name]) => [
               [name],
-              ['Start', d.coats.start[key], '#7d8d8c'],
-              [`Year ${YEARS}`, d.coats.end[key], BLUE],
+              ['Start', landData.coats.start[key], '#7d8d8c'],
+              [`Year ${YEARS}`, landData.coats.end[key], BLUE],
             ]);
             bars(host, items, percent);
           },
@@ -786,8 +792,8 @@ function sections(land) {
             ['Coat', 'Start', 'End'],
             ...Object.entries(COAT_NAMES).map(([key, name]) => [
               name,
-              percent(d.coats.start[key]),
-              percent(d.coats.end[key]),
+              percent(landData.coats.start[key]),
+              percent(landData.coats.end[key]),
             ]),
           ],
           'w4',
@@ -800,10 +806,15 @@ function sections(land) {
         card(
           'Food put out, by colony size',
           'Caretakers put out more in all for more cats, but less per cat. One dot is one map in one year.',
-          host => foodChart(host, d.food, `Food put out per cat against cats on the map, ${where}`),
+          host =>
+            foodChart(
+              host,
+              landData.food,
+              `Food put out per cat against cats on the map, ${where}`,
+            ),
           [
             ['Cats, average over the year', 'Energy per cat a day', 'Seed', 'Year'],
-            ...[...d.food]
+            ...[...landData.food]
               .sort((a, b) => a[0] - b[0])
               .map(([cats, food, seed, year]) => [oneDecimal(cats), oneDecimal(food), seed, year]),
           ],
@@ -811,11 +822,11 @@ function sections(land) {
         ),
         card(
           'Animals killed per cat per year',
-          'Average over maps. One day in the sim is one real day of behavior, so this is the number per adult per day times 365.',
+          'The bars show averages over maps. One day in the sim is one real day of behavior, so this is the number per adult per day times 365.',
           host =>
             bars(
               host,
-              Object.entries(d.kills).map(([key, v]) => [
+              Object.entries(landData.kills).map(([key, v]) => [
                 KILL_NAMES[key],
                 v.mean,
                 BLUE,
@@ -825,7 +836,7 @@ function sections(land) {
             ),
           [
             ['Prey', 'Per cat per year', '95% interval'],
-            ...Object.entries(d.kills).map(([key, v]) => [
+            ...Object.entries(landData.kills).map(([key, v]) => [
               KILL_NAMES[key],
               oneDecimal(v.mean),
               interval(v, oneDecimal),
@@ -835,11 +846,11 @@ function sections(land) {
         ),
         card(
           'Food the cats do not get',
-          'Share of the food put out in bowls that something else takes. Nearly all of the rest is eaten by cats.',
-          host => bars(host, sortedDown(Object.entries(d.foodLost)), finePercent),
+          'The bars show how much of the food put out in bowls is taken by something else. Nearly all of the rest is eaten by cats.',
+          host => bars(host, sortedDown(Object.entries(landData.foodLost)), finePercent),
           [
             ['Taken by', 'Share of food put out'],
-            ...Object.entries(d.foodLost).map(([name, share]) => [name, finePercent(share)]),
+            ...Object.entries(landData.foodLost).map(([name, share]) => [name, finePercent(share)]),
           ],
           'w4',
         ),
@@ -850,14 +861,14 @@ function sections(land) {
       [
         card(
           'Reality check',
-          '✓ means the average is within the plausible range; ! means it is outside. Only the two kill ranges come from a study; the other limits are our own judgment, wider than what was measured, so compare with the measured column too. Birds, mammals and litters were tuned toward their figures, so ✓ there is not independent evidence. The range in parentheses is the 95% interval over maps.',
+          '✓ means the average is within the plausible range; ! means it is outside. Only the two kill ranges come from a study; the other limits are our own judgment, wider than what was measured, so compare with the measured column too. Birds, mammals, and litters were tuned toward their figures, so ✓ there is not independent evidence. The range in parentheses is the 95% interval over maps.',
           host =>
             host.append(
               table(
                 [
                   ['Measure', 'In the sim', 'Plausible range', 'Measured in real cats', 'Source'],
                   ...REALITY.map(([key, name, format, range, measured, source]) => {
-                    const v = d.reality[key];
+                    const v = landData.reality[key];
                     if (v.mean == null) return [name, 'Not enough data', '', measured, source];
                     const inside = v.mean >= range[0] && v.mean <= range[1];
                     return [
@@ -923,14 +934,14 @@ function writeNotes() {
     make(
       'p',
       '',
-      `A simulated year is 40 days, 10 per season. Maps are numbered by seed, and the same seed, landscape and version always give the same map. Cats away at the clinic to be neutered are left out of a day's count. With ${DATA.lands[LANDS[0]].maps} maps per landscape, the averages for one landscape are rough; the 95% intervals say how rough. They show how much maps differ, not whether the simulator is right.`,
+      `A simulated year is 40 days, 10 per season. Maps are numbered by seed, and the same seed, landscape, and version always give the same map. Cats away at the clinic to be neutered are left out of a day's count. With ${DATA.lands[LANDS[0]].maps} maps per landscape, the averages for one landscape are rough; the 95% intervals say how rough. They show how much maps differ, not whether the simulator is right.`,
     ),
     make(
       'p',
       '',
       'Rates over all maps count every cat equally, so big colonies weigh more. Averages over maps count every map equally.',
     ),
-    make('p', '', `Raw data: ${DATA.source.batch} in the project's repository.`),
+    make('p', '', `The raw data is in ${DATA.source.batch} in the project's repository.`),
   );
 }
 

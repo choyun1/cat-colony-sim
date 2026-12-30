@@ -83,7 +83,7 @@ export const familiar = (a, b) =>
 // A hawk-dove game. Each cat decides to escalate (hawk) or give way
 // (dove). No hawks: they share. One hawk: it takes the prize, unless two
 // or more doves gang up on it. Two or more hawks: they fight, the winner
-// takes the prize and each loser pays the cost (P.cost times the prize)
+// takes the prize, and each loser pays the cost (P.cost times the prize)
 // in injury.
 /**
  * @param {Cat[]} group
@@ -302,7 +302,7 @@ export function resolveContest(group, prize) {
     }
   }
   // The winner takes the prize (+1 dominance). Each loser pays the cost in
-  // injury, may pass or catch FeLV by the bite, drops 1 in dominance and
+  // injury, may pass or catch FeLV by the bite, drops 1 in dominance, and
   // records a full loss.
   gain(winner, prize);
   winner.dom += 1;

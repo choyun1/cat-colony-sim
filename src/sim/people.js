@@ -1,5 +1,5 @@
 //# Neighbors and their complaints, and makeCarer (one caretaker per patch,
-//# with a personality, tastes and a memory of cats).
+//# with a personality, tastes, and a memory of cats).
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -15,7 +15,7 @@ import { caretakerLog } from './caretaker-lives.js';
 import { nearestDry } from './movement.js';
 
 // (sources for the people rates, and which ones are tuning guesses: docs/SOURCES.md, area 5)
-// one caretaker lives in each patch's house, with a personality, tastes and a memory of individual cats
+// one caretaker lives in each patch's house, with a personality, tastes, and a memory of individual cats
 // The people living near each colony. Annoyance builds from four sources and fades over a few days; past the neighbor's
 // tolerance they complain. Each complaint leaves a grudge that lowers that tolerance for good.
 /** @type {Record<string, number>} */
@@ -30,7 +30,7 @@ export const NEIGHBOR_RANGE = { farm: 180, suburb: 110, ind: 150, city: 75 },
   COMPLAINT_CAUSES = {
     body: 'a dead cat by the house',
     noise: 'cats yowling and fighting at night',
-    mess: 'cats spraying, digging and drawing raccoons',
+    mess: 'cats spraying, digging, and drawing raccoons',
     crowd: 'too many cats',
   };
 // Places the neighbors of each patch (S.nbrs), at most 8, none within

@@ -1,6 +1,6 @@
 # Lab notebook
 
-A record of every change in behavior, every test and every result, with one
+A record of every change in behavior, every test, and every result, with one
 file per change. Each pull request adds its own file, so two open pull
 requests never edit the same notes and cannot conflict here.
 

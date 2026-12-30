@@ -186,7 +186,7 @@ input:focus-visible {
   margin-bottom: 12px;
 }
 
-/* a label, its value and the slider under them */
+/* a label, its value, and the slider under them */
 label.slider {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -48,8 +48,8 @@ export async function runCase(browser, pageUrl, traceCase) {
       colony.reset();
       const out = [];
       const mark = async (day) => {
-        const f = await window.__fingerprint();
-        out.push({ day, hash: f.hash, draws: colony.randomDraws(), cats: colony.S.cats.length });
+        const print = await window.__fingerprint();
+        out.push({ day, hash: print.hash, draws: colony.randomDraws(), cats: colony.S.cats.length });
       };
       await mark(0);
       for (let day = 1; day <= days; day++) {
@@ -81,11 +81,11 @@ export async function runAll(simulatorPath, cases = traceCases, workers = Number
   let next = 0;
   const worker = async () => {
     while (next < cases.length) {
-      const i = next++;
+      const caseNumber = next++;
       const t0 = Date.now();
-      results[i] = await runCase(browser, pageUrl, cases[i]);
-      const last = results[i].checkpoints.at(-1);
-      console.error(`${cases[i].name}: ${cases[i].days} days, ${last.cats} cats, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+      results[caseNumber] = await runCase(browser, pageUrl, cases[caseNumber]);
+      const last = results[caseNumber].checkpoints.at(-1);
+      console.error(`${cases[caseNumber].name}: ${cases[caseNumber].days} days, ${last.cats} cats, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     }
   };
   await Promise.all(Array.from({ length: workers }, worker));
@@ -100,15 +100,15 @@ function compare(golden, fresh) {
     const want = byName.get(run.name);
     if (!want) { problems.push(`${run.name}: not in the golden file`); continue; }
     if (run.pageErrors.length) problems.push(`${run.name}: page errors: ${run.pageErrors.join(' | ')}`);
-    const firstBad = run.checkpoints.find((cp, i) => {
-      const w = want.checkpoints[i];
-      return !w || w.day !== cp.day || w.hash !== cp.hash || w.draws !== cp.draws;
+    const firstBad = run.checkpoints.find((checkpoint, i) => {
+      const expected = want.checkpoints[i];
+      return !expected || expected.day !== checkpoint.day || expected.hash !== checkpoint.hash || expected.draws !== checkpoint.draws;
     });
     if (firstBad) {
-      const w = want.checkpoints.find((c) => c.day === firstBad.day);
+      const expected = want.checkpoints.find((c) => c.day === firstBad.day);
       problems.push(
         `${run.name}: first difference at day ${firstBad.day}` +
-          (w ? ` (random draws ${w.draws} expected, ${firstBad.draws} now; cats ${w.cats} expected, ${firstBad.cats} now)` : '')
+          (expected ? ` (random draws ${expected.draws} expected, ${firstBad.draws} now; cats ${expected.cats} expected, ${firstBad.cats} now)` : '')
       );
     } else if (want.checkpoints.length !== run.checkpoints.length) {
       problems.push(`${run.name}: ${want.checkpoints.length} checkpoints expected, ${run.checkpoints.length} now`);

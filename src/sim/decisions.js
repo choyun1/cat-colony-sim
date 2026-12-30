@@ -86,7 +86,7 @@ const FED_HUNTING = 0.03;
 // Hunting for fun: about once a day, a fed cat goes after the nearest prey it
 // notices, whatever its hunger. Cats that are not hungry kill too (Biben 1979),
 // and hungry cats leave their food to kill a rat (Adamec 1976). How often, how
-// far and how long are guesses, checked against the yearly kills (docs/design/
+// far, and how long are guesses, checked against the yearly kills (docs/design/
 // hunting-for-fun.md; notes/2026-12-29-hunting-for-fun.md).
 const FUN_HUNT_REACH = 200; // px
 const FUN_HUNT_LASTS = 300; // ticks, 6 hours
@@ -165,8 +165,8 @@ const STRESSED_FULL = 50;
 // nest, nurse, perch, top up at a full bowl, shelter from rain, drink and
 // shade in the heat, go to bed, catnap, hunt for fun, play, follow mother, go home when
 // full, meet the caretaker at breakfast; otherwise it scores every known
-// bowl, trap and prey in reach and takes the best (or patrols, naps,
-// explores, rests or wanders). step() calls this every 15 ticks or so.
+// bowl, trap and prey in reach, and takes the best (or patrols, naps,
+// explores, rests, or wanders). step() calls this every 15 ticks or so.
 /**
  * @param {Cat} cat
  * @param {boolean} night
@@ -210,24 +210,30 @@ export function choose(cat, night) {
   // knows none, listen and sniff for water (at most every 120 ticks);
   // failing that, explore.
   if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < 0.3) {
-    const w = findWater(cat);
-    if (w) {
-      cat.tgt = { k: 'drink', x: w[0], y: w[1], s: w[2], urgent: 1 };
+    const waterPlace = findWater(cat);
+    if (waterPlace) {
+      cat.tgt = { k: 'drink', x: waterPlace[0], y: waterPlace[1], s: waterPlace[2], urgent: 1 };
       return;
     }
     if (!(S.tick - (cat._hw || -1e9) < 120)) {
       cat._hw = S.tick;
       if (senseWater(cat)) {
-        const w2 = findWaterNow(cat);
-        if (w2) {
-          cat.tgt = { k: 'drink', x: w2[0], y: w2[1], s: w2[2], urgent: 1 };
+        const sensedPlace = findWaterNow(cat);
+        if (sensedPlace) {
+          cat.tgt = {
+            k: 'drink',
+            x: sensedPlace[0],
+            y: sensedPlace[1],
+            s: sensedPlace[2],
+            urgent: 1,
+          };
           return;
         }
       }
     }
-    const e = exploreTo(cat);
-    if (e) {
-      cat.tgt = e;
+    const trip = exploreTo(cat);
+    if (trip) {
+      cat.tgt = trip;
       return;
     }
   }
@@ -238,9 +244,9 @@ export function choose(cat, night) {
     return;
   }
   if (cat.court) {
-    const q = cat.court;
-    if (isTom(cat) && !q.dead && q.estrus > 0 && cat.E > 35 && cat.bc > 0.8) {
-      cat.tgt = { k: 'court', x: q.x, y: q.y };
+    const queen = cat.court;
+    if (isTom(cat) && !queen.dead && queen.estrus > 0 && cat.E > 35 && cat.bc > 0.8) {
+      cat.tgt = { k: 'court', x: queen.x, y: queen.y };
       return;
     }
     cat.court = null;
@@ -263,15 +269,15 @@ export function choose(cat, night) {
     )
       cat.moveNest = { pending: true, why: 'routine' };
     if (cat.moveNest && cat.moveNest.pending) {
-      const to = findNest(cat, cat.nestPos);
-      if (to && Math.hypot(to[0] - cat.nestPos[0], to[1] - cat.nestPos[1]) >= 70) {
+      const newNest = findNest(cat, cat.nestPos);
+      if (newNest && Math.hypot(newNest[0] - cat.nestPos[0], newNest[1] - cat.nestPos[1]) >= 70) {
         const hid =
-          inShed(to[0], to[1]) || inPile(to[0], to[1])
+          inShed(newNest[0], newNest[1]) || inPile(newNest[0], newNest[1])
             ? true
-            : inHedge(to[0], to[1]) || inWoods(to[0], to[1])
+            : inHedge(newNest[0], newNest[1]) || inWoods(newNest[0], newNest[1])
               ? SR() < 0.7
               : false;
-        cat.moveNest = { to, hid, why: cat.moveNest.why };
+        cat.moveNest = { to: newNest, hid, why: cat.moveNest.why };
         S.nestMoves = (S.nestMoves || 0) + 1;
         if (cat.moveNest.why !== 'routine') S.nestMovesT = (S.nestMovesT || 0) + 1;
         logEvent(
@@ -307,10 +313,10 @@ export function choose(cat, night) {
         return;
       }
       if (left.length) {
-        const k = left.reduce((a, b) =>
+        const nearestKitten = left.reduce((a, b) =>
           Math.hypot(a.x - cat.x, a.y - cat.y) < Math.hypot(b.x - cat.x, b.y - cat.y) ? a : b,
         );
-        cat.tgt = { k: 'fetch', o: k, x: k.x, y: k.y };
+        cat.tgt = { k: 'fetch', o: nearestKitten, x: nearestKitten.x, y: nearestKitten.y };
         return;
       }
       cat.nestPos = /** @type {Point} */ (cat.moveNest.to);
@@ -364,10 +370,14 @@ export function choose(cat, night) {
   // kittens out of the nest but not weaned, and hungry (energy under 60):
   // nurse the hungriest, at most every 8 hours, unless she has to eat first
   {
-    const wk = litterOf(cat).filter(k => !k.nest && k.age < WEAN_A && k.E < 60);
-    if (wk.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && cat.E > NURSE_ENERGY) {
-      const k = wk.reduce((a, b) => (a.E < b.E ? a : b));
-      cat.tgt = { k: 'nurse', x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
+    const hungryKittens = litterOf(cat).filter(k => !k.nest && k.age < WEAN_A && k.E < 60);
+    if (
+      hungryKittens.length &&
+      S.tick - (cat.lastNurse || -1e9) > clockTicks(200) &&
+      cat.E > NURSE_ENERGY
+    ) {
+      const hungriest = hungryKittens.reduce((a, b) => (a.E < b.E ? a : b));
+      cat.tgt = { k: 'nurse', x: hungriest.x + rnd(-3, 3), y: hungriest.y + rnd(-3, 3) };
       return;
     }
   }
@@ -386,9 +396,9 @@ export function choose(cat, night) {
     !cat.nestPos &&
     SR() < 0.12 * (1 - stress) * TICK_SCALE
   ) {
-    const p = freePerch(cat, cat.x, cat.y, 150);
-    if (p) {
-      cat.tgt = { k: 'perch', x: p[0], y: p[1] };
+    const perch = freePerch(cat, cat.x, cat.y, 150);
+    if (perch) {
+      cat.tgt = { k: 'perch', x: perch[0], y: perch[1] };
       cat.perchT = Math.round(rnd(80, 220));
       return;
     }
@@ -396,54 +406,59 @@ export function choose(cat, night) {
   // a well-fed cat (energy 90+) sometimes (15%) tops up at a known bowl
   // within 150 px holding at least 200, less often the more stressed it is
   if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * (1 - stress) * TICK_SCALE) {
-    let b = null,
-      bd = 150;
+    let nearestBowl = null,
+      nearestDistance = 150;
     for (const st of S.act) {
       if (st.stock < 200 || !cat.kn.has(st)) continue;
       const d = Math.hypot(st.x - cat.x, st.y - cat.y);
-      if (d < bd) {
-        bd = d;
-        b = st;
+      if (d < nearestDistance) {
+        nearestDistance = d;
+        nearestBowl = st;
       }
     }
-    if (b) {
-      cat.tgt = { k: 'stn', s: b, x: b.x + rnd(-14, 14), y: b.y + rnd(-14, 14) };
+    if (nearestBowl) {
+      cat.tgt = {
+        k: 'stn',
+        s: nearestBowl,
+        x: nearestBowl.x + rnd(-14, 14),
+        y: nearestBowl.y + rnd(-14, 14),
+      };
       return;
     }
   }
   // rain: get under cover
   if (wetness > 0.25 && cat.E > 45 && !underCover(cat)) {
-    const r = shelterFor(cat, true);
-    if (r) {
-      cat.tgt = { k: 'shelter', x: r[0], y: r[1] };
+    const shelter = shelterFor(cat, true);
+    if (shelter) {
+      cat.tgt = { k: 'shelter', x: shelter[0], y: shelter[1] };
       return;
     }
   }
   // thirst and heat: go and drink when it's been a while (sooner on a hot day); in the afternoon heat, get into the shade
   if (P.heat && cat.age >= WEAN_A) {
-    const hn = heatNow();
+    const heat = heatNow();
     const shy = tameTo(cat, null) < 0.5;
     if (
       cat.hyd != null &&
-      cat.hyd < (shy ? (night ? 0.7 : hn > 0.4 ? 0.45 : 0.3) : hn > 0.4 ? 0.55 : 0.4)
+      cat.hyd < (shy ? (night ? 0.7 : heat > 0.4 ? 0.45 : 0.3) : heat > 0.4 ? 0.55 : 0.4)
     ) {
-      const w = findWater(cat);
-      if (w) {
-        cat.tgt = { k: 'drink', x: w[0], y: w[1], s: w[2] };
+      const waterPlace = findWater(cat);
+      if (waterPlace) {
+        cat.tgt = { k: 'drink', x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
         return;
       }
       if (cat.hyd < 0.4) {
-        const e = exploreTo(cat);
-        if (e) {
-          cat.tgt = e;
+        const trip = exploreTo(cat);
+        if (trip) {
+          cat.tgt = trip;
           return;
         }
       }
     }
-    if (hn > 0.5 && cat.E > 40 && !underCover(cat)) {
-      const r = shelterFor(cat);
-      if (r) {
-        cat.tgt = { k: 'shade', x: r[0], y: r[1] };
+    if (heat > 0.5 && cat.E > 40 && !underCover(cat)) {
+      const shelter = shelterFor(cat);
+      if (shelter) {
+        cat.tgt = { k: 'shade', x: shelter[0], y: shelter[1] };
         return;
       }
     }
@@ -461,8 +476,8 @@ export function choose(cat, night) {
       (cat.E > 60 || (cat.sp > 0.97 && cat.E > 35)) &&
       !(cat.bc < 0.8 && cat.E < 92 && cat.sp < 0.97)
     ) {
-      const b = findBed(cat);
-      cat.tgt = { k: 'bed', x: b[0], y: b[1], with: b[2], t0: S.tick, room: b[3] };
+      const bed = findBed(cat);
+      cat.tgt = { k: 'bed', x: bed[0], y: bed[1], with: bed[2], t0: S.tick, room: bed[3] };
       return;
     }
   }
@@ -491,7 +506,7 @@ export function choose(cat, night) {
       return;
     }
   }
-  // play: kittens most, Gremlins most of the types; never when hungry, sleepy, wet or at the peak
+  // play: kittens most, Gremlins most of the types; never when hungry, sleepy, wet, or at the peak
   // of the hunt, and less the more stressed (stressed cats played less; Carlstead et al. 1993).
   // Chance 15% x playfulness x age factor x (1 - effect of stress). A cat that wants to hide is not asked. The partner is the best
   // nearby (110 px) free, awake, fed cat by friendship, +0.5 for family,
@@ -508,7 +523,7 @@ export function choose(cat, night) {
     SR() < 0.15 * cat.tr.play * playAge(cat) * (1 - stress) * TICK_SCALE
   ) {
     let best = /** @type {Cat | null} */ (null),
-      bs = -1;
+      bestLiking = -1;
     near(catGrid, cat.x, cat.y, 110, o => {
       if (
         o === cat ||
@@ -520,34 +535,34 @@ export function choose(cat, night) {
         (o.tgt && (o.tgt.k === 'play' || o.tgt.k === 'prey' || o.tgt.k === 'stn'))
       )
         return;
-      const f =
+      const liking =
         friend(cat, o) +
         (o.mom === cat || cat.mom === o || (o.mom && o.mom === cat.mom) ? 0.5 : 0) +
         (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) +
         0.3 * o.tr.play;
       if (
-        f > 0.25 &&
-        f > bs &&
+        liking > 0.25 &&
+        liking > bestLiking &&
         !crossesRoad(cat.x, cat.y, o.x, o.y) &&
         !crossesWater(cat.x, cat.y, o.x, o.y)
       ) {
-        bs = f;
+        bestLiking = liking;
         best = o;
       }
     });
-    const n = Math.round(rnd(80, 170));
+    const playTicks = Math.round(rnd(80, 170));
     if (best) {
       cat.tgt = { k: 'play', o: best, chase: true, x: best.x, y: best.y };
       best.tgt = { k: 'play', o: cat, chase: false, x: cat.x, y: cat.y };
-      cat.pl = best.pl = n;
-      best.dec = n;
+      cat.pl = best.pl = playTicks;
+      best.dec = playTicks;
     } else {
-      const a = rnd(0, 6.28),
-        x = cat.x + Math.cos(a) * 40,
-        y = cat.y + Math.sin(a) * 40;
+      const angle = rnd(0, 6.28),
+        x = cat.x + Math.cos(angle) * 40,
+        y = cat.y + Math.sin(angle) * 40;
       if (!water(x, y) && !inRoad(x, y)) {
         cat.tgt = { k: 'play', x, y, toy: true };
-        cat.pl = Math.round(n * 0.6);
+        cat.pl = Math.round(playTicks * 0.6);
       }
     }
     if (cat.tgt && cat.tgt.k === 'play') return;
@@ -560,28 +575,34 @@ export function choose(cat, night) {
     cat.age < WEAN_A &&
     !(cat.E < 55 && !(m_ => m_.tgt && m_.tgt.k === 'stn')(cat.mom))
   ) {
-    const m = cat.mom;
-    if (m.sleep) {
-      cat.tgt = { k: 'bed', x: m.x + rnd(-6, 6), y: m.y + rnd(-6, 6), with: m, t0: S.tick };
-      return;
-    }
-    if (
-      m.tgt &&
-      m.tgt.k === 'stn' &&
-      cat.E < 90 &&
-      // @ts-expect-error: a goal of kind stn always has its place, s
-      (m.tgt.s.dump || S.act.includes(/** @type {Bowl} */ (m.tgt.s)))
-    ) {
+    const mother = cat.mom;
+    if (mother.sleep) {
       cat.tgt = {
-        k: 'stn',
-        s: /** @type {Bowl} */ (m.tgt.s),
-        x: /** @type {Bowl} */ (m.tgt.s).x + rnd(-12, 12),
-        y: /** @type {Bowl} */ (m.tgt.s).y + rnd(-12, 12),
+        k: 'bed',
+        x: mother.x + rnd(-6, 6),
+        y: mother.y + rnd(-6, 6),
+        with: mother,
+        t0: S.tick,
       };
       return;
     }
-    if (Math.hypot(m.x - cat.x, m.y - cat.y) > 18 || cat.E > 60) {
-      cat.tgt = { k: 'follow', x: m.x, y: m.y };
+    if (
+      mother.tgt &&
+      mother.tgt.k === 'stn' &&
+      cat.E < 90 &&
+      // @ts-expect-error: a goal of kind stn always has its place, s
+      (mother.tgt.s.dump || S.act.includes(/** @type {Bowl} */ (mother.tgt.s)))
+    ) {
+      cat.tgt = {
+        k: 'stn',
+        s: /** @type {Bowl} */ (mother.tgt.s),
+        x: /** @type {Bowl} */ (mother.tgt.s).x + rnd(-12, 12),
+        y: /** @type {Bowl} */ (mother.tgt.s).y + rnd(-12, 12),
+      };
+      return;
+    }
+    if (Math.hypot(mother.x - cat.x, mother.y - cat.y) > 18 || cat.E > 60) {
+      cat.tgt = { k: 'follow', x: mother.x, y: mother.y };
       return;
     }
   }
@@ -613,18 +634,18 @@ export function choose(cat, night) {
   // 4% after), if the bowl is within 500 px (or 700 px of walking
   // around water)
   if (P.care && cat.E < 85 && S.carers && tameTo(cat, S.carers[tileOf(cat.x, cat.y)]) >= 0.5) {
-    const cr = S.carers[tileOf(cat.x, cat.y)],
-      ph = (S.tick % DAY) / DAY;
+    const carer = S.carers[tileOf(cat.x, cat.y)],
+      dayPoint = (S.tick % DAY) / DAY;
     if (
-      cr &&
-      cr.inside &&
-      !cr.went &&
-      !cr.vacant &&
-      !(/** @type {number} */ (cr.away) >= dayNumber()) &&
-      ph > cr.start - 0.05 &&
-      ph < cr.start + 0.04
+      carer &&
+      carer.inside &&
+      !carer.went &&
+      !carer.vacant &&
+      !(/** @type {number} */ (carer.away) >= dayNumber()) &&
+      dayPoint > carer.start - 0.05 &&
+      dayPoint < carer.start + 0.04
     ) {
-      const st = S.act.find(s => s.ti === cr.ti && cat.kn.has(s));
+      const st = S.act.find(s => s.ti === carer.ti && cat.kn.has(s));
       if (
         st &&
         Math.hypot(st.x - cat.x, st.y - cat.y) < 500 &&
@@ -654,33 +675,36 @@ export function choose(cat, night) {
   // desperation.
   /** @type {(x: number, y: number, rt?: number) => number} */
   const hazard = (x, y, rt) => {
-    let p = 0,
-      q = 0;
+    let penalty = 0,
+      detourCost = 0;
     if (crossesWater(cat.x, cat.y, x, y)) {
       if (rt) {
-        const L = routeLen(cat.x, cat.y, x, y);
-        q = L === Infinity ? 99 : 0.5 + ((L - Math.hypot(x - cat.x, y - cat.y)) / 300) * 4;
-      } else p = 6;
+        const pathLength = routeLen(cat.x, cat.y, x, y);
+        detourCost =
+          pathLength === Infinity
+            ? 99
+            : 0.5 + ((pathLength - Math.hypot(x - cat.x, y - cat.y)) / 300) * 4;
+      } else penalty = 6;
     }
     if (P.road) {
-      const ri = crossesRoad(cat.x, cat.y, x, y);
-      if (ri)
-        p +=
-          (2 + traits.cau * 12 + cat.rf * 15 + S.busy[ri - 1] * 12) *
-          (ROADS[ri - 1].k === 'alley' ? 0.3 : 1);
+      const roadNumber = crossesRoad(cat.x, cat.y, x, y);
+      if (roadNumber)
+        penalty +=
+          (2 + traits.cau * 12 + cat.rf * 15 + S.busy[roadNumber - 1] * 12) *
+          (ROADS[roadNumber - 1].k === 'alley' ? 0.3 : 1);
     }
-    if (P.coyote && night && inWoods(x, y)) p += traits.cau * 14;
-    return p * riskWeight * (1 - 0.5 * desperation(cat)) + q;
+    if (P.coyote && night && inWoods(x, y)) penalty += traits.cau * 14;
+    return penalty * riskWeight * (1 - 0.5 * desperation(cat)) + detourCost;
   };
   // Bowls and scrap piles it knows within 650 px (and any it sees now).
-  // In sight, it reads the crowd, the top cat's rank and the stock, and
+  // In sight, it reads the crowd, the top cat's rank, and the stock, and
   // remembers them; out of sight it goes by memory (see below).
   const sight = sightRange(cat, night);
   for (const s of P.scraps ? /** @type {FoodSpot[]} */ (S.act).concat(S.dumps) : S.act) {
-    const ds = Math.hypot(s.x - cat.x, s.y - cat.y);
-    if (ds > 650) continue;
+    const distance = Math.hypot(s.x - cat.x, s.y - cat.y);
+    if (distance > 650) continue;
     if (!cat.kn.has(s)) {
-      if (ds < sight) {
+      if (distance < sight) {
         cat.kn.set(s, S.tick);
         if (cat.age >= ADULT) S.finds = (S.finds || 0) + 1;
       } else continue;
@@ -689,7 +713,7 @@ export function choose(cat, night) {
       mxd = -1e9,
       stock;
     let bully = false;
-    if (ds < sight) {
+    if (distance < sight) {
       near(catGrid, s.x, s.y, 45, o => {
         if (o !== cat) {
           crowd++;
@@ -698,31 +722,38 @@ export function choose(cat, night) {
         }
       });
       stock = s.stock;
-      const m = cat.mem.get(s);
+      const memory = cat.mem.get(s);
       // fed: this cat has seen food here at least once, or seen another cat eating here
-      const fed = stock >= 3 || (m && m.fed) || catEatingAt(cat, s, sight);
+      const fed = stock >= 3 || (memory && memory.fed) || catEatingAt(cat, s, sight);
       cat.mem.set(s, { crowd, mxd, stock, t: S.tick, bully, fed });
     } else {
-      let m = cat.mem.get(s);
+      let memory = cat.mem.get(s);
       // Following the crowd: a cat seen eating at a bowl remembered as never stocked means there is food there now.
       // A tuning rule; the closest support is Chesler 1969 and the review by Fugazza et al. 2021 (NOTES.md, 2026-12-22).
-      if (m && !m.fed && !s.dump && catEatingAt(cat, s, sight)) {
-        m = { crowd: m.crowd, mxd: m.mxd, stock: 30, t: S.tick, bully: m.bully, fed: true };
-        cat.mem.set(s, m);
+      if (memory && !memory.fed && !s.dump && catEatingAt(cat, s, sight)) {
+        memory = {
+          crowd: memory.crowd,
+          mxd: memory.mxd,
+          stock: 30,
+          t: S.tick,
+          bully: memory.bully,
+          fed: true,
+        };
+        cat.mem.set(s, memory);
         S.bowlTips = (S.bowlTips || 0) + 1;
       }
       // What a cat saw at a bowl holds for 2 days, then it assumes the bowl has been filled again. A bowl it has never
       // seen stocked stays empty in its memory until it sees food there. Garbage piles always follow the 2-day rule.
-      if (m && (S.tick - m.t < 2 * DAY || (!m.fed && !s.dump))) {
-        crowd = m.crowd;
-        mxd = m.mxd;
-        stock = m.stock;
-        bully = /** @type {boolean} */ (!!m.bully && cat.avoid && cat.avoid.until > S.tick);
+      if (memory && (S.tick - memory.t < 2 * DAY || (!memory.fed && !s.dump))) {
+        crowd = memory.crowd;
+        mxd = memory.mxd;
+        stock = memory.stock;
+        bully = /** @type {boolean} */ (!!memory.bully && cat.avoid && cat.avoid.until > S.tick);
       } else stock = s.dump ? 15 : 30;
     }
     if (stock < 3) continue;
     // hunger overrides shyness: a starving cat braves a crowded bowl
-    const cr = crowd * riskWeight;
+    const crowdWeight = crowd * riskWeight;
     // Value: one feeding (8), less if under 24 is left, divided by the
     // crowd (fighters mind it less); +3 to stay with the bowl it chose;
     // loners and cautious cats mind crowds more; x0.35 if a higher-ranked
@@ -730,18 +761,20 @@ export function choose(cat, night) {
     // desperate); more when hungry (up to x2.05) and desperate (up to x4);
     // less where a raider just was, by distance and hazards, near a
     // stranger by day for a shy cat, and near a fresh body.
-    let v = (BOUT * Math.min(1, stock / (BOUT * 3))) / (1 + cr * (0.9 - 0.6 * traits.esc));
-    if (cat.tgt && cat.tgt.s === s) v += 3;
-    if (traits.soc < 0) v /= 1 + cr * 0.6;
-    v /= 1 + cr * traits.cau * 0.25;
-    if (P.hier && cat.dom < mxd - 1) v *= 0.35 + 0.65 * (1 - riskWeight);
-    if (bully) v *= 0.2 + 0.8 * desperation(cat);
-    v *= (1 + 1.5 * (1 - riskWeight)) * (1 + 3 * desperation(cat));
+    let value =
+      (BOUT * Math.min(1, stock / (BOUT * 3))) / (1 + crowdWeight * (0.9 - 0.6 * traits.esc));
+    if (cat.tgt && cat.tgt.s === s) value += 3;
+    if (traits.soc < 0) value /= 1 + crowdWeight * 0.6;
+    value /= 1 + crowdWeight * traits.cau * 0.25;
+    if (P.hier && cat.dom < mxd - 1) value *= 0.35 + 0.65 * (1 - riskWeight);
+    if (bully) value *= 0.2 + 0.8 * desperation(cat);
+    value *= (1 + 1.5 * (1 - riskWeight)) * (1 + 3 * desperation(cat));
     if (s.raid && S.tick - s.raid < 12)
-      v -=
+      value -=
         (s.raidK === 'opossum' ? 3 * traits.cau : 8 * (0.3 + traits.cau)) * (1 - desperation(cat));
-    v -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
-    if (shyDay && strangerNear(cat, s.x, s.y)) v -= 3 * (1 - traits.tame) * (1 - desperation(cat));
+    value -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
+    if (shyDay && strangerNear(cat, s.x, s.y))
+      value -= 3 * (1 - traits.tame) * (1 - desperation(cat));
     if (
       S.bodies &&
       S.bodies.some(
@@ -749,9 +782,9 @@ export function choose(cat, night) {
           b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45,
       )
     )
-      v -= 3 + 5 * traits.cau;
-    if (v > bestValue) {
-      bestValue = v;
+      value -= 3 + 5 * traits.cau;
+    if (value > bestValue) {
+      bestValue = value;
       best = { k: 'stn', s, x: s.x + rnd(-14, 14), y: s.y + rnd(-14, 14) };
     }
   }
@@ -772,19 +805,19 @@ export function choose(cat, night) {
       if (t.caught) continue;
       const d = Math.hypot(t.x - cat.x, t.y - cat.y);
       if (d > Math.min(sight, 350)) continue;
-      const v =
+      const value =
         BOUT * 1.3 * (1 + 1.5 * (1 - riskWeight)) -
         traits.cau * 7 -
         (t.kind === 'ac' ? 0 : 0) -
         distanceCost(t.x, t.y) -
         hazard(t.x, t.y);
-      if (v > bestValue) {
-        bestValue = v;
+      if (value > bestValue) {
+        bestValue = value;
         best = { k: 'trap', t, x: t.x, y: t.y };
       }
     }
   // Prey. catchOdds: its chance of catching, relative to an average cat:
-  // skill helps; thin, fat, wounded and old cats do worse, and a thin
+  // skill helps; thin, fat, wounded, and old cats do worse, and a thin
   // cat also hunts less (x0.6 at most). hungerToHunt: 1 at 10 energy or
   // less, falling to FED_HUNTING at 35 or more.
   const hearing = hearingRange(cat),
@@ -832,25 +865,31 @@ export function choose(cat, night) {
         (1 + 0.3 * desperation(cat)) *
         hungerToHunt *
         catchOdds,
-      dc = (d / 300) * 4,
+      walkCost = (d / 300) * 4,
       // the prey a hungry cat is already after is worth up to 3 more (nothing extra for a well-fed cat, all 3 for a starving
       // one), so it finishes more of its hunts (a tuning guess; NOTES.md, 2026-12-22)
       keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === 'prey' ? 3 * desperation(cat) : 0;
-    if (gross + keep - dc <= bestValue) return;
+    if (gross + keep - walkCost <= bestValue) return;
     // whether it can sense the prey: birds by sight (by hearing at
     // night), running prey within reach, still prey within
     // stillPreyRange; value split among rival hunters (each counts 1.5)
-    const vis = p.bird ? (night ? hearing : sight) : p.run ? reach : stillPreyRange(cat, night, p);
-    if (d > vis) return;
-    const hv = hazard(p.x, p.y);
-    if (gross + keep - dc - hv <= bestValue) return;
+    const senseRange = p.bird
+      ? night
+        ? hearing
+        : sight
+      : p.run
+        ? reach
+        : stillPreyRange(cat, night, p);
+    if (d > senseRange) return;
+    const hazardCost = hazard(p.x, p.y);
+    if (gross + keep - walkCost - hazardCost <= bestValue) return;
     let rivals = 0;
     near(catGrid, p.x, p.y, 60, o => {
       if (o !== cat && o.tgt && o.tgt.p === p) rivals++;
     });
-    const v = gross / (1 + rivals * 1.5) + keep - dc - hv;
-    if (v > bestValue) {
-      bestValue = v;
+    const value = gross / (1 + rivals * 1.5) + keep - walkCost - hazardCost;
+    if (value > bestValue) {
+      bestValue = value;
       best = { k: 'prey', p, x: p.x, y: p.y };
     }
   });
@@ -895,9 +934,9 @@ export function choose(cat, night) {
     !cat.nestPos &&
     SR() < 0.5
   ) {
-    const e = exploreTo(cat);
-    if (e) {
-      cat.tgt = e;
+    const trip = exploreTo(cat);
+    if (trip) {
+      cat.tgt = trip;
       return;
     }
   }
@@ -915,9 +954,9 @@ export function choose(cat, night) {
         y,
         i = 0;
       do {
-        const rr = isTom(cat) ? 2 : 1;
-        x = clamp(cat.hx + rnd(-90, 90) * rr, 15, W - 15);
-        y = clamp(cat.hy + rnd(-70, 70) * rr, 15, H - 15);
+        const roaming = isTom(cat) ? 2 : 1;
+        x = clamp(cat.hx + rnd(-90, 90) * roaming, 15, W - 15);
+        y = clamp(cat.hy + rnd(-70, 70) * roaming, 15, H - 15);
       } while ((water(x, y) || inRoad(x, y) || crossesWater(cat.x, cat.y, x, y)) && ++i < 10);
       cat.tgt = { k: 'wander', x, y };
     } else if (cat.tgt.k === 'patrol' && Math.hypot(cat.tgt.x - cat.x, cat.tgt.y - cat.y) < 10)

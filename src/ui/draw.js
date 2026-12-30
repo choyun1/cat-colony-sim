@@ -40,13 +40,13 @@ import { drawBg } from './paint.js';
 
 // coat markings, clipped to the body outline: tortie patches, tabby stripes (thin mackerel bars or a classic blotch), white chest or mostly white
 function drawCoatMarkings(g, c, s, path) {
-  const C = c.coat;
-  if (!C || (!C.patch && !C.stripe && !C.white)) return;
+  const coat = c.coat;
+  if (!coat || (!coat.patch && !coat.stripe && !coat.white)) return;
   g.save();
   path();
   g.clip();
-  if (C.patch) {
-    g.fillStyle = C.patch;
+  if (coat.patch) {
+    g.fillStyle = coat.patch;
     g.beginPath();
     g.ellipse(-s * 0.35, s * 0.05, s * 0.42, s * 0.55, 0.4, 0, 7);
     g.fill();
@@ -54,11 +54,11 @@ function drawCoatMarkings(g, c, s, path) {
     g.ellipse(s * 0.38, s * 0.75, s * 0.34, s * 0.38, 0, 0, 7);
     g.fill();
   }
-  if (C.stripe) {
-    g.strokeStyle = C.stripe;
+  if (coat.stripe) {
+    g.strokeStyle = coat.stripe;
     g.lineWidth = s * 0.17;
     g.beginPath();
-    if (C.mack)
+    if (coat.mack)
       for (let i = -1; i <= 3; i++) {
         g.moveTo(-s * 1.2, i * s * 0.42 - s * 0.05);
         g.lineTo(s * 1.2, i * s * 0.42 + s * 0.08);
@@ -70,10 +70,10 @@ function drawCoatMarkings(g, c, s, path) {
     }
     g.stroke();
   }
-  if (C.white) {
+  if (coat.white) {
     g.fillStyle = '#f3efe6';
     g.beginPath();
-    if (C.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
+    if (coat.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
     else g.ellipse(0, -s * 0.25, s * 0.42, s * 0.36, 0, 0, 7);
     g.fill();
   }
@@ -92,7 +92,7 @@ function collar(g, c, s, y) {
 }
 // One cat, seen from above, size s (bigger for followed cats, smaller for
 // kittens, a little bigger for toms), narrower when thin: asleep (sprawled,
-// loaf or curled), or awake as a body and a head with ears, facing c.head.
+// loaf, or curled), or awake as a body and a head with ears, facing c.head.
 // A neutered cat has one ear tipped (shorter), as TNR programs mark them.
 // Up on a perch it is lifted, with a shadow below. Coat markings and the
 // collar go on top.
@@ -304,12 +304,12 @@ function coverAt(x, y, large) {
   const growth = inMeadow(x, y) ? meadowCover() : inCrop(x, y) && !S.harvested ? 1 : 0;
   return large ? growth / 2 : growth;
 }
-// rats, rabbits and birds, solid while running
+// rats, rabbits, and birds, solid while running
 const smallOpacity = animal =>
   animal.run ? 1 : 1 - SMALL_FADE * coverAt(animal.x, animal.y, false);
-// coyotes, dogs, foxes, raccoons, opossums and skunks
+// coyotes, dogs, foxes, raccoons, opossums, and skunks
 const largeOpacity = animal => 1 - LARGE_FADE * coverAt(animal.x, animal.y, true);
-// cats: a followed cat, the selected one and one up on a perch stay solid
+// cats: a followed cat, the selected one, and one up on a perch stay solid
 const catOpacity = cat => (cat.mc || cat === SEL || cat.perchOn ? 1 : largeOpacity(cat));
 // dots as in drawDots, each as solid as opacityOf says; animals of the same
 // opacity are drawn together
@@ -345,7 +345,7 @@ export const DEATH_COLORS = {
   FeLV: '#e5483b',
   'Old age': '#dddddd',
 };
-// The overlay over a darkened map. Eating, sleeping and time by type are
+// The overlay over a darkened map. Eating, sleeping, and time by type are
 // grids of OVERLAY_CELL px squares, counted in overlays-and-records.js;
 // they are rebuilt into a small image every 60 ticks (about once a second
 // at 1x) and stretched over the map. Brightness is the square root of the
@@ -477,7 +477,7 @@ export function say(cat, kind) {
   shownCalls.push({ c: cat, kind, t: now });
   if (shownCalls.length > 40) shownCalls = shownCalls.slice(-40);
 }
-// ---------- fight clouds: a cartoon scuffle of dust, flying paws and stars where a real fight breaks out ----------
+// ---------- fight clouds: a cartoon scuffle of dust, flying paws, and stars where a real fight breaks out ----------
 let scuffles = [];
 // Starts a fight cloud at the middle of the cats fighting, unless one is
 // already there; the sim calls this through view.scuffle. At most 6 at
@@ -516,7 +516,7 @@ function drawStar(g, x, y, r) {
   g.closePath();
   g.fill();
 }
-// Each cloud fades in, holds and fades out over 1.5 s: puffs of dust,
+// Each cloud fades in, holds, and fades out over 1.5 s: puffs of dust,
 // paws in the fighters' coat colors, two stars and, unless zoomed out,
 // cartoon swearing.
 function drawScuffles(g, zoomedOut, markerSize) {
@@ -729,7 +729,7 @@ function drawDog(g, a) {
   g.fill();
   g.restore();
 }
-// A coyote from above: as long as a dog but much narrower, with long thin legs, big pointed ears, a thin muzzle and a
+// A coyote from above: as long as a dog but much narrower, with long thin legs, big pointed ears, a thin muzzle, and a
 // straight bushy tail with a black tip. Drawn 32 units long, nose at y = -19.
 function drawCoyote(g, k) {
   const z = (VISITOR_SIZE.coyote.body * PX_PER_CM) / 32,
@@ -811,7 +811,7 @@ function drawCoyote(g, k) {
 // bodies, the overlay, nests, play toys, cats with their health marks,
 // followed cats with their names, the selected cat's bracket and path,
 // cars, passers-by, people, the season's tint, flooding, rain or snow,
-// nightfall, coyotes, wild animals and the shadows of hawks and owls.
+// nightfall, coyotes, wild animals, and the shadows of hawks and owls.
 // zoomedOut (fewer than 0.3 screen px per map px) draws most things as
 // plain dots; markerSize keeps a marker from shrinking below a readable size.
 export function draw() {
@@ -850,8 +850,8 @@ export function draw() {
   // 500 with a caretaker, 70 with bowls that refill on their own); faded
   // when the station is not in use (s.q, its number in its patch, is bowlsInUse() or more)
   for (const s of S.stn) {
-    const on = s.q < bowlsInUse(s.ti);
-    g.globalAlpha = on ? 1 : 0.25;
+    const inUse = s.q < bowlsInUse(s.ti);
+    g.globalAlpha = inUse ? 1 : 0.25;
     g.fillStyle = '#3d7cc9';
     g.beginPath();
     g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
@@ -860,17 +860,17 @@ export function draw() {
     g.beginPath();
     g.ellipse(s.x, s.y, 15, 9, 0, 0, 7);
     g.fill();
-    if (on) {
+    if (inUse) {
       g.fillStyle = '#b9824a';
-      const f = Math.min(1, s.stock / (P.care ? 500 : 70));
+      const fullness = Math.min(1, s.stock / (P.care ? 500 : 70));
       g.beginPath();
-      g.ellipse(s.x, s.y, 15 * f, 9 * f, 0, 0, 7);
+      g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
       g.fill();
     }
   }
   g.globalAlpha = 1;
   // water: a puddle beside each bowl with water in it, and the drips,
-  // saucers and troughs cats drink from
+  // saucers, and troughs cats drink from
   if (P.heat && !zoomedOut) {
     for (const s of S.stn)
       if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
@@ -905,7 +905,7 @@ export function draw() {
         g.textAlign = 'left';
       }
     }
-  // prey: dots when zoomed out; otherwise rats (with tails), rabbits, birds
+  // prey: dots when zoomed out; otherwise rats (with tails), rabbits, birds,
   // and mice, each facing its heading p.h, lighter while running. Mice out of
   // sight are left out, and animals in cover are faint.
   if (zoomedOut) {
@@ -1031,8 +1031,8 @@ export function draw() {
   // round and cross-shaped markers so it can't be mistaken for one, and hidden while an overlay is on so overlay marks stand alone
   if (!zoomedOut && !ovMode && P.ac && S.nbrs)
     for (const n of S.nbrs) {
-      const f = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
-      g.fillStyle = `hsl(${Math.round(120 - 120 * f)},65%,${48 - 8 * f}%)`;
+      const annoyedShare = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
+      g.fillStyle = `hsl(${Math.round(120 - 120 * annoyedShare)},65%,${48 - 8 * annoyedShare}%)`;
       g.strokeStyle = 'rgba(20,17,14,.85)';
       g.lineWidth = 1.2;
       g.beginPath();
@@ -1056,16 +1056,16 @@ export function draw() {
     }
   if (!zoomedOut && S.bodies)
     for (const b of S.bodies) {
-      const f = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1),
+      const foodLeft = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1),
         z = b.kit ? 0.6 : 1;
       g.save();
       g.translate(b.x, b.y);
-      g.globalAlpha = 0.55 + 0.35 * f;
+      g.globalAlpha = 0.55 + 0.35 * foodLeft;
       g.fillStyle = b.col;
       g.strokeStyle = 'rgba(20,17,14,.8)';
       g.lineWidth = 1;
       g.beginPath();
-      g.ellipse(0, 0, 9 * z, 4.5 * z * f + 1, 0.3, 0, 7);
+      g.ellipse(0, 0, 9 * z, 4.5 * z * foodLeft + 1, 0.3, 0, 7);
       g.fill();
       g.stroke();
       g.beginPath();
@@ -1100,13 +1100,13 @@ export function draw() {
       }
   }
   if (!zoomedOut) {
-    const lc = ['#8fc45a', '#6fae4a', '#d08a2e', '#a87a4a'][Math.max(0, seas())];
+    const leafColor = ['#8fc45a', '#6fae4a', '#d08a2e', '#a87a4a'][Math.max(0, seas())];
     for (const c of S.cats)
       if (c.tgt && c.tgt.toy) {
         g.save();
         g.translate(c.tgt.x, c.tgt.y);
         g.rotate(c.id + S.tick * 0.03);
-        g.fillStyle = lc;
+        g.fillStyle = leafColor;
         g.strokeStyle = 'rgba(0,0,0,.4)';
         g.lineWidth = 0.8;
         g.beginPath();
@@ -1199,16 +1199,16 @@ export function draw() {
   g.textAlign = 'center';
   for (const c of S.mcs)
     if (!c.mc.end) {
-      const rr = Math.max(17, 8 / viewScale);
+      const ringRadius = Math.max(17, 8 / viewScale);
       g.strokeStyle = '#ffd84d';
       g.lineWidth = Math.max(2, 1.5 / viewScale);
       g.beginPath();
-      g.arc(c.x, c.y, rr, 0, 7);
+      g.arc(c.x, c.y, ringRadius, 0, 7);
       g.stroke();
       g.fillStyle = '#0b1214';
-      g.fillText(c.mc.name, c.x + 1, c.y - rr - 4);
+      g.fillText(c.mc.name, c.x + 1, c.y - ringRadius - 4);
       g.fillStyle = '#ffd84d';
-      g.fillText(c.mc.name, c.x, c.y - rr - 5);
+      g.fillText(c.mc.name, c.x, c.y - ringRadius - 5);
     }
   g.textAlign = 'left';
   // the selected cat: corner brackets, and a dashed line along its route to
@@ -1332,14 +1332,14 @@ export function draw() {
   }
   // a faint tint for the season, a little whiter while it snows
   {
-    const si = seas();
-    if (si >= 0) {
+    const season = seas();
+    if (season >= 0) {
       g.fillStyle = [
         'rgba(120,210,90,.07)',
         'rgba(210,190,80,.09)',
         'rgba(200,110,40,.14)',
         'rgba(190,200,215,.14)',
-      ][si];
+      ][season];
       g.fillRect(0, 0, W, H);
     }
     if (S.snowing) {
@@ -1354,16 +1354,16 @@ export function draw() {
       setFloodBg(document.createElement('canvas'));
       floodBg.width = MW;
       floodBg.height = MH;
-      const fg = floodBg.getContext('2d'),
-        id = fg.createImageData(MW, MH);
+      const floodContext = floodBg.getContext('2d'),
+        image = floodContext.createImageData(MW, MH);
       for (let i = 0; i < FM.length; i++)
         if (FM[i] && !WM[i]) {
-          id.data[i * 4] = 70;
-          id.data[i * 4 + 1] = 130;
-          id.data[i * 4 + 2] = 170;
-          id.data[i * 4 + 3] = 200;
+          image.data[i * 4] = 70;
+          image.data[i * 4 + 1] = 130;
+          image.data[i * 4 + 2] = 170;
+          image.data[i * 4 + 3] = 200;
         }
-      fg.putImageData(id, 0, 0);
+      floodContext.putImageData(image, 0, 0);
     }
     g.imageSmoothingEnabled = true;
     g.drawImage(floodBg, 0, 0, MW * MRES, MH * MRES);
@@ -1376,9 +1376,9 @@ export function draw() {
     g.strokeStyle = `rgba(200,215,235,${0.25 + 0.3 * S.wet})`;
     g.lineWidth = 1.2 / Math.max(viewScale, 0.3);
     g.beginPath();
-    const n = Math.round(260 * S.wet * Math.min(4, K * K)),
+    const dropCount = Math.round(260 * S.wet * Math.min(4, K * K)),
       t = S.tick;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < dropCount; i++) {
       const x = (((i * 7919 + t * 13 * (1 + (i % 3))) % W) + W) % W,
         y = (((i * 104729 + t * 41) % H) + H) % H;
       if (seas() === 3) {
@@ -1397,9 +1397,10 @@ export function draw() {
   const dayPoint = (S.tick % DAY) / DAY;
   let darkness = 0;
   {
-    const n = nightStart();
-    if (dayPoint > n - 0.07 && dayPoint < n + 0.03) darkness = (dayPoint - (n - 0.07)) / 0.1;
-    else if (dayPoint >= n + 0.03 && dayPoint < 0.92) darkness = 1;
+    const duskTime = nightStart();
+    if (dayPoint > duskTime - 0.07 && dayPoint < duskTime + 0.03)
+      darkness = (dayPoint - (duskTime - 0.07)) / 0.1;
+    else if (dayPoint >= duskTime + 0.03 && dayPoint < 0.92) darkness = 1;
     else if (dayPoint >= 0.92) darkness = 1 - (dayPoint - 0.92) / 0.08;
   }
   if (darkness > 0) {
@@ -1430,8 +1431,8 @@ export function draw() {
       }
   }
   // coyotes, then wild animals: dogs have their own drawing; raccoons,
-  // opossums, skunks and foxes share one body plan, to scale (PX_PER_CM),
-  // with their own tails, ears and markings, and eyes that shine at night
+  // opossums, skunks, and foxes share one body plan, to scale (PX_PER_CM),
+  // with their own tails, ears, and markings, and eyes that shine at night
   if (zoomedOut) drawFadedDots(g, S.coys, '#c9a57a', markerSize(7), largeOpacity);
   else
     for (const k of S.coys) {
@@ -1447,7 +1448,7 @@ export function draw() {
         drawDog(g, a);
         continue;
       }
-      const A = WILD[a.kind],
+      const look = WILD[a.kind],
         k = a.kind,
         size = VISITOR_SIZE[k],
         noseY = k === 'fox' || k === 'opossum' ? -16 : -14,
@@ -1464,7 +1465,13 @@ export function draw() {
       // tail
       g.lineCap = 'round';
       g.strokeStyle =
-        k === 'opossum' ? '#d9a3a0' : k === 'skunk' ? '#1c1c1e' : k === 'fox' ? '#c8642a' : A.col;
+        k === 'opossum'
+          ? '#d9a3a0'
+          : k === 'skunk'
+            ? '#1c1c1e'
+            : k === 'fox'
+              ? '#c8642a'
+              : look.col;
       g.lineWidth = k === 'skunk' || k === 'fox' ? 6 : k === 'opossum' ? 2 : 4.5;
       g.beginPath();
       g.moveTo(0, 10);
@@ -1493,7 +1500,7 @@ export function draw() {
       g.beginPath();
       g.ellipse(1.5, 4, halfWidth + 0.5, 11, 0, 0, 7);
       g.fill();
-      g.fillStyle = A.col;
+      g.fillStyle = look.col;
       g.beginPath();
       g.ellipse(0, 3, halfWidth, 10, 0, 0, 7);
       g.fill();
@@ -1515,7 +1522,7 @@ export function draw() {
           g.stroke();
         }
       }
-      g.fillStyle = A.col;
+      g.fillStyle = look.col;
       g.beginPath();
       g.moveTo(-4.5, -5);
       g.lineTo(-4, -11);

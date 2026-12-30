@@ -35,11 +35,12 @@ function chooseOverlay(mode) {
 // What each overlay shows, printed under the map while it is on.
 const OVERLAY_NOTES = {
   '': '',
-  eat: 'Where cats have eaten this run (bowls, scraps, handouts and kills). Brighter means more meals.',
-  sleep: 'Where cats have slept this run. Brighter means more cat-hours of sleep.',
+  eat: 'This shows where cats have eaten during this run (bowls, scraps, handouts, and kills). Brighter means more meals.',
+  sleep:
+    'This shows where cats have slept during this run. Brighter means more cat-hours of sleep.',
   death:
-    'Where cats have died this run: one cross per death, small crosses for kittens, colored by cause. Neighbors are hidden while an overlay is on.',
-  home: "Where each personality type spends its time, added up since the start of this run (cats that have since died still count). Every few hours each cat marks the 20 px square it is in. Each square takes the collar color of the type marked there most, brighter where cats are more often and paler where types mix. A type that is outnumbered somewhere does not show there, and this is not one cat's home range.",
+    'This shows where cats have died during this run. Each cross is a death, colored by its cause, and small crosses are kittens. Neighbors are hidden while an overlay is on.',
+  home: "This shows where each personality type spends its time, added up since the start of this run (cats that have since died still count). Every few hours each cat marks the 20 px square it is in. Each square takes the collar color of the type marked there most, brighter where cats are more often and paler where types mix. A type that is outnumbered somewhere does not show there, and this is not one cat's home range.",
 };
 // Writes the note under the map. For the deaths overlay it also adds a color
 // key, one cross per cause, most common first, and refills the cause menu

@@ -62,7 +62,7 @@ errors from zero):
   share of adults with FeLV at the end is 0.9% (95% interval 0.7 to 1.2%), just under the range of 1 to
   8%. It was 1.2%, and the change, -0.2 ± 0.2 points, is within chance.
 
-**A bug, found but not fixed.** On Old city 1035 the page's check found one cat fewer than the
+**A bug, found but not fixed (#159).** On Old city 1035 the page's check found one cat fewer than the
 records add up to. A dog was chasing a cat when the cat was taken to the vet or clinic. The dog kept
 running to the place where the cat had been, and 20 ticks later (day 149) it "caught" the cat and
 killed it, although the cat was away (`find-missing-cat.txt`). A chase in `src/sim/step.js`

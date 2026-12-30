@@ -25,7 +25,7 @@ import { WEAN_A } from './disease-and-life-cycle.js';
 import { perchNear } from './knowledge.js';
 import { envOf } from './movement.js';
 
-// Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain or storm), then dry again.
+// Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain, or storm), then dry again.
 // Each spell's length is random (exponential), with a mean set by the Wetness slider and the season.
 // Default climate: wet spells average about half a day, dry spells about two days.
 // Tick counts here are ticks of a 600-tick day (clockTicks).
@@ -84,7 +84,7 @@ export const wetNow = () => (P.wx && S ? S.wet : 0);
 // cold: extra energy cats burn from cold, per tick of a 600-tick day; heat: how hot afternoons get; rain: tilt toward wet (+) or dry (-);
 // snow: 1 = snows when wet in winter, a fraction = only some winter storms are snow, 0 = never; breed: chance of a queen coming into heat;
 // mB/mD: mouse births and deaths; birds and rats: how many come and breed; torpor: how much raccoons and skunks hole up (used by wildlife);
-// pred: how hard foxes, coyotes and raptors hunt (higher while feeding young)
+// pred: how hard foxes, coyotes, and raptors hunt (higher while feeding young)
 /** @type {Record<string, Climate>} */
 export const CLIMS = {
   'New England': {
@@ -99,7 +99,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1, 0.5],
     torpor: [0.1, 0, 0, 0.8],
     pred: [1.3, 1.2, 0.9, 0.9],
-    note: 'Cold, snowy winters and warm summers; cats breed spring to early autumn.',
+    note: 'Winters are cold and snowy, and summers are warm. Cats breed from spring to early autumn.',
   },
   'Midwest': {
     cold: [0.004, 0, 0.007, 0.016],
@@ -113,7 +113,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1, 0.45],
     torpor: [0.15, 0, 0, 0.85],
     pred: [1.3, 1.2, 0.9, 0.9],
-    note: 'The coldest, windiest winters and the hottest summers, with heatwaves; cats breed spring to early autumn.',
+    note: 'Winters are cold and windy, and summers are hot, with heatwaves. Cats breed from spring to early autumn.',
   },
   'Mid-Atlantic': {
     cold: [0.002, 0, 0.004, 0.008],
@@ -127,7 +127,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1.05, 0.7],
     torpor: [0, 0, 0, 0.4],
     pred: [1.3, 1.2, 0.9, 0.95],
-    note: 'Mild to cold winters with occasional snow, hot humid summers; a longer breeding season.',
+    note: 'Winters are mild to cold with occasional snow, and summers are hot and humid. The breeding season is longer than farther north.',
   },
   'Mediterranean': {
     cold: [0, 0, 0.001, 0.004],
@@ -141,7 +141,7 @@ export const CLIMS = {
     rats: [1.3, 1.1, 1.1, 1],
     torpor: [0, 0, 0, 0],
     pred: [1.25, 1.15, 1, 1],
-    note: 'Mild wet winters with no snow and hot dry summers; cats breed nearly all year with a winter lull.',
+    note: 'Winters are mild and wet with no snow, and summers are hot and dry. Cats breed nearly all year, with a winter lull.',
   },
   'Pacific Northwest': {
     cold: [0.001, 0, 0.002, 0.005],
@@ -155,7 +155,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1.1, 0.8],
     torpor: [0, 0, 0, 0.3],
     pred: [1.3, 1.2, 0.95, 0.95],
-    note: 'Mild, long, very wet winters with only the odd snow, and dry, warm summers; mostly evergreen.',
+    note: 'Winters are long, mild, and very wet with only the odd snow, and summers are dry and warm. Most trees are evergreen.',
   },
   'Gulf South': {
     cold: [0, 0, 0, 0.002],
@@ -169,7 +169,7 @@ export const CLIMS = {
     rats: [1.3, 1.2, 1.2, 1.1],
     torpor: [0, 0, 0, 0],
     pred: [1.25, 1.15, 1, 1],
-    note: 'Hot, humid summers with thunderstorms and mild winters; cats breed almost all year.',
+    note: 'Summers are hot and humid with thunderstorms, and winters are mild. Cats breed almost all year.',
   },
   'Desert Southwest': {
     cold: [0, 0, 0, 0.003],
@@ -183,7 +183,7 @@ export const CLIMS = {
     rats: [1.2, 1, 1.1, 1],
     torpor: [0, 0, 0, 0.1],
     pred: [1.2, 1.1, 1, 1],
-    note: 'Very hot, dry summers with a short stormy monsoon and cool, dry winters; water is the hard part.',
+    note: 'Summers are very hot and dry with a short, stormy monsoon, and winters are cool and dry. Water is scarce.',
   },
 };
 /** @type {Record<string, string>} */
@@ -358,7 +358,7 @@ export const nearBuilt = (x, y, margin) => {
       return true;
   return false;
 };
-// wild ground: off roads and water, and in woods, meadow or crop, or
+// wild ground: off roads and water, and in woods, meadow, or crop, or
 // more than 90 px from buildings
 /**
  * @param {number} x
@@ -464,7 +464,7 @@ const seasNow = () =>
   P.seasons && S
     ? (Math.floor(S.tick / (P.slen * DAY)) + Math.max(0, SEAS.indexOf(P.season0))) % 4
     : -1;
-// seas() keeps its last answer the same way, until the tick, the colony or a
+// seas() keeps its last answer the same way, until the tick, the colony, or a
 // season setting changes (NOTES.md, 2026-12-21)
 /** @type {{ state?: State, tick?: number, on?: boolean, slen?: number, first?: string, season: number }} */
 const seasMemo = {

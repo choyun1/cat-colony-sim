@@ -27,7 +27,7 @@ import { updateInsp } from './inspect.js';
 // one row per day of colony counts, and the Stats and Reality check tables.
 // Each file is named <what>-map<seed>-day<day>.csv.
 
-// A CSV field: quoted when it holds a comma, quote or line break, with its
+// A CSV field: quoted when it holds a comma, quote, or line break, with its
 // quotes doubled.
 const csvQuote = v => {
     if (v == null) return '';
@@ -162,7 +162,7 @@ $('csvStats').onclick = () => {
     ),
   );
 };
-// ---------- play, speed and the animation loop ----------
+// ---------- play, speed, and the animation loop ----------
 $('play').onclick = () => {
   setRun(!run);
   $('play').textContent = run ? 'Pause' : 'Play';
@@ -261,7 +261,7 @@ function loop(now) {
     $('spdLag').textContent = lag ? 'running at ' + Math.max(1, Math.round(effAvg)) + '×' : '';
   }
   if (mapSeen) draw();
-  // panels, the inspector and the season's colors about 4 times a second
+  // panels, the inspector, and the season's colors about 4 times a second
   if (++frameCount % (eco ? 4 : 8) === 0) {
     ui();
     updateInsp();

@@ -17,7 +17,7 @@ import { openTabId } from './tabs.js';
 // that counts as plausible. Only the mammal and bird ranges are a study's own
 // (Loss et al. 2013, Table 1, US and European studies). The limits of the other
 // ranges are judgment calls with no source, wider than what was measured. Birds,
-// mammals and litters were tuned toward their figures (docs/SOURCES.md), so
+// mammals, and litters were tuned toward their figures (docs/SOURCES.md), so
 // those rows do not test the simulator. A value is null (shown as "Not enough
 // data yet") until the run has enough cases for it to mean something.
 //
@@ -27,7 +27,7 @@ export function realityRows() {
   const year = 4 * P.slen * DAY, // four seasons of P.slen days, in ticks
     cats = S.cats,
     catCount = cats.length || 1,
-    // kittens born here that grew up or died; those adopted, removed or gone
+    // kittens born here that grew up or died; those adopted, removed, or gone
     // before growing up are left out, since nobody knows how they would fare
     fates = kittenFates(),
     kittensWithFate = fates.grewUp + fates.died,

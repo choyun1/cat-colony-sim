@@ -47,7 +47,7 @@ export const cssColor = (color, alpha) => {
 const AUTUMN_LEAF_COLORS = ['#d08a2e', '#c0482b', '#e0b13a', '#b3652a'];
 // everything paintGround needs for this moment in the year (null with seasons off: the original fixed colors)
 // From the climate's look (lookOf, season-looks.js: key frames over the
-// year for grass color, leaf density, autumn color and so on), at this point
+// year for grass color, leaf density, autumn color, and so on), at this point
 // of the year (0 to 1). The returned fields:
 //   yp: point of the year; L: the climate's look; den: leaf density of
 //   trees and hedges (0 bare, 1 full); aut: how far leaves have turned (0 to
@@ -118,7 +118,7 @@ const SPRING_SPREAD = 4.0 / 365,
   FULL_LEAF_FROM = 0.25,
   FULL_LEAF_TO = 0.45,
   BARE = 0.94;
-// The season's look for one tree, which buds, turns and drops its leaves a
+// The season's look for one tree, which buds, turns, and drops its leaves a
 // little before or after its neighbors, by the same amount every year. u and
 // v (0 to 1) are the tree's own two random numbers.
 export function treeLook(seasonNow, u, v) {

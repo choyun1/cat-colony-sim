@@ -37,7 +37,7 @@ $('dash').addEventListener('pointerleave', () => ($('tip').hidden = true));
 export const chartIsPointedAt = () => !!$('dash').querySelector('svg:hover, [data-tip]:hover');
 
 // ---------- chart shapes ----------
-// The smallest round step (1, 2 or 5 times a power of ten) that splits range
+// The smallest round step (1, 2, or 5 times a power of ten) that splits range
 // into at most maxSteps.
 function roundStep(range, maxSteps) {
   const power = 10 ** Math.floor(Math.log10(Math.max(1, range / maxSteps)));
@@ -194,7 +194,7 @@ const count = test => S.cats.filter(test).length;
 const isThin = cat => (cat.bc ?? 1) < 0.6;
 const LEFT_ALIVE = { Adopted: 'Adopted', Dispersed: 'Left the area', Removed: 'Animal control' };
 
-// A number tile: a name, today's value and a small line of it over the days.
+// A number tile: a name, today's value, and a small line of it over the days.
 function tile(host, name, value, valueOfDay, days) {
   host.innerHTML = `<h3>${name}</h3><b>${value}</b><div></div>`;
   timeChart(
@@ -350,7 +350,7 @@ function activities(host) {
   host.innerHTML = countBars(Object.entries(groups), BLUE);
 }
 // Deaths by cause in the period shown, adults and kittens, most common
-// first. Cats adopted, gone or removed by animal control are not deaths.
+// first. Cats adopted, gone, or removed by animal control are not deaths.
 function deathCauses(host) {
   const causes = {};
   for (const cat of S.arch.values()) {
@@ -529,26 +529,41 @@ const VIEWS = {
     [
       8,
       'Cats by personality',
-      'How many cats of each type live here, day by day',
+      'The bands show how many cats of each type live here, day by day.',
       catsByPersonality,
     ],
-    [4, "Every cat's condition right now", 'One dot per cat; small dots are kittens', conditions],
+    [
+      4,
+      "Every cat's condition right now",
+      'Each dot is a cat, and the small dots are kittens.',
+      conditions,
+    ],
     [
       8,
       'Where cats come from and where they go',
-      'Cats that joined and left; the difference is the change in the colony',
+      'The bars count the cats that joined and left. The difference is the change in the colony.',
       comingsAndGoings,
     ],
-    [4, 'What they are doing', 'Cats at this moment', activities],
+    [
+      4,
+      'What they are doing',
+      'The bars count the cats doing each thing at this moment.',
+      activities,
+    ],
   ],
   'life-and-death': [
-    [6, 'Why cats died', 'Adults and kittens, by cause', deathCauses],
-    [6, 'Adults and kittens', 'Living cats, day by day', adultsAndKittens],
-    [4, 'Health problems now', 'Cats with each one; a cat can have several', healthProblems],
+    [6, 'Why cats died', 'The bars count the deaths of adults and kittens by cause.', deathCauses],
+    [6, 'Adults and kittens', 'The lines show the living cats, day by day.', adultsAndKittens],
+    [
+      4,
+      'Health problems now',
+      'The bars count the cats with each problem. A cat can have several.',
+      healthProblems,
+    ],
     [
       4,
       'Body condition now',
-      'Cats by how full their reserves are (100% is a healthy adult)',
+      'The bars group the cats by how full their reserves are (100% is a healthy adult).',
       host =>
         histogram(host, cat => cat.bc ?? 1, [
           ['Under 40%', -Infinity, 0.4],
@@ -561,7 +576,7 @@ const VIEWS = {
     [
       4,
       'Ages now',
-      'Living cats, in simulated years',
+      'The bars group the living cats by age in simulated years.',
       host =>
         histogram(host, cat => cat.age / YEAR, [
           ['Under 6 months', -Infinity, 0.5],
@@ -576,13 +591,13 @@ const VIEWS = {
     [
       6,
       'Mice on the map',
-      'Living mice, day by day',
+      'The line shows the living mice, day by day.',
       host => lineOverDays(host, 'Mice', 'mice', BLUE),
     ],
     [
       6,
       'Prey caught by cats',
-      'Whole run',
+      'The bars count the prey caught over the whole run.',
       host =>
         (host.innerHTML = countBars(
           [
@@ -594,11 +609,11 @@ const VIEWS = {
           BLUE,
         )),
     ],
-    [4, 'Other animals about now', 'Counts on the map', otherAnimals],
+    [4, 'Other animals about now', 'The bars count the animals on the map.', otherAnimals],
     [
       8,
       'Starving cats',
-      'Cats out of energy and living off their reserves, day by day',
+      'The line shows the cats that are out of energy and living off their reserves, day by day.',
       host => lineOverDays(host, 'Starving', 'starving', ORANGE),
     ],
   ],
@@ -606,28 +621,28 @@ const VIEWS = {
     [
       6,
       'Personality of adults over time',
-      'Average trait, from 0 to 100%',
+      'The lines show the average of each trait, from 0 to 100%.',
       personality,
-      'Traits are inherited, so adoption, cars, coyotes, fights and early handling shift them over generations.',
+      'Traits are inherited, so adoption, cars, coyotes, fights, and early handling shift them over generations.',
     ],
     [
       6,
       'Energy burned in fights',
-      'What fight losers paid, as a share of the food contested, per day',
+      'The line shows what fight losers paid each day, as a share of the food contested.',
       fightLosses,
       'It can pass 100% when several losers each pay the full cost; the chart stops there. The one-prize theory says 50% for two cats, rising to 58% for a big crowd.',
     ],
     [
       6,
       'Stress',
-      'Average of all weaned cats, from 0 (fully relaxed) to 100, day by day',
+      'The line shows the average of all weaned cats, from 0 (fully relaxed) to 100, day by day.',
       host => lineOverDays(host, 'Average stress', 'stress', ORANGE),
-      'With nothing happening it settles at 25. From 20 up, the more stressed a cat is, the more it hides, the less it plays and the longer it puts off eating, in full from 70.',
+      'With nothing happening it settles at 25. From 20 up, the more stressed a cat is, the more it hides, the less it plays, and the longer it puts off eating, in full from 70.',
     ],
     [
       6,
       'Stress now',
-      'Weaned cats by stress level',
+      'The bars group the weaned cats by stress level.',
       host =>
         histogram(host, cat => (cat.age >= WEAN_A ? cat.stress.level : -1), [
           ['0 to 20, relaxed', 0, 20],
@@ -637,12 +652,22 @@ const VIEWS = {
           ['75 and up', 75, Infinity],
         ]),
     ],
-    [4, 'Top of the hierarchy', "Rank score; bars wear the cat's collar color", topCats],
-    [4, 'How contests end', 'Meals wanted by two or more cats, whole run', contestEnds],
+    [
+      4,
+      'Top of the hierarchy',
+      "The bars show the highest rank scores, in each cat's collar color.",
+      topCats,
+    ],
+    [
+      4,
+      'How contests end',
+      'The top bar covers the meals that two or more cats wanted, over the whole run.',
+      contestEnds,
+    ],
     [
       4,
       'Social life',
-      'Times so far, whole run',
+      'The bars count how often each thing has happened over the whole run.',
       host =>
         (host.innerHTML = countBars(
           [
@@ -659,14 +684,14 @@ const VIEWS = {
     [
       6,
       'Adults neutered',
-      'Share of adults, day by day',
+      'The line shows the share of adults that are neutered, day by day.',
       neuteredShare,
-      'Field studies suggest colonies shrink only once roughly three quarters of the adults are neutered.',
+      'One model suggests that a colony shrinks only once roughly three quarters of its adults are neutered. Later authors dispute it.',
     ],
     [
       6,
       'What people did',
-      'Whole run',
+      'The bars count the cats over the whole run.',
       host =>
         (host.innerHTML = countBars(
           [
@@ -681,7 +706,7 @@ const VIEWS = {
     [
       6,
       'Neighbor complaints',
-      'By reason, whole run',
+      'The bars count the complaints by reason over the whole run.',
       host =>
         (host.innerHTML = countBars(
           [
@@ -694,7 +719,12 @@ const VIEWS = {
           'No complaints yet.',
         )),
     ],
-    [6, 'Caretaker rounds', 'Days done and skipped, whole run', caretakerRounds],
+    [
+      6,
+      'Caretaker rounds',
+      'The bars count the days each caretaker did or skipped the rounds, over the whole run.',
+      caretakerRounds,
+    ],
   ],
 };
 let drawCards = [];

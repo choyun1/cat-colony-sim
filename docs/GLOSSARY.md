@@ -1,7 +1,7 @@
 # Glossary of short names
 
 The simulator keeps a few short names that the whole code, the batch output,
-the CSV export, `results/exp5` and the notes all use (design note
+the CSV export, `results/exp5`, and the notes all use (design note
 `docs/design/refactor-and-pages.md`, decision 5, option C). This page says
 what each one means and, where it has one, its unit. Unclear function and
 local names are renamed in the code instead.
@@ -84,7 +84,7 @@ Each cat's traits `c.tr` are drawn from its genes `c.G` (heritability 0.45,
 | `rain` | Wetness | 0 to 1 |
 | `slen` | Season length | days |
 | `rate` | Adoptions, visits per week | |
-| `tnr`, `tnrMode` | TNR program: traps set per week per colony; Off, Steady or Campaign | traps per week |
+| `tnr`, `tnrMode` | TNR program: traps set per week per colony; Off, Steady, or Campaign | traps per week |
 | `tgt` | Campaign target, share of adults neutered | 0 to 1 |
 | `imm` | Newcomers per week | cats per week |
 | `dump` | Abandoned pets per season, per colony | cats |
@@ -95,7 +95,7 @@ Each cat's traits `c.tr` are drawn from its genes `c.G` (heritability 0.45,
 
 ## A cat (`c`, made by `newCat` in `sim/cats.js`)
 
-The names met most often. Every field of a cat, a bowl and a caretaker, with
+The names met most often. Every field of a cat, a bowl, and a caretaker, with
 its type and meaning, is in `src/sim/types.js`.
 
 | Name | Meaning | Unit |

@@ -29,7 +29,7 @@ export const escapeHtml = v =>
     /[&<>"']/g,
     ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
   );
-// What the cat is doing, in words: nest, sleep and perch first, then
+// What the cat is doing, in words: nest, sleep, and perch first, then
 // fleeing (c.fl), then what its current target is (c.tgt.k).
 function activityText(c) {
   if (c.nest) return 'In the nest';
@@ -286,7 +286,7 @@ document.addEventListener('keydown', e => {
 });
 // ---------- info card for anything that isn't a cat ----------
 // A small card beside a clicked neighbor, body, leftover, wild animal,
-// person or prey animal: a title, what it is doing, and a line on what it
+// person, or prey animal: a title, what it is doing, and a line on what it
 // does in the sim. INFO is { k: kind of thing, o: the thing } or null.
 export let INFO = null;
 // setters for INFO,
@@ -297,17 +297,23 @@ export function setINFO(value) {
 const WILDLIFE_INFO = {
   raccoon: [
     'Raccoon',
-    "Bowl raider. Comes out at dusk from the woods or the scraps, eats cat food until full, and fights a cat that won't give way; kittens can die.",
+    "A raccoon raids the bowls. It comes out at dusk from the woods or the scraps, eats cat food until it is full, and fights a cat that won't give way. Kittens can die.",
   ],
-  opossum: ['Opossum', 'Bowl raider. Slow and mild: eats cat food at night and gives way to cats.'],
-  skunk: ['Skunk', "Bowl raider. Eats cat food at night and sprays a cat that won't give way."],
+  opossum: [
+    'Opossum',
+    'An opossum raids the bowls. It is slow and mild, eats cat food at night, and gives way to cats.',
+  ],
+  skunk: [
+    'Skunk',
+    "A skunk raids the bowls. It eats cat food at night and sprays a cat that won't give way.",
+  ],
   fox: [
     'Red fox',
-    'Hunts mice, young rats and kittens at night, an unguarded nest included, and backs off from a bold adult cat.',
+    'A fox hunts mice, young rats, and kittens at night, also in an unguarded nest, and backs off from a bold adult cat.',
   ],
   dog: [
     'Stray dog',
-    "Lives on the streets. Chases cats; one that can't reach cover in time can be killed.",
+    "This dog lives on the streets and chases cats. One that can't reach cover in time can be killed.",
   ],
 };
 // The card's three lines [title, status, description] for one thing.
@@ -338,7 +344,7 @@ function infoText(kind, thing) {
         Math.round(100 * Math.min(annoyance, 1)) +
         '% of the way to complaining' +
         (topCount > 2 ? ', mostly about ' + COMPLAINT_CAUSES[cause] : '') +
-        (thing.grudge > 0.1 ? '. Holds a grudge from past trouble.' : '.'),
+        (thing.grudge > 0.1 ? '. This neighbor holds a grudge from past trouble.' : '.'),
     ];
   }
   if (kind === 'left')
@@ -347,7 +353,7 @@ function infoText(kind, thing) {
       'killed ' +
         (S.tick - thing.t < DAY / 4 ? 'just now' : 'earlier today') +
         ' by a cat that was already full',
-      'Rats, raccoons, opossums, foxes and coyotes will find it before it spoils.',
+      'Rats, raccoons, opossums, foxes, and coyotes will find it before it spoils.',
     ];
   if (kind === 'body') {
     const record = S.arch && S.arch.get(thing.id),
@@ -361,10 +367,10 @@ function infoText(kind, thing) {
         Math.round((100 * thing.food) / (thing.kit ? 6 : 22)) +
         '% left',
       thing.spot === 'road'
-        ? 'On the road: road crews or animal control usually collect it within a day, sooner in town.'
+        ? 'It lies on the road, where road crews or animal control usually collect it within a day, sooner in town.'
         : thing.spot === 'yard'
-          ? 'In the open near buildings: someone may report it, or a caretaker may bury it.'
-          : 'Hidden in cover: likely left to scavengers and decay.',
+          ? 'It lies in the open near buildings. Someone may report it, or a caretaker may bury it.'
+          : 'It lies hidden in cover and will likely be left to scavengers and decay.',
     ];
   }
   if (kind === 'wild') {
@@ -413,7 +419,7 @@ function infoText(kind, thing) {
       thing.need > 0
         ? 'Hunting: wants ' + thing.need + ' more meal' + (thing.need > 1 ? 's' : '') + ' tonight'
         : 'Heading back to the den',
-      'Comes out of the woods at night, mostly hunting mice; it also takes kittens, and sometimes an adult cat caught in the open. Coyotes here have taken ' +
+      'A coyote comes out of the woods at night, mostly to hunt mice. It also takes kittens, and sometimes an adult cat caught in the open. Coyotes here have taken ' +
         (S.coyMice || 0) +
         ' mice and rats so far.',
     ];
@@ -424,7 +430,7 @@ function infoText(kind, thing) {
         (thing.ti + 1) +
         ' · ' +
         (thing.wait > 0 ? 'waiting at a bowl, hand-feeding' : 'on the feeding round'),
-      'Fills the bowls each day and gets to know individual cats; see the Caretakers cards below the map.',
+      'A caretaker fills the bowls each day and gets to know individual cats. The Caretakers cards below the map say more.',
     ];
   if (kind === 'hum')
     return [
@@ -438,7 +444,7 @@ function infoText(kind, thing) {
         : thing.arriving
           ? 'Walking in from the road'
           : 'Looking for a cat to take home',
-      'Comes by day, looks around for about 4 hours, is gone by dark, and may take home one cat it can get near, favoring tame cats and the chosen preference. The less tame the cat, the more often the adopter decides against it.',
+      'An adopter comes by day, looks around for about 4 hours, and is gone by dark. Adopters may take home one cat they can get near, and they favor tame cats and the chosen preference. The less tame the cat, the more often the adopter decides against it.',
     ];
   if (kind === 'walk')
     return [
@@ -450,7 +456,7 @@ function infoText(kind, thing) {
     return [
       thing.big ? 'Rat (grown)' : 'Rat (young)',
       thing.hid ? 'In its burrow' : thing.run ? 'Running for home' : 'Foraging',
-      'Lives around trash, sheds and the cat bowls, eats cat food at night and kills newborn kittens left alone. Grown rats bite back; few cats take them on.',
+      'Rats live around trash, sheds, and the cat bowls, eat cat food at night, and kill newborn kittens left alone. Grown rats bite back, and few cats take them on.',
     ];
   if (thing.rabbit)
     return [
@@ -459,14 +465,14 @@ function infoText(kind, thing) {
         : 'Rabbit (young, about ' + Math.round(thing.weight / 10) * 10 + ' g)',
       thing.run ? 'Dashing for cover' : thing.nest ? 'Sitting tight in cover' : 'Grazing',
       thing.grown
-        ? 'Rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it; only a strong, skilled cat tries, and it nearly always gets away.'
-        : 'Not long out of the nest. Cats, foxes, coyotes, hawks and owls all take young rabbits; one is worth 4 to 11 mice to a cat.',
+        ? 'A grown rabbit rests in cover by day and grazes from dusk to dawn. Foxes and coyotes hunt it. Only a strong, skilled cat tries, and it nearly always gets away.'
+        : 'This rabbit is not long out of the nest. Cats, foxes, coyotes, hawks, and owls all take young rabbits. One is worth 4 to 11 mice to a cat.',
     ];
   if (thing.bird)
     return [
       'Bird',
       'Visiting to peck around',
-      'Flies in by day and leaves; spots a running cat from far off, so cats have to creep up.',
+      'Birds fly in by day and leave again. They spot a running cat from far off, so cats have to creep up.',
     ];
   return [
     'Mouse',
@@ -475,7 +481,7 @@ function infoText(kind, thing) {
       : thing.run
         ? 'Bolting'
         : 'Foraging' + ((thing.fear || 0) > 0.4 ? ', jumpy' : ''),
-    'Breeds in the fields, meadow, hedges and woods. Hunted by cats, foxes, coyotes, owls and hawks.',
+    'Mice breed in the fields, meadow, hedges, and woods. Cats, foxes, coyotes, owls, and hawks hunt them.',
   ];
 }
 // Shows the info card for INFO next to the thing, kept inside the map. A
