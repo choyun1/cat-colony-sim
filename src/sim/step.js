@@ -2382,6 +2382,31 @@ const CARER_WALK = 6, // px a tick
   TRUST_IN_VIEW = 0.025, // trust gained by a cat that comes within 250 px, once a round
   TRUST_CLOSE = 0.07, // the same within 80 px, on top
   TRUST_TREAT = 0.04; // and for each treat
+// How many counts of handling a caretaker near a kitten gives it per check
+// (see handlingNear). Anyone else gives 1. A caretaker walks 2.5 times as
+// fast and waits a third as long as before 2026-12-22, so each check with
+// one near stands for about 3 checks of the older, slower round
+// (notes/2026-12-30-kittens-grow-up-tame.md).
+const CARER_HANDLING = 3;
+// The counts of handling a kitten gets from the people near it now: a
+// caretaker or adopter within 70 px, or, once it is out of the nest, a
+// passer-by within 50 px. Several people together count as the one who gives
+// the most.
+/** @param {Cat} kitten */
+function handlingNear(kitten) {
+  let counts = 0;
+  for (const person of S.hum) {
+    if (Math.hypot(person.x - kitten.x, person.y - kitten.y) >= 70) continue;
+    if (person.kind === 'care') return CARER_HANDLING;
+    counts = 1;
+  }
+  if (counts || kitten.nest || !S.walk) return counts;
+  return S.walk.some(
+    (/** @type {Person} */ walker) => Math.hypot(walker.x - kitten.x, walker.y - kitten.y) < 50,
+  )
+    ? 1
+    : 0;
+}
 // Adopters' visits: times as shares of a day, walking pace in px a tick. The 4-hour look is a compromise between a real visit (an hour or
 // two) and one long enough to see and to stroll past a few cats at this
 // scale; it is a guess, not from a source.
@@ -3544,28 +3569,14 @@ function kittenStages(c) {
     c.v = 0;
     c.E += 0.025 * TICK_SCALE;
     c.sp = 0.5;
-    if (
-      (S.tick + c.id) % 10 === 0 &&
-      S.hum.some(person => Math.hypot(person.x - c.x, person.y - c.y) < 70)
-    )
-      c.hc = (c.hc || 0) + 1;
+    if ((S.tick + c.id) % 10 === 0) c.hc = (c.hc || 0) + handlingNear(c);
     // a newborn that goes unfed for long can't keep itself warm and fades fast
     if (S.tick - c.fedT > clockTicks(650)) c.E -= 0.08 * TICK_SCALE;
     return true;
   }
-  if (
-    c.age < WEAN_A &&
-    (S.tick + c.id) % 10 === 0 &&
-    (S.hum.some(person => Math.hypot(person.x - c.x, person.y - c.y) < 70) ||
-      (S.walk &&
-        S.walk.some(
-          (/** @type {Person} */ walker) => Math.hypot(walker.x - c.x, walker.y - c.y) < 50,
-        )))
-  )
-    c.hc = (c.hc || 0) + 1;
+  if (c.age < WEAN_A && (S.tick + c.id) % 10 === 0) c.hc = (c.hc || 0) + handlingNear(c);
   // At weaning, handling makes a kitten tamer: up to +0.3, full at 40
-  // counts of handling (one per 10 ticks with people within 70 px or a
-  // passer-by within 50 px).
+  // counts of handling (handlingNear, checked every 10 ticks).
   if (c.age === WEAN_A && c.hc) {
     const tameBoost = 0.3 * Math.min(1, c.hc / 40);
     c.tr.tame = clamp(c.tr.tame + tameBoost, 0, 1);

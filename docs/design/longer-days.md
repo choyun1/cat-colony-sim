@@ -254,6 +254,10 @@ Scripts: `results/design-note-reviews-2026-12-30/longer-days/`.
    from 31.2 to 24.4 per 100 born (-6.8 ± 1.8, 32 maps). Before the longer day it was 27.5. The
    cause is read from the code; no fix was tried. Average tameness did not clearly change (-0.006 ±
    0.021). This is a problem in the sim, for Cho to decide.
+   What came of it (2026-12-30): a caretaker near a kitten now counts 3 times. A test with the slow rounds put
+   back confirmed the cause; most of the lost contact was from walking faster, not from the shorter wait. Kittens that
+   grew up tamer went from 29.5 to 39.5 per 100 born (+10.0 ± 1.7, 32 maps). See
+   `notes/2026-12-30-kittens-grow-up-tame.md`.
 2. **The search for missed clock numbers could not find this kind of miss.** It doubled every plain
    "every N ticks" check, so a daily check that was never converted looked the same as a converted
    one. Some were missed and fixed later (`notes/NOTES.md`, "a day is 1,200 ticks").
