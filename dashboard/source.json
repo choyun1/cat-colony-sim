@@ -1,8 +1,8 @@
 {
-  "batch": "results/default-200-maps-2026-12-30/runs.jsonl.gz",
-  "simulator": "7608b53",
+  "batch": "results/default-200-maps-2026-12-30-gradual-stress/runs.jsonl.gz",
+  "simulator": "3f06f86",
   "date": "2026-12-30",
-  "countedTwice": [
-    { "land": "Suburban edge", "seed": 1041, "deaths": 1, "why": "a cat starved on the tick it was taken to the vet (notes/2026-12-30-200-map-rerun.md)" }
+  "notCounted": [
+    { "land": "Old city", "seed": 1035, "deaths": 1, "why": "a dog killed a cat that was already away at the vet or clinic (notes/2026-12-30-200-map-rerun-gradual-stress.md)" }
   ]
 }
