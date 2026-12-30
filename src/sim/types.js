@@ -752,8 +752,8 @@
  * @property {number} emi 1 if it leaves because of hunger or harassment
  *
  * People
- * @property {number} hc how often people came near while it was a kitten,
- *   checked every 10 ticks; makes it tamer
+ * @property {number} hc counts of handling as a kitten (handlingNear in
+ *   step.js, checked every 10 ticks); makes it tamer
  * @property {boolean} held away at the vet or for neutering (in S.held)
  * @property {Trap | null} inTrap trap it is caught in
  * @property {boolean} trapShy has been trapped, so avoids traps
