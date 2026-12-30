@@ -1,16 +1,19 @@
 # A stress level for cats
 
-Status: waiting for Cho's answers. The simulator is unchanged, and no simulation was run for
-this note. Written with AI help and under review.
+Status: Cho approved step 1, the level and its bar (2026-12-30). Later that day he asked for a
+resting level that stress can sink below, and for a check on whether grooming calms cats; both
+are in decision 3. Step 2, the effects, waits for his go. Written with AI help and under review.
 
 ## In short
 
 A selected cat has four bars, and all are physical. This note proposes a fifth, **stress**,
-from 0 (calm) to 100.
+from 0 (fully relaxed) to 100.
 
 - **It rises** when a cat is chased, loses a fight, is trapped, arrives somewhere new or has
   to rest among cats that are not its friends. Cautious cats react more.
-- **It falls** with time, about three times faster while the cat rests out of sight.
+- **It settles at a resting level of 25**, not at 0, about three times faster while the cat rests
+  out of sight.
+- **It sinks below 25** in relaxed surroundings: resting out of sight, or beside a friend.
 - **It changes three things**: a stressed cat keeps to cover and stops playing, a stressed cat
   that is well fed puts off eating, and a stressed cat catches cat flu more easily.
 - **It does not change** leaving, fighting or breeding.
@@ -25,10 +28,13 @@ we can see whether the numbers look right. Then the three effects, tested on 32 
 ## Terms
 
 - **Points**: stress runs from 0 to 100 points. A cat is **stressed** at 50 or more.
-- **Halving time**: how long stress takes to fall by half when nothing new happens.
+- **Resting level**: where stress settles when nothing happens, 25 points.
+- **Ease**: how far relaxed surroundings pull a cat below the resting level, in points.
+- **Halving time**: how long the stress above the resting level takes to fall by half when nothing
+  new happens.
 - **Adult-day**: one adult cat living for one day.
 - **Cat Stress Score**: a scale that observers use to rate a cat's posture and behavior, from
-  relaxed to terrified.
+  1 (fully relaxed) to 7 (terrorized).
 - **Cortisol**: a hormone that rises with stress, measured in blood, urine, droppings or hair.
 - **±**: standard error over maps. Differences are paired by map.
 
@@ -72,6 +78,19 @@ A chase by a coyote leaves no trace once it is over: the cat can go straight bac
 | In boarding, stress fell most in the first days. About a third of cats were still tense in week 2 (140 cats) | [Kessler & Turner 1997](https://doi.org/10.1017/s0962728600019837) | abstract |
 | In three groups of five cats, those with more cortisol had less contact with the others. This does not show which causes which | [Koyasu et al. 2022](https://doi.org/10.1371/journal.pone.0269589) | abstract |
 
+| Settled shelter cats did not reach the bottom of the scale: they averaged 2.6 of 7, between "weakly relaxed" and "weakly tense", and stayed there. Daily averages ran from 1.8 to 3.5 (45 cats) | Kessler & Turner 1997 | table 2, results and discussion |
+
+### Does grooming calm a cat?
+
+No study was found that measured it, and what exists leans against it.
+
+| Finding | Source | What was read |
+|---|---|---|
+| Between cats, 35% of grooming sessions had aggression in them, mostly by the groomer after grooming. Groomers often groomed themselves afterward. The author tested the idea that being groomed calms a cat and concluded that the data speak for redirected aggression instead (83 sessions, 25 neutered cats living indoors) | [van den Bos 1998a](https://doi.org/10.1007/bf02896348) | abstract and discussion |
+| Cats groomed themselves more in the first minute after a conflict, so self-grooming is a sign of stress. It does not show that it helps | [van den Bos 1998b](https://doi.org/10.1016/s0168-1591(98)00147-6) | a search summary only |
+| Macaques scratched and groomed themselves less after grooming each other, both giver and receiver | [Yates et al. 2022](https://doi.org/10.1016/j.beproc.2022.104740) | abstract |
+| Being stroked by a person helped anxious shelter cats | Gourkow et al. 2014, below | abstract |
+
 ### What stress does
 
 | Finding | Source | What was read |
@@ -97,18 +116,19 @@ smaller. I found no study of how often a colony cat is stressed.
 Recommendation: **A**. Hunger, thirst and illness have their own bars or labels and already
 change behavior, so adding them would count them twice and make this bar copy the others.
 
-All points are guesses. Only the ideas behind them have a source.
+All points are guesses. Only the ideas behind them have a source. They were cut to about three
+quarters when the resting level came in, because the room above it is 75 points and not 100.
 
 | Event | Points | Support |
 |---|---|---|
-| Caught in a trap, or taken to the vet | +40 | handling, Carlstead 1993 |
-| Chased by a dog or coyote | +30 | no study of cats and predators found |
-| Lost a fight | +25 | fighting and cortisol go together, Finkler & Terkel 2010 |
-| Its best friend died or left | +15 | weak: owners' reports, Greene & Vonk 2024 |
-| Backed down over food | +5 | as for fights |
-| Ran from a person (shy cats) | +5 | cats not used to people, Kessler & Turner 1999a |
+| Caught in a trap, or taken to the vet | +30 | handling, Carlstead 1993 |
+| Chased by a dog or coyote | +22 | no study of cats and predators found |
+| Lost a fight | +18 | fighting and cortisol go together, Finkler & Terkel 2010 |
+| Its best friend died or left | +11 | weak: owners' reports, Greene & Vonk 2024 |
+| Backed down over food | +4 | as for fights |
+| Ran from a person (shy cats) | +4 | cats not used to people, Kessler & Turner 1999a |
 | New to the map | starts at 60 | shelter and boarding arrivals |
-| Resting within 30 px of cats that are not friends | up to +20 a day for an unsociable cat, near 0 for a sociable one | Kessler & Turner 1999a; the pet studies found no effect of numbers alone |
+| Resting within 30 px of cats that are not friends | up to +15 a day for an unsociable cat, near 0 for a sociable one | Kessler & Turner 1999a; the pet studies found no effect of numbers alone |
 
 The same kind of event counts at most once in 6 hours, so one long chase is one event. Kittens
 get a level once they are weaned.
@@ -119,28 +139,55 @@ get a level once they are weaned.
   how far away a cat reacts to danger.
 - B. The same for every cat.
 
-Recommendation: **A**. The match between caution and stress is a guess. For a chase (+30):
+Recommendation: **A**. The match between caution and stress is a guess. For a chase (+22):
 
 | Type | Caution | Points |
 |---|---|---|
-| Gremlin | 0.08 | 17 |
-| Bold | 0.30 | 24 |
-| Mellow | 0.50 | 30 |
-| Hider | 0.95 | 44 |
+| Gremlin | 0.08 | 13 |
+| Bold | 0.30 | 18 |
+| Mellow | 0.50 | 22 |
+| Hider | 0.95 | 32 |
 
-### 3. How it falls
+### 3. Where it settles, and how it falls
 
-- **A. By half every 3 days, or every day while the cat rests under cover.**
+**The resting level: 25.** The Cat Stress Score gives an anchor. Setting its 1 to 0 points and its 7
+to 100, settled shelter cats at 2.6 come to 27 points, rounded here to 25. Their daily range of 1.8
+to 3.5 is 13 to 42 points. "Very tense", 4 on that scale, is 50 points, where a cat counts as
+stressed.
+
+**Below it, in relaxed surroundings.** Each hour of rest pulls the level down:
+
+| Surroundings | Pull below 25 | Support |
+|---|---|---|
+| Resting out of sight | up to 15 | hiding boxes, Kry & Casey 2007 |
+| Resting beside a friend or family | up to 10 | weak: Koyasu 2022, three small groups |
+| Cats that are not friends close by | takes away up to all of it, most for unsociable cats | Kessler & Turner 1999a |
+
+A cat that did both all day would reach 0. Cats rest for about two thirds of the day, so one that
+always rests hidden and beside a friend settles near 8, and one that rests alone and hidden near
+15. The pull builds up and wears off by half in a day. The sizes are guesses, set so that calm cats
+land near the calm end of the shelter range (13).
+
+**Grooming has no pull of its own.** No study was found that measured it in cats, and the closest
+one argues against it. Friends that groom each other are resting side by side, so they already
+get the friend's pull. Self-grooming after a fright is already in the simulator, as a sign of
+stress. If Cho wants it anyway, a few points for being groomed by a friend is a small addition,
+marked as a guess.
+
+**The fall from above.**
+
+- **A. The part above 25 falls by half every 3 days, or every day while the cat rests under cover.**
 - B. As A, and faster beside a friend too.
 - C. At one speed everywhere.
 
 Recommendation: **A**. In van der Leij's shelter, cats settled in 9 days without a hiding box.
 Three halvings of 3 days are 9 days and leave 12%. With a box they needed 2 days, which would be
-even faster than 1 day per halving. For B, the only support is Koyasu's three small groups.
+even faster than 1 day per halving. For B, the friend's pull above already covers it.
 
-**Example.** A Mellow cat at 0 is chased by a dog and jumps to 30. If it rests under cover for
-half of each day, it is at 19 a day later, 12 after two days and 7 or 8 after three. Two chases
-a day apart take it to 49, just under stressed.
+**Example.** A Mellow cat at 25 is chased by a dog and jumps to 47. If it rests under cover for
+half of each day, the 22 points above its resting level are 14 a day later, 9 after two days and
+5 or 6 after three. The cover also pulls it down by up to 7, so it is back at about 25 after
+three days. Two chases a day apart take it to nearly 60, which is stressed.
 
 ### 4. What stress changes
 
@@ -187,6 +234,8 @@ match, which proves that it moved nothing.
 
 ## What levels to expect
 
+**Made before the resting level, with the larger points.** Step 1's measured levels replace it.
+
 A hand estimate from the newest 32-map test (`results/four-bowls-industrial-2026-12-29`, 6 years,
 579,000 adult-days), not a simulation. It assumes average caution, half of each day under cover
 (so stress halves about every day and a half) and 5 points for each of about 0.3 times a day that
@@ -206,7 +255,7 @@ contests but not who backed down.
 - **The suburban figure is probably too high.** A cat that dodges in and out of cover counts as
   several escapes, which the 6-hour rule would merge. Escapes also include cats that are not
   adults yet.
-- **The aim** is an average of about 10 to 30, with most cats calm on most days. If step 1 shows
+- **The aim** is an average of about 20 to 40, with most cats under 50 on most days. If step 1 shows
   much more, the points come down before step 2.
 
 ## How it would be tested
