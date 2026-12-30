@@ -1897,7 +1897,11 @@ function checkTraps() {
   // held cats are off the map; after 0.6 of a day they go back where they
   // were caught with at least 50 energy
   if (S.held.length) {
-    S.cats = S.cats.filter(cat => !cat.held);
+    // A cat can still die between being taken and leaving the map. It does
+    // not come back then: recordDeaths counts it once, at its death
+    // (notes/2026-12-30-deaths-counted-twice.md).
+    S.held = S.held.filter(stay => !stay.c.dead);
+    S.cats = S.cats.filter(cat => !cat.held || cat.dead);
     for (const stay of S.held)
       if (S.tick >= stay.until) {
         const cat = stay.c;
