@@ -283,7 +283,7 @@ baseline.
 ## What came of it
 
 **2026-12-30:** Cho approved step 1, and asked for a resting level that stress can go below and
-a check on grooming (PR 129). Step 1 moved nothing else. Over 32 maps x 6 years the average is
+a check on grooming (PR 131). Step 1 moved nothing else. Over 32 maps x 6 years the average is
 33.7 ± 0.9: Farmstead 30.7, Old city 33.3, Industrial lot 33.7, Suburban edge 37.0. Cats spend
 12% of their time at 50 or more and 10% under 20. Resting among cats that are not friends adds
 the most, not chases as estimated above. See `notes/2026-12-30-stress-level.md`.
