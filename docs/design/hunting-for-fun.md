@@ -43,6 +43,8 @@ Fed cats make 23% of mammal kills and 21% of bird kills.
 | 44% of 55 pet cats hunted. Those that caught prey took 2.4 a week, about 125 a year, reptiles and insects included. 49% was left where it was caught and 28% eaten | [Loyd et al. 2013](https://digitalcommons.unl.edu/bioscifacpub/618) | summary of the abstract |
 | 24 of 29 fed colony cats hunted and 18 caught prey: 6.15 kills a day each, mostly insects | [Hernandez et al. 2018](https://publish.csiro.au/wr/WR17155) | search excerpts of the abstract |
 | Daily play cut the prey pet cats brought home by 25%, meatier food by 36% | [Cecchetti et al. 2021](https://ore.exeter.ac.uk/repository/handle/10871/126938) | search excerpts of the abstract |
+| Pet cats rated more extraverted or less neurotic brought home birds and small mammals more often (2,508 owners, France) | [Pet cat personality study](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873523/) | search excerpts |
+| Pet cats that brought home prey scored higher on extraversion or lower on neuroticism, but the scores did not predict how many they brought | [Exeter study](https://ore.exeter.ac.uk/repository/handle/10871/132746) | search excerpts |
 | Poorly fed pet cats were more likely to hunt (odds ratio 4.7) | Silva-Rodríguez & Sieving 2011 | in `docs/SOURCES.md` |
 
 So hunger matters, but it is not required. **Limits:** none of these gives how often a fed
@@ -111,11 +113,31 @@ Recommendation: **A**. The rate is a guess.
 
 ### 4. Should some cats hunt for fun more than others?
 
-- **A. Yes, by the playfulness each cat already has**, with the same average. Real cats
-  differ a lot: fewer than half of the pet cats hunted. Tying it to playfulness is a guess.
-- B. The same for every adult, as in the trials.
+Cho asked on 2026-12-29 for this to follow the personality types.
 
-Recommendation: **A**.
+- **A. Yes, by two traits each cat already has: playfulness raises the urge, caution
+  lowers it.** The average cat still hunts for fun about once a day.
+- B. By playfulness alone (the first version of this note).
+- C. The same for every adult, as in the trials.
+
+Recommendation: **A**. In two studies of pet cats, those that brought home prey scored high
+on extraversion (active, curious) and low on neuroticism (shy, fearful). The French survey
+found this for how often they did, the English one only for whether they hunted at all.
+Playfulness and caution are the closest traits in the simulator; matching them up is a
+guess, and so is the formula: (0.5 + playfulness) x (1.25 - caution), scaled to average 1
+over the six types.
+
+| Type | Playfulness | Caution | Urge, against the average | About one urge every |
+|---|---|---|---|---|
+| Gremlin | 1.00 | 0.08 | 2.2 | half a day |
+| Bold | 0.60 | 0.30 | 1.3 | 0.8 days |
+| Mellow | 0.45 | 0.50 | 0.9 | 1.1 days |
+| Bully | 0.25 | 0.35 | 0.8 | 1.2 days |
+| Loner | 0.20 | 0.60 | 0.6 | 1.8 days |
+| Hider | 0.15 | 0.95 | 0.2 | 4 days |
+
+Each cat's own traits vary around its type's, so two Gremlins differ too. Hunting from
+hunger does not change: a hungry Hider hunts as it does now.
 
 ### 5. What happens to the catch
 
@@ -127,7 +149,7 @@ of what a cat eats, so B would add rules for little effect.
 
 ## How it would be tested
 
-1. Build the recommended options on a copy. The playfulness part has not been run.
+1. Build the recommended options on a copy. The personality part has not been run.
 2. Run the 32-map Default test (about 15 minutes) against the version with 4 bowls.
 3. Worth keeping if Old city birds rise by at least 2 standard errors, birds and mammals
    over all maps stay inside the real ranges, and cat numbers do not clearly fall. If a
