@@ -163,7 +163,7 @@ city should have more mice or rats is a separate question.
 
 ## What came of it
 
-**2026-12-29:** Cho chose the recommended version of all five decisions (PR PRNUM). Over 96
+**2026-12-29:** Cho chose the recommended version of all five decisions (PR 130). Over 96
 maps x 6 years, Old city birds went from 9.0 to 17.9 per cat a year and the averages over
 all maps stayed inside the real ranges. Cat numbers fell in the first 32 maps (-8.2 ± 3.7)
 but not in 64 new ones (-0.4 ± 2.2). See `notes/2026-12-29-hunting-for-fun.md`.
