@@ -192,7 +192,7 @@ input:focus-visible {
   margin-bottom: 12px;
 }
 
-/* a label, its value and the slider under them */
+/* a label, its value, and the slider under them */
 label.slider {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -4944,7 +4944,7 @@ canvas.line-chart {
       tame0: 0,
       // Fields that other code creates on first use. They start here as
       // undefined, which reads exactly like a missing field (no code checks
-      // whether a cat has a field, lists a cat's fields or copies a whole
+      // whether a cat has a field, lists a cat's fields, or copies a whole
       // cat), so behavior is unchanged. Creating every field up front gives
       // all cats the same layout in memory, which lets the browser's
       // compiler keep step() and choose() optimized (NOTES.md, 2026-12-21).
@@ -8411,24 +8411,30 @@ canvas.line-chart {
       return;
     }
     if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < 0.3) {
-      const w = findWater(cat);
-      if (w) {
-        cat.tgt = { k: "drink", x: w[0], y: w[1], s: w[2], urgent: 1 };
+      const waterPlace = findWater(cat);
+      if (waterPlace) {
+        cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2], urgent: 1 };
         return;
       }
       if (!(S.tick - (cat._hw || -1e9) < 120)) {
         cat._hw = S.tick;
         if (senseWater(cat)) {
-          const w2 = findWaterNow(cat);
-          if (w2) {
-            cat.tgt = { k: "drink", x: w2[0], y: w2[1], s: w2[2], urgent: 1 };
+          const sensedPlace = findWaterNow(cat);
+          if (sensedPlace) {
+            cat.tgt = {
+              k: "drink",
+              x: sensedPlace[0],
+              y: sensedPlace[1],
+              s: sensedPlace[2],
+              urgent: 1
+            };
             return;
           }
         }
       }
-      const e = exploreTo(cat);
-      if (e) {
-        cat.tgt = e;
+      const trip = exploreTo(cat);
+      if (trip) {
+        cat.tgt = trip;
         return;
       }
     }
@@ -8437,9 +8443,9 @@ canvas.line-chart {
       return;
     }
     if (cat.court) {
-      const q = cat.court;
-      if (isTom(cat) && !q.dead && q.estrus > 0 && cat.E > 35 && cat.bc > 0.8) {
-        cat.tgt = { k: "court", x: q.x, y: q.y };
+      const queen = cat.court;
+      if (isTom(cat) && !queen.dead && queen.estrus > 0 && cat.E > 35 && cat.bc > 0.8) {
+        cat.tgt = { k: "court", x: queen.x, y: queen.y };
         return;
       }
       cat.court = null;
@@ -8448,10 +8454,10 @@ canvas.line-chart {
       if (!cat.moveNest && S.tick - (cat.lastMove || -1e9) > 1.5 * DAY && (S.tick + cat.id) % DAY < 15 && SR() < 0.1 && (cat.hyd ?? 1) > 0.5 && (cat.lastMove = S.tick) && litterOf(cat).some((k) => k.nest && k.age > NEST_A * 0.2))
         cat.moveNest = { pending: true, why: "routine" };
       if (cat.moveNest && cat.moveNest.pending) {
-        const to = findNest(cat, cat.nestPos);
-        if (to && Math.hypot(to[0] - cat.nestPos[0], to[1] - cat.nestPos[1]) >= 70) {
-          const hid = inShed(to[0], to[1]) || inPile(to[0], to[1]) ? true : inHedge(to[0], to[1]) || inWoods(to[0], to[1]) ? SR() < 0.7 : false;
-          cat.moveNest = { to, hid, why: cat.moveNest.why };
+        const newNest = findNest(cat, cat.nestPos);
+        if (newNest && Math.hypot(newNest[0] - cat.nestPos[0], newNest[1] - cat.nestPos[1]) >= 70) {
+          const hid = inShed(newNest[0], newNest[1]) || inPile(newNest[0], newNest[1]) ? true : inHedge(newNest[0], newNest[1]) || inWoods(newNest[0], newNest[1]) ? SR() < 0.7 : false;
+          cat.moveNest = { to: newNest, hid, why: cat.moveNest.why };
           S.nestMoves = (S.nestMoves || 0) + 1;
           if (cat.moveNest.why !== "routine") S.nestMovesT = (S.nestMovesT || 0) + 1;
           logEvent(
@@ -8476,10 +8482,10 @@ canvas.line-chart {
           return;
         }
         if (left.length) {
-          const k = left.reduce(
+          const nearestKitten = left.reduce(
             (a, b) => Math.hypot(a.x - cat.x, a.y - cat.y) < Math.hypot(b.x - cat.x, b.y - cat.y) ? a : b
           );
-          cat.tgt = { k: "fetch", o: k, x: k.x, y: k.y };
+          cat.tgt = { k: "fetch", o: nearestKitten, x: nearestKitten.x, y: nearestKitten.y };
           return;
         }
         cat.nestPos = cat.moveNest.to;
@@ -8519,64 +8525,69 @@ canvas.line-chart {
       cat.onGuard = 0;
     }
     {
-      const wk = litterOf(cat).filter((k) => !k.nest && k.age < WEAN_A && k.E < 60);
-      if (wk.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && cat.E > NURSE_ENERGY) {
-        const k = wk.reduce((a, b) => a.E < b.E ? a : b);
-        cat.tgt = { k: "nurse", x: k.x + rnd(-3, 3), y: k.y + rnd(-3, 3) };
+      const hungryKittens = litterOf(cat).filter((k) => !k.nest && k.age < WEAN_A && k.E < 60);
+      if (hungryKittens.length && S.tick - (cat.lastNurse || -1e9) > clockTicks(200) && cat.E > NURSE_ENERGY) {
+        const hungriest = hungryKittens.reduce((a, b) => a.E < b.E ? a : b);
+        cat.tgt = { k: "nurse", x: hungriest.x + rnd(-3, 3), y: hungriest.y + rnd(-3, 3) };
         return;
       }
     }
     if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && SR() < 0.12 * (1 - stress) * TICK_SCALE) {
-      const p = freePerch(cat, cat.x, cat.y, 150);
-      if (p) {
-        cat.tgt = { k: "perch", x: p[0], y: p[1] };
+      const perch = freePerch(cat, cat.x, cat.y, 150);
+      if (perch) {
+        cat.tgt = { k: "perch", x: perch[0], y: perch[1] };
         cat.perchT = Math.round(rnd(80, 220));
         return;
       }
     }
     if (cat.E >= 90 && cat.age >= WEAN_A && SR() < 0.15 * (1 - stress) * TICK_SCALE) {
-      let b = null, bd = 150;
+      let nearestBowl = null, nearestDistance = 150;
       for (const st of S.act) {
         if (st.stock < 200 || !cat.kn.has(st)) continue;
         const d = Math.hypot(st.x - cat.x, st.y - cat.y);
-        if (d < bd) {
-          bd = d;
-          b = st;
+        if (d < nearestDistance) {
+          nearestDistance = d;
+          nearestBowl = st;
         }
       }
-      if (b) {
-        cat.tgt = { k: "stn", s: b, x: b.x + rnd(-14, 14), y: b.y + rnd(-14, 14) };
+      if (nearestBowl) {
+        cat.tgt = {
+          k: "stn",
+          s: nearestBowl,
+          x: nearestBowl.x + rnd(-14, 14),
+          y: nearestBowl.y + rnd(-14, 14)
+        };
         return;
       }
     }
     if (wetness > 0.25 && cat.E > 45 && !underCover(cat)) {
-      const r = shelterFor(cat, true);
-      if (r) {
-        cat.tgt = { k: "shelter", x: r[0], y: r[1] };
+      const shelter = shelterFor(cat, true);
+      if (shelter) {
+        cat.tgt = { k: "shelter", x: shelter[0], y: shelter[1] };
         return;
       }
     }
     if (P.heat && cat.age >= WEAN_A) {
-      const hn = heatNow();
+      const heat = heatNow();
       const shy = tameTo(cat, null) < 0.5;
-      if (cat.hyd != null && cat.hyd < (shy ? night2 ? 0.7 : hn > 0.4 ? 0.45 : 0.3 : hn > 0.4 ? 0.55 : 0.4)) {
-        const w = findWater(cat);
-        if (w) {
-          cat.tgt = { k: "drink", x: w[0], y: w[1], s: w[2] };
+      if (cat.hyd != null && cat.hyd < (shy ? night2 ? 0.7 : heat > 0.4 ? 0.45 : 0.3 : heat > 0.4 ? 0.55 : 0.4)) {
+        const waterPlace = findWater(cat);
+        if (waterPlace) {
+          cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
           return;
         }
         if (cat.hyd < 0.4) {
-          const e = exploreTo(cat);
-          if (e) {
-            cat.tgt = e;
+          const trip = exploreTo(cat);
+          if (trip) {
+            cat.tgt = trip;
             return;
           }
         }
       }
-      if (hn > 0.5 && cat.E > 40 && !underCover(cat)) {
-        const r = shelterFor(cat);
-        if (r) {
-          cat.tgt = { k: "shade", x: r[0], y: r[1] };
+      if (heat > 0.5 && cat.E > 40 && !underCover(cat)) {
+        const shelter = shelterFor(cat);
+        if (shelter) {
+          cat.tgt = { k: "shade", x: shelter[0], y: shelter[1] };
           return;
         }
       }
@@ -8584,8 +8595,8 @@ canvas.line-chart {
     {
       const thr = (huntMood < 0.8 ? 0.35 : huntMood > 1.3 ? 0.97 : 0.85) - 0.3 * wetness - 0.4 * heatNow();
       if (cat.sp > thr && (cat.E > 60 || cat.sp > 0.97 && cat.E > 35) && !(cat.bc < 0.8 && cat.E < 92 && cat.sp < 0.97)) {
-        const b = findBed(cat);
-        cat.tgt = { k: "bed", x: b[0], y: b[1], with: b[2], t0: S.tick, room: b[3] };
+        const bed = findBed(cat);
+        cat.tgt = { k: "bed", x: bed[0], y: bed[1], with: bed[2], t0: S.tick, room: bed[3] };
         return;
       }
     }
@@ -8605,48 +8616,54 @@ canvas.line-chart {
       }
     }
     if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * (1 - stress) * TICK_SCALE) {
-      let best2 = null, bs = -1;
+      let best2 = null, bestLiking = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {
         if (o === cat || o.sleep || wantsToHide(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
           return;
-        const f = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
-        if (f > 0.25 && f > bs && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
-          bs = f;
+        const liking = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
+        if (liking > 0.25 && liking > bestLiking && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
+          bestLiking = liking;
           best2 = o;
         }
       });
-      const n = Math.round(rnd(80, 170));
+      const playTicks = Math.round(rnd(80, 170));
       if (best2) {
         cat.tgt = { k: "play", o: best2, chase: true, x: best2.x, y: best2.y };
         best2.tgt = { k: "play", o: cat, chase: false, x: cat.x, y: cat.y };
-        cat.pl = best2.pl = n;
-        best2.dec = n;
+        cat.pl = best2.pl = playTicks;
+        best2.dec = playTicks;
       } else {
-        const a = rnd(0, 6.28), x = cat.x + Math.cos(a) * 40, y = cat.y + Math.sin(a) * 40;
+        const angle = rnd(0, 6.28), x = cat.x + Math.cos(angle) * 40, y = cat.y + Math.sin(angle) * 40;
         if (!water(x, y) && !inRoad(x, y)) {
           cat.tgt = { k: "play", x, y, toy: true };
-          cat.pl = Math.round(n * 0.6);
+          cat.pl = Math.round(playTicks * 0.6);
         }
       }
       if (cat.tgt && cat.tgt.k === "play") return;
     }
     if (cat.mom && !cat.mom.dead && cat.age >= NEST_A && cat.age < WEAN_A && !(cat.E < 55 && !((m_) => m_.tgt && m_.tgt.k === "stn")(cat.mom))) {
-      const m = cat.mom;
-      if (m.sleep) {
-        cat.tgt = { k: "bed", x: m.x + rnd(-6, 6), y: m.y + rnd(-6, 6), with: m, t0: S.tick };
-        return;
-      }
-      if (m.tgt && m.tgt.k === "stn" && cat.E < 90 && (m.tgt.s.dump || S.act.includes(m.tgt.s))) {
+      const mother = cat.mom;
+      if (mother.sleep) {
         cat.tgt = {
-          k: "stn",
-          s: m.tgt.s,
-          x: m.tgt.s.x + rnd(-12, 12),
-          y: m.tgt.s.y + rnd(-12, 12)
+          k: "bed",
+          x: mother.x + rnd(-6, 6),
+          y: mother.y + rnd(-6, 6),
+          with: mother,
+          t0: S.tick
         };
         return;
       }
-      if (Math.hypot(m.x - cat.x, m.y - cat.y) > 18 || cat.E > 60) {
-        cat.tgt = { k: "follow", x: m.x, y: m.y };
+      if (mother.tgt && mother.tgt.k === "stn" && cat.E < 90 && (mother.tgt.s.dump || S.act.includes(mother.tgt.s))) {
+        cat.tgt = {
+          k: "stn",
+          s: mother.tgt.s,
+          x: mother.tgt.s.x + rnd(-12, 12),
+          y: mother.tgt.s.y + rnd(-12, 12)
+        };
+        return;
+      }
+      if (Math.hypot(mother.x - cat.x, mother.y - cat.y) > 18 || cat.E > 60) {
+        cat.tgt = { k: "follow", x: mother.x, y: mother.y };
         return;
       }
     }
@@ -8668,9 +8685,9 @@ canvas.line-chart {
       return;
     }
     if (P.care && cat.E < 85 && S.carers && tameTo(cat, S.carers[tileOf(cat.x, cat.y)]) >= 0.5) {
-      const cr = S.carers[tileOf(cat.x, cat.y)], ph = S.tick % DAY / DAY;
-      if (cr && cr.inside && !cr.went && !cr.vacant && !(cr.away >= dayNumber()) && ph > cr.start - 0.05 && ph < cr.start + 0.04) {
-        const st = S.act.find((s) => s.ti === cr.ti && cat.kn.has(s));
+      const carer = S.carers[tileOf(cat.x, cat.y)], dayPoint = S.tick % DAY / DAY;
+      if (carer && carer.inside && !carer.went && !carer.vacant && !(carer.away >= dayNumber()) && dayPoint > carer.start - 0.05 && dayPoint < carer.start + 0.04) {
+        const st = S.act.find((s) => s.ti === carer.ti && cat.kn.has(s));
         if (st && Math.hypot(st.x - cat.x, st.y - cat.y) < 500 && (!crossesWater(cat.x, cat.y, st.x, st.y) || routeLen(cat.x, cat.y, st.x, st.y) < 700)) {
           cat.tgt = { k: "breakfast", x: st.x + rnd(-24, 24), y: st.y + rnd(-24, 24) };
           return;
@@ -8681,34 +8698,34 @@ canvas.line-chart {
     const nursing = cat.nestPos && litterOf(cat).some((k) => k.nest && k.age < NEST_A), distanceCost = (x, y) => Math.hypot(x - cat.x, y - cat.y) / 300 * 4;
     const riskWeight = 0.3 + 0.7 * Math.min(1, cat.E / 70), shyDay = !night2 && tameTo(cat, null) < 0.5;
     const hazard = (x, y, rt) => {
-      let p = 0, q = 0;
+      let penalty = 0, detourCost = 0;
       if (crossesWater(cat.x, cat.y, x, y)) {
         if (rt) {
-          const L = routeLen(cat.x, cat.y, x, y);
-          q = L === Infinity ? 99 : 0.5 + (L - Math.hypot(x - cat.x, y - cat.y)) / 300 * 4;
-        } else p = 6;
+          const pathLength = routeLen(cat.x, cat.y, x, y);
+          detourCost = pathLength === Infinity ? 99 : 0.5 + (pathLength - Math.hypot(x - cat.x, y - cat.y)) / 300 * 4;
+        } else penalty = 6;
       }
       if (P.road) {
-        const ri = crossesRoad(cat.x, cat.y, x, y);
-        if (ri)
-          p += (2 + traits.cau * 12 + cat.rf * 15 + S.busy[ri - 1] * 12) * (ROADS[ri - 1].k === "alley" ? 0.3 : 1);
+        const roadNumber = crossesRoad(cat.x, cat.y, x, y);
+        if (roadNumber)
+          penalty += (2 + traits.cau * 12 + cat.rf * 15 + S.busy[roadNumber - 1] * 12) * (ROADS[roadNumber - 1].k === "alley" ? 0.3 : 1);
       }
-      if (P.coyote && night2 && inWoods(x, y)) p += traits.cau * 14;
-      return p * riskWeight * (1 - 0.5 * desperation(cat)) + q;
+      if (P.coyote && night2 && inWoods(x, y)) penalty += traits.cau * 14;
+      return penalty * riskWeight * (1 - 0.5 * desperation(cat)) + detourCost;
     };
     const sight = sightRange(cat, night2);
     for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
-      const ds = Math.hypot(s.x - cat.x, s.y - cat.y);
-      if (ds > 650) continue;
+      const distance = Math.hypot(s.x - cat.x, s.y - cat.y);
+      if (distance > 650) continue;
       if (!cat.kn.has(s)) {
-        if (ds < sight) {
+        if (distance < sight) {
           cat.kn.set(s, S.tick);
           if (cat.age >= ADULT) S.finds = (S.finds || 0) + 1;
         } else continue;
       }
       let crowd = 0, mxd = -1e9, stock;
       let bully = false;
-      if (ds < sight) {
+      if (distance < sight) {
         near(catGrid, s.x, s.y, 45, (o) => {
           if (o !== cat) {
             crowd++;
@@ -8717,42 +8734,50 @@ canvas.line-chart {
           }
         });
         stock = s.stock;
-        const m = cat.mem.get(s);
-        const fed = stock >= 3 || m && m.fed || catEatingAt(cat, s, sight);
+        const memory = cat.mem.get(s);
+        const fed = stock >= 3 || memory && memory.fed || catEatingAt(cat, s, sight);
         cat.mem.set(s, { crowd, mxd, stock, t: S.tick, bully, fed });
       } else {
-        let m = cat.mem.get(s);
-        if (m && !m.fed && !s.dump && catEatingAt(cat, s, sight)) {
-          m = { crowd: m.crowd, mxd: m.mxd, stock: 30, t: S.tick, bully: m.bully, fed: true };
-          cat.mem.set(s, m);
+        let memory = cat.mem.get(s);
+        if (memory && !memory.fed && !s.dump && catEatingAt(cat, s, sight)) {
+          memory = {
+            crowd: memory.crowd,
+            mxd: memory.mxd,
+            stock: 30,
+            t: S.tick,
+            bully: memory.bully,
+            fed: true
+          };
+          cat.mem.set(s, memory);
           S.bowlTips = (S.bowlTips || 0) + 1;
         }
-        if (m && (S.tick - m.t < 2 * DAY || !m.fed && !s.dump)) {
-          crowd = m.crowd;
-          mxd = m.mxd;
-          stock = m.stock;
-          bully = !!m.bully && cat.avoid && cat.avoid.until > S.tick;
+        if (memory && (S.tick - memory.t < 2 * DAY || !memory.fed && !s.dump)) {
+          crowd = memory.crowd;
+          mxd = memory.mxd;
+          stock = memory.stock;
+          bully = !!memory.bully && cat.avoid && cat.avoid.until > S.tick;
         } else stock = s.dump ? 15 : 30;
       }
       if (stock < 3) continue;
-      const cr = crowd * riskWeight;
-      let v = BOUT * Math.min(1, stock / (BOUT * 3)) / (1 + cr * (0.9 - 0.6 * traits.esc));
-      if (cat.tgt && cat.tgt.s === s) v += 3;
-      if (traits.soc < 0) v /= 1 + cr * 0.6;
-      v /= 1 + cr * traits.cau * 0.25;
-      if (P.hier && cat.dom < mxd - 1) v *= 0.35 + 0.65 * (1 - riskWeight);
-      if (bully) v *= 0.2 + 0.8 * desperation(cat);
-      v *= (1 + 1.5 * (1 - riskWeight)) * (1 + 3 * desperation(cat));
+      const crowdWeight = crowd * riskWeight;
+      let value = BOUT * Math.min(1, stock / (BOUT * 3)) / (1 + crowdWeight * (0.9 - 0.6 * traits.esc));
+      if (cat.tgt && cat.tgt.s === s) value += 3;
+      if (traits.soc < 0) value /= 1 + crowdWeight * 0.6;
+      value /= 1 + crowdWeight * traits.cau * 0.25;
+      if (P.hier && cat.dom < mxd - 1) value *= 0.35 + 0.65 * (1 - riskWeight);
+      if (bully) value *= 0.2 + 0.8 * desperation(cat);
+      value *= (1 + 1.5 * (1 - riskWeight)) * (1 + 3 * desperation(cat));
       if (s.raid && S.tick - s.raid < 12)
-        v -= (s.raidK === "opossum" ? 3 * traits.cau : 8 * (0.3 + traits.cau)) * (1 - desperation(cat));
-      v -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
-      if (shyDay && strangerNear(cat, s.x, s.y)) v -= 3 * (1 - traits.tame) * (1 - desperation(cat));
+        value -= (s.raidK === "opossum" ? 3 * traits.cau : 8 * (0.3 + traits.cau)) * (1 - desperation(cat));
+      value -= distanceCost(s.x, s.y) + hazard(s.x, s.y, 1);
+      if (shyDay && strangerNear(cat, s.x, s.y))
+        value -= 3 * (1 - traits.tame) * (1 - desperation(cat));
       if (S.bodies && S.bodies.some(
         (b) => b.fresh && Math.abs(b.x - s.x) < 45 && Math.abs(b.y - s.y) < 45
       ))
-        v -= 3 + 5 * traits.cau;
-      if (v > bestValue) {
-        bestValue = v;
+        value -= 3 + 5 * traits.cau;
+      if (value > bestValue) {
+        bestValue = value;
         best = { k: "stn", s, x: s.x + rnd(-14, 14), y: s.y + rnd(-14, 14) };
       }
     }
@@ -8761,9 +8786,9 @@ canvas.line-chart {
         if (t.caught) continue;
         const d = Math.hypot(t.x - cat.x, t.y - cat.y);
         if (d > Math.min(sight, 350)) continue;
-        const v = BOUT * 1.3 * (1 + 1.5 * (1 - riskWeight)) - traits.cau * 7 - (t.kind === "ac" ? 0 : 0) - distanceCost(t.x, t.y) - hazard(t.x, t.y);
-        if (v > bestValue) {
-          bestValue = v;
+        const value = BOUT * 1.3 * (1 + 1.5 * (1 - riskWeight)) - traits.cau * 7 - (t.kind === "ac" ? 0 : 0) - distanceCost(t.x, t.y) - hazard(t.x, t.y);
+        if (value > bestValue) {
+          bestValue = value;
           best = { k: "trap", t, x: t.x, y: t.y };
         }
       }
@@ -8779,19 +8804,19 @@ canvas.line-chart {
         // half its worth, as a young one is harder to catch than a mouse; a grown one tempts only a strong, skilled
         // adult, and not much (tuning guesses; docs/design/rabbits.md)
         rabbitMeal(p) / PREY_V * (!p.grown ? 0.5 : cat.ab > 0.95 && cat.sk > 0.6 && cat.age >= ADULT ? 0.05 : 0)
-      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, dc = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
-      if (gross + keep - dc <= bestValue) return;
-      const vis = p.bird ? night2 ? hearing : sight : p.run ? reach : stillPreyRange(cat, night2, p);
-      if (d > vis) return;
-      const hv = hazard(p.x, p.y);
-      if (gross + keep - dc - hv <= bestValue) return;
+      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, walkCost = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
+      if (gross + keep - walkCost <= bestValue) return;
+      const senseRange = p.bird ? night2 ? hearing : sight : p.run ? reach : stillPreyRange(cat, night2, p);
+      if (d > senseRange) return;
+      const hazardCost = hazard(p.x, p.y);
+      if (gross + keep - walkCost - hazardCost <= bestValue) return;
       let rivals = 0;
       near(catGrid, p.x, p.y, 60, (o) => {
         if (o !== cat && o.tgt && o.tgt.p === p) rivals++;
       });
-      const v = gross / (1 + rivals * 1.5) + keep - dc - hv;
-      if (v > bestValue) {
-        bestValue = v;
+      const value = gross / (1 + rivals * 1.5) + keep - walkCost - hazardCost;
+      if (value > bestValue) {
+        bestValue = value;
         best = { k: "prey", p, x: p.x, y: p.y };
       }
     });
@@ -8804,9 +8829,9 @@ canvas.line-chart {
     if (!best && cat.sp > 0.9 && cat.E > 15 && cat.age >= WEAN_A && !nursing && (cat.hyd ?? 1) >= 0.3 && SR() < 0.5 + 0.5 * sleepDebt(cat) && napTry(cat))
       return;
     if (!best && cat.E >= 15 && cat.E < 50 && cat.age >= WEAN_A * 1.5 && !nursing && !cat.nestPos && SR() < 0.5) {
-      const e = exploreTo(cat);
-      if (e) {
-        cat.tgt = e;
+      const trip = exploreTo(cat);
+      if (trip) {
+        cat.tgt = trip;
         return;
       }
     }
@@ -8818,9 +8843,9 @@ canvas.line-chart {
       if (!cat.tgt || cat.tgt.k !== "wander" && cat.tgt.k !== "patrol" || Math.hypot(cat.tgt.x - cat.x, cat.tgt.y - cat.y) < 10) {
         let x, y, i = 0;
         do {
-          const rr = isTom(cat) ? 2 : 1;
-          x = clamp(cat.hx + rnd(-90, 90) * rr, 15, W - 15);
-          y = clamp(cat.hy + rnd(-70, 70) * rr, 15, H - 15);
+          const roaming = isTom(cat) ? 2 : 1;
+          x = clamp(cat.hx + rnd(-90, 90) * roaming, 15, W - 15);
+          y = clamp(cat.hy + rnd(-70, 70) * roaming, 15, H - 15);
         } while ((water(x, y) || inRoad(x, y) || crossesWater(cat.x, cat.y, x, y)) && ++i < 10);
         cat.tgt = { k: "wander", x, y };
       } else if (cat.tgt.k === "patrol" && Math.hypot(cat.tgt.x - cat.x, cat.tgt.y - cat.y) < 10)
@@ -13262,9 +13287,10 @@ canvas.line-chart {
   }
   function seasonRepaint() {
     if (!S || busy) return;
-    const yp = yearPhase();
-    if (yp < 0) return;
-    if (landKey(yp) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS) fadeToNewBg();
+    const yearShare = yearPhase();
+    if (yearShare < 0) return;
+    if (landKey(yearShare) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS)
+      fadeToNewBg();
   }
   function fadeToNewBg() {
     if (!S) return;
@@ -13327,13 +13353,13 @@ canvas.line-chart {
 
   // colony:ui/draw.js
   function drawCoatMarkings(g, c, s, path) {
-    const C = c.coat;
-    if (!C || !C.patch && !C.stripe && !C.white) return;
+    const coat = c.coat;
+    if (!coat || !coat.patch && !coat.stripe && !coat.white) return;
     g.save();
     path();
     g.clip();
-    if (C.patch) {
-      g.fillStyle = C.patch;
+    if (coat.patch) {
+      g.fillStyle = coat.patch;
       g.beginPath();
       g.ellipse(-s * 0.35, s * 0.05, s * 0.42, s * 0.55, 0.4, 0, 7);
       g.fill();
@@ -13341,11 +13367,11 @@ canvas.line-chart {
       g.ellipse(s * 0.38, s * 0.75, s * 0.34, s * 0.38, 0, 0, 7);
       g.fill();
     }
-    if (C.stripe) {
-      g.strokeStyle = C.stripe;
+    if (coat.stripe) {
+      g.strokeStyle = coat.stripe;
       g.lineWidth = s * 0.17;
       g.beginPath();
-      if (C.mack)
+      if (coat.mack)
         for (let i = -1; i <= 3; i++) {
           g.moveTo(-s * 1.2, i * s * 0.42 - s * 0.05);
           g.lineTo(s * 1.2, i * s * 0.42 + s * 0.08);
@@ -13357,10 +13383,10 @@ canvas.line-chart {
       }
       g.stroke();
     }
-    if (C.white) {
+    if (coat.white) {
       g.fillStyle = "#f3efe6";
       g.beginPath();
-      if (C.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
+      if (coat.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
       else g.ellipse(0, -s * 0.25, s * 0.42, s * 0.36, 0, 0, 7);
       g.fill();
     }
@@ -14012,8 +14038,8 @@ canvas.line-chart {
         g.restore();
       }
     for (const s of S.stn) {
-      const on = s.q < bowlsInUse(s.ti);
-      g.globalAlpha = on ? 1 : 0.25;
+      const inUse = s.q < bowlsInUse(s.ti);
+      g.globalAlpha = inUse ? 1 : 0.25;
       g.fillStyle = "#3d7cc9";
       g.beginPath();
       g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
@@ -14022,11 +14048,11 @@ canvas.line-chart {
       g.beginPath();
       g.ellipse(s.x, s.y, 15, 9, 0, 0, 7);
       g.fill();
-      if (on) {
+      if (inUse) {
         g.fillStyle = "#b9824a";
-        const f = Math.min(1, s.stock / (P.care ? 500 : 70));
+        const fullness = Math.min(1, s.stock / (P.care ? 500 : 70));
         g.beginPath();
-        g.ellipse(s.x, s.y, 15 * f, 9 * f, 0, 0, 7);
+        g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
         g.fill();
       }
     }
@@ -14180,8 +14206,8 @@ canvas.line-chart {
     }
     if (!zoomedOut && !ovMode && P.ac && S.nbrs)
       for (const n of S.nbrs) {
-        const f = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
-        g.fillStyle = `hsl(${Math.round(120 - 120 * f)},65%,${48 - 8 * f}%)`;
+        const annoyedShare = Math.min(1, annoyanceTotal(n) / complaintThreshold(n));
+        g.fillStyle = `hsl(${Math.round(120 - 120 * annoyedShare)},65%,${48 - 8 * annoyedShare}%)`;
         g.strokeStyle = "rgba(20,17,14,.85)";
         g.lineWidth = 1.2;
         g.beginPath();
@@ -14203,15 +14229,15 @@ canvas.line-chart {
       }
     if (!zoomedOut && S.bodies)
       for (const b of S.bodies) {
-        const f = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1), z = b.kit ? 0.6 : 1;
+        const foodLeft = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1), z = b.kit ? 0.6 : 1;
         g.save();
         g.translate(b.x, b.y);
-        g.globalAlpha = 0.55 + 0.35 * f;
+        g.globalAlpha = 0.55 + 0.35 * foodLeft;
         g.fillStyle = b.col;
         g.strokeStyle = "rgba(20,17,14,.8)";
         g.lineWidth = 1;
         g.beginPath();
-        g.ellipse(0, 0, 9 * z, 4.5 * z * f + 1, 0.3, 0, 7);
+        g.ellipse(0, 0, 9 * z, 4.5 * z * foodLeft + 1, 0.3, 0, 7);
         g.fill();
         g.stroke();
         g.beginPath();
@@ -14245,13 +14271,13 @@ canvas.line-chart {
         }
     }
     if (!zoomedOut) {
-      const lc = ["#8fc45a", "#6fae4a", "#d08a2e", "#a87a4a"][Math.max(0, seas())];
+      const leafColor = ["#8fc45a", "#6fae4a", "#d08a2e", "#a87a4a"][Math.max(0, seas())];
       for (const c of S.cats)
         if (c.tgt && c.tgt.toy) {
           g.save();
           g.translate(c.tgt.x, c.tgt.y);
           g.rotate(c.id + S.tick * 0.03);
-          g.fillStyle = lc;
+          g.fillStyle = leafColor;
           g.strokeStyle = "rgba(0,0,0,.4)";
           g.lineWidth = 0.8;
           g.beginPath();
@@ -14338,16 +14364,16 @@ canvas.line-chart {
     g.textAlign = "center";
     for (const c of S.mcs)
       if (!c.mc.end) {
-        const rr = Math.max(17, 8 / viewScale);
+        const ringRadius = Math.max(17, 8 / viewScale);
         g.strokeStyle = "#ffd84d";
         g.lineWidth = Math.max(2, 1.5 / viewScale);
         g.beginPath();
-        g.arc(c.x, c.y, rr, 0, 7);
+        g.arc(c.x, c.y, ringRadius, 0, 7);
         g.stroke();
         g.fillStyle = "#0b1214";
-        g.fillText(c.mc.name, c.x + 1, c.y - rr - 4);
+        g.fillText(c.mc.name, c.x + 1, c.y - ringRadius - 4);
         g.fillStyle = "#ffd84d";
-        g.fillText(c.mc.name, c.x, c.y - rr - 5);
+        g.fillText(c.mc.name, c.x, c.y - ringRadius - 5);
       }
     g.textAlign = "left";
     if (SEL && S.cats.includes(SEL)) {
@@ -14463,14 +14489,14 @@ canvas.line-chart {
       g.textAlign = "left";
     }
     {
-      const si = seas();
-      if (si >= 0) {
+      const season = seas();
+      if (season >= 0) {
         g.fillStyle = [
           "rgba(120,210,90,.07)",
           "rgba(210,190,80,.09)",
           "rgba(200,110,40,.14)",
           "rgba(190,200,215,.14)"
-        ][si];
+        ][season];
         g.fillRect(0, 0, W, H);
       }
       if (S.snowing) {
@@ -14483,15 +14509,15 @@ canvas.line-chart {
         setFloodBg(document.createElement("canvas"));
         floodBg.width = MW;
         floodBg.height = MH;
-        const fg = floodBg.getContext("2d"), id = fg.createImageData(MW, MH);
+        const floodContext = floodBg.getContext("2d"), image = floodContext.createImageData(MW, MH);
         for (let i = 0; i < FM.length; i++)
           if (FM[i] && !WM[i]) {
-            id.data[i * 4] = 70;
-            id.data[i * 4 + 1] = 130;
-            id.data[i * 4 + 2] = 170;
-            id.data[i * 4 + 3] = 200;
+            image.data[i * 4] = 70;
+            image.data[i * 4 + 1] = 130;
+            image.data[i * 4 + 2] = 170;
+            image.data[i * 4 + 3] = 200;
           }
-        fg.putImageData(id, 0, 0);
+        floodContext.putImageData(image, 0, 0);
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(floodBg, 0, 0, MW * MRES, MH * MRES);
@@ -14502,8 +14528,8 @@ canvas.line-chart {
       g.strokeStyle = `rgba(200,215,235,${0.25 + 0.3 * S.wet})`;
       g.lineWidth = 1.2 / Math.max(viewScale, 0.3);
       g.beginPath();
-      const n = Math.round(260 * S.wet * Math.min(4, K * K)), t = S.tick;
-      for (let i = 0; i < n; i++) {
+      const dropCount = Math.round(260 * S.wet * Math.min(4, K * K)), t = S.tick;
+      for (let i = 0; i < dropCount; i++) {
         const x = ((i * 7919 + t * 13 * (1 + i % 3)) % W + W) % W, y = ((i * 104729 + t * 41) % H + H) % H;
         if (seas() === 3) {
           g.moveTo(x + 2, y);
@@ -14518,9 +14544,10 @@ canvas.line-chart {
     const dayPoint = S.tick % DAY / DAY;
     let darkness = 0;
     {
-      const n = nightStart();
-      if (dayPoint > n - 0.07 && dayPoint < n + 0.03) darkness = (dayPoint - (n - 0.07)) / 0.1;
-      else if (dayPoint >= n + 0.03 && dayPoint < 0.92) darkness = 1;
+      const duskTime = nightStart();
+      if (dayPoint > duskTime - 0.07 && dayPoint < duskTime + 0.03)
+        darkness = (dayPoint - (duskTime - 0.07)) / 0.1;
+      else if (dayPoint >= duskTime + 0.03 && dayPoint < 0.92) darkness = 1;
       else if (dayPoint >= 0.92) darkness = 1 - (dayPoint - 0.92) / 0.08;
     }
     if (darkness > 0) {
@@ -14564,7 +14591,7 @@ canvas.line-chart {
           drawDog(g, a);
           continue;
         }
-        const A = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline = 1.1 / z;
+        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline = 1.1 / z;
         g.save();
         g.translate(a.x, a.y);
         g.rotate((a.h || 0) + Math.PI / 2);
@@ -14572,7 +14599,7 @@ canvas.line-chart {
         g.strokeStyle = "#1a1612";
         g.lineWidth = outline;
         g.lineCap = "round";
-        g.strokeStyle = k === "opossum" ? "#d9a3a0" : k === "skunk" ? "#1c1c1e" : k === "fox" ? "#c8642a" : A.col;
+        g.strokeStyle = k === "opossum" ? "#d9a3a0" : k === "skunk" ? "#1c1c1e" : k === "fox" ? "#c8642a" : look2.col;
         g.lineWidth = k === "skunk" || k === "fox" ? 6 : k === "opossum" ? 2 : 4.5;
         g.beginPath();
         g.moveTo(0, 10);
@@ -14601,7 +14628,7 @@ canvas.line-chart {
         g.beginPath();
         g.ellipse(1.5, 4, halfWidth + 0.5, 11, 0, 0, 7);
         g.fill();
-        g.fillStyle = A.col;
+        g.fillStyle = look2.col;
         g.beginPath();
         g.ellipse(0, 3, halfWidth, 10, 0, 0, 7);
         g.fill();
@@ -14622,7 +14649,7 @@ canvas.line-chart {
             g.stroke();
           }
         }
-        g.fillStyle = A.col;
+        g.fillStyle = look2.col;
         g.beginPath();
         g.moveTo(-4.5, -5);
         g.lineTo(-4, -11);

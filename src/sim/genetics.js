@@ -165,7 +165,7 @@ export const kidCoat = (mother, father, female) => {
 
 // Turns coat genes into drawing colors and a name, such as "brown mackerel
 // tabby and white". base: main color; stripe: tabby stripes; patch: the
-// orange patches of a tortie; white: 0, 1 or 2 copies of white spotting.
+// orange patches of a tortie; white: 0, 1, or 2 copies of white spotting.
 /**
  * @param {CoatGenes} coatGenes
  * @returns {Coat}

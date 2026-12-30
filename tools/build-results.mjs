@@ -8,7 +8,7 @@
 //
 // dashboard/source.json names the batch: its file (from "tools/batch.mjs
 // run", plain or gzipped), the commit of the simulator it ran on and the
-// date. To show a new batch, change that file and build again.
+// date. To show a new batch, change that file, and build again.
 //
 // This script does all the arithmetic; dashboard/charts.js only draws. The
 // page is dashboard/page.template.html with the numbers and charts.js put
@@ -34,9 +34,9 @@ const round = (v, digits = 4) => (v == null ? null : Number(v.toFixed(digits)));
 // between the two nearest values.
 export function quantile(list, q) {
   const sorted = [...list].sort((a, b) => a - b);
-  const at = (sorted.length - 1) * q;
-  const low = Math.floor(at);
-  return sorted[low] + (at - low) * ((sorted[low + 1] ?? sorted[low]) - sorted[low]);
+  const position = (sorted.length - 1) * q;
+  const low = Math.floor(position);
+  return sorted[low] + (position - low) * ((sorted[low + 1] ?? sorted[low]) - sorted[low]);
 }
 
 // Two-sided 95% points of Student's t, by degrees of freedom; between the
@@ -46,11 +46,11 @@ const T95 = [[1, 12.706], [2, 4.303], [3, 3.182], [4, 2.776], [5, 2.571], [6, 2.
 // without a value (null) are left out.
 export function meanWithInterval(values) {
   const list = values.filter((v) => v != null && Number.isFinite(v));
-  const m = mean(list);
-  if (list.length < 2) return { mean: round(m), low: null, high: null, maps: list.length };
-  const sd = Math.sqrt(sum(list.map((v) => (v - m) ** 2)) / (list.length - 1));
-  const half = (T95.filter(([df]) => df <= list.length - 1).at(-1)[1] * sd) / Math.sqrt(list.length);
-  return { mean: round(m), low: round(m - half), high: round(m + half), maps: list.length };
+  const average = mean(list);
+  if (list.length < 2) return { mean: round(average), low: null, high: null, maps: list.length };
+  const deviation = Math.sqrt(sum(list.map((v) => (v - average) ** 2)) / (list.length - 1));
+  const half = (T95.filter(([df]) => df <= list.length - 1).at(-1)[1] * deviation) / Math.sqrt(list.length);
+  return { mean: round(average), low: round(average - half), high: round(average + half), maps: list.length };
 }
 
 function addUp(tables) {
@@ -160,7 +160,7 @@ function numbersFor(maps) {
 // traits (results/default-2026-12-24) does not say how many those were, only
 // whether there were any: its last counters have an empty list "held" if not.
 // source.json can list maps where the simulator is known to have counted a
-// death twice ("countedTwice": land, seed, deaths and why); any other
+// death twice ("countedTwice": land, seed, deaths, and why); any other
 // difference stops the build.
 function checkFlows(map, countedTwice = []) {
   const known = countedTwice.find(({ land, seed }) => land === map.land && seed === map.seed);

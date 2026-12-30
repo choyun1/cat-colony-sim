@@ -25,7 +25,7 @@ import { WEAN_A } from './disease-and-life-cycle.js';
 import { perchNear } from './knowledge.js';
 import { envOf } from './movement.js';
 
-// Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain or storm), then dry again.
+// Weather comes in spells: a dry spell (clear or overcast), then a wet spell (drizzle, rain, or storm), then dry again.
 // Each spell's length is random (exponential), with a mean set by the Wetness slider and the season.
 // Default climate: wet spells average about half a day, dry spells about two days.
 // Tick counts here are ticks of a 600-tick day (clockTicks).
@@ -84,7 +84,7 @@ export const wetNow = () => (P.wx && S ? S.wet : 0);
 // cold: extra energy cats burn from cold, per tick of a 600-tick day; heat: how hot afternoons get; rain: tilt toward wet (+) or dry (-);
 // snow: 1 = snows when wet in winter, a fraction = only some winter storms are snow, 0 = never; breed: chance of a queen coming into heat;
 // mB/mD: mouse births and deaths; birds and rats: how many come and breed; torpor: how much raccoons and skunks hole up (used by wildlife);
-// pred: how hard foxes, coyotes and raptors hunt (higher while feeding young)
+// pred: how hard foxes, coyotes, and raptors hunt (higher while feeding young)
 /** @type {Record<string, Climate>} */
 export const CLIMS = {
   'New England': {
@@ -358,7 +358,7 @@ export const nearBuilt = (x, y, margin) => {
       return true;
   return false;
 };
-// wild ground: off roads and water, and in woods, meadow or crop, or
+// wild ground: off roads and water, and in woods, meadow, or crop, or
 // more than 90 px from buildings
 /**
  * @param {number} x
@@ -464,7 +464,7 @@ const seasNow = () =>
   P.seasons && S
     ? (Math.floor(S.tick / (P.slen * DAY)) + Math.max(0, SEAS.indexOf(P.season0))) % 4
     : -1;
-// seas() keeps its last answer the same way, until the tick, the colony or a
+// seas() keeps its last answer the same way, until the tick, the colony, or a
 // season setting changes (NOTES.md, 2026-12-21)
 /** @type {{ state?: State, tick?: number, on?: boolean, slen?: number, first?: string, season: number }} */
 const seasMemo = {

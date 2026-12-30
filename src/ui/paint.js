@@ -1,4 +1,4 @@
-//# Drawing, part 2: painting the ground, streams, roads and buildings into
+//# Drawing, part 2: painting the ground, streams, roads, and buildings into
 //# the background; resizing.
 //#
 //# Drawing code uses short names in the usual canvas way: g is the canvas
@@ -233,7 +233,7 @@ function paintGround(g, tileIndex, fewDetails) {
       }
     }
   }
-  // the pond: a muddy rim, water shaded deeper toward one side, a glint and
+  // the pond: a muddy rim, water shaded deeper toward one side, a glint, and
   // 14 reeds around the edge
   if (layout.pond) {
     const p = layout.pond;
@@ -931,9 +931,10 @@ function noteRepaint(now) {
 }
 export function seasonRepaint() {
   if (!S || busy) return;
-  const yp = yearPhase();
-  if (yp < 0) return;
-  if (landKey(yp) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS) fadeToNewBg();
+  const yearShare = yearPhase();
+  if (yearShare < 0) return;
+  if (landKey(yearShare) !== S._lk && performance.now() - lastRepaintT > SHORTEST_FADE_MS)
+    fadeToNewBg();
 }
 // Repaints the background and fades to it from what is on the map now. The
 // fade lasts as long as the last wait between repaints, so that at a steady

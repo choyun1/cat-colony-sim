@@ -1,7 +1,7 @@
 // Checks that two built pages run the same code: their scripts must give
 // the same JavaScript tokens (names, numbers, strings, operators, in the
 // same order) and everything outside the scripts must be identical. Only
-// spaces, line breaks and comments may differ. A reformat (for example
+// spaces, line breaks, and comments may differ. A reformat (for example
 // Prettier) that passes this check cannot change what the page does.
 //
 //   node tools/same-code.mjs <before.html> <after.html>

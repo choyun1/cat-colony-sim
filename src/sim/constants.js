@@ -93,7 +93,7 @@ export const TW = 1000,
   // Speed of the final rush at prey, times the cat's walking speed (was 1.6). Real cats walk at about 0.6 m/s and gallop at 3.2 to
   // 4.3 m/s, 5 to 7 times as fast (Verdugo et al. 2013; Kim et al. 2014); 2.4 itself is a tuning guess (NOTES.md, 2026-12-22).
   RUSH_SPEED = 2.4,
-  // a bird, rat or big rat is worth this many mice
+  // a bird, rat, or big rat is worth this many mice
   BIRD_VALUE = 1.4,
   RAT_VALUE = 1.5,
   BIG_RAT_VALUE = 2.5,
@@ -111,7 +111,7 @@ export const TW = 1000,
 // - TICK_SCALE: how much of a 600-a-day tick one tick is worth. Multiply amounts and chances per tick by it.
 // - clockTicks(n): a time that was n ticks of a 600-tick day, in ticks of the day as it is now. Use it for
 //   timers and for "every n ticks" checks.
-// Walking, chases and what an animal does on the spot (a pounce, a grooming session) stay in plain ticks, so
+// Walking, chases, and what an animal does on the spot (a pounce, a grooming session) stay in plain ticks, so
 // that they look the same on screen. With DAY at 600 both would leave every number exactly as written.
 export const TICK_SCALE = 600 / DAY,
   /** @type {(ticks: number) => number} */

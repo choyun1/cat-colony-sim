@@ -77,7 +77,7 @@ export const coverNear = (x, y, radius, tileIndex) => {
 export function denSpot(tileIndex, kind) {
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
-  // opossums, skunks and some raccoons use whatever den is handy near the food: a brush pile, a hedge, under a shed
+  // opossums, skunks, and some raccoons use whatever den is handy near the food: a brush pile, a hedge, under a shed
   if (kind !== 'fox' && SR() < 0.6) {
     const foodSpots = /** @type {FoodSpot[]} */ (S.act)
       .concat(P.scraps ? S.dumps : [])

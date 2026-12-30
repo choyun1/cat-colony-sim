@@ -1,7 +1,7 @@
 //# Stress: how strained a cat is, 0 (fully relaxed) to 100. It drifts back to
 //# a resting level of 25, and sinks below it in relaxed surroundings. Shown in
 //# the cat's panel and on the dashboard. The more stressed a cat is, the more
-//# it keeps to cover, the less it plays and the longer it puts off eating
+//# it keeps to cover, the less it plays, and the longer it puts off eating
 //# (sim/decisions.js, sim/movement.js), and the more easily it catches cat flu.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
@@ -88,7 +88,7 @@ const LEFT = 0.5 ** (UPDATE_EVERY / (HALVING_DAYS * DAY)),
 export const STRESSED = 50;
 
 // How strongly stress changes what a cat does: 0 at a stress of 20 or less,
-// rising evenly to 1 at 70 or more, so 0.28 for an average cat (34) and 0.6 at
+// rising evenly to 1 at 70 or more, so 0.22 for an average cat (31) and 0.6 at
 // 50. Kittens not yet weaned have no stress. A gradual rise, because the more
 // stressed shelter cats were, the less they ate (Tanaka et al. 2012); 20 and 70
 // are guesses (docs/design/gradual-stress.md).
@@ -100,7 +100,7 @@ export const stressEffect = cat =>
 
 // Whether a cat wants to keep out of sight now. Every quarter of a day it draws
 // a number from 0 to 1 (nerve), and it hides while its stress effect is above
-// it: 28% of the time for an average cat, always at 70 or more. It is drawn that
+// it: 22% of the time for an average cat, always at 70 or more. It is drawn that
 // seldom so that a cat does not turn back halfway to a hiding place.
 const NERVE_LASTS = DAY / 4;
 /** @param {Cat} cat */
@@ -194,7 +194,7 @@ export function coyoteStress(cat, chased) {
   addStress(cat, 'coyote', recent ? points - COYOTE_SEEN_POINTS : points);
 }
 
-// Out of sight: in a building, brush pile or hedge, at a tree, or in the
+// Out of sight: in a building, brush pile, or hedge, at a tree, or in the
 // woods. Looked up here rather than read from the fields that envOf keeps
 // (sim/movement.js), so that it cannot change when those are refreshed.
 /** @type {(x: number, y: number) => boolean} */

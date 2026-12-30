@@ -92,7 +92,7 @@ let chosenLand = 'All';
 
 // ---------- small helpers ----------
 const byId = id => document.getElementById(id);
-// An element with a class, text and children: make('div', 'card', ['text', child])
+// An element with a class, text, and children: make('div', 'card', ['text', child])
 function make(tag, className, children = []) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -677,34 +677,34 @@ const REALITY = [
 const sortedDown = (entries, value = v => v) => entries.sort((a, b) => value(b[1]) - value(a[1]));
 
 function sections(land) {
-  const d = DATA.lands[land];
+  const landData = DATA.lands[land];
   const where = land === 'All' ? 'all landscapes' : land;
-  const deaths = sortedDown(Object.entries(d.adultDeaths), v => v.rate);
+  const deaths = sortedDown(Object.entries(landData.adultDeaths), v => v.rate);
   const allDeaths = deaths.reduce((total, [, v]) => total + v.rate, 0),
     deathCount = deaths.reduce((total, [, v]) => total + v.count, 0);
-  const kittenTotal = Object.values(d.kittenFates).reduce((a, b) => a + b, 0),
-    kittenRows = sortedDown(Object.entries(d.kittenFates)).map(([name, n]) => [
+  const kittenTotal = Object.values(landData.kittenFates).reduce((a, b) => a + b, 0),
+    kittenRows = sortedDown(Object.entries(landData.kittenFates)).map(([name, n]) => [
       name,
       n / kittenTotal,
       n,
     ]);
   const flowRows = [
     ['In'],
-    ...sortedDown(Object.entries(d.flows.in)).map(([name, n]) => [name, n, BLUE]),
+    ...sortedDown(Object.entries(landData.flows.in)).map(([name, n]) => [name, n, BLUE]),
     ['Out'],
-    ...sortedDown(Object.entries(d.flows.out)).map(([name, n]) => [name, n, ORANGE]),
+    ...sortedDown(Object.entries(landData.flows.out)).map(([name, n]) => [name, n, ORANGE]),
   ];
-  const traits = traitRows(d.traits);
+  const traits = traitRows(landData.traits);
   const interval = (v, format) =>
     v.low == null ? '' : `${format(Math.max(0, v.low))} to ${format(v.high)}`;
   const healthSeries = [
-    ['Neutered', TEAL, d.health.neut],
-    ['Toms', VIOLET, d.health.toms],
-    ['Thin', ORANGE, d.health.thin],
-    ['FeLV', '#e24d8b', d.health.felv],
-    ['FIV', BLUE, d.health.fiv],
+    ['Neutered', TEAL, landData.health.neut],
+    ['Toms', VIOLET, landData.health.toms],
+    ['Thin', ORANGE, landData.health.thin],
+    ['FeLV', '#e24d8b', landData.health.felv],
+    ['FIV', BLUE, landData.health.fiv],
   ];
-  const f = DATA.lands;
+  const allLands = DATA.lands;
   return [
     [
       'How the maps turned out',
@@ -728,14 +728,14 @@ function sections(land) {
                 ],
                 ...[...LANDS, 'All'].map(name => [
                   name === 'All' ? 'All landscapes' : name,
-                  f[name].maps,
-                  whole(f[name].fates.low),
-                  whole(f[name].fates.median),
-                  whole(f[name].fates.high),
-                  f[name].fates.grew,
-                  f[name].fates.shrank,
-                  f[name].fates.under10,
-                  f[name].fates.diedOut,
+                  allLands[name].maps,
+                  whole(allLands[name].fates.low),
+                  whole(allLands[name].fates.median),
+                  whole(allLands[name].fates.high),
+                  allLands[name].fates.grew,
+                  allLands[name].fates.shrank,
+                  allLands[name].fates.under10,
+                  allLands[name].fates.diedOut,
                 ]),
               ]),
             ),
@@ -749,7 +749,7 @@ function sections(land) {
       [
         card(
           'What adults die of',
-          `The bars show deaths per 100 adult-years, which is how many of 100 adults living for a year die of each cause. All causes together come to ${oneDecimal(allDeaths)}, from ${whole(deathCount)} deaths in ${whole(d.adultYears)} adult-years. Adopted, removed, and departed cats are not deaths.`,
+          `The bars show deaths per 100 adult-years, which is how many of 100 adults living for a year die of each cause. All causes together come to ${oneDecimal(allDeaths)}, from ${whole(deathCount)} deaths in ${whole(landData.adultYears)} adult-years. Adopted, removed, and departed cats are not deaths.`,
           host =>
             bars(
               host,
@@ -795,8 +795,11 @@ function sections(land) {
           host => bars(host, flowRows, oneDecimal),
           [
             ['', 'Cats per map per year'],
-            ...Object.entries(d.flows.in).map(([name, n]) => ['In: ' + name, oneDecimal(n)]),
-            ...Object.entries(d.flows.out).map(([name, n]) => ['Out: ' + name, oneDecimal(n)]),
+            ...Object.entries(landData.flows.in).map(([name, n]) => ['In: ' + name, oneDecimal(n)]),
+            ...Object.entries(landData.flows.out).map(([name, n]) => [
+              'Out: ' + name,
+              oneDecimal(n),
+            ]),
           ],
         ),
         card(
@@ -805,7 +808,7 @@ function sections(land) {
           host => lineChart(host, healthSeries, `Shares of adults over time, ${where}`),
           [
             ['When', ...healthSeries.map(([name]) => name)],
-            ...d.health.neut
+            ...landData.health.neut
               .map((_, i) => [
                 seasonName(i),
                 ...healthSeries.map(([, , values]) => finePercent(values[i] || 0)),
@@ -824,12 +827,15 @@ function sections(land) {
           host =>
             stackedShares(
               host,
-              d.types,
+              landData.types,
               DATA.types,
               TYPE_COLORS,
               `Personality types by year, ${where}`,
             ),
-          [['Year', ...DATA.types], ...d.types.map((shares, i) => [i, ...shares.map(percent)])],
+          [
+            ['Year', ...DATA.types],
+            ...landData.types.map((shares, i) => [i, ...shares.map(percent)]),
+          ],
           'w4',
         ),
         card(
@@ -854,8 +860,8 @@ function sections(land) {
           host => {
             const items = Object.entries(COAT_NAMES).flatMap(([key, name]) => [
               [name],
-              ['Start', d.coats.start[key], '#7d8d8c'],
-              [`Year ${YEARS}`, d.coats.end[key], BLUE],
+              ['Start', landData.coats.start[key], '#7d8d8c'],
+              [`Year ${YEARS}`, landData.coats.end[key], BLUE],
             ]);
             bars(host, items, percent);
           },
@@ -863,8 +869,8 @@ function sections(land) {
             ['Coat', 'Start', 'End'],
             ...Object.entries(COAT_NAMES).map(([key, name]) => [
               name,
-              percent(d.coats.start[key]),
-              percent(d.coats.end[key]),
+              percent(landData.coats.start[key]),
+              percent(landData.coats.end[key]),
             ]),
           ],
           'w4',
@@ -877,10 +883,15 @@ function sections(land) {
         card(
           'Food put out, by colony size',
           'Caretakers put out more in all for more cats, but less per cat. One dot is one map in one year.',
-          host => foodChart(host, d.food, `Food put out per cat against cats on the map, ${where}`),
+          host =>
+            foodChart(
+              host,
+              landData.food,
+              `Food put out per cat against cats on the map, ${where}`,
+            ),
           [
             ['Cats, average over the year', 'Energy per cat a day', 'Seed', 'Year'],
-            ...[...d.food]
+            ...[...landData.food]
               .sort((a, b) => a[0] - b[0])
               .map(([cats, food, seed, year]) => [oneDecimal(cats), oneDecimal(food), seed, year]),
           ],
@@ -892,7 +903,7 @@ function sections(land) {
           host =>
             bars(
               host,
-              Object.entries(d.kills).map(([key, v]) => [
+              Object.entries(landData.kills).map(([key, v]) => [
                 KILL_NAMES[key],
                 v.mean,
                 BLUE,
@@ -902,7 +913,7 @@ function sections(land) {
             ),
           [
             ['Prey', 'Per cat per year', '95% interval'],
-            ...Object.entries(d.kills).map(([key, v]) => [
+            ...Object.entries(landData.kills).map(([key, v]) => [
               KILL_NAMES[key],
               oneDecimal(v.mean),
               interval(v, oneDecimal),
@@ -913,10 +924,10 @@ function sections(land) {
         card(
           'Food the cats do not get',
           'The bars show how much of the food put out in bowls is taken by something else. Nearly all of the rest is eaten by cats.',
-          host => bars(host, sortedDown(Object.entries(d.foodLost)), finePercent),
+          host => bars(host, sortedDown(Object.entries(landData.foodLost)), finePercent),
           [
             ['Taken by', 'Share of food put out'],
-            ...Object.entries(d.foodLost).map(([name, share]) => [name, finePercent(share)]),
+            ...Object.entries(landData.foodLost).map(([name, share]) => [name, finePercent(share)]),
           ],
           'w4',
         ),
@@ -934,7 +945,7 @@ function sections(land) {
                 [
                   ['Measure', 'In the sim', 'Plausible range', 'Measured in real cats', 'Source'],
                   ...REALITY.map(([key, name, format, range, measured, source]) => {
-                    const v = d.reality[key];
+                    const v = landData.reality[key];
                     if (v.mean == null) return [name, 'Not enough data', '', measured, source];
                     const inside = v.mean >= range[0] && v.mean <= range[1];
                     return [

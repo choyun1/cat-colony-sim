@@ -20,7 +20,7 @@
 // the test hook (tools/lib/test-page.mjs) and marks cats as neutered from
 // outside. In each round, every intact cat of adult age (0.45 YEAR, about
 // 5.4 months) is neutered with the given chance. The draw is a hash of map
-// seed, round and cat id, not the simulator's SR(), so a round uses up none
+// seed, round, and cat id, not the simulator's SR(), so a round uses up none
 // of the simulation's random numbers, and a cat neutered at 10% would also
 // be neutered at 20%.
 //
@@ -52,7 +52,7 @@ const range = (text) =>
   });
 
 function parseOptions(args) {
-  const o = {
+  const options = {
     rates: [0, 10, 20, 30, 40, 50],
     conditions: Object.keys(CONDITIONS),
     lands: ['Old city'],
@@ -64,18 +64,18 @@ function parseOptions(args) {
   };
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
-    if (flag === '--rehoming') o.rehoming = true;
-    else if (flag === '--keep-rank') o.keepRank = true;
-    else if (flag === '--rates') o.rates = args[++i].split(',').map(Number);
-    else if (flag === '--conditions') o.conditions = args[++i].split(',');
-    else if (flag === '--lands') o.lands = args[++i].split(',');
-    else if (flag === '--seeds') o.seeds = range(args[++i]);
-    else if (flag === '--warmup') o.warmup = Number(args[++i]);
-    else if (flag === '--years') o.years = Number(args[++i]);
+    if (flag === '--rehoming') options.rehoming = true;
+    else if (flag === '--keep-rank') options.keepRank = true;
+    else if (flag === '--rates') options.rates = args[++i].split(',').map(Number);
+    else if (flag === '--conditions') options.conditions = args[++i].split(',');
+    else if (flag === '--lands') options.lands = args[++i].split(',');
+    else if (flag === '--seeds') options.seeds = range(args[++i]);
+    else if (flag === '--warmup') options.warmup = Number(args[++i]);
+    else if (flag === '--years') options.years = Number(args[++i]);
     else throw new Error(`unknown option ${flag}`);
   }
-  for (const c of o.conditions) if (!CONDITIONS[c]) throw new Error(`unknown condition ${c}`);
-  return o;
+  for (const c of options.conditions) if (!CONDITIONS[c]) throw new Error(`unknown condition ${c}`);
+  return options;
 }
 
 // Runs inside the page: one map, start to end.
@@ -86,14 +86,14 @@ function runMap({ land, seed, set, rate, warmup, years, rehoming, keepRank }) {
   colony.reset();
   // a number from 0 to 1 that depends only on the three inputs
   const chance = (a, b, c) => {
-    let h = 2166136261;
+    let hash = 2166136261;
     for (const v of [a, b, c]) {
-      h = Math.imul(h ^ v, 16777619);
-      h = Math.imul(h ^ (h >>> 15), 2246822507);
-      h = Math.imul(h ^ (h >>> 13), 3266489909);
-      h ^= h >>> 16;
+      hash = Math.imul(hash ^ v, 16777619);
+      hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+      hash = Math.imul(hash ^ (hash >>> 13), 3266489909);
+      hash ^= hash >>> 16;
     }
-    return (h >>> 0) / 4294967296;
+    return (hash >>> 0) / 4294967296;
   };
   const counters = () => {
     const out = {};

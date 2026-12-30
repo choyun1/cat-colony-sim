@@ -139,7 +139,7 @@ function leaveForGood(carer, why) {
   caretakerLog(successor, 'Took over from ' + carer.name + ' (' + why.toLowerCase() + ')');
 }
 
-// The caretaker leaves the house (moved, stopped or died): the house is
+// The caretaker leaves the house (moved, stopped, or died): the house is
 // marked empty, and the nicknames the caretaker gave cats are dropped.
 /**
  * @param {Caretaker} carer
@@ -200,7 +200,7 @@ const CATS_PER_BOWL = 30,
   BOWL_SLACK = 10;
 // Industrial patches always have at least this many bowls, with the same food
 // split over them. With 2, many cats that slept by the warehouses were far from
-// a bowl, got hungry and hunted more birds than real cats do (tuned;
+// a bowl, got hungry, and hunted more birds than real cats do (tuned;
 // notes/2026-12-29-four-bowls-on-industrial-lots.md).
 const INDUSTRIAL_BOWLS = 4;
 // The fewest bowls a patch has: the Number of stations setting, or more on an

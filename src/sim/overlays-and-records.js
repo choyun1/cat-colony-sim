@@ -12,7 +12,7 @@ import { ADULT } from './disease-and-life-cycle.js';
 import { archiveAdd } from './archive.js';
 import { averageStress, STRESSED } from './stress.js';
 
-// ---------- map overlays: where cats eat, sleep, live and die, on a 20 px grid for the whole run ----------
+// ---------- map overlays: where cats eat, sleep, live, and die, on a 20 px grid for the whole run ----------
 export let /** @type {OverlayGrids | null} */ overlayGrids = null,
   ovMode = '',
   ovCause = '',
@@ -170,7 +170,7 @@ export function record() {
   S.queenT += S.cats.filter(cat => cat.fem && !cat.neut && cat.age >= ADULT).length * RECORD_EVERY;
   const catsPerType = TY.map(() => 0);
   for (const cat of S.cats) catsPerType[cat.t]++;
-  // count living mice, rats and rabbits (birds are not counted), and the mice's
+  // count living mice, rats, and rabbits (birds are not counted), and the mice's
   // average fear
   let mice = 0,
     rats = 0,

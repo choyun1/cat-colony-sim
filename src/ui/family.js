@@ -18,7 +18,7 @@ import { openTab } from './tabs.js';
 // tree to that cat.
 
 // The card for a followed cat that has died or left: how it ended, its
-// parents, its last state and its diary. S.memo holds its id. Returns '' when
+// parents, its last state, and its diary. S.memo holds its id. Returns '' when
 // there is nothing to show (no such cat, it is still alive, or it is still
 // being followed and so already has a live card).
 export function memoCard() {
@@ -49,7 +49,7 @@ export function memoCard() {
     ${record.log ? '<ol>' + record.log.map(l => `<li><span>Day ${l.d}</span>${l.text}</li>`).join('') + '</ol>' : '<p class="note" style="margin:6px 0 0">Nobody was following this cat, so there is no diary; this is its record.</p>'}</div>`;
 }
 // One relative as a small button: colored dot, name, sex, a cross if dead or
-// gone. Hovering shows type, coat and fate. isChosen marks the cat the tree
+// gone. Hovering shows type, coat, and fate. isChosen marks the cat the tree
 // is about.
 function famChip(record, isChosen) {
   if (!record) return '';

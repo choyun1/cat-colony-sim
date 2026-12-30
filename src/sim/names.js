@@ -1,14 +1,14 @@
-//# The names given to caretakers, neighbors and cats. Only names live here,
+//# The names given to caretakers, neighbors, and cats. Only names live here,
 //# so this is the one file to edit to add more.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
 
 // @ts-check
-// To add a name, put it anywhere in its list. Use letters, spaces and
+// To add a name, put it anywhere in its list. Use letters, spaces, and
 // hyphens only (the page shows names without escaping them), and keep a
 // name in one list only, so that a log line never has a person and a cat
-// with the same name. Adding, removing or moving a name changes which
+// with the same name. Adding, removing, or moving a name changes which
 // names a given seed gives, but not what the cats do; the golden traces
 // record names, so they must be recorded again (AGENTS.md, section 3).
 

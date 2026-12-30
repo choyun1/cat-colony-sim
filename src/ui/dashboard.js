@@ -37,7 +37,7 @@ $('dash').addEventListener('pointerleave', () => ($('tip').hidden = true));
 export const chartIsPointedAt = () => !!$('dash').querySelector('svg:hover, [data-tip]:hover');
 
 // ---------- chart shapes ----------
-// The smallest round step (1, 2 or 5 times a power of ten) that splits range
+// The smallest round step (1, 2, or 5 times a power of ten) that splits range
 // into at most maxSteps.
 function roundStep(range, maxSteps) {
   const power = 10 ** Math.floor(Math.log10(Math.max(1, range / maxSteps)));
@@ -194,7 +194,7 @@ const count = test => S.cats.filter(test).length;
 const isThin = cat => (cat.bc ?? 1) < 0.6;
 const LEFT_ALIVE = { Adopted: 'Adopted', Dispersed: 'Left the area', Removed: 'Animal control' };
 
-// A number tile: a name, today's value and a small line of it over the days.
+// A number tile: a name, today's value, and a small line of it over the days.
 function tile(host, name, value, valueOfDay, days) {
   host.innerHTML = `<h3>${name}</h3><b>${value}</b><div></div>`;
   timeChart(
@@ -350,7 +350,7 @@ function activities(host) {
   host.innerHTML = countBars(Object.entries(groups), BLUE);
 }
 // Deaths by cause in the period shown, adults and kittens, most common
-// first. Cats adopted, gone or removed by animal control are not deaths.
+// first. Cats adopted, gone, or removed by animal control are not deaths.
 function deathCauses(host) {
   const causes = {};
   for (const cat of S.arch.values()) {

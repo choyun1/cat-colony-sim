@@ -4,7 +4,7 @@
 //
 // sim/colony.html is written for the claude.ai artifact runtime, which
 // serves it inside a page shell of its own: a doctype, a UTF-8 charset, a
-// viewport tag and a few base styles. Without the doctype a browser draws
+// viewport tag, and a few base styles. Without the doctype a browser draws
 // the page in quirks mode, and without the charset the arrows and dashes
 // in the text can show as garbage. This script adds the same shell
 // (copied from what the artifact server sends, read 2026-12-20) so the

@@ -84,7 +84,7 @@ export const strangerNear = (cat, x, y) => {
 // what a caretaker does with a cat that trusts them enough to be picked up: the vet when it's sick or hurt, neutering when TNR is running,
 // and now and then a home for a friendly one
 //
-// Looks at the cats within 40 px of the caretaker that are weaned, free
+// Looks at the cats within 40 px of the caretaker that are weaned, free,
 // and trust the caretaker at least 0.65. The first one that gets handled
 // ends the search (return false), so at most one cat per call.
 /** @param {Caretaker} carer */
@@ -96,7 +96,7 @@ export function carerHands(carer) {
     if (!memory || (memory.tr || 0) < 0.65) return;
     const nursing = litterOf(cat).some(kitten => kitten.age < WEAN_A && !kitten.dead);
 
-    // The vet: a cat with cat flu, an abscess or a bad wound, not taken in
+    // The vet: a cat with cat flu, an abscess, or a bad wound, not taken in
     // the last 3 days, goes with chance 0.5. It is cured and vaccinated,
     // neutered too when TNR is on (not while nursing), and kept
     // away 1.5 to 3 days. The trip costs some trust (0.12).

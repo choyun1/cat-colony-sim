@@ -1,6 +1,6 @@
 //# Contagious disease (cat flu, FeLV, FIV), body condition and coming into
 //# heat, the life-cycle clock (YEAR and ages), nests and litters, mothers
-//# defending kittens, play, sleep poses, eating and injuries.
+//# defending kittens, play, sleep poses, eating, and injuries.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -24,7 +24,7 @@ import { overlayGrids, addToOverlay } from './overlays-and-records.js';
 // Cat flu lasts 500 to 1,200 ticks at the default season length of 10 days, where a year is 24,000 ticks:
 // 1.1 to 2.6 weeks of the sim's year (a week being 1/52 of YEAR). Sick cats shed herpesvirus for up to
 // 3 weeks (Thiry 2009; docs/SOURCES.md, area 1). The length scales with YEAR, so it stays 1.1 to 2.6 weeks
-// at any season length, and CAT_FLU_RATE_SCALE scales the per-tick spread, death and energy-drain values
+// at any season length, and CAT_FLU_RATE_SCALE scales the per-tick spread, death, and energy-drain values
 // the other way, so that one illness costs the same at any season length (NOTES.md, 2026-12-21). Both are
 // exactly 1 at the default.
 const DEFAULT_YEAR_TICKS = 40 * DAY;
@@ -183,7 +183,7 @@ export let YEAR = 40 * DAY,
   WEAN_A = 6.4 * DAY,
   ADULT = 18 * DAY;
 // How readily an unneutered adult queen comes into heat; step() multiplies it by the climate's seasonal
-// value, her fertility and crowding. 1.5 gives 1.47 litters per breeding queen per year in the 32-map
+// value, her fertility, and crowding. 1.5 gives 1.47 litters per breeding queen per year in the 32-map
 // test, against 1.4 in free-roaming queens in North Carolina (Nutter 2004; docs/SOURCES.md, area 2). It was 6.0 while a
 // bug made pregnancy last twice as long as set (notes/2026-12-22-pregnancy-during-sleep.md).
 export const BREED = 1.5;
