@@ -1,0 +1,231 @@
+# A stress level for cats
+
+Status: waiting for Cho's answers. The simulator is unchanged, and no simulation was run for
+this note. Written with AI help and under review.
+
+## In short
+
+A selected cat has four bars, and all are physical. This note proposes a fifth, **stress**,
+from 0 (calm) to 100.
+
+- **It rises** when a cat is chased, loses a fight, is trapped, arrives somewhere new or has
+  to rest among cats that are not its friends. Cautious cats react more.
+- **It falls** with time, about three times faster while the cat rests out of sight.
+- **It changes three things**: a stressed cat keeps to cover and stops playing, a stressed cat
+  that is well fed puts off eating, and a stressed cat catches cat flu more easily.
+- **It does not change** leaving, fighting or breeding.
+
+Studies support what raises and lowers stress, and its link to illness. Almost all of them
+are of cats in shelters and laboratories, not colonies, and **none gives the points per event,
+so those are guesses**.
+
+Proposal: build it in two steps. First the level and its bar, with no effect on behavior, so
+we can see whether the numbers look right. Then the three effects, tested on 32 maps.
+
+## Terms
+
+- **Points**: stress runs from 0 to 100 points. A cat is **stressed** at 50 or more.
+- **Halving time**: how long stress takes to fall by half when nothing new happens.
+- **Adult-day**: one adult cat living for one day.
+- **Cat Stress Score**: a scale that observers use to rate a cat's posture and behavior, from
+  relaxed to terrified.
+- **Cortisol**: a hormone that rises with stress, measured in blood, urine, droppings or hair.
+- **±**: standard error over maps. Differences are paired by map.
+
+## How it works now
+
+Nothing in the simulator is called stress. These pieces are close to it, and each works alone:
+
+| What a cat has now | What it does |
+|---|---|
+| A record of lost contests, fading over about 10 days | at 2 points, the cat moves its home away from the cats that beat it, or in a few cases leaves |
+| Avoiding the winner of a lost fight | lasts 2 days |
+| Fear of a dog that chased it | the cat keeps 100 px away instead of 50 |
+| Trap-shyness | lasts for life |
+| Caution, a fixed trait | how far away it reacts to danger, and how much crowds and roads put it off |
+
+A chase by a coyote leaves no trace once it is over: the cat can go straight back to playing.
+
+## What the sources say
+
+"Abstract" means only the abstract was read.
+
+### What raises stress
+
+| Finding | Source | What was read |
+|---|---|---|
+| Irregular feeding, no petting and daily unpredictable handling for 21 days kept cortisol raised the whole time (8 cats against 8 controls) | [Carlstead et al. 1993](https://doi.org/10.1016/0168-1591(93)90062-t) | abstract |
+| Cats not used to other cats were more stressed in groups than those that were. Cats not used to people were more stressed throughout (169 shelter cats) | [Kessler & Turner 1999a](https://doi.org/10.1017/s0962728600021163) | abstract |
+| The more crowded a shelter group, the higher its stress | [Kessler & Turner 1999b](https://doi.org/10.1017/s0962728600021746) | abstract |
+| **Against crowding:** cortisol did not differ between pet cats living alone and with others | [Ramos et al. 2013](https://doi.org/10.1016/j.physbeh.2013.08.028), [Lichtsteiner & Turner 2008](https://doi.org/10.1017/s0962728600032152) | abstracts |
+| In 8 street colonies in Tel Aviv, neutered females had less cortisol and were less aggressive than intact ones. Among intact females, the more aggressive had more cortisol | [Finkler & Terkel 2010](https://doi.org/10.1016/j.physbeh.2009.11.014) | abstract |
+| In the same city, neutered females in better cared for colonies had less cortisol | [Finkler et al. 2011](https://doi.org/10.2752/175303711x12923300467320) | abstract |
+| Owners reported that cats ate, slept and played less and hid more after another pet died. The authors warn that owners may be seeing their own grief (412 owners) | [Greene & Vonk 2024](https://doi.org/10.1016/j.applanim.2024.106355) | abstract |
+
+### What lowers it
+
+| Finding | Source | What was read |
+|---|---|---|
+| New shelter cats given a hiding box settled by day 2, and those without one by day 9 (12 against 11 cats) | [van der Leij et al. 2019](https://doi.org/10.1371/journal.pone.0223492) | summary of the paper |
+| Stress fell over 14 days with a hiding box and rose between days 5 and 14 without one (43 cats) | [Kry & Casey 2007](https://doi.org/10.1017/s0962728600027196) | abstract |
+| The stressed cats that hid more had less cortisol | Carlstead et al. 1993 | abstract |
+| In boarding, stress fell most in the first days. About a third of cats were still tense in week 2 (140 cats) | [Kessler & Turner 1997](https://doi.org/10.1017/s0962728600019837) | abstract |
+| In three groups of five cats, those with more cortisol had less contact with the others. This does not show which causes which | [Koyasu et al. 2022](https://doi.org/10.1371/journal.pone.0269589) | abstract |
+
+### What stress does
+
+| Finding | Source | What was read |
+|---|---|---|
+| Stressed cats played and explored less, stayed alert longer and tried to hide | Carlstead et al. 1993 | abstract |
+| Cats with high stress scores in their first shelter week were 5.6 times as likely to get a respiratory infection. The more stressed, the less they ate (60 cats) | [Tanaka et al. 2012](https://doi.org/10.2460/javma.240.5.570) | abstract |
+| Anxious shelter cats that were not stroked daily were 2.4 times as likely to fall ill as those that were (139 cats in an experiment) | [Gourkow et al. 2014](https://doi.org/10.1016/j.prevetmed.2014.06.005) | abstract |
+| Cats ate less in weeks with unusual events (9.3 times the risk; 32 cats) | [Stella et al. 2011](https://doi.org/10.2460/javma.238.1.67) | abstract |
+| Moving to new housing made 4 of 22 cats that had recovered from feline herpesvirus shed it again, about a week later | [Gaskell & Povey 1977](https://doi.org/10.1136/vr.100.7.128) | abstract |
+
+**Limits.** Only the two Tel Aviv studies are of free-roaming cats. A shelter cat cannot get
+away from what frightens it, and a colony cat usually can, so real effects outdoors may be
+smaller. I found no study of how often a colony cat is stressed.
+
+## Decisions
+
+### 1. What raises stress
+
+- **A. Events, plus resting among cats that are not friends.**
+- B. Events only.
+- C. Everything, hunger, thirst and illness included.
+
+Recommendation: **A**. Hunger, thirst and illness have their own bars or labels and already
+change behavior, so adding them would count them twice and make this bar copy the others.
+
+All points are guesses. Only the ideas behind them have a source.
+
+| Event | Points | Support |
+|---|---|---|
+| Caught in a trap, or taken to the vet | +40 | handling, Carlstead 1993 |
+| Chased by a dog or coyote | +30 | no study of cats and predators found |
+| Lost a fight | +25 | fighting and cortisol go together, Finkler & Terkel 2010 |
+| Its best friend died or left | +15 | weak: owners' reports, Greene & Vonk 2024 |
+| Backed down over food | +5 | as for fights |
+| Ran from a person (shy cats) | +5 | cats not used to people, Kessler & Turner 1999a |
+| New to the map | starts at 60 | shelter and boarding arrivals |
+| Resting within 30 px of cats that are not friends | up to +20 a day for an unsociable cat, near 0 for a sociable one | Kessler & Turner 1999a; the pet studies found no effect of numbers alone |
+
+The same kind of event counts at most once in 6 hours, so one long chase is one event. Kittens
+get a level once they are weaned.
+
+### 2. Should some cats react more than others?
+
+- **A. Yes, by caution**: points x (0.5 + caution). The simulator already uses this formula for
+  how far away a cat reacts to danger.
+- B. The same for every cat.
+
+Recommendation: **A**. The match between caution and stress is a guess. For a chase (+30):
+
+| Type | Caution | Points |
+|---|---|---|
+| Gremlin | 0.08 | 17 |
+| Bold | 0.30 | 24 |
+| Mellow | 0.50 | 30 |
+| Hider | 0.95 | 44 |
+
+### 3. How it falls
+
+- **A. By half every 3 days, or every day while the cat rests under cover.**
+- B. As A, and faster beside a friend too.
+- C. At one speed everywhere.
+
+Recommendation: **A**. In van der Leij's shelter, cats settled in 9 days without a hiding box.
+Three halvings of 3 days are 9 days and leave 12%. With a box they needed 2 days, which would be
+even faster than 1 day per halving. For B, the only support is Koyasu's three small groups.
+
+**Example.** A Mellow cat at 0 is chased by a dog and jumps to 30. If it rests under cover for
+half of each day, it is at 19 a day later, 12 after two days and 7 or 8 after three. Two chases
+a day apart take it to 49, just under stressed.
+
+### 4. What stress changes
+
+Each part can be chosen alone.
+
+| Effect | Rule | Support | Recommendation |
+|---|---|---|---|
+| **a. Keeps to cover** | at 50 or more, it picks a resting place under cover if it knows one, and does not play | good | **yes** |
+| **b. Puts off eating** | at 50 or more, a cat that is not thin looks for food only below 60 energy, instead of 88 (72 in quiet hours) | good in shelters | **yes** |
+| **c. Catches cat flu more easily** | the chance per contact is multiplied by 0.7 + stress / 100, scaled so that the average cat stays at 1 | the best supported | **yes** |
+| d. Leaves the colony | | no study found, and lost contests already do this | no |
+| e. Fights more | | which causes which is unknown, and it could feed itself | no |
+| f. Breeds less | | Carlstead found a weaker hormone response, but no change in litters was measured | no |
+
+- **For b**, a thin or hungry cat acts as it does now, so stress alone should not starve a cat.
+- **For c**, a cat at 100 is 2.4 times as likely to catch it as one at 0 (1.7 / 0.7), as in
+  Gourkow's experiment. Tanaka's 5.6 compares calm and stressed cats as they came, so other
+  differences between them may be part of it. The scaling keeps the total amount of cat flu
+  roughly as it is and moves it toward stressed cats.
+- **Left out of c:** Gaskell's finding that stress makes recovered cats infectious again. The
+  simulator has no lasting carriers, so that would be a separate change to the disease.
+
+### 5. The bar
+
+- **A. "Stress", below Wakefulness**: it fills as stress rises and turns red at 50. Under it, the
+  main cause in words, such as "chased by a dog, yesterday".
+- B. "Calm": the same number upside down, so that a full bar is good, like the other four.
+
+Recommendation: **A**, because "stress" is the word people will look for. The cost is that this
+is the one bar where full is bad; the red color and the cause should make that clear.
+
+The dashboard would also get a line with the colony's average, which is useful for comparing
+colonies and for Clowder City.
+
+### 6. In what order
+
+- **A. Two pull requests.** The first adds the level and the bar and changes no behavior. The
+  second adds the effects.
+- B. All at once.
+
+Recommendation: **A**. The points are guesses, so it is better to see the levels they give before
+they change anything. The first step uses no random numbers, so the replay check should still
+match, which proves that it moved nothing.
+
+## What levels to expect
+
+A hand estimate from the newest 32-map test (`results/four-bowls-industrial-2026-12-29`, 6 years,
+579,000 adult-days), not a simulation. It assumes average caution, half of each day under cover
+(so stress halves about every day and a half) and 5 points for each of about 0.3 times a day that
+a cat backs down over food. That last number is a rough upper guess, because the test counts
+contests but not who backed down.
+
+| | Escapes from a dog or coyote, per 100 adult-days | Fights, per 100 adult-days | Expected average stress |
+|---|---|---|---|
+| All maps | 25 | 6 | 23 |
+| Suburban edge | 57 | 4 | 43 |
+| Industrial lot | 29 | 6 | 26 |
+| Farmstead | 23 | 6 | 21 |
+| Old city | 5 | 8 | 10 |
+
+- **Chases would matter most**, not fights. Suburban cats would be the most stressed and Old city
+  cats the least, unless crowding, which is left out here, changes that.
+- **The suburban figure is probably too high.** A cat that dodges in and out of cover counts as
+  several escapes, which the 6-hour rule would merge. Escapes also include cats that are not
+  adults yet.
+- **The aim** is an average of about 10 to 30, with most cats calm on most days. If step 1 shows
+  much more, the points come down before step 2.
+
+## How it would be tested
+
+1. **Step 1, the level.** The replay check must match. Then read the levels on 32 maps: the
+   average, the share of time at 50 or more, and what causes it, by landscape and type.
+2. **Compare with Tel Aviv.** Neutered females should be less stressed than intact ones, and
+   intact females that fight more should be more stressed. No rule says so directly, but it is
+   not a fully independent check, because neutered cats in the simulator already fight less.
+3. **Step 2, the effects.** The 32-map Default test before and after (about 15 minutes each),
+   reporting cats, adult deaths, starvation, cat flu and leaving as differences ± standard error.
+4. **Worth keeping** if stressed cats catch more cat flu than calm ones, and neither cat numbers
+   nor starvation are clearly worse. A difference in cats between 1 and 2 standard errors would
+   get more maps before deciding.
+
+It should start after hunting for fun is in, because that changes the same decision code and the
+baseline.
+
+## Not covered
+
+- **Other feelings.** Happiness or loneliness have much less to measure them by.
+- **Trust in people.** It stays as it is, and could get its own bar without changing behavior.
