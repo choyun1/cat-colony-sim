@@ -85,3 +85,21 @@ while building:
 - The dashboard redraws about once a second, and waits while the pointer is
   on a chart.
 - The live site moved from v74 to this version (commit 3cb5189) at Cho's word.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+page heights, the color claim, and the described behavior came out the same. The text above is left
+as it was written, so read it with these corrections. Scripts:
+`results/design-note-reviews-2026-12-30/webpage-redesign/`.
+
+1. **"You can change a setting and watch the charts" is only partly true.** At 1400 x 900 the
+   dashboard starts at 898 px, below the first screen. The map and the number tiles can be seen with
+   the settings, but most sliders and the first charts cannot. The note did not compare the other
+   layout on this point.
+2. **"The real-world range as a green bar" is true only of the bird and mammal rows.** The other
+   limits are our own judgment. The page says so since 2026-12-30.
+
+**Not verified:** the page heights before the redesign, and the mockup, which is not in the
+repository.

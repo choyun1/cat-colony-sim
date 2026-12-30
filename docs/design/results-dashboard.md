@@ -148,3 +148,24 @@ departing caretakers hand over the feeding. The page shows this run
 **2026-12-30, the 200 maps again:** the same maps on the simulator with 4 bowls on
 Industrial lots, hunting for fun and stress. The page shows this run
 (`notes/2026-12-30-200-map-rerun.md`).
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+time and spread arithmetic came out the same. The text above is left as it was written, so read it
+with these corrections. Scripts: `results/design-note-reviews-2026-12-30/results-dashboard/`.
+
+1. **The page's self-check now has one exception.** On Suburban edge map 1041 a death was counted
+   twice, and `dashboard/source.json` lists it so that the build goes on. The cause is fixed
+   (`notes/2026-12-30-deaths-counted-twice.md`).
+2. **Decision 5 gives the precision of a different number.** "2 to 5 cats" is for the average over
+   years 3 to 6. The page leads with cats at the end, which vary more: about 4 to 7 with option A
+   and 2 to 3 with B, for the average. Each spread rests on only 8 maps.
+3. **A batch can be extended only on the same version.** The script skips a map by landscape and
+   seed alone, and no line records the version, so mixed versions would go unnoticed. No mixed batch
+   was found.
+4. **The 100-map run took 101 minutes,** not about 1 hour.
+5. **Mice over time were partly saved already,** once a year.
+
+**Not verified:** the old dashboard on claude.ai.

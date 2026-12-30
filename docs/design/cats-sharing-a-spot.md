@@ -177,3 +177,33 @@ Numbers: `notes/2026-12-24-cats-sharing-a-spot.md`.
 
 **2026-12-25, litters.** At most 2 litters now share a nest, and only if their
 mothers are related or friends (`notes/2026-12-25-litters-per-nest.md`).
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. Every
+group share, the room table, and the pair arithmetic came out the same. The text above is left as it
+was written, so read it with these corrections. Scripts:
+`results/design-note-reviews-2026-12-30/cats-sharing-a-spot/`.
+
+1. **The test's own target was met, but the note does not say so.** The aim was almost no groups
+   above 5. Sleepers in groups of 6 or more fell from 34.3 ± 2.4% to 4.9 ± 2.4%, and to 0.8 ± 0.5%
+   without mothers and their kittens. It is uneven: some group still reached 10 cats on 34 ± 13% of
+   days (94% before), and on one map on 95%.
+2. **Time spent wet was planned as a comparison and never measured,** so the rain exception in
+   decision 4 is untested.
+3. **The risks named above were checked, and the result is missing here.** Predator deaths did not
+   clearly change (their share of deaths +0.013 ± 0.015). Fights rose from 1.83 to 2.34 per
+   adult-year (+0.51 ± 0.14), and play bouts fell from 211 to 133.
+4. **"In short" joins two measures.** The 16% counts sleeping cats. "Nearly every day" (94%) counts
+   groups of cats awake or asleep, nest kittens included. How often sleeping cats alone form such a
+   group over 6 years was not measured.
+5. **"Mostly alone or in small groups" goes beyond the source.** At Church Farm cats slept alone on
+   31.7% of scans and in contact on 16%, and the review gives no group sizes.
+6. **The illness example uses the wrong limit.** Most big groups were at perches and trees, where
+   the limit is 2. There 36 cats make 18 pairs, not 70, so the example understates the drop.
+
+**Changed since:** a stressed cat that is hiding skips perches and looks up to 400 px away
+(2026-12-30).
+
+**Not verified:** Macdonald 1987 and the full text of Crowell-Davis 2004.

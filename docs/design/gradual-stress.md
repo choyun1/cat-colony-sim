@@ -80,3 +80,26 @@ time, from 0.96%) and rest a little more out of sight (+1.5 ± 0.7 points). Aver
 energy and starvation did not change measurably. See `notes/2026-12-30-gradual-stress.md`.
 Compared with the old switch, cats at 35 to 50 play less and hide more, and cats at 50 to 70 play a
 little more.
+
+## What a review found
+
+**2026-12-30.** A second Claude, given only this note, its sources, the code, and the saved runs,
+tried to break it. This is still Claude checking Claude and does not replace Cho's own review. The
+table and every saved 32-map number came out the same. The text above is left as it was written, so
+read it with these corrections. Scripts: `results/design-note-reviews-2026-12-30/gradual-stress/`.
+
+1. **The averages here are out of date.** Later on 2026-12-30 a coyote sighting was given fewer
+   points (`notes/2026-12-30-coyote-sighting-points.md`). The average stress is now about 31, not
+   34, so an average cat feels about 22% of the effect, not 28%. Cats spend 6.7% of their time at 50
+   or more, not 12%.
+2. **The largest group that changed is not mentioned.** Cats at 20 to 35 make up 57% of all cat
+   time. Their play fell by 0.13 ± 0.02 points of their time, and their rest out of sight rose by
+   1.5 ± 0.7 points. By time, they account for about half of the whole fall in play.
+3. **Cat flu rose and the note does not say so:** from 0.64 to 0.69 cases per weaned cat per year
+   (+0.051 ± 0.022). The cause was not tested. With 21 measures compared, one this far from zero may
+   be chance.
+4. **"About 12%" and "89%" do not add to 100** because the first is an average over maps and the
+   second pools all cats.
+
+**Not verified:** the full text of Tanaka 2012. Options A and C were never run, so B is compared
+only with the old switch.
