@@ -129,7 +129,7 @@ its type and meaning, is in `src/sim/types.js`.
 | `preg`, `litter`, `estrus` | pregnant, litter, in heat | |
 | `mom`, `dadId`, `line` | mother, father id, founding line | |
 | `hs` | harassment score | |
-| `stress` | stress: `level`, the points `from` each cause above the resting level, `ease` below it, and when each kind of event `last` counted (`sim/stress.js`) | 0 to 100 |
+| `stress` | stress: `level`, the points `from` each cause above the resting level, `ease` below it, `nerve` (it hides while its stress effect is above this), and when each kind of event `last` counted (`sim/stress.js`) | 0 to 100 |
 | `huntSpot` | hunting spot | |
 | `head` | facing direction | radians |
 | `v` | current speed | px per tick |

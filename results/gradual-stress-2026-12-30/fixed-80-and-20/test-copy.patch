@@ -1,0 +1,44 @@
+diff --git a/src/sim/stress.js b/src/sim/stress.js
+index c1f5959..ad80a22 100644
+--- a/src/sim/stress.js
++++ b/src/sim/stress.js
+@@ -8,7 +8,7 @@
+ //# notes and are left out of the built page.
+ 
+ // @ts-check
+-import { DAY, clamp } from './constants.js';
++import { DAY, P, clamp } from './constants.js';
+ import { S } from './shared-state.js';
+ import { inWoods } from './routing.js';
+ import { atTree, inHedge, inPile, inShed } from './weather.js';
+@@ -130,6 +130,7 @@ export function newStress(fromOutside) {
+  * @param {number} points
+  */
+ function addStress(cat, cause, points) {
++  if (P.fixStress != null) return;
+   const { stress } = cat,
+     added = Math.min(Math.max(0, 100 - stress.level), points * (0.5 + cat.tr.cau));
+   stress.level += added;
+@@ -163,6 +164,10 @@ export const outOfSightAt = (x, y) =>
+ /** @param {Cat} cat */
+ export function updateStress(cat) {
+   if ((S.tick + cat.id) % UPDATE_EVERY !== 0 || cat.age < WEAN_A) return;
++  if (P.fixStress != null) {
++    cat.stress.level = P.fixStress;
++    return;
++  }
+   const { stress } = cat,
+     { from, ease } = stress,
+     resting = (cat.sleep || !cat.moving) && !cat.inTrap,
+diff --git a/tools/lib/test-page.mjs b/tools/lib/test-page.mjs
+index 6ee2243..21601b5 100644
+--- a/tools/lib/test-page.mjs
++++ b/tools/lib/test-page.mjs
+@@ -18,6 +18,7 @@ window.__colony={
+   get weanAge(){return WEAN_A},
+   get adultAge(){return ADULT},
+   // the page's own end-of-run summary (the in-page batch table), for tools/batch.mjs
++  outOfSightAt,
+   runStats:(samples)=>runStats(samples),
+   pauseUi(){busy=true},
+   // drawing-on mode for the smoke test: the page's loop keeps drawing but
