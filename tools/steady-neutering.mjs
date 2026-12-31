@@ -31,7 +31,9 @@
 // caretakers (tnrMode), adoption (adopt, kitadopt), animal control (ac) and
 // caretakers finding homes (no setting; rehomeT is pushed out of reach).
 //
-// Each map is one JSON line. days: one list per day of [cats, adults,
+// Each map is one JSON line with the simulator version and run settings.
+// A file can be resumed only with the same version, settings, warmup, years,
+// rank behavior and rehoming choice. days: one list per day of [cats, adults,
 // neutered adults, intact adult queens, intact females of any age]. years:
 // the state's cumulative counters after each year. rounds: [intact adults,
 // neutered] per round. Maps already in <out.jsonl> are skipped.
@@ -40,6 +42,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { assertNeuteringResumeCompatible } from './lib/resume-compatibility.mjs';
+import { repositoryRoot, versionOf } from './lib/simulator-version.mjs';
 import { buildTestPage } from './lib/test-page.mjs';
 
 const CONDITIONS = { isolated: { imm: 0, dump: 0 }, newcomers: {} };
@@ -144,11 +148,16 @@ if (!outPath) {
   process.exit(2);
 }
 const options = parseOptions(rest);
-const html = buildTestPage(readFileSync(simulatorPath, 'utf8')).replace(/<link[^>]+fonts\.(googleapis|gstatic)\.com[^>]*>/g, '');
+const pageBytes = readFileSync(simulatorPath);
+const version = versionOf(pageBytes, repositoryRoot(import.meta.url));
+const linesBefore = existsSync(outPath) ? readFileSync(outPath, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)) : [];
+const settingsForCondition = (condition) => ({ ...PEOPLE_OFF, ...CONDITIONS[condition] });
+assertNeuteringResumeCompatible(linesBefore, { ...options, version, settingsForCondition }, outPath);
+const html = buildTestPage(pageBytes.toString('utf8')).replace(/<link[^>]+fonts\.(googleapis|gstatic)\.com[^>]*>/g, '');
 const pagePath = join(mkdtempSync(join(tmpdir(), 'colony-neutering-')), 'test.html');
 writeFileSync(pagePath, html);
 const keyOf = (r) => [r.condition, r.rate, r.land, r.seed].join('|');
-const finished = new Set(existsSync(outPath) ? readFileSync(outPath, 'utf8').split('\n').filter(Boolean).map((line) => keyOf(JSON.parse(line))) : []);
+const finished = new Set(linesBefore.map(keyOf));
 const jobs = [];
 for (const rate of options.rates)
   for (const condition of options.conditions)
@@ -166,12 +175,12 @@ const worker = async () => {
     await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load' });
     const t0 = Date.now();
     const { warmup, years, rehoming, keepRank } = options;
-    const set = { ...PEOPLE_OFF, ...CONDITIONS[job.condition] };
+    const set = settingsForCondition(job.condition);
     const result = await page.evaluate(runMap, { ...job, set, warmup, years, rehoming, keepRank });
     await page.close();
     if (errors.length) throw new Error(`${keyOf(job)}: page errors: ${errors.join(' | ')}`);
     const secs = Math.round((Date.now() - t0) / 1000);
-    appendFileSync(outPath, JSON.stringify({ ...job, settings: set, warmup, years_after: years, keepRank, secs, ...result }) + '\n');
+    appendFileSync(outPath, JSON.stringify({ ...job, settings: set, warmup, years_after: years, keepRank, rehoming, version, secs, ...result }) + '\n');
     console.error(`${keyOf(job)}: ${result.days.at(-1)[0]} cats at the end, ${secs} s`);
   }
 };

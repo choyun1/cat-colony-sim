@@ -27,9 +27,9 @@
 // The defaults make the 32-map Default test: 4 landscapes x 8 seeds, 6
 // years each. WORKERS (default 4) sets how many maps run at once. Maps
 // already in <out.jsonl> are skipped, so an interrupted run can be resumed,
-// but only with the same simulator page: if any line in the file came from
-// another version, or does not say (batches before 2026-12-31), "run" stops
-// before it runs anything.
+// but only with the same simulator page, settings and number of years. If any
+// line came from another version or run configuration, or does not say which
+// version it came from (batches before 2026-12-31), "run" stops before work.
 //
 // Each map is one JSON line:
 //   land, seed, settings (the ones changed), years_run, secs;
@@ -63,13 +63,13 @@
 // standard deviation of the differences divided by the square root of the
 // number of pairs). |difference| / SE of 2 or more is marked "*". It names
 // the version of each batch, and stops if one file holds several.
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { assertBatchResumeCompatible } from './lib/resume-compatibility.mjs';
+import { repositoryRoot, versionOf } from './lib/simulator-version.mjs';
 import { buildTestPage } from './lib/test-page.mjs';
 
 const DEFAULT_LANDS = ['Farmstead', 'Suburban edge', 'Industrial lot', 'Old city'];
@@ -99,20 +99,6 @@ function range(text) {
 }
 
 const readLines = (path) => readFileSync(path, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
-
-// The version of a simulator page, as saved on every batch line (see the top).
-function versionOf(pageBytes) {
-  const git = (args, input) => execFileSync('git', args, { cwd: fileURLToPath(new URL('..', import.meta.url)), input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
-  let commit = null;
-  try {
-    const blob = git(['hash-object', '--stdin'], pageBytes);
-    // -m: a page can also be new in a merge
-    commit = git(['log', '--reverse', '-m', `--find-object=${blob}`, '--format=%h', '--', 'sim/colony.html']).split('\n')[0] || null;
-  } catch {
-    // no git here: the hash alone still tells versions apart
-  }
-  return { page: createHash('sha256').update(pageBytes).digest('hex').slice(0, 16), commit };
-}
 
 const describeVersion = (version) => (version ? `page ${version.page}, commit ${version.commit ?? 'unknown'}` : 'version not recorded');
 
@@ -194,10 +180,9 @@ async function runMap(page, { land, seed, set, years }) {
 
 async function runBatch(simulatorPath, outPath, options) {
   const pageBytes = readFileSync(simulatorPath);
-  const version = versionOf(pageBytes);
+  const version = versionOf(pageBytes, repositoryRoot(import.meta.url));
   const linesBefore = existsSync(outPath) ? readLines(outPath) : [];
-  if (linesBefore.some((line) => line.version?.page !== version.page))
-    throw new Error(`${outPath} has maps from another version of the simulator (${versionsIn(linesBefore).join('; ')}). ${simulatorPath} is ${describeVersion(version)}. Write to a new file, or run the version the file was made with.`);
+  assertBatchResumeCompatible(linesBefore, { version, settings: options.set, years: options.years }, outPath);
   const html = buildTestPage(pageBytes.toString('utf8')).replace(/<link[^>]+fonts\.(googleapis|gstatic)\.com[^>]*>/g, '');
   const pagePath = join(mkdtempSync(join(tmpdir(), 'colony-batch-')), 'test.html');
   writeFileSync(pagePath, html);
