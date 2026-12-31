@@ -161,13 +161,22 @@ Followed cats keep their own look, their yellow ring and name, and their larger 
 
 Noki and Meko have fixed coats, but by decision 2 their faces would differ from map to map.
 
-- **A. Give each a fixed look, picked by Cho** from the sheet below. Single features can be changed
-  afterward, such as eye color, how long the fur is, or where the white is.
+- **A. Give each a fixed look, drawn from photos of the real cats.** Single features can still be changed.
 - **B. Let their looks differ by map,** like those of all other cats.
 
-*Recommended: A.* Cho knows the real cats, and I do not know what their faces look like.
+*Recommended: A.* Cho sent photos on 2026-12-31, and the picture below shows looks that I set by hand from
+them. They are the game's drawing with chosen values, so they need no new drawing code. The photos
+are not in this repository.
 
-![Twelve possible looks for Noki, N1 to N12, and twelve for Meko, M1 to M12](cat-looks/noki-meko.png)
+- **Both** have tall, wide-set ears, a narrow face, short fur, a pink nose, and a long tail.
+- **Noki** has gray-green eyes. Version A has a white muzzle and chin, and version B a white chin only. The
+  drawing shows a cat from above, so Noki's white chest does not show, and the white legs show only
+  when Noki lies stretched out.
+- **Meko** has amber eyes with wide pupils, thin stripes on the forehead, and closely spaced stripes on the body.
+  The rings on Meko's tail and legs are missing, since the drawing gives every cat a plain tail and
+  plain legs.
+
+![Noki in versions A and B, and Meko, each as a portrait and in four poses on the map](cat-looks/noki-meko.png)
 
 ### 7. Kittens' eyes
 
