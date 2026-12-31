@@ -82,6 +82,21 @@ export function fillGrid(grid, list) {
   }
 }
 
+// Takes one item out of a grid before the next refill. It looks in the cell
+// under the item's position, so call it before the item moves.
+/**
+ * @template {GridItem} T
+ * @param {T[][]} grid
+ * @param {T} item
+ */
+export function removeFromGrid(grid, item) {
+  const row = clamp((item.y / CELL) | 0, 0, gridRows - 1),
+    col = clamp((item.x / CELL) | 0, 0, gridCols - 1),
+    cell = grid[row * gridCols + col],
+    index = cell.indexOf(item);
+  if (index >= 0) cell.splice(index, 1);
+}
+
 // Calls visit(item, squaredDistance) for every living item within radius
 // of (x, y). If visit returns false the search stops early.
 /**

@@ -2699,6 +2699,10 @@ canvas.line-chart {
       grid[row * gridCols + col].push(item);
     }
   }
+  function removeFromGrid(grid, item) {
+    const row = clamp(item.y / CELL | 0, 0, gridRows - 1), col = clamp(item.x / CELL | 0, 0, gridCols - 1), cell = grid[row * gridCols + col], index = cell.indexOf(item);
+    if (index >= 0) cell.splice(index, 1);
+  }
   function near(grid, x, y, radius, visit) {
     const firstCol = clamp((x - radius) / CELL | 0, 0, gridCols - 1), lastCol = clamp((x + radius) / CELL | 0, 0, gridCols - 1), firstRow = clamp((y - radius) / CELL | 0, 0, gridRows - 1), lastRow = clamp((y + radius) / CELL | 0, 0, gridRows - 1), radiusSquared = radius * radius;
     for (let row = firstRow; row <= lastRow; row++)
@@ -9702,7 +9706,7 @@ canvas.line-chart {
           }
         } else if (animal.chase) {
           const cat = animal.chase;
-          if (cat.dead || safeSpot(cat) || ++animal.ct > 160 || Math.hypot(cat.x - animal.x, cat.y - animal.y) > 200 || (S.tick + animal.id) % 5 === 0 && wallBetween(animal.x, animal.y, cat.x, cat.y) && (S.wallSaves = (S.wallSaves || 0) + 1)) {
+          if (cat.dead || cat.held || safeSpot(cat) || ++animal.ct > 160 || Math.hypot(cat.x - animal.x, cat.y - animal.y) > 200 || (S.tick + animal.id) % 5 === 0 && wallBetween(animal.x, animal.y, cat.x, cat.y) && (S.wallSaves = (S.wallSaves || 0) + 1)) {
             animal.chase = null;
           } else {
             goalX = cat.x;
@@ -10027,6 +10031,7 @@ canvas.line-chart {
     if (S.held.length) {
       S.held = S.held.filter((stay) => !stay.c.dead);
       S.cats = S.cats.filter((cat) => !cat.held || cat.dead);
+      for (const stay of S.held) removeFromGrid(catGrid, stay.c);
       for (const stay of S.held)
         if (S.tick >= stay.until) {
           const cat = stay.c;
@@ -11436,7 +11441,8 @@ canvas.line-chart {
       }
     } else if (c.tgt.k === "defend") {
       const other = c.tgt.o;
-      if (!other || other.dead || other.scared > S.tick && other.t == null || ++c.tgt.t > 80 || Math.hypot(
+      if (!other || other.dead || other.held || // a tom taken to the vet or clinic: there is nobody to drive off
+      other.scared > S.tick && other.t == null || ++c.tgt.t > 80 || Math.hypot(
         other.x - c.tgt.kx,
         other.y - c.tgt.ky
       ) > 120) {
