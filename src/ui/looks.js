@@ -1,5 +1,4 @@
-//# Drawing, part 1: how the land looks through the year in each climate, and
-//# trees.
+//# Drawing, part 1: how the land looks through the year in each climate.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -44,7 +43,6 @@ export const cssColor = (color, alpha) => {
     ? `rgb(${color[0] | 0},${color[1] | 0},${color[2] | 0})`
     : `rgba(${color[0] | 0},${color[1] | 0},${color[2] | 0},${alpha})`;
 };
-const AUTUMN_LEAF_COLORS = ['#d08a2e', '#c0482b', '#e0b13a', '#b3652a'];
 // everything paintGround needs for this moment in the year (null with seasons off: the original fixed colors)
 // From the climate's look (lookOf, season-looks.js: key frames over the
 // year for grass color, leaf density, autumn color, and so on), at this point
@@ -107,6 +105,25 @@ export function seasonLook() {
         ),
   };
 }
+// The land's look with seasons off: full summer, always the same. The fields
+// are seasonLook's, as far as the land and trees need them.
+const FIXED_LOOK = {
+  fixed: true,
+  L: { ever: 0.3, evc: '#24492b' },
+  den: 1,
+  aut: 0,
+  leaf: '#34653b',
+  snow: 0,
+  sand: false,
+  g0: '#3f6a37',
+  g1: '#35592f',
+  lawn: '#5f9a48',
+  pasture: '#4a7a3a',
+  meadow: '#5a8a3e',
+  flw: 1,
+  floor: '#1f3a24',
+};
+export const landLook = () => seasonLook() || FIXED_LOOK;
 // How far apart the trees of one place are in timing: the standard deviation
 // of single trees' dates, as a share of a year. 4.0 days for budburst and
 // 8.5 days for autumn, the averages over 14 populations of 9 European tree
@@ -122,7 +139,7 @@ const SPRING_SPREAD = 4.0 / 365,
 // little before or after its neighbors, by the same amount every year. u and
 // v (0 to 1) are the tree's own two random numbers.
 export function treeLook(seasonNow, u, v) {
-  if (!seasonNow) return seasonNow;
+  if (!seasonNow || seasonNow.fixed) return seasonNow;
   // Two independent numbers from the normal distribution (Box-Muller), kept
   // within 2.5 standard deviations. u and v are mixed first, because v also
   // decides whether the tree is an evergreen and its autumn color.
@@ -149,139 +166,3 @@ export const treeNumbers = (x, y) => ({
   u: Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1,
   v: Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1,
 });
-// one tree, seen from above: an evergreen keeps its color; a deciduous tree goes from buds to full green to autumn color to bare branches
-// g: the canvas context; x, y: its center; s: crown radius in px; u, v: the
-// tree's own random numbers (0 to 1); seasonNow: treeLook's result, or null
-// for the original fixed look. Trees in the woods have a shadow
-// down and to the right; single trees get one that moves (ui/buildings.js).
-export function drawTree(g, x, y, s, u, v, seasonNow, evergreen, shadow = true) {
-  if (!seasonNow) {
-    if (shadow) {
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.beginPath();
-      g.arc(x + 5, y + 6, s, 0, 7);
-      g.fill();
-    }
-    g.fillStyle = u < 0.5 ? '#24492b' : '#2c5733';
-    g.beginPath();
-    g.arc(x, y, s, 0, 7);
-    g.fill();
-    g.fillStyle = 'rgba(120,170,100,.25)';
-    g.beginPath();
-    g.arc(x - s * 0.3, y - s * 0.3, s * 0.45, 0, 7);
-    g.fill();
-    return;
-  }
-  const snow = seasonNow.snow;
-  if (evergreen) {
-    if (shadow) {
-      g.fillStyle = 'rgba(0,0,0,.25)';
-      g.beginPath();
-      g.arc(x + 5, y + 6, s, 0, 7);
-      g.fill();
-    }
-    g.fillStyle = cssColor(mixC(seasonNow.L.evc, [0, 0, 0], u * 0.15));
-    g.beginPath();
-    g.arc(x, y, s, 0, 7);
-    g.fill();
-    g.fillStyle = 'rgba(140,180,120,.2)';
-    g.beginPath();
-    g.arc(x - s * 0.3, y - s * 0.3, s * 0.45, 0, 7);
-    g.fill();
-    if (snow > 0) {
-      g.fillStyle = `rgba(244,247,250,${0.45 * snow})`;
-      for (let k = 0; k < 7; k++) {
-        const angle = k * 0.9 + u * 6,
-          reach = s * (0.25 + 0.35 * ((k * 5 + u * 7) % 1));
-        g.beginPath();
-        g.ellipse(
-          x + Math.cos(angle) * reach,
-          y + Math.sin(angle) * reach,
-          s * 0.22,
-          s * 0.14,
-          angle,
-          0,
-          7,
-        );
-        g.fill();
-      }
-    }
-    return;
-  }
-  const leafDensity = seasonNow.den;
-  // bare or thin: six branches, each with a twig, and snow along three
-  if (leafDensity < 0.75) {
-    g.strokeStyle = `rgba(75,58,42,${0.9 - 0.6 * leafDensity})`;
-    g.lineCap = 'round';
-    for (let k = 0; k < 6; k++) {
-      const angle = k * 1.05 + u * 3,
-        branchLength = s * (0.7 + (0.25 * ((k * 7 + v * 10) % 3)) / 2);
-      g.lineWidth = k < 3 ? 2.2 : 1.4;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + Math.cos(angle) * branchLength, y + Math.sin(angle) * branchLength);
-      g.stroke();
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(
-        x + Math.cos(angle) * branchLength * 0.55,
-        y + Math.sin(angle) * branchLength * 0.55,
-      );
-      g.lineTo(
-        x + Math.cos(angle + 0.5) * branchLength * 0.85,
-        y + Math.sin(angle + 0.5) * branchLength * 0.85,
-      );
-      g.stroke();
-    }
-    g.fillStyle = '#4b3a2a';
-    g.beginPath();
-    g.arc(x, y, 2.6, 0, 7);
-    g.fill();
-    if (snow > 0) {
-      g.strokeStyle = `rgba(244,247,250,${0.6 * snow})`;
-      g.lineWidth = 1.2;
-      for (let k = 0; k < 3; k++) {
-        const angle = k * 2.1 + u * 3;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + Math.cos(angle) * s * 0.6, y + Math.sin(angle) * s * 0.6);
-        g.stroke();
-      }
-    }
-  }
-  // leaves: one full crown when dense, otherwise seven clumps of leaves
-  // around the trunk; the color moves from green to the tree's autumn color
-  if (leafDensity > 0.02) {
-    const leafColor = mixC(
-        seasonNow.leaf,
-        AUTUMN_LEAF_COLORS[Math.floor(v * AUTUMN_LEAF_COLORS.length) % AUTUMN_LEAF_COLORS.length],
-        seasonNow.aut,
-      ),
-      crown = s * (0.55 + 0.45 * leafDensity);
-    if (shadow) {
-      g.fillStyle = `rgba(0,0,0,${0.25 * leafDensity})`;
-      g.beginPath();
-      g.arc(x + 5, y + 6, crown, 0, 7);
-      g.fill();
-    }
-    if (leafDensity >= 0.7) {
-      g.fillStyle = cssColor(mixC(leafColor, [0, 0, 0], u * 0.12));
-      g.beginPath();
-      g.arc(x, y, crown, 0, 7);
-      g.fill();
-    } else {
-      g.fillStyle = cssColor(leafColor, 0.35 + 0.65 * leafDensity);
-      for (let k = 0; k < 7; k++) {
-        const angle = k * 0.9 + u * 5,
-          reach = crown * 0.5;
-        g.beginPath();
-        g.arc(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach, crown * 0.45, 0, 7);
-        g.fill();
-      }
-    }
-    g.fillStyle = `rgba(255,255,220,${0.18 * leafDensity})`;
-    g.beginPath();
-    g.arc(x - crown * 0.3, y - crown * 0.3, crown * 0.42, 0, 7);
-    g.fill();
-  }
-}

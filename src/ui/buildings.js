@@ -1,4 +1,4 @@
-//# Drawing, part 2: buildings with height. Front walls, sloped roofs, the
+//# Drawing, part 3: buildings with height. Front walls, sloped roofs, the
 //# shadows of buildings, trees, fences, and walls, lit windows, and bowls.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
@@ -7,9 +7,10 @@
 import { DAY, clamp } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
 import { LY, K, W, H } from '../sim/map/tiles.js';
-import { tileOf, tileOrigin } from '../sim/routing.js';
+import { inEllipse, tileOf, tileOrigin } from '../sim/routing.js';
 import { nightStart } from '../sim/weather.js';
-import { seasonLook, treeLook, treeNumbers } from './looks.js';
+import { landLook, treeLook, treeNumbers } from './looks.js';
+import { singleTreeShape } from './trees.js';
 
 // The map is seen from above and a little from the front. A building covers
 // the same ground as in the simulation: the front wall takes its space from
@@ -21,8 +22,7 @@ const CARETAKER = { w: 140, h: 86, left: 70, top: 44 }, // the drawn house aroun
   SUNRISE = 0.92, // the darkness lifts from this point of the day (nightfall, below)
   SHADOW_STRENGTH = 0.36,
   FENCE_HEIGHT = 8,
-  TREE_HEIGHT = 24,
-  CROWN = 17; // radius of a single tree's crown, as in paintStructures
+  TREE_HEIGHT = 24;
 
 const HOUSE_ROOFS = [
     ['#5b6a7a', '#6f7f90', '#3d4855'],
@@ -499,30 +499,25 @@ function addBoxShadow(path, b, [dx, dy]) {
         ],
   );
 }
-function addTreeShadow(path, x, y, crown, [dx, dy]) {
+// the shadow of a tree, from the foot of its trunk; the crown's is flat, as it
+// lies on the ground
+function addTreeShadow(path, x, { foot, crown }, [dx, dy]) {
   const length = Math.hypot(dx, dy),
-    acrossX = (-dy / length) * 2,
-    acrossY = (dx / length) * 2;
-  // the trunk's shadow, from the edge of the crown, which would hide the rest
-  if (length > crown) {
-    const startX = x + (dx / length) * crown,
-      startY = y + (dy / length) * crown;
-    addOutline(path, [
-      [startX + acrossX, startY + acrossY],
-      [x + dx + acrossX, y + dy + acrossY],
-      [x + dx - acrossX, y + dy - acrossY],
-      [startX - acrossX, startY - acrossY],
-    ]);
-  }
+    acrossX = (-dy / length) * 2.2,
+    acrossY = (dx / length) * 2.2;
+  addOutline(path, [
+    [x + acrossX, foot + acrossY],
+    [x + dx + acrossX, foot + dy + acrossY],
+    [x + dx - acrossX, foot + dy - acrossY],
+    [x - acrossX, foot - acrossY],
+  ]);
   if (!crown) return;
-  path.moveTo(x + dx * 0.8 + crown, y + dy * 0.8);
-  path.arc(x + dx * 0.8, y + dy * 0.8, crown, 0, 2 * Math.PI);
-  // the crown itself, the other way round, so that a tree does not shade itself
-  path.moveTo(x + crown, y);
-  path.arc(x, y, crown, 0, 2 * Math.PI, true);
+  path.moveTo(x + dx + crown, foot + dy * 0.5);
+  path.ellipse(x + dx, foot + dy * 0.5, crown, crown * 0.62, 0, 0, 2 * Math.PI);
 }
 let shadowPath = null,
   groundPath = null, // everything but the buildings: no shadow is drawn on a roof
+  crownPaths = [], // everything but the crowns of single trees, which stand above the ground
   shadowKey = '',
   shadowMap = null; // the layouts groundPath was made for
 // the trees' leaves have changed, or the map has
@@ -538,7 +533,8 @@ function makeGround() {
 }
 function makeShadows(share) {
   shadowPath = new Path2D();
-  const seasonNow = seasonLook(),
+  const look = landLook(),
+    crowns = [],
     tree = shadowOf(TREE_HEIGHT, share),
     fence = shadowOf(FENCE_HEIGHT, share);
   LY.forEach((layout, tileIndex) => {
@@ -547,22 +543,55 @@ function makeShadows(share) {
     for (const b of buildingsOn(layout)) addBoxShadow(path, b, shadowOf(b.look.height, share));
     for (const wall of layout.walls)
       for (let i = 1; i < wall.length; i++) {
-        const [a, b] = [wall[i - 1], wall[i]];
-        addOutline(path, [
-          a,
-          b,
-          [b[0] + fence[0], b[1] + fence[1] + 3],
-          [a[0] + fence[0], a[1] + fence[1] + 3],
-        ]);
+        const [from, to] = [wall[i - 1], wall[i]],
+          pieces = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 12),
+          at = share => [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+        // in pieces, because the trees of the woods hide what runs under them
+        for (let k = 0; k < pieces; k++) {
+          const a = at(k / pieces),
+            b = at((k + 1) / pieces);
+          if (layout.kind !== 'city' && inEllipse(layout.woods, ...at((k + 0.5) / pieces)))
+            continue;
+          addOutline(path, [
+            a,
+            b,
+            [b[0] + fence[0], b[1] + fence[1] + 3],
+            [a[0] + fence[0], a[1] + fence[1] + 3],
+          ]);
+        }
       }
     for (const [x, y] of layout.trees) {
       const { u, v } = treeNumbers(x, y),
-        evergreen = !seasonNow || v < seasonNow.L.ever,
-        leaves = evergreen ? 1 : treeLook(seasonNow, u, v).den;
-      // as wide as drawTree's crown, and gone with the leaves
-      addTreeShadow(path, x, y, leaves > 0.25 ? CROWN * (0.55 + 0.45 * leaves) : 0, tree);
+        shape = singleTreeShape(x, y, treeLook(look, u, v), v);
+      addTreeShadow(path, x, shape, tree);
+      if (shape.addShape) crowns.push({ x, y, originX, originY, addShape: shape.addShape });
     }
     shadowPath.addPath(path, new DOMMatrix([1, 0, 0, 1, originX, originY]));
+  });
+  cutOutCrowns(crowns);
+}
+// Crowns are cut out of the area where shadows are drawn. Two that overlap in one
+// path would cancel out there, so each goes in the first path in which it is
+// clear of the others; there are rarely more than two paths.
+function cutOutCrowns(crowns) {
+  const groups = [];
+  for (const crown of crowns) {
+    const mapX = crown.originX + crown.x,
+      mapY = crown.originY + crown.y,
+      isClear = group => group.every(([x, y]) => Math.hypot(x - mapX, y - mapY) > 52);
+    let group = groups.find(isClear);
+    if (!group) groups.push((group = []));
+    group.push([mapX, mapY, crown]);
+  }
+  crownPaths = groups.map(group => {
+    const path = new Path2D();
+    path.rect(0, 0, W, H);
+    for (const [, , { originX, originY, addShape }] of group) {
+      const shape = new Path2D();
+      addShape(shape);
+      path.addPath(shape, new DOMMatrix([1, 0, 0, 1, originX, originY]));
+    }
+    return path;
   });
 }
 // how dark shadows are now: weaker in rain and gone in the dark
@@ -584,6 +613,7 @@ export function drawShadows(g) {
   }
   g.save();
   g.clip(groundPath, 'evenodd');
+  for (const path of crownPaths) g.clip(path, 'evenodd');
   g.fillStyle = `rgba(10,16,32,${strength})`;
   g.fill(shadowPath);
   g.restore();
