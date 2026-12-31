@@ -27,9 +27,10 @@
 // The defaults make the 32-map Default test: 4 landscapes x 8 seeds, 6
 // years each. WORKERS (default 4) sets how many maps run at once. Maps
 // already in <out.jsonl> are skipped, so an interrupted run can be resumed,
-// but only with the same simulator page: if any line in the file came from
-// another version, or does not say (batches before 2026-12-31), "run" stops
-// before it runs anything.
+// but only in the same way: if any line in the file came from another version
+// of the simulator, other settings (--set), or another number of years, or
+// does not say (no version before 2026-12-31), "run" names what differs and
+// stops before it runs anything.
 //
 // Each map is one JSON line:
 //   land, seed, settings (the ones changed), years_run, secs;
@@ -63,13 +64,12 @@
 // standard deviation of the differences divided by the square root of the
 // number of pairs). |difference| / SE of 2 or more is marked "*". It names
 // the version of each batch, and stops if one file holds several.
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { describeVersion, linesToResume, readLines, versionOf, versionsIn } from './lib/batch-file.mjs';
 import { buildTestPage } from './lib/test-page.mjs';
 
 const DEFAULT_LANDS = ['Farmstead', 'Suburban edge', 'Industrial lot', 'Old city'];
@@ -97,27 +97,6 @@ function range(text) {
     return last === undefined ? [first] : Array.from({ length: last - first + 1 }, (_, i) => first + i);
   });
 }
-
-const readLines = (path) => readFileSync(path, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
-
-// The version of a simulator page, as saved on every batch line (see the top).
-function versionOf(pageBytes) {
-  const git = (args, input) => execFileSync('git', args, { cwd: fileURLToPath(new URL('..', import.meta.url)), input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
-  let commit = null;
-  try {
-    const blob = git(['hash-object', '--stdin'], pageBytes);
-    // -m: a page can also be new in a merge
-    commit = git(['log', '--reverse', '-m', `--find-object=${blob}`, '--format=%h', '--', 'sim/colony.html']).split('\n')[0] || null;
-  } catch {
-    // no git here: the hash alone still tells versions apart
-  }
-  return { page: createHash('sha256').update(pageBytes).digest('hex').slice(0, 16), commit };
-}
-
-const describeVersion = (version) => (version ? `page ${version.page}, commit ${version.commit ?? 'unknown'}` : 'version not recorded');
-
-// The different versions among batch lines, each described once.
-const versionsIn = (lines) => [...new Map(lines.map(({ version }) => [version?.page, describeVersion(version)])).values()];
 
 // Runs inside the page: one map, start to end.
 async function runMap(page, { land, seed, set, years }) {
@@ -195,9 +174,7 @@ async function runMap(page, { land, seed, set, years }) {
 async function runBatch(simulatorPath, outPath, options) {
   const pageBytes = readFileSync(simulatorPath);
   const version = versionOf(pageBytes);
-  const linesBefore = existsSync(outPath) ? readLines(outPath) : [];
-  if (linesBefore.some((line) => line.version?.page !== version.page))
-    throw new Error(`${outPath} has maps from another version of the simulator (${versionsIn(linesBefore).join('; ')}). ${simulatorPath} is ${describeVersion(version)}. Write to a new file, or run the version the file was made with.`);
+  const linesBefore = linesToResume(outPath, version, () => ({ settings: options.set, years_run: options.years }));
   const html = buildTestPage(pageBytes.toString('utf8')).replace(/<link[^>]+fonts\.(googleapis|gstatic)\.com[^>]*>/g, '');
   const pagePath = join(mkdtempSync(join(tmpdir(), 'colony-batch-')), 'test.html');
   writeFileSync(pagePath, html);
@@ -206,6 +183,7 @@ async function runBatch(simulatorPath, outPath, options) {
   const jobs = [];
   for (const seed of options.seeds) for (const land of options.lands) if (!done.has(land + '|' + seed)) jobs.push({ land, seed });
   console.error(`${jobs.length} maps to run (${done.size} already in ${outPath}), ${options.years} years each, on ${describeVersion(version)}`);
+  if (!jobs.length) return;
   const browser = await chromium.launch();
   let next = 0;
   const worker = async () => {

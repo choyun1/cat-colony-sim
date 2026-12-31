@@ -82,6 +82,9 @@ own checks.
   node tools/batch.mjs run sim/colony.html after.jsonl
   node tools/batch.mjs compare before.jsonl after.jsonl
   ```
+- After editing `tools/batch.mjs`, `tools/steady-neutering.mjs`, or
+  `tools/lib/batch-file.mjs`, run `npm test` (seconds, no browser; CI runs
+  it too).
 - **No silent behavior changes.** Every change that can move a number gets
   a note: what changed, why, the source, the test run and its result. Put
   it in a new file of its own, `notes/YYYY-MM-DD-short-topic.md`, so that
