@@ -558,6 +558,7 @@ The comparison below uses the older shares.
 |---|---|---|---|
 | Coyote reaching a cat | `step` | a coyote within 7 px of a cat it is chasing kills it (plot-armor cats escape 85%) | direction cited: coyotes kill cats, at night, more while raising pups (Grubbs 2009, 53% of interactions). Whether the sim's chases end in a kill as often was not measured. |
 | Night visits by coyotes, foxes, raccoons, opossums, and skunks | `NIGHT_OUT` (`sim/step.js`) | each heads home after about half the night (35% to 65%); coyotes and foxes sooner if fed, raiders keep looking until then | uncited: tuning guess, set so that longer days don't raise what they take. Added 2026-12-22. |
+| Walking on roads | `route` (`sim/routing.js`) | in planning a way, 1 px on a road counts as 5 px of open ground, and 1 px within 10 px of a road as 2 | uncited: tuning guesses. Added 2026-12-31. |
 | Car hitting a cat | `step` | a cat struck survives badly hurt with chance 0.6 (main road) to 0.85 (lane or alley), +0.25 in the city, at most 0.95, halved if already badly wounded; otherwise dies | uncited: tuning guess. |
 | Foxes, hawks, owls, raccoons, and dogs | `step`, `sim/wildlife.js` | kill chances on contact, mostly kittens; numbers per predator in the code | uncited: tuning guesses (predation on kittens is consistent with Nutter 2004's trauma finding, but no source gives per-predator rates). |
 | Cold, wet, and heat | `step` | energy costs (area 3); no direct weather death | uncited: tuning guess. |
