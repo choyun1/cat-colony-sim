@@ -503,12 +503,17 @@ function addTreeShadow(path, x, y, crown, [dx, dy]) {
   const length = Math.hypot(dx, dy),
     acrossX = (-dy / length) * 2,
     acrossY = (dx / length) * 2;
-  addOutline(path, [
-    [x + acrossX, y + acrossY],
-    [x + dx + acrossX, y + dy + acrossY],
-    [x + dx - acrossX, y + dy - acrossY],
-    [x - acrossX, y - acrossY],
-  ]);
+  // the trunk's shadow, from the edge of the crown, which would hide the rest
+  if (length > crown) {
+    const startX = x + (dx / length) * crown,
+      startY = y + (dy / length) * crown;
+    addOutline(path, [
+      [startX + acrossX, startY + acrossY],
+      [x + dx + acrossX, y + dy + acrossY],
+      [x + dx - acrossX, y + dy - acrossY],
+      [startX - acrossX, startY - acrossY],
+    ]);
+  }
   if (!crown) return;
   path.moveTo(x + dx * 0.8 + crown, y + dy * 0.8);
   path.arc(x + dx * 0.8, y + dy * 0.8, crown, 0, 2 * Math.PI);
