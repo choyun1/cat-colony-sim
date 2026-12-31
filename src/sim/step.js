@@ -84,6 +84,7 @@ import {
   nearList,
   fillAgents,
   fillGrid,
+  removeFromGrid,
   near,
 } from './spatial-grid.js';
 import {
@@ -1425,7 +1426,8 @@ function moveWildAnimals(isNight) {
     } else {
       // dogs: now and then one gives chase to a cat it sees out in the open; the cat runs for a tree, building or cat house
       // A street dog that is leaving heads for its map edge. A dog chasing a
-      // cat gives up when the cat dies or reaches safety, after 160 ticks, past
+      // cat gives up when the cat dies, reaches safety, or is taken to the vet
+      // or clinic (notes/2026-12-30-dog-bites-cat-at-vet.md), after 160 ticks, past
       // 200 px, or behind a wall; within 8 px it catches it: a kitten dies 60%
       // of the time, an adult 4%, else it is bitten (2 bouts of damage). Then
       // it rests 120 ticks.
@@ -1440,6 +1442,7 @@ function moveWildAnimals(isNight) {
         const cat = animal.chase;
         if (
           cat.dead ||
+          cat.held ||
           safeSpot(cat) ||
           ++animal.ct > 160 ||
           Math.hypot(cat.x - animal.x, cat.y - animal.y) > 200 ||
@@ -1922,6 +1925,9 @@ function checkTraps() {
     // (notes/2026-12-30-deaths-counted-twice.md).
     S.held = S.held.filter(stay => !stay.c.dead);
     S.cats = S.cats.filter(cat => !cat.held || cat.dead);
+    // The grid of cats was filled at the start of the tick. Out of it too, or
+    // other cats could still fight one that is away, and adopters take it home.
+    for (const stay of S.held) removeFromGrid(catGrid, stay.c);
     for (const stay of S.held)
       if (S.tick >= stay.until) {
         const cat = stay.c;
@@ -4167,6 +4173,7 @@ function actOnTarget(c, move) {
     if (
       !other ||
       other.dead ||
+      other.held || // a tom taken to the vet or clinic: there is nobody to drive off
       (other.scared > S.tick && other.t == null) ||
       ++/** @type {number} */ (c.tgt.t) > 80 ||
       Math.hypot(

@@ -31,6 +31,10 @@
 //    is on the map checks the sum from step 4 again. Fails too if the run
 //    had no arrivals, litters, or cats picked up by a caretaker, because
 //    then it checked nothing.
+// 7. A cat that is away is safe: puts a dog in mid-chase on top of a cat
+//    that has just been taken to the vet or clinic, again and again until
+//    the cat is back, and checks that the cat is alive, that no new wound
+//    appeared while it was away, and that the dog gave up the chase.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -211,6 +215,42 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   console.error(`dashboard sum: ${JSON.stringify(seen)}, wrong after ${wrong.length} changes`);
   if (wrong.length) errors.push(`joined minus left is wrong after ${wrong.length} changes, first at ${wrong[0]}`);
   for (const [what, count] of Object.entries(seen)) if (!count) errors.push(`dashboard sum check saw no ${what}`);
+  await testPage.close();
+}
+
+// 7: nothing can hurt a cat that is away at the vet or clinic
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony;
+    colony.pauseUi();
+    Object.assign(colony.P, { land: 'Old city', seed: 1035, rix: 0 });
+    colony.reset();
+    const isAway = (stay) => !colony.S.cats.includes(stay.c);
+    const dogs = () => colony.S.wild.filter((animal) => animal.kind === 'dog');
+    // the first cat to be off the map while a dog is on it
+    let stay;
+    for (let t = 0; t < 40 * colony.DAY && !stay; t++) {
+      colony.step();
+      if (dogs().length) stay = colony.S.held.find(isAway);
+    }
+    if (!stay) return { chases: 0 };
+    const cat = stay.c, wound = cat.wound;
+    let chases = 0, kept = 0;
+    while (colony.S.held.includes(stay) && isAway(stay) && dogs().length) {
+      const dog = dogs()[0];
+      Object.assign(dog, { x: cat.x, y: cat.y, chase: cat, ct: 0, leave: null, scared: 0 });
+      chases++;
+      colony.step();
+      if (dog.chase === cat) kept++;
+      if (cat.dead || cat.wound > wound) break;
+    }
+    return { chases, kept, dead: cat.dead, wounded: cat.wound > wound, back: colony.S.cats.includes(cat) };
+  });
+  console.error(`dog at a cat that is away: ${JSON.stringify(result)}`);
+  if (!result.chases) errors.push('the check of a dog chasing a cat that is away found no such cat');
+  else if (result.dead || result.wounded || result.kept || !result.back)
+    errors.push(`a dog could reach a cat that is away: ${JSON.stringify(result)}`);
   await testPage.close();
 }
 
