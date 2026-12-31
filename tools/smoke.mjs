@@ -435,6 +435,40 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     if (Object.values(typeof value === 'object' ? value : [value]).includes(false)) errors.push(`looks: ${name} is wrong: ${JSON.stringify(value)}`);
   await testPage.close();
 }
+// 12: cats walk, turn smoothly, and stand still while the colony is paused
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    canvas.width = canvas.height = 120;
+    colony.pauseUi();
+    Object.assign(colony.P, { land: 'Farmstead', seed: 1001, rix: 0, mc: true, k: 1 });
+    colony.reset(); colony.resize();
+    let now = performance.now(); performance.now = () => now;
+    const cat = { ...colony.S.cats.find((other) => !other.mc), sleep: 0, perchOn: null, x: 0, y: 0, head: 0 };
+    // the cat stays in the middle of the picture, so only its paws, tail, and turn can change it
+    const picture = () => {
+      pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 120, 120);
+      pen.setTransform(3, 0, 0, 3, 60 - 3 * cat.x, 60 - 3 * cat.y);
+      colony.drawCat(pen, cat, 3 * devicePixelRatio);
+      return canvas.toDataURL();
+    };
+    const frames = (count, px, ticks) => Array.from({ length: count }, () => { now += 33; cat.x += px; colony.S.tick += ticks; return picture(); });
+    const seen = {};
+    picture();
+    seen.walks = new Set(frames(12, 1.5, 1)).size > 8;
+    frames(10, 0, 0); // until the pause is noticed
+    seen.pauses = new Set(frames(6, 0, 0)).size === 1;
+    frames(60, 0, 1);
+    const before = picture(); cat.head = Math.PI / 2;
+    const [first] = frames(1, 0, 1), last = frames(60, 0, 1).at(-1);
+    seen.turns = first !== before && first !== last;
+    return seen;
+  });
+  console.error(`walking: ${JSON.stringify(result)}`);
+  for (const [name, value] of Object.entries(result)) if (!value) errors.push(`walking: ${name} is wrong`);
+  await testPage.close();
+}
 
 // 12: homebound dogs, pregnant queens, mothers on guard, and beds on roads
 {

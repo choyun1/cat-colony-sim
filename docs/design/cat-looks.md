@@ -221,6 +221,9 @@ are remade.
 - **7, eyes:** blue until weaning. I still could not open the Catster page.
 - **8, rings:** on all tabbies. A kitten or a cat seen from far away has them too, though they are hard to see.
 
+**2026-12-31, later:** awake cats step with their paws, sway their tails, and turn smoothly. Their kept picture now holds
+only the body and head (`notes/2026-12-31-cats-walk.md`).
+
 ## What stays as it is
 
 - How cats behave, and every number the simulator reports.

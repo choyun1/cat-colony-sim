@@ -13814,8 +13814,20 @@ canvas.line-chart {
     headPaths.set(look2, paths);
     return paths;
   }
+  var GROUND = 0.62;
+  var PAW_REACH = 0.52;
+  var STRIDE = 2 * PAW_REACH / GROUND;
+  var MOST_STRIDES = 3;
+  var STANDING = { step: 0, gait: 0, sway: 0 };
+  var PAWS = [
+    { side: -1, front: false, late: 0 },
+    { side: -1, front: true, late: 0.25 },
+    { side: 1, front: false, late: 0.5 },
+    { side: 1, front: true, late: 0.75 }
+  ];
+  var leanOf = ({ step: step2, gait }) => 0.05 * gait * Math.sin(2 * Math.PI * step2);
   function drawFromAbove(g, figure, coat, look2, state, collar) {
-    const { pose, size: s, thin } = figure, { long, wide } = look2.body, wear = state.wear ?? UNWORN, { curl } = look2.body, end = 1.2 + (long - 1) * 2, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, build = thin * wide * (0.88 + 0.12 * (look2.head.cheek / 36)) * (1 + 0.12 * look2.fluffy), tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
+    const { pose, size: s, thin, motion = STANDING, part } = figure, { long, wide } = look2.body, wear = state.wear ?? UNWORN, { curl } = look2.body, end = 1.2 + (long - 1) * 2, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, build = thin * wide * (0.88 + 0.12 * (look2.head.cheek / 36)) * (1 + 0.12 * look2.fluffy), tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
       g.beginPath();
       g.ellipse(x, y, rx, ry, 0, 0, 7);
     }, limb = ([x, y, bendX, bendY, toX, toY], width, fur, then = null) => {
@@ -13998,9 +14010,11 @@ canvas.line-chart {
       rings([x, y, (x + kx) / 2, (y + ky) / 2, kx, ky], width, TAIL_RINGS);
     };
     g.save();
-    g.fillStyle = "rgba(0,0,0,.28)";
-    ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
-    g.fill();
+    if (part !== "still") {
+      g.fillStyle = "rgba(0,0,0,.28)";
+      ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
+      g.fill();
+    }
     if (pose === "sprawl") {
       const paw = coat.white ? WHITE_FUR : coat.base;
       for (const leg of [
@@ -14024,9 +14038,29 @@ canvas.line-chart {
       tail([side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35]);
       head(-side * 0.3, -0.3, -side * 0.7);
     } else {
-      tail([0, end, side * 0.1, end + 0.7, side * 0.65 * curl, end + 0.85]);
-      trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
-      head(0, -0.72);
+      const { gait, sway } = motion;
+      if (part !== "still") {
+        if (gait > 0)
+          for (const { side: at, front, late } of PAWS) {
+            const phase = (motion.step + 1 - late) % 1, lift = Math.max(0, (phase - GROUND) / (1 - GROUND)), along = lift ? Math.cos(Math.PI * lift) : 2 * phase / GROUND - 1, root = front ? -0.12 : 0.98 + (long - 1) * 2, out = 0.35 * (1 - gait) + gait * (front ? 0.62 : 0.6) * (0.55 + 0.45 * build) - 0.06 * Math.sin(Math.PI * lift), y = root + PAW_REACH * along * gait + (front ? -0.12 : 0.02);
+            limb(
+              [at * 0.3, root, at * out, root, at * out, y],
+              0.3,
+              coat.white ? WHITE_FUR : coat.base
+            );
+          }
+        g.save();
+        g.rotate(leanOf(motion));
+        tail([
+          ...[0, end, side * 0.1 + sway * 0.35, end + 0.7],
+          ...[side * 0.65 * curl + sway * 0.75, end + 0.85]
+        ]);
+        g.restore();
+      }
+      if (part !== "moving") {
+        trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
+        head(0, -0.72);
+      }
     }
     g.restore();
   }
@@ -14088,6 +14122,12 @@ canvas.line-chart {
     wearOf: () => null,
     /** whether the map shows the collars, which give away each cat's personality type */
     collars: true,
+    /**
+     * Cats step and sway only if half the width of a grown one is more than this many px of the page.
+     * Smaller ones, on large maps, show little of it and are many, so they stay as they
+     * are to save time.
+     */
+    smallestWalker: 5,
     /** whether the map shows open wounds */
     wounds: true,
     /**
@@ -14124,16 +14164,49 @@ canvas.line-chart {
   });
   var portraitHtml = (cat, now, name) => `<span class="cat-portrait" style="border-color:${TY[now.t].col}">${portrait(cat.coat, catLookOf(cat, name), stateOf(cat, now))}</span>`;
   var pictures = /* @__PURE__ */ new WeakMap();
+  var lastWalks = /* @__PURE__ */ new WeakMap();
+  var TURN_SECONDS = 0.1;
+  var TURN_PX = 12;
+  var JUMP = 30;
+  var PAUSED_MS = 150;
+  function walkOf(cat, size) {
+    const now = performance.now(), { x, y, head } = cat;
+    let walk = lastWalks.get(cat);
+    if (!walk || Math.hypot(x - walk.x, y - walk.y) > JUMP) {
+      walk = {
+        ...{ x, y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now, clock: cat.id },
+        ...{ step: cat.id * 0.37 % 1, gait: 0, sway: 0 }
+      };
+      lastWalks.set(cat, walk);
+      return walk;
+    }
+    const seconds = Math.min(0.1, (now - walk.at) / 1e3);
+    walk.at = now;
+    if (walk.tick !== S.tick) [walk.tick, walk.ticked] = [S.tick, now];
+    if (!seconds || now - walk.ticked > PAUSED_MS) return walk;
+    const moved = Math.hypot(x - walk.x, y - walk.y), toGo = Math.atan2(Math.sin(head - walk.heading), Math.cos(head - walk.heading));
+    walk.x = x;
+    walk.y = y;
+    walk.heading += toGo * (1 - Math.exp(-seconds / TURN_SECONDS - moved / TURN_PX));
+    walk.pace += (moved / seconds - walk.pace) * (1 - Math.exp(-seconds / 0.1));
+    walk.gait = Math.min(1, walk.pace / size);
+    if (walk.gait < 0.05) walk.gait = 0;
+    walk.step += Math.min(MOST_STRIDES, walk.pace / (STRIDE * size)) * seconds;
+    walk.clock += seconds;
+    walk.sway = 0.5 * walk.gait * Math.sin(2 * Math.PI * walk.step) + 0.35 * (1 - walk.gait) * Math.sin(1.7 * walk.clock);
+    return walk;
+  }
   var REACH = 3.4;
-  function drawCat(g, cat, pixels) {
-    const state = stateOf(cat, cat), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, key = JSON.stringify([pose, size, thin, collar, pixels * shown, state]);
+  function drawCat(g, cat, pixels, walks = true) {
+    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, walk = walks && pose === "awake" ? walkOf(cat, size * shown) : null, part = walk ? "still" : void 0, key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
+    if (!walk) lastWalks.delete(cat);
     let picture = pictures.get(cat);
     if (picture?.key !== key) {
       const reach2 = size * REACH, canvas2 = document.createElement("canvas"), pen = canvas2.getContext("2d");
       canvas2.width = canvas2.height = Math.ceil(2 * reach2 * shown * pixels);
       pen.scale(canvas2.width / (2 * reach2), canvas2.width / (2 * reach2));
       pen.translate(reach2, reach2);
-      drawFromAbove(pen, { pose, size, thin }, cat.coat, catLookOf(cat, cat.mc?.name), state, collar);
+      drawFromAbove(pen, { pose, size, thin, part }, cat.coat, look2, state, collar);
       picture = { key, canvas: canvas2, reach: reach2 };
       pictures.set(cat, picture);
     }
@@ -14148,7 +14221,18 @@ canvas.line-chart {
       g.fill();
       g.translate(0, -size * 0.55);
     }
-    g.rotate(cat.head + Math.PI / 2);
+    g.rotate((walk ? walk.heading : cat.head) + Math.PI / 2);
+    if (walk) {
+      drawFromAbove(
+        g,
+        { pose, size, thin, part: "moving", motion: walk },
+        cat.coat,
+        look2,
+        state,
+        null
+      );
+      g.rotate(leanOf(walk));
+    }
     g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
     g.restore();
   }
@@ -14902,6 +14986,7 @@ canvas.line-chart {
           g.restore();
         }
     }
+    const catsWalk = 8 * catView.animalSize * viewScale > catView.smallestWalker;
     if (zoomedOut) {
       const colorOf = (cat) => catView.collars ? TY[cat.t].col : cat.coat.base, others = S.cats.filter((c) => !c.mc);
       for (const color of new Set(others.map(colorOf)))
@@ -14916,7 +15001,7 @@ canvas.line-chart {
       for (const c of S.cats)
         if (!c.mc) {
           g.globalAlpha = catOpacity(c);
-          drawCat(g, c, dpr * viewScale);
+          drawCat(g, c, dpr * viewScale, catsWalk);
         }
     g.globalAlpha = 1;
     if (!zoomedOut) {
@@ -14976,7 +15061,7 @@ canvas.line-chart {
     }
     for (const c of S.mcs)
       if (!c.mc.end)
-        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale);
+        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale, catsWalk);
     drawScuffles(g, zoomedOut, markerSize);
     drawVocs(g, zoomedOut);
     const labelSize = Math.max(14, 12 / viewScale);
