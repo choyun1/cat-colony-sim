@@ -14107,7 +14107,7 @@ canvas.line-chart {
     /** whether the map shows the collars, which give away each cat's personality type */
     collars: true,
     /**
-     * Cats step and sway only if half their width is more than this many px of the page.
+     * Cats step and sway only if half the width of a grown one is more than this many px of the page.
      * Smaller ones, on large maps, show little of it and are many, so they stay as they
      * are to save time.
      */
@@ -14148,20 +14148,20 @@ canvas.line-chart {
   });
   var portraitHtml = (cat, now, name) => `<span class="cat-portrait" style="border-color:${TY[now.t].col}">${portrait(cat.coat, catLookOf(cat, name), stateOf(cat, now))}</span>`;
   var pictures = /* @__PURE__ */ new WeakMap();
-  var walks = /* @__PURE__ */ new WeakMap();
+  var lastWalks = /* @__PURE__ */ new WeakMap();
   var TURN_SECONDS = 0.1;
   var TURN_PX = 12;
   var JUMP = 30;
   var PAUSED_MS = 150;
   function walkOf(cat, size) {
     const now = performance.now(), { x, y, head } = cat;
-    let walk = walks.get(cat);
+    let walk = lastWalks.get(cat);
     if (!walk || Math.hypot(x - walk.x, y - walk.y) > JUMP) {
       walk = {
         ...{ x, y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now, clock: cat.id },
         ...{ step: cat.id * 0.37 % 1, gait: 0, sway: 0 }
       };
-      walks.set(cat, walk);
+      lastWalks.set(cat, walk);
       return walk;
     }
     const seconds = Math.min(0.1, (now - walk.at) / 1e3);
@@ -14181,9 +14181,9 @@ canvas.line-chart {
     return walk;
   }
   var REACH = 3.4;
-  function drawCat(g, cat, pixels) {
-    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, walk = pose === "awake" && size * shown * pixels / dpr > catView.smallestWalker ? walkOf(cat, size * shown) : null, part = walk ? "still" : void 0, key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
-    if (!walk) walks.delete(cat);
+  function drawCat(g, cat, pixels, walks = true) {
+    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, walk = walks && pose === "awake" ? walkOf(cat, size * shown) : null, part = walk ? "still" : void 0, key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
+    if (!walk) lastWalks.delete(cat);
     let picture = pictures.get(cat);
     if (picture?.key !== key) {
       const reach2 = size * REACH, canvas2 = document.createElement("canvas"), pen = canvas2.getContext("2d");
@@ -14970,6 +14970,7 @@ canvas.line-chart {
           g.restore();
         }
     }
+    const catsWalk = 8 * catView.animalSize * viewScale > catView.smallestWalker;
     if (zoomedOut) {
       const colorOf = (cat) => catView.collars ? TY[cat.t].col : cat.coat.base, others = S.cats.filter((c) => !c.mc);
       for (const color of new Set(others.map(colorOf)))
@@ -14984,7 +14985,7 @@ canvas.line-chart {
       for (const c of S.cats)
         if (!c.mc) {
           g.globalAlpha = catOpacity(c);
-          drawCat(g, c, dpr * viewScale);
+          drawCat(g, c, dpr * viewScale, catsWalk);
         }
     g.globalAlpha = 1;
     if (!zoomedOut) {
@@ -15044,7 +15045,7 @@ canvas.line-chart {
     }
     for (const c of S.mcs)
       if (!c.mc.end)
-        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale);
+        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale, catsWalk);
     drawScuffles(g, zoomedOut, markerSize);
     drawVocs(g, zoomedOut);
     const labelSize = Math.max(14, 12 / viewScale);

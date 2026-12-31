@@ -921,6 +921,7 @@ export function draw() {
         g.restore();
       }
   }
+  const catsWalk = 8 * catView.animalSize * viewScale > catView.smallestWalker;
   // zoomed out, cats are dots in the colors of their types, or of their coats
   // when the collars are hidden, since the types are then hidden too
   if (zoomedOut) {
@@ -938,7 +939,7 @@ export function draw() {
     for (const c of S.cats)
       if (!c.mc) {
         g.globalAlpha = catOpacity(c);
-        drawCat(g, c, dpr * viewScale);
+        drawCat(g, c, dpr * viewScale, catsWalk);
       }
   g.globalAlpha = 1;
   // marks by a cat's head: grooming strokes, sneezes (cat flu), a wound
@@ -1005,7 +1006,9 @@ export function draw() {
   // followed cats' yellow rings and names
   for (const c of S.mcs)
     if (!c.mc.end)
-      zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale);
+      zoomedOut
+        ? drawDots(g, [c], c.mc.coat, markerSize(6))
+        : drawCat(g, c, dpr * viewScale, catsWalk);
   drawScuffles(g, zoomedOut, markerSize);
   drawVocs(g, zoomedOut);
   const labelSize = Math.max(14, 12 / viewScale);

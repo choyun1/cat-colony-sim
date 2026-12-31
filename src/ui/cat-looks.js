@@ -8,7 +8,6 @@
 import { P, TY, clamp, mulberry } from '../sim/constants.js';
 import { ADULT, WEAN_A } from '../sim/disease-and-life-cycle.js';
 import { S } from '../sim/shared-state.js';
-import { dpr } from './looks.js';
 
 // Both drawings use the same head and markings, so that they match. The colors come
 // from the cat's coat genes (coatOf, sim/genetics.js). The rest is either chance,
@@ -942,7 +941,7 @@ export const catView = {
   /** whether the map shows the collars, which give away each cat's personality type */
   collars: true,
   /**
-   * Cats step and sway only if half their width is more than this many px of the page.
+   * Cats step and sway only if half the width of a grown one is more than this many px of the page.
    * Smaller ones, on large maps, show little of it and are many, so they stay as they
    * are to save time.
    */
@@ -1017,7 +1016,7 @@ const pictures = new WeakMap();
  *   last step of the colony and when that was; and the seconds for which it has been watched
  */
 /** @type {WeakMap<Cat, Walk>} */
-const walks = new WeakMap();
+const lastWalks = new WeakMap();
 const TURN_SECONDS = 0.1, // most of a turn is done in this time,
   TURN_PX = 12, // or over this distance, so that fast cats do not walk sideways
   JUMP = 30, // px; a cat that is this far away at once did not walk there
@@ -1033,13 +1032,13 @@ const TURN_SECONDS = 0.1, // most of a turn is done in this time,
 function walkOf(cat, size) {
   const now = performance.now(),
     { x, y, head } = cat;
-  let walk = walks.get(cat);
+  let walk = lastWalks.get(cat);
   if (!walk || Math.hypot(x - walk.x, y - walk.y) > JUMP) {
     walk = {
       ...{ x, y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now, clock: cat.id },
       ...{ step: (cat.id * 0.37) % 1, gait: 0, sway: 0 },
     };
-    walks.set(cat, walk);
+    lastWalks.set(cat, walk);
     return walk;
   }
   // after a while out of sight, go on as if no time had passed
@@ -1074,8 +1073,9 @@ const REACH = 3.4; // from the middle of a cat to the edge of its picture, in ha
  * @param {CanvasRenderingContext2D} g in map px
  * @param {Cat} cat
  * @param {number} pixels canvas pixels for each map px
+ * @param {boolean} [walks] whether it steps and sways if awake
  */
-export function drawCat(g, cat, pixels) {
+export function drawCat(g, cat, pixels, walks = true) {
   const state = stateOf(cat, cat),
     look = catLookOf(cat, cat.mc?.name),
     size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1),
@@ -1088,14 +1088,10 @@ export function drawCat(g, cat, pixels) {
     // in steps of 4%, too small to see, so that eating does not make a new picture
     thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25,
     collar = catView.collars ? TY[cat.t].col : null,
-    // paws and a tail this small would not be seen to move, so they save the time
-    walk =
-      pose === 'awake' && (size * shown * pixels) / dpr > catView.smallestWalker
-        ? walkOf(cat, size * shown)
-        : null,
+    walk = walks && pose === 'awake' ? walkOf(cat, size * shown) : null,
     part = walk ? 'still' : undefined,
     key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
-  if (!walk) walks.delete(cat); // it starts afresh when it gets up
+  if (!walk) lastWalks.delete(cat); // it starts afresh when it gets up
   let picture = pictures.get(cat);
   if (picture?.key !== key) {
     const reach = size * REACH,
