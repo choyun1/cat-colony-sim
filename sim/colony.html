@@ -2023,7 +2023,7 @@ canvas.line-chart {
   </div>
   <div class="topics" data-chapter-of="dangers-and-health" hidden>
     <details><summary>Hazards and generations</summary>
-      <p>Traffic follows the clock: heavy at the morning and evening rush, steady by day, light at night (the Traffic slider scales all of it). Cats treat the road as dangerous in proportion to their caution, what they've learned, and how busy it sounds, so most crossings shift to quiet hours. At the curb a cat stops to look and listen (cautious and experienced cats almost always do; gremlins often don't), waits while a car is coming, gives up after a long wait, and dashes across. A near miss or seeing another cat hit makes a cat lastingly warier, and kittens start with half their mother's wariness. Cats don't hunt on the road. At night the resident coyotes (one to start) hunt from the woods. They mostly eat mice, competing with the cats, but take a cat when one is closer; a coyote goes home once fed. Each week the pack grows if its members mostly went home fed and shrinks if they mostly went hungry, and a transient wanders in when the area is empty. Kittens are fragile: with the default settings about 37% of those born grow up, and illness, which kills about 35%, is the most common cause of death (200 maps of ten years, on the results page). The risk of illness is much smaller for adults. With generations on, well-fed adults have kittens that take after both parents (a kitten's type comes from the traits it inherits) and old cats die, so the type mix evolves.</p>
+      <p>Traffic follows the clock: heavy at the morning and evening rush, steady by day, light at night (the Traffic slider scales all of it). Cats treat the road as dangerous in proportion to their caution, what they've learned, and how busy it sounds, so most crossings shift to quiet hours. At the curb a cat stops to look and listen (cautious and experienced cats almost always do; gremlins often don't), waits while a car is coming, gives up after a long wait, and dashes straight across. Cats plan their way so that they rarely walk along a road, except when chasing something or running from danger. A near miss or seeing another cat hit makes a cat lastingly warier, and kittens start with half their mother's wariness. Cats don't hunt on the road. At night the resident coyotes (one to start) hunt from the woods. They mostly eat mice, competing with the cats, but take a cat when one is closer; a coyote goes home once fed. Each week the pack grows if its members mostly went home fed and shrinks if they mostly went hungry, and a transient wanders in when the area is empty. Kittens are fragile: with the default settings about 37% of those born grow up, and illness, which kills about 35%, is the most common cause of death (200 maps of ten years, on the results page). The risk of illness is much smaller for adults. With generations on, well-fed adults have kittens that take after both parents (a kitten's type comes from the traits it inherits) and old cats die, so the type mix evolves.</p>
     </details>
     <details><summary>Other predators</summary>
       <p>Hawks by day and owls by night mostly hunt mice and young rats out in the open (a few a day per patch, fewer in town; hawks take the odd bird too), and now and then take a kitten or weanling caught away from trees, hedgerows, buildings, and woods (watch for a passing shadow). Foxes hunt mice and kittens at night, an unguarded nest included, but back off from a bold adult cat. Dogs chase cats the way real dogs do: what sets one off is a cat that runs, bolts, or crosses right in front of it, while a cat that sits tight or walks calmly away is mostly left alone. A cat with a dog after it runs, even if it was on its way to someone with food. Each dog has its own chase drive (loose pet dogs in the suburbs tend to be keen chasers, most street dogs barely bother), street dogs get used to the local cats and mostly leave the ones they know alone, a pair or pack is bolder, and a dog resting by the scraps guards them. A cat that's been chased by a dog gives that dog a wide berth for days. Stray dogs roam the old city day and night, usually one or two about a patch at a time: their ranges cover many blocks, so dogs wander in, stay a while, and move on, and now and then the city collects one; and a loose dog sometimes roams a suburb or industrial lot by day; a dog now and then gives chase to a cat out in the open, and the cat runs for a tree, building, or cat house. Most chases end with the cat safe; a caught cat is bitten and wounded, and sometimes killed, kittens much more often. Coyotes stay out of the old city, so there dogs are the main danger. Switch these off with Other predators.</p>
@@ -2359,6 +2359,10 @@ canvas.line-chart {
     return false;
   }
   var ROUTE_CELL = 16;
+  var ROAD_PRICE = 5;
+  var CURB_PRICE = 2;
+  var CURB = 10;
+  var ROAD_SQUARES = 8;
   var routeGridW = 0;
   var routeGridH = 0;
   var routeWater = null;
@@ -2368,8 +2372,23 @@ canvas.line-chart {
   var routeSeen = null;
   var routeClosed = null;
   var routeSearchId = 0;
+  function walkPrice(x, y) {
+    if (inRoad(x, y)) return ROAD_PRICE;
+    for (const dx of [-CURB, 0, CURB])
+      for (const dy of [-CURB, 0, CURB]) if (inRoad(x + dx, y + dy)) return CURB_PRICE;
+    return 1;
+  }
+  function walkCost(x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 4);
+    let total = 0;
+    for (let i = 0; i < steps; i++) {
+      const part = (i + 0.5) / steps;
+      total += walkPrice(x1 + (x2 - x1) * part, y1 + (y2 - y1) * part);
+    }
+    return steps ? total * dist / steps : 0;
+  }
   function routeGrid() {
-    if (routeWater && routeWater._wm === WM) return routeWater;
+    if (routeWater && routeWater._wm === WM && routeWater._road === P.road) return routeWater;
     routeGridW = Math.ceil(W / ROUTE_CELL);
     routeGridH = Math.ceil(H / ROUTE_CELL);
     const cellCount = routeGridW * routeGridH, isWater = new Uint8Array(cellCount);
@@ -2380,6 +2399,11 @@ canvas.line-chart {
           Math.min(W - 1, x * ROUTE_CELL + ROUTE_CELL / 2),
           Math.min(H - 1, y * ROUTE_CELL + ROUTE_CELL / 2)
         ) === 1 ? 1 : 0;
+    isWater._price = new Float32Array(cellCount).map((_, cell) => {
+      const x = cell % routeGridW * ROUTE_CELL + ROUTE_CELL / 2, y = Math.floor(cell / routeGridW) * ROUTE_CELL + ROUTE_CELL / 2;
+      return walkPrice(x, y);
+    });
+    isWater._road = P.road;
     const blockedStep = new Uint8Array(cellCount * 9), lineHitsWater = (x1, y1, x2, y2) => {
       const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 3);
       for (let i = 1; i < steps; i++)
@@ -2516,7 +2540,7 @@ canvas.line-chart {
           if (isWater[next] || routeClosed[next] === searchId) continue;
           if (dx && dy && (isWater[y * gridW + X] || isWater[Y * gridW + x])) continue;
           if (isWater._eb[cell * 9 + (dy + 1) * 3 + dx + 1]) continue;
-          const newCost = costHere + (dx && dy ? 1.414 : 1);
+          const newCost = costHere + (dx && dy ? 1.414 : 1) * isWater._price[next];
           if (routeSeen[next] === searchId && routeCost[next] <= newCost) continue;
           routeSeen[next] = searchId;
           routeCost[next] = newCost;
@@ -2533,12 +2557,18 @@ canvas.line-chart {
       ]);
     path.reverse();
     path.push([x2, y2]);
-    const points = [];
+    const points = [], pathCost = [walkCost(x1, y1, path[0][0], path[0][1])], isTurn = (index) => index === path.length - 1 || walkPrice(path[index][0], path[index][1]) === 1;
+    for (let i = 1; i < path.length; i++)
+      pathCost.push(pathCost[i - 1] + walkCost(...path[i - 1], ...path[i]));
     let fromX = x1, fromY = y1, nextIndex = 0, length = 0;
     while (nextIndex < path.length) {
+      const costHere = nextIndex ? pathCost[nextIndex - 1] : 0;
       let reach = nextIndex;
-      while (reach + 1 < path.length && !crossesWater(fromX, fromY, path[reach + 1][0], path[reach + 1][1]))
-        reach++;
+      for (let i = nextIndex + 1; i < path.length && i <= reach + ROAD_SQUARES; i++) {
+        const [x, y] = path[i];
+        if (crossesWater(fromX, fromY, x, y)) break;
+        if (isTurn(i) && walkCost(fromX, fromY, x, y) <= (pathCost[i] - costHere) * 1.02) reach = i;
+      }
       points.push(path[reach]);
       length += Math.hypot(path[reach][0] - fromX, path[reach][1] - fromY);
       fromX = path[reach][0];
@@ -2557,7 +2587,10 @@ canvas.line-chart {
       routeCache.set(key, result);
       return result;
     }
-    if (!result || !crossesWater(x1, y1, result.pts[0][0], result.pts[0][1])) return result;
+    if (!result) return result;
+    const [firstX, firstY] = result.pts[0];
+    if (!crossesWater(x1, y1, firstX, firstY) && !(P.road && result.pts.length > 1 && crossesRoad(x1, y1, firstX, firstY)))
+      return result;
     const ownKey = key + "f" + (x1 / 16 | 0) + "," + (y1 / 16 | 0);
     if (routeCache.has(ownKey)) return routeCache.get(ownKey);
     result = astar(x1, y1, x2, y2);
@@ -8877,17 +8910,17 @@ canvas.line-chart {
         // half its worth, as a young one is harder to catch than a mouse; a grown one tempts only a strong, skilled
         // adult, and not much (tuning guesses; docs/design/rabbits.md)
         rabbitMeal(p) / PREY_V * (!p.grown ? 0.5 : cat.ab > 0.95 && cat.sk > 0.6 && cat.age >= ADULT ? 0.05 : 0)
-      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, walkCost = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
-      if (gross + keep - walkCost <= bestValue) return;
+      ) : 1) * huntMood * (1 + 0.3 * desperation(cat)) * hungerToHunt * catchOdds, walkCost2 = d / 300 * 4, keep = cat.tgt && cat.tgt.p === p && cat.tgt.k === "prey" ? 3 * desperation(cat) : 0;
+      if (gross + keep - walkCost2 <= bestValue) return;
       const senseRange = p.bird ? night2 ? hearing : sight : p.run ? reach : stillPreyRange(cat, night2, p);
       if (d > senseRange) return;
       const hazardCost = hazard(p.x, p.y);
-      if (gross + keep - walkCost - hazardCost <= bestValue) return;
+      if (gross + keep - walkCost2 - hazardCost <= bestValue) return;
       let rivals = 0;
       near(catGrid, p.x, p.y, 60, (o) => {
         if (o !== cat && o.tgt && o.tgt.p === p) rivals++;
       });
-      const value = gross / (1 + rivals * 1.5) + keep - walkCost - hazardCost;
+      const value = gross / (1 + rivals * 1.5) + keep - walkCost2 - hazardCost;
       if (value > bestValue) {
         bestValue = value;
         best = { k: "prey", p, x: p.x, y: p.y };
@@ -11826,6 +11859,7 @@ canvas.line-chart {
         }
       }
   }
+  var ROUTE_STALE = 64;
   function followRoute(c, move) {
     if (c.fl === "hum" || c.fl === "coy" || c.fl === "wild") c.pauseT = S.tick + PAUSE;
     else if (!c.fl && c.pauseT > S.tick && !inRoad(c.x, c.y)) {
@@ -11853,14 +11887,16 @@ canvas.line-chart {
       c.via = null;
       if (c.rt) {
         const waypoint = c.rt.p[c.rt.i];
-        if (!waypoint || crossesWater(c.x, c.y, waypoint[0], waypoint[1])) c.rt = null;
+        const [endX, endY] = c.rt.p[c.rt.p.length - 1];
+        if (!waypoint || crossesWater(c.x, c.y, waypoint[0], waypoint[1]) || Math.hypot(endX - move.x, endY - move.y) > ROUTE_STALE)
+          c.rt = null;
       }
-      if (!c.rt && Math.hypot(move.x - c.x, move.y - c.y) > 30 && crossesWater(c.x, c.y, move.x, move.y)) {
+      if (!c.rt && Math.hypot(move.x - c.x, move.y - c.y) > 30 && (crossesWater(c.x, c.y, move.x, move.y) || P.road && crossesRoad(c.x, c.y, move.x, move.y))) {
         const found = c.tgt.k === "prey" || c.tgt.k === "play" ? null : route(c.x, c.y, move.x, move.y);
         if (found && found.pts.length > 1) {
           c.rt = { p: found.pts, i: 0 };
           S.routed = (S.routed || 0) + 1;
-        } else if (BRIDGES.length) {
+        } else if (BRIDGES.length && crossesWater(c.x, c.y, move.x, move.y)) {
           let best = null, bestDist = 1e9;
           for (const bridge of BRIDGES) {
             const dist = Math.hypot(bridge[0] - c.x, bridge[1] - c.y) + Math.hypot(move.x - bridge[0], move.y - bridge[1]);
@@ -11893,6 +11929,7 @@ canvas.line-chart {
       }
     }
   }
+  var waterOrRoad = (x, y) => water(x, y) || inRoad(x, y);
   function takeStep(c, move, isNight) {
     const traits = c.tr;
     const wasOnRoad = inRoad(c.x, c.y);
@@ -11914,7 +11951,8 @@ canvas.line-chart {
     c.moving = goalDist > 2 && move.speed > 0;
     if (goalDist > 1 && move.speed > 0) {
       let nextX = c.x + dx / goalDist * Math.min(move.speed, goalDist), nextY = c.y + dy / goalDist * Math.min(move.speed, goalDist);
-      [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, move.x, move.y, c);
+      const blocked = c.fl === "hum" ? waterOrRoad : water;
+      [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, move.x, move.y, c, blocked);
       if (!wasOnRoad && inRoad(nextX, nextY)) {
         if (c.looked === null) {
           c.looked = hasPlotArmor(c) || SR() < Math.min(1, 0.45 + 0.55 * traits.cau + c.rf);

@@ -4648,10 +4648,12 @@ function reactToThreats(c, move, isNight) {
       }
     }
 }
+const ROUTE_STALE = 64; // px; once the target (another cat, say) has moved this far, the route is planned again
 // A cat that flees stops grooming or nursing. To reach a target across
 // water it follows a route over a bridge (route() in routing.js; checked
 // again every 40 ticks), or heads for the nearest bridge within 1,600 px
-// of total travel.
+// of total travel. A target across a road, or along one, also gets a route,
+// so that the cat crosses straight. Not so when it is after prey or a playmate.
 /**
  * @param {Cat} c
  * @param {Move} move
@@ -4685,19 +4687,25 @@ function followRoute(c, move) {
     c.via = null;
     if (c.rt) {
       const waypoint = c.rt.p[c.rt.i];
-      if (!waypoint || crossesWater(c.x, c.y, waypoint[0], waypoint[1])) c.rt = null;
+      const [endX, endY] = c.rt.p[c.rt.p.length - 1];
+      if (
+        !waypoint ||
+        crossesWater(c.x, c.y, waypoint[0], waypoint[1]) ||
+        Math.hypot(endX - move.x, endY - move.y) > ROUTE_STALE
+      )
+        c.rt = null;
     }
     if (
       !c.rt &&
       Math.hypot(move.x - c.x, move.y - c.y) > 30 &&
-      crossesWater(c.x, c.y, move.x, move.y)
+      (crossesWater(c.x, c.y, move.x, move.y) || (P.road && crossesRoad(c.x, c.y, move.x, move.y)))
     ) {
       const found =
         c.tgt.k === 'prey' || c.tgt.k === 'play' ? null : route(c.x, c.y, move.x, move.y);
       if (found && found.pts.length > 1) {
         c.rt = { p: found.pts, i: 0 };
         S.routed = (S.routed || 0) + 1;
-      } else if (BRIDGES.length) {
+      } else if (BRIDGES.length && crossesWater(c.x, c.y, move.x, move.y)) {
         let best = null,
           bestDist = 1e9;
         for (const bridge of BRIDGES) {
@@ -4739,6 +4747,8 @@ function followRoute(c, move) {
     }
   }
 }
+/** @type {(x: number, y: number) => boolean} */
+const waterOrRoad = (x, y) => water(x, y) || inRoad(x, y);
 // Roads and the step itself. Returns the distance to the goal (before the
 // step), which the pounce uses.
 /**
@@ -4772,7 +4782,9 @@ function takeStep(c, move, isNight) {
   if (goalDist > 1 && move.speed > 0) {
     let nextX = c.x + (dx / goalDist) * Math.min(move.speed, goalDist),
       nextY = c.y + (dy / goalDist) * Math.min(move.speed, goalDist);
-    [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, move.x, move.y, c);
+    // a cat that keeps clear of a person goes along the curb, not into the road
+    const blocked = c.fl === 'hum' ? waterOrRoad : water;
+    [nextX, nextY] = moveAround(c.x, c.y, nextX, nextY, move.x, move.y, c, blocked);
     // Stepping onto a road: once per crossing it decides whether to look
     // (chance 0.45 + 0.55 x caution + road fear; always with plot armor). A
     // cat that looked waits at the curb while a car within its detection

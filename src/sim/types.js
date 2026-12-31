@@ -368,8 +368,9 @@
 /**
  * The route grid (sim/routing.js): 1 for each 16 px square in water. _eb
  * marks the steps between squares that water blocks; _wm is the water grid
- * it was made from.
- * @typedef {Uint8Array & { _eb: Uint8Array, _wm: Uint8Array }} RouteGrid
+ * it was made from. _price is what a px of walking costs in each square, in
+ * px of open ground, and _road whether roads were on.
+ * @typedef {Uint8Array & { _eb: Uint8Array, _wm: Uint8Array, _price: Float32Array, _road: boolean }} RouteGrid
  */
 
 /**
