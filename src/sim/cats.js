@@ -86,6 +86,7 @@ export const napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
 /** @param {Cat} cat */
 export function napTry(cat) {
   if (
+    !inRoad(cat.x, cat.y) &&
     (safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) &&
     roomAt(cat, cat.x, cat.y)
   ) {
