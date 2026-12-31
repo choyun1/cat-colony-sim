@@ -12573,12 +12573,18 @@ canvas.line-chart {
       leaf: kfAt(seasonNow.L.leaf, yp)
     };
   }
-  function drawTree(g, x, y, s, u, v, seasonNow, evergreen) {
+  var treeNumbers = (x, y) => ({
+    u: Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1,
+    v: Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1
+  });
+  function drawTree(g, x, y, s, u, v, seasonNow, evergreen, shadow = true) {
     if (!seasonNow) {
-      g.fillStyle = "rgba(0,0,0,.25)";
-      g.beginPath();
-      g.arc(x + 5, y + 6, s, 0, 7);
-      g.fill();
+      if (shadow) {
+        g.fillStyle = "rgba(0,0,0,.25)";
+        g.beginPath();
+        g.arc(x + 5, y + 6, s, 0, 7);
+        g.fill();
+      }
       g.fillStyle = u < 0.5 ? "#24492b" : "#2c5733";
       g.beginPath();
       g.arc(x, y, s, 0, 7);
@@ -12591,10 +12597,12 @@ canvas.line-chart {
     }
     const snow = seasonNow.snow;
     if (evergreen) {
-      g.fillStyle = "rgba(0,0,0,.25)";
-      g.beginPath();
-      g.arc(x + 5, y + 6, s, 0, 7);
-      g.fill();
+      if (shadow) {
+        g.fillStyle = "rgba(0,0,0,.25)";
+        g.beginPath();
+        g.arc(x + 5, y + 6, s, 0, 7);
+        g.fill();
+      }
       g.fillStyle = cssColor(mixC(seasonNow.L.evc, [0, 0, 0], u * 0.15));
       g.beginPath();
       g.arc(x, y, s, 0, 7);
@@ -12667,10 +12675,12 @@ canvas.line-chart {
         AUTUMN_LEAF_COLORS[Math.floor(v * AUTUMN_LEAF_COLORS.length) % AUTUMN_LEAF_COLORS.length],
         seasonNow.aut
       ), crown = s * (0.55 + 0.45 * leafDensity);
-      g.fillStyle = `rgba(0,0,0,${0.25 * leafDensity})`;
-      g.beginPath();
-      g.arc(x + 5, y + 6, crown, 0, 7);
-      g.fill();
+      if (shadow) {
+        g.fillStyle = `rgba(0,0,0,${0.25 * leafDensity})`;
+        g.beginPath();
+        g.arc(x + 5, y + 6, crown, 0, 7);
+        g.fill();
+      }
       if (leafDensity >= 0.7) {
         g.fillStyle = cssColor(mixC(leafColor, [0, 0, 0], u * 0.12));
         g.beginPath();
@@ -12690,6 +12700,584 @@ canvas.line-chart {
       g.arc(x - crown * 0.3, y - crown * 0.3, crown * 0.42, 0, 7);
       g.fill();
     }
+  }
+
+  // colony:ui/buildings.js
+  var CARETAKER = { w: 140, h: 86, left: 70, top: 44 };
+  var EAVE = 2.5;
+  var SUNRISE = 0.92;
+  var SHADOW_STRENGTH = 0.36;
+  var FENCE_HEIGHT = 8;
+  var TREE_HEIGHT = 24;
+  var CROWN = 17;
+  var HOUSE_ROOFS = [
+    ["#5b6a7a", "#6f7f90", "#3d4855"],
+    ["#7a5d48", "#8f6d55", "#4d3a2c"],
+    ["#4f5a4a", "#636f5d", "#333b30"],
+    ["#6d6a66", "#84807b", "#47443f"],
+    ["#7b4b45", "#925a52", "#4f2f2b"]
+  ];
+  var HOUSE_WALLS = ["#d9d3c4", "#e3d3b4", "#d8d6c6", "#cfc6ba", "#e0cfc0"];
+  var BLOCK_ROOFS = [
+    ["#b5583a", "#c56a45", "#7d3a26"],
+    ["#a64e34", "#bd6244", "#6e3322"],
+    ["#c27a52", "#d38b63", "#7f4b31"],
+    ["#cfc5b0", "#ddd4c1", "#8f8774"],
+    ["#b9ae98", "#c8bea9", "#7c7363"],
+    ["#9c8f80", "#ada192", "#6a6055"]
+  ];
+  var BLOCK_WALLS = ["#dcc9a6", "#d9c3a8", "#e2d2b5", "#b3a88f", "#a0957f", "#85796b"];
+  var lookOfShed = {
+    house: (s) => ({
+      roof: "hip",
+      colors: HOUSE_ROOFS[s.col || 0],
+      wallColor: HOUSE_WALLS[s.col || 0],
+      wall: 15,
+      height: 26,
+      windows: [0.16, 0.84],
+      door: 0.5,
+      chimney: true
+    }),
+    barn: () => ({
+      roof: "gable",
+      colors: ["#8e2f25", "#a8392d", "#5e1d17"],
+      wallColor: "#93382c",
+      wall: 19,
+      height: 34,
+      barnDoor: true
+    }),
+    wh: () => ({
+      roof: "flat",
+      colors: ["#b4b8bc", "#b4b8bc", "#7f8489"],
+      wallColor: "#8f959b",
+      wall: 17,
+      height: 30,
+      skylights: true,
+      gates: true
+    }),
+    cathouse: () => ({
+      roof: "gable",
+      colors: ["#6b3f25", "#7a4a2c", "#4a2a18"],
+      wallColor: "#a27d52",
+      wall: 7,
+      height: 8,
+      hole: true
+    }),
+    shed: () => ({
+      roof: "gable",
+      colors: ["#7a6a55", "#958368", "#4d4232"],
+      wallColor: "#8d7656",
+      wall: 9,
+      height: 15,
+      door: 0.5
+    })
+  };
+  var HOUSE_OF = {
+    city: { roof: "flat", colors: ["#d6c7a6", "#e2d5b8", "#8f8166"], wallColor: "#c9b48d" },
+    ind: { roof: "flat", colors: ["#9ba2a8", "#9ba2a8", "#6a7177"], wallColor: "#c3c9cd" },
+    suburb: { roof: "hip", colors: ["#4f6378", "#627890", "#33414f"], wallColor: "#d5dbe0" },
+    farm: { roof: "hip", colors: ["#8a4b3a", "#a65a44", "#5e3126"], wallColor: "#e6ddca" }
+  };
+  function caretakerHouse(layout) {
+    const [x, y] = layout.house, colors = HOUSE_OF[layout.kind] || HOUSE_OF.farm;
+    return {
+      x: x - CARETAKER.left,
+      y: y - CARETAKER.top,
+      w: CARETAKER.w,
+      h: CARETAKER.h,
+      look: {
+        ...colors,
+        wall: 19,
+        height: 32,
+        windows: [0.1, 0.24, 0.46, 0.88],
+        door: 0.74,
+        // at the doormat
+        doorColor: "#2f5d50",
+        chimney: colors.roof === "hip",
+        vents: colors.roof === "flat",
+        alwaysLit: true
+      }
+    };
+  }
+  var shedBuilding = (s) => ({
+    x: s.x,
+    y: s.y,
+    w: s.w,
+    h: s.h,
+    look: (lookOfShed[s.k] || lookOfShed.shed)(s)
+  });
+  function blockBuilding(q) {
+    const windowCount = Math.max(1, Math.round(q.w / 22));
+    return {
+      x: q.x,
+      y: q.y,
+      w: q.w,
+      h: q.h,
+      look: {
+        roof: q.c < 3 ? "hip" : "flat",
+        colors: BLOCK_ROOFS[q.c],
+        wallColor: BLOCK_WALLS[q.c],
+        wall: Math.min(16, q.h * 0.3),
+        height: 22,
+        // low, so that evening shadows do not fill the narrow streets
+        windows: Array.from({ length: windowCount }, (_, i) => (i + 0.5) / windowCount),
+        vents: q.c >= 3
+      }
+    };
+  }
+  var buildingsByLayout = /* @__PURE__ */ new WeakMap();
+  function buildingsOn(layout) {
+    let buildings = buildingsByLayout.get(layout);
+    if (!buildings) {
+      buildings = [
+        ...(layout.blocks || []).map(blockBuilding),
+        ...layout.sheds.map(shedBuilding),
+        caretakerHouse(layout)
+      ];
+      buildingsByLayout.set(layout, buildings);
+    }
+    return buildings;
+  }
+  var wallTop = (b) => b.y + b.h - b.look.wall;
+  function windowsOf(b) {
+    const height = Math.min(b.look.wall * 0.5, 10), top = wallTop(b) + b.look.wall * 0.27, width = 10;
+    return (b.look.windows || []).map((share) => ({
+      x: b.x + 2 + (b.w - 4) * share - width / 2,
+      y: top,
+      w: width,
+      h: height
+    }));
+  }
+  function fillShape(g, points, color, tint) {
+    g.beginPath();
+    points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+    if (!tint) return;
+    g.fillStyle = tint;
+    g.fill();
+  }
+  function roofLines(g, points, gap, upright) {
+    const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]), [left, right, top, bottom] = [
+      Math.min(...xs),
+      Math.max(...xs),
+      Math.min(...ys),
+      Math.max(...ys)
+    ];
+    g.save();
+    g.beginPath();
+    points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.clip();
+    g.strokeStyle = "rgba(0,0,0,.14)";
+    g.lineWidth = 0.7;
+    g.beginPath();
+    if (upright)
+      for (let x = left + gap; x < right; x += gap) {
+        g.moveTo(x, top);
+        g.lineTo(x, bottom);
+      }
+    else
+      for (let y = top + gap; y < bottom; y += gap) {
+        g.moveTo(left, y);
+        g.lineTo(right, y);
+      }
+    g.stroke();
+    g.restore();
+  }
+  function paintWall(g, b, fewDetails) {
+    const { look: look2 } = b, x = b.x + 2, y = wallTop(b), w = b.w - 4, h = look2.wall;
+    g.fillStyle = look2.wallColor;
+    g.fillRect(x, y, w, h);
+    if (!fewDetails) {
+      g.fillStyle = "rgba(40,30,30,.13)";
+      for (let line = y + 3; line < y + h; line += 3) g.fillRect(x, line, w, 0.7);
+      if (look2.door) {
+        const doorHeight = Math.min(h - 2, 17), doorWidth = h < 12 ? 8 : 10;
+        g.fillStyle = look2.doorColor || "#5d3b2c";
+        g.fillRect(b.x + b.w * look2.door - doorWidth / 2, y + h - doorHeight, doorWidth, doorHeight);
+      }
+      if (look2.barnDoor) {
+        const doorX = b.x + b.w / 2 - 13;
+        g.fillStyle = "#6d241b";
+        g.fillRect(doorX, y + 3, 26, h - 3);
+        g.strokeStyle = "rgba(255,255,255,.6)";
+        g.lineWidth = 1.2;
+        g.strokeRect(doorX, y + 3, 26, h - 3);
+        g.beginPath();
+        g.moveTo(doorX, y + 3);
+        g.lineTo(doorX + 26, y + h);
+        g.moveTo(doorX + 26, y + 3);
+        g.lineTo(doorX, y + h);
+        g.stroke();
+      }
+      if (look2.gates)
+        for (const share of [0.2, 0.5, 0.8]) {
+          g.fillStyle = "#5f666c";
+          g.fillRect(b.x + b.w * share - 9, y + 4, 18, h - 4);
+          g.fillStyle = "rgba(255,255,255,.15)";
+          for (let line = y + 6; line < y + h; line += 3)
+            g.fillRect(b.x + b.w * share - 9, line, 18, 0.8);
+        }
+      if (look2.hole) {
+        g.fillStyle = "#2a1d14";
+        g.beginPath();
+        g.arc(b.x + b.w / 2, y + h * 0.58, 2.6, 0, 7);
+        g.fill();
+      }
+      for (const pane of windowsOf(b)) {
+        g.fillStyle = "#f4f1e8";
+        g.fillRect(pane.x - 1, pane.y - 1, pane.w + 2, pane.h + 2);
+        g.fillStyle = "#4b6474";
+        g.fillRect(pane.x, pane.y, pane.w, pane.h);
+        g.fillStyle = "#f4f1e8";
+        g.fillRect(pane.x + pane.w / 2 - 0.4, pane.y, 0.8, pane.h);
+      }
+    }
+    const depth = Math.min(7, h * 0.6), shade = g.createLinearGradient(0, y, 0, y + depth);
+    shade.addColorStop(0, "rgba(15,15,30,.5)");
+    shade.addColorStop(1, "rgba(15,15,30,0)");
+    g.fillStyle = shade;
+    g.fillRect(x, y, w, depth);
+    g.strokeStyle = "rgba(30,24,20,.7)";
+    g.lineWidth = 1;
+    g.strokeRect(x, y, w, h);
+  }
+  function paintSlopedRoof(g, b, fewDetails) {
+    const { look: look2 } = b, left = b.x - EAVE, right = b.x + b.w + EAVE, top = b.y, bottom = wallTop(b), depth = bottom - top, along = b.w >= b.h, span = along ? depth : right - left, rise = Math.min(look2.wall * 0.85, depth * 0.36), inset = look2.roof === "hip" ? span * 0.5 : 0, middle = (left + right) / 2, [backColor, frontColor, outline2] = look2.colors, ridge = along ? [
+      [left + inset, top + depth / 2 - rise],
+      [right - inset, top + depth / 2 - rise]
+    ] : [
+      [middle, Math.max(top, top + inset - rise)],
+      [middle, Math.max(top + 1, bottom - inset - rise)]
+    ], corners = { a: [left, top], b: [right, top], c: [right, bottom], d: [left, bottom] };
+    const slopes = along ? [
+      [[corners.a, corners.b, ridge[1], ridge[0]], backColor, "rgba(0,0,0,.25)", 2.4],
+      [[corners.a, ridge[0], corners.d], backColor, "rgba(255,255,255,.03)", 5],
+      [[corners.b, ridge[1], corners.c], backColor, "rgba(0,0,0,.14)", 5],
+      [[ridge[0], ridge[1], corners.c, corners.d], frontColor, "rgba(255,255,255,.06)", 5]
+    ] : [
+      [[corners.a, corners.b, ridge[0]], backColor, "rgba(0,0,0,.25)", 2.4],
+      [[corners.a, ridge[0], ridge[1], corners.d], frontColor, null, 5, true],
+      [[corners.b, ridge[0], ridge[1], corners.c], backColor, "rgba(0,0,0,.14)", 5, true],
+      [[ridge[1], corners.c, corners.d], frontColor, "rgba(255,255,255,.08)", 5]
+    ];
+    for (const [points, color, tint, gap, upright] of slopes) {
+      fillShape(g, points, color, tint);
+      if (!fewDetails) roofLines(g, points, gap, upright);
+    }
+    g.lineJoin = "round";
+    g.strokeStyle = "rgba(255,255,255,.2)";
+    g.lineWidth = 1;
+    g.beginPath();
+    if (inset)
+      for (const [corner, end] of along ? [
+        [corners.a, 0],
+        [corners.d, 0],
+        [corners.b, 1],
+        [corners.c, 1]
+      ] : [
+        [corners.a, 0],
+        [corners.b, 0],
+        [corners.c, 1],
+        [corners.d, 1]
+      ]) {
+        g.moveTo(...corner);
+        g.lineTo(...ridge[end]);
+      }
+    g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.38)";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(...ridge[0]);
+    g.lineTo(...ridge[1]);
+    g.stroke();
+    g.fillStyle = "rgba(240,235,225,.75)";
+    g.fillRect(left, bottom - 1.6, right - left, 1.6);
+    g.strokeStyle = outline2;
+    g.lineWidth = 1.2;
+    g.strokeRect(left, top, right - left, depth);
+    if (look2.barnDoor) {
+      g.strokeStyle = "rgba(255,255,255,.55)";
+      g.lineWidth = 1.6;
+      g.strokeRect(left + 1.6, top + 1.6, right - left - 3.2, depth - 3.2);
+    }
+    if (look2.chimney && !fewDetails) {
+      const x = b.x + b.w * 0.68, foot = ridge[0][1] + 8, tall = 15;
+      fillShape(
+        g,
+        [
+          [x, foot],
+          [x + 9, foot],
+          [x + 15, foot + 5],
+          [x + 6, foot + 5]
+        ],
+        "rgba(0,0,0,.25)"
+      );
+      g.fillStyle = "#86503f";
+      g.fillRect(x, foot - tall + 4, 9, tall - 4);
+      g.fillStyle = "#b07a6a";
+      g.fillRect(x - 1, foot - tall, 11, 4.5);
+      g.fillStyle = "#2a1c18";
+      g.fillRect(x + 1.5, foot - tall + 1.2, 6, 2);
+    }
+  }
+  function paintFlatRoof(g, b, fewDetails) {
+    const { look: look2 } = b, [roofColor, , outline2] = look2.colors, depth = b.h - look2.wall;
+    g.fillStyle = roofColor;
+    g.fillRect(b.x, b.y, b.w, depth);
+    g.fillStyle = "rgba(0,0,0,.16)";
+    g.fillRect(b.x + 3, b.y + 3, b.w - 6, Math.min(4, depth * 0.2));
+    g.strokeStyle = outline2;
+    g.lineWidth = 1.2;
+    g.strokeRect(b.x + 3, b.y + 3, b.w - 6, depth - 6);
+    g.lineWidth = 1.5;
+    g.strokeRect(b.x, b.y, b.w, depth);
+    if (fewDetails) return;
+    const box = (x, y, w, h) => {
+      g.fillStyle = "rgba(0,0,0,.25)";
+      g.fillRect(x + 2, y + 3, w + 2, h + 2);
+      g.fillStyle = outline2;
+      g.fillRect(x, y, w, h + 2);
+      g.fillStyle = "rgba(255,255,255,.22)";
+      g.fillRect(x, y, w, h * 0.55);
+    };
+    if (look2.skylights) {
+      g.strokeStyle = "rgba(0,0,0,.12)";
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let x = b.x + 20; x < b.x + b.w; x += 20) {
+        g.moveTo(x, b.y + 3);
+        g.lineTo(x, b.y + depth - 3);
+      }
+      g.stroke();
+      for (const share of [0.2, 0.5, 0.8]) box(b.x + b.w * share - 7, b.y + depth * 0.42 - 6, 14, 10);
+    }
+    if (look2.vents) {
+      box(b.x + b.w * 0.3, b.y + depth * 0.35, 8, 7);
+      if (b.w > 110) box(b.x + b.w * 0.6, b.y + depth * 0.5, 18, 11);
+    }
+  }
+  function paintBuilding(g, b, fewDetails) {
+    paintWall(g, b, fewDetails);
+    if (b.look.roof === "flat") paintFlatRoof(g, b, fewDetails);
+    else paintSlopedRoof(g, b, fewDetails);
+  }
+  function darknessNow() {
+    const share = S.tick % DAY / DAY, dusk = nightStart() - 0.07;
+    return share < SUNRISE ? clamp((share - dusk) / 0.1, 0, 1) : 1 - (share - SUNRISE) / (1 - SUNRISE);
+  }
+  var sunShare = () => {
+    const share = (S.tick % DAY / DAY - SUNRISE + 1) % 1 / (nightStart() + 0.03 - SUNRISE + 1);
+    return clamp(share, 0.02, 0.98);
+  };
+  function shadowOf(height, share) {
+    const low = 1 - Math.sin(Math.PI * share);
+    return [-Math.cos(Math.PI * share) * height * (0.75 + 1.1 * low), height * 0.5];
+  }
+  function addOutline(path, points) {
+    let area = 0;
+    points.forEach(([x, y], i) => {
+      const [nextX, nextY] = points[(i + 1) % points.length];
+      area += x * nextY - nextX * y;
+    });
+    (area < 0 ? [...points].reverse() : points).forEach(
+      ([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)
+    );
+    path.closePath();
+  }
+  function addBoxShadow(path, b, [dx, dy]) {
+    const { x, y } = b, right = x + b.w, bottom = y + b.h;
+    addOutline(
+      path,
+      dx < 0 ? [
+        [x, y],
+        [right, y],
+        [right, bottom],
+        [right + dx, bottom + dy],
+        [x + dx, bottom + dy],
+        [x + dx, y + dy]
+      ] : [
+        [x, y],
+        [right, y],
+        [right + dx, y + dy],
+        [right + dx, bottom + dy],
+        [x + dx, bottom + dy],
+        [x, bottom]
+      ]
+    );
+  }
+  function addTreeShadow(path, x, y, crown, [dx, dy]) {
+    const length = Math.hypot(dx, dy), acrossX = -dy / length * 2, acrossY = dx / length * 2;
+    if (length > crown) {
+      const startX = x + dx / length * crown, startY = y + dy / length * crown;
+      addOutline(path, [
+        [startX + acrossX, startY + acrossY],
+        [x + dx + acrossX, y + dy + acrossY],
+        [x + dx - acrossX, y + dy - acrossY],
+        [startX - acrossX, startY - acrossY]
+      ]);
+    }
+    if (!crown) return;
+    path.moveTo(x + dx * 0.8 + crown, y + dy * 0.8);
+    path.arc(x + dx * 0.8, y + dy * 0.8, crown, 0, 2 * Math.PI);
+    path.moveTo(x + crown, y);
+    path.arc(x, y, crown, 0, 2 * Math.PI, true);
+  }
+  var shadowPath = null;
+  var groundPath = null;
+  var shadowKey = "";
+  var shadowMap = null;
+  var forgetShadows = () => shadowKey = "";
+  function makeGround() {
+    groundPath = new Path2D();
+    groundPath.rect(0, 0, W, H);
+    LY.forEach((layout, tileIndex) => {
+      const [originX, originY] = tileOrigin(tileIndex);
+      for (const b of buildingsOn(layout)) groundPath.rect(originX + b.x, originY + b.y, b.w, b.h);
+    });
+    shadowMap = LY;
+  }
+  function makeShadows(share) {
+    shadowPath = new Path2D();
+    const seasonNow = seasonLook(), tree = shadowOf(TREE_HEIGHT, share), fence = shadowOf(FENCE_HEIGHT, share);
+    LY.forEach((layout, tileIndex) => {
+      const [originX, originY] = tileOrigin(tileIndex), path = new Path2D();
+      for (const b of buildingsOn(layout)) addBoxShadow(path, b, shadowOf(b.look.height, share));
+      for (const wall of layout.walls)
+        for (let i = 1; i < wall.length; i++) {
+          const [a, b] = [wall[i - 1], wall[i]];
+          addOutline(path, [
+            a,
+            b,
+            [b[0] + fence[0], b[1] + fence[1] + 3],
+            [a[0] + fence[0], a[1] + fence[1] + 3]
+          ]);
+        }
+      for (const [x, y] of layout.trees) {
+        const { u, v } = treeNumbers(x, y), evergreen = !seasonNow || v < seasonNow.L.ever, leaves = evergreen ? 1 : treeLook(seasonNow, u, v).den;
+        addTreeShadow(path, x, y, leaves > 0.25 ? CROWN * (0.55 + 0.45 * leaves) : 0, tree);
+      }
+      shadowPath.addPath(path, new DOMMatrix([1, 0, 0, 1, originX, originY]));
+    });
+  }
+  var shadowStrength = () => SHADOW_STRENGTH * (1 - darknessNow()) * (1 - 0.7 * Math.min(1, S.wet || 0));
+  function drawShadows(g) {
+    const strength = shadowStrength();
+    if (strength < 0.01) return;
+    if (shadowMap !== LY) {
+      makeGround();
+      shadowKey = "";
+    }
+    const share = Math.round(sunShare() * 400) / 400, key = String(share);
+    if (key !== shadowKey) {
+      makeShadows(share);
+      shadowKey = key;
+    }
+    g.save();
+    g.clip(groundPath, "evenodd");
+    g.fillStyle = `rgba(10,16,32,${strength})`;
+    g.fill(shadowPath);
+    g.restore();
+  }
+  var RIM_Y = -3;
+  var BOWL_HEIGHT = 9;
+  var fillOval = (g, x, y, halfWidth, halfHeight, color) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(x, y, halfWidth, halfHeight, 0, 0, 7);
+    g.fill();
+  };
+  function drawDishShadow(g, x, y, halfWidth, halfHeight, height) {
+    const strength = shadowStrength();
+    if (strength < 0.01) return;
+    const [dx, dy] = shadowOf(height, sunShare());
+    fillOval(g, x + dx, y + dy, halfWidth, halfHeight, `rgba(10,16,32,${strength})`);
+  }
+  function drawBowl(g, x, y, fullness) {
+    const oval = (dx, dy, halfWidth, halfHeight, color) => fillOval(g, x + dx, y + dy, halfWidth, halfHeight, color);
+    drawDishShadow(g, x, y + 5, 19, 9, BOWL_HEIGHT);
+    const side = g.createLinearGradient(x - 21, 0, x + 21, 0);
+    side.addColorStop(0, "#2a5c9c");
+    side.addColorStop(0.35, "#4585d2");
+    side.addColorStop(1, "#234e86");
+    g.fillStyle = side;
+    g.beginPath();
+    g.moveTo(x - 21, y + RIM_Y);
+    g.quadraticCurveTo(x - 19, y + 8, x - 14, y + 9.5);
+    g.quadraticCurveTo(x, y + 16, x + 14, y + 9.5);
+    g.quadraticCurveTo(x + 19, y + 8, x + 21, y + RIM_Y);
+    g.closePath();
+    g.fill();
+    oval(0, RIM_Y, 21, 10.5, "#6ba3e6");
+    oval(0, RIM_Y + 0.4, 17.5, 8, "#173a63");
+    oval(0, RIM_Y + 2.2, 15.5, 6, "#2b5f9e");
+    if (!fullness) return;
+    const width = 6 + 10.5 * fullness, middle = RIM_Y + 2.4 * (1 - fullness);
+    oval(0, middle, width, width * 0.43, "#8f5f30");
+    oval(0, middle - 3.2 * fullness, width * 0.82, width * 0.34, "#b9824a");
+    oval(-width * 0.2, middle - 4 * fullness, width * 0.42, width * 0.15, "#d3a065");
+  }
+  function drawWaterDish(g, x, y, fullness) {
+    drawDishShadow(g, x, y + 2, 6.5, 3.5, 4);
+    fillOval(g, x, y + 2, 5.5, 3.4, "#8f9ba3");
+    g.fillStyle = "#8f9ba3";
+    g.beginPath();
+    g.moveTo(x - 7, y - 1);
+    g.lineTo(x - 5.5, y + 2);
+    g.lineTo(x + 5.5, y + 2);
+    g.lineTo(x + 7, y - 1);
+    g.fill();
+    fillOval(g, x, y - 1, 7, 4, "#dfe6ea");
+    fillOval(g, x, y - 0.8, 5.6, 2.9, "#6f7d86");
+    const share = 0.4 + 0.6 * fullness;
+    fillOval(g, x, y - 0.6, 5.6 * share, 2.7 * share, "#8fd3ff");
+  }
+  var isLit = (b, i) => b.look.alwaysLit || Math.abs(Math.sin(b.x * 12.9898 + b.y * 78.233 + i * 37.7) * 43758.5) % 1 < 0.7;
+  var GLOW = 30;
+  function drawWindowLight(g, darkness) {
+    const share = clamp((darkness - 0.3) / 0.35, 0, 1);
+    if (!share) return;
+    g.save();
+    for (let tileIndex = 0; tileIndex < K * K; tileIndex++) {
+      const [originX, originY] = tileOrigin(tileIndex);
+      g.save();
+      g.translate(originX, originY);
+      for (const b of buildingsOn(LY[tileIndex])) {
+        const lit = windowsOf(b).filter((_, i) => isLit(b, i));
+        if (!lit.length) continue;
+        const foot = b.y + b.h, light = g.createLinearGradient(0, foot, 0, foot + GLOW);
+        light.addColorStop(0, "rgba(255,205,115,.38)");
+        light.addColorStop(1, "rgba(255,205,115,0)");
+        g.globalAlpha = share;
+        g.fillStyle = light;
+        for (const pane of lit)
+          fillShape(
+            g,
+            [
+              [pane.x, foot],
+              [pane.x + pane.w, foot],
+              [pane.x + pane.w + 9, foot + GLOW],
+              [pane.x - 9, foot + GLOW]
+            ],
+            light
+          );
+        g.fillStyle = "#ffd98a";
+        for (const pane of lit) g.fillRect(pane.x, pane.y, pane.w, pane.h);
+        g.fillStyle = "rgba(120,80,30,.6)";
+        for (const pane of lit) g.fillRect(pane.x + pane.w / 2 - 0.4, pane.y, 0.8, pane.h);
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+  function roofLift(cat) {
+    if (cat.moving) return 0;
+    const tile2 = tileOf(cat.x, cat.y), layout = LY[tile2], [originX, originY] = tileOrigin(tile2), x = cat.x - originX, y = cat.y - originY;
+    for (const b of buildingsOn(layout))
+      if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
+        return (y - b.y) / b.h * b.look.wall;
+    return 0;
   }
 
   // colony:ui/paint.js
@@ -12916,6 +13504,18 @@ canvas.line-chart {
       if (h.k === "fence" || h.k === "chain") {
         const chainLink = h.k === "chain";
         g.lineCap = "butt";
+        if (!chainLink) {
+          g.fillStyle = "#5e472d";
+          for (let i = 1; i < h.length; i++) {
+            const [[ax, ay], [bx, by]] = [h[i - 1], h[i]];
+            g.beginPath();
+            g.moveTo(ax, ay);
+            g.lineTo(bx, by);
+            g.lineTo(bx, by + 7);
+            g.lineTo(ax, ay + 7);
+            g.fill();
+          }
+        }
         g.strokeStyle = chainLink ? "#a3a9ae" : "#8a6a45";
         g.lineWidth = chainLink ? 1.6 : 3;
         g.beginPath();
@@ -13127,43 +13727,21 @@ canvas.line-chart {
     const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
     g.save();
     g.translate(originX, originY);
-    for (const q of layout.blocks || []) {
-      const palette = [
-        ["#b5583a", "#c56a45", "#7d3a26"],
-        ["#a64e34", "#bd6244", "#6e3322"],
-        ["#c27a52", "#d38b63", "#7f4b31"],
-        ["#cfc5b0", "#ddd4c1", "#8f8774"],
-        ["#b9ae98", "#c8bea9", "#7c7363"],
-        ["#9c8f80", "#ada192", "#6a6055"]
-      ][q.c];
-      g.fillStyle = "rgba(0,0,0,.32)";
-      g.fillRect(q.x + 5, q.y + 6, q.w, q.h);
-      g.fillStyle = palette[0];
-      g.fillRect(q.x, q.y, q.w, q.h);
-      const horizontal = q.w >= q.h;
-      if (q.c < 3) {
-        g.fillStyle = palette[1];
-        horizontal ? g.fillRect(q.x, q.y, q.w, q.h / 2) : g.fillRect(q.x, q.y, q.w / 2, q.h);
-        g.strokeStyle = palette[2];
-        g.lineWidth = 1.3;
-        g.strokeRect(q.x, q.y, q.w, q.h);
-        g.beginPath();
-        if (horizontal) {
-          g.moveTo(q.x, q.y + q.h / 2);
-          g.lineTo(q.x + q.w, q.y + q.h / 2);
-        } else {
-          g.moveTo(q.x + q.w / 2, q.y);
-          g.lineTo(q.x + q.w / 2, q.y + q.h);
-        }
-        g.stroke();
-      } else {
-        g.strokeStyle = palette[2];
-        g.lineWidth = 1.5;
-        g.strokeRect(q.x + 3, q.y + 3, q.w - 6, q.h - 6);
-        g.fillStyle = palette[2];
-        g.fillRect(q.x + q.w * 0.3, q.y + q.h * 0.3, 8, 8);
-      }
-    }
+    const [houseX, houseY] = layout.house;
+    g.strokeStyle = "rgba(200,180,130,.35)";
+    g.lineWidth = 10;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(houseX + 33, houseY + 50);
+    g.quadraticCurveTo(
+      (houseX + layout.stn[0][0]) / 2,
+      houseY + 60,
+      layout.stn[0][0],
+      layout.stn[0][1]
+    );
+    g.stroke();
+    const buildings = buildingsOn(layout);
+    for (const building of buildings.slice(0, -1)) paintBuilding(g, building, fewDetails);
     for (const [x, y, k] of layout.scraps || []) {
       if (k === "stall") {
         g.fillStyle = "rgba(0,0,0,.3)";
@@ -13209,83 +13787,10 @@ canvas.line-chart {
         g.stroke();
       }
     }
-    for (const s of layout.sheds) {
-      g.fillStyle = "rgba(0,0,0,.3)";
-      g.fillRect(s.x + 5, s.y + 6, s.w, s.h);
-      if (s.k === "cathouse") {
-        g.fillStyle = "#a27d52";
-        g.fillRect(s.x, s.y, s.w, s.h);
-        g.fillStyle = "#7a4a2c";
-        g.fillRect(s.x, s.y, s.w, s.h * 0.45);
-        g.fillStyle = "#2a1d14";
-        g.beginPath();
-        g.arc(s.x + s.w / 2, s.y + s.h * 0.72, 3.5, 0, 7);
-        g.fill();
-        continue;
-      }
-      if (s.k === "wh") {
-        g.fillStyle = "#b4b8bc";
-        g.fillRect(s.x, s.y, s.w, s.h);
-        g.strokeStyle = "#7f8489";
-        g.lineWidth = 2;
-        g.strokeRect(s.x, s.y, s.w, s.h);
-        g.fillStyle = "#8d9297";
-        for (let i = 0; i < 3; i++)
-          g.fillRect(s.x + s.w * (0.2 + 0.3 * i) - 7, s.y + s.h * 0.45 - 6, 14, 12);
-        g.strokeStyle = "rgba(0,0,0,.12)";
-        g.lineWidth = 1;
-        g.beginPath();
-        if (s.w > s.h)
-          for (let x = s.x + 20; x < s.x + s.w; x += 20) {
-            g.moveTo(x, s.y);
-            g.lineTo(x, s.y + s.h);
-          }
-        else
-          for (let y = s.y + 20; y < s.y + s.h; y += 20) {
-            g.moveTo(s.x, y);
-            g.lineTo(s.x + s.w, y);
-          }
-        g.stroke();
-        continue;
-      }
-      const roof = s.k === "barn" ? ["#8e2f25", "#a8392d", "#5e1d17"] : s.k === "house" ? [
-        ["#5b6a7a", "#6f7f90", "#3d4855"],
-        ["#7a5d48", "#8f6d55", "#4d3a2c"],
-        ["#4f5a4a", "#636f5d", "#333b30"],
-        ["#6d6a66", "#84807b", "#47443f"],
-        ["#7b4b45", "#925a52", "#4f2f2b"]
-      ][s.col || 0] : ["#7a6a55", "#958368", "#4d4232"];
-      const horizontal = s.w >= s.h;
-      g.fillStyle = roof[0];
-      g.fillRect(s.x, s.y, s.w, s.h);
-      g.fillStyle = roof[1];
-      horizontal ? g.fillRect(s.x, s.y, s.w, s.h / 2) : g.fillRect(s.x, s.y, s.w / 2, s.h);
-      g.strokeStyle = roof[2];
-      g.lineWidth = 1.5;
-      g.strokeRect(s.x, s.y, s.w, s.h);
-      g.beginPath();
-      if (horizontal) {
-        g.moveTo(s.x, s.y + s.h / 2);
-        g.lineTo(s.x + s.w, s.y + s.h / 2);
-      } else {
-        g.moveTo(s.x + s.w / 2, s.y);
-        g.lineTo(s.x + s.w / 2, s.y + s.h);
-      }
-      g.stroke();
-      if (s.k === "barn") {
-        g.strokeStyle = "rgba(255,255,255,.55)";
-        g.lineWidth = 2;
-        g.strokeRect(s.x + 2, s.y + 2, s.w - 4, s.h - 4);
-      }
-    }
     {
       const seasonNow = seasonLook();
       for (const [x, y] of layout.trees) {
         if (!seasonNow) {
-          g.fillStyle = "rgba(0,0,0,.28)";
-          g.beginPath();
-          g.arc(x + 6, y + 7, 17, 0, 7);
-          g.fill();
           g.fillStyle = "#2f6234";
           g.beginPath();
           g.arc(x, y, 17, 0, 7);
@@ -13296,54 +13801,24 @@ canvas.line-chart {
           g.fill();
           continue;
         }
-        const treeU = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, treeV = Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1;
+        const { u, v } = treeNumbers(x, y);
         drawTree(
           g,
           x,
           y,
           17,
-          treeU,
-          treeV,
-          treeLook(seasonNow, treeU, treeV),
-          treeV < seasonNow.L.ever
+          u,
+          v,
+          treeLook(seasonNow, u, v),
+          v < seasonNow.L.ever,
+          false
+          // its shadow moves
         );
       }
     }
-    const [houseX, houseY] = layout.house;
-    g.strokeStyle = "rgba(200,180,130,.35)";
-    g.lineWidth = 10;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(houseX + 33, houseY + 50);
-    g.quadraticCurveTo(
-      (houseX + layout.stn[0][0]) / 2,
-      houseY + 60,
-      layout.stn[0][0],
-      layout.stn[0][1]
-    );
-    g.stroke();
-    g.fillStyle = "rgba(0,0,0,.3)";
-    g.fillRect(houseX - 62, houseY - 34, 136, 88);
-    const houseColors = layout.kind === "city" ? ["#d6c7a6", "#e2d5b8", "#8f8166"] : layout.kind === "ind" ? ["#9ba2a8", "#9ba2a8", "#6a7177"] : layout.kind === "suburb" ? ["#4f6378", "#627890", "#33414f"] : ["#8a4b3a", "#a65a44", "#5e3126"];
-    g.fillStyle = houseColors[0];
-    g.fillRect(houseX - 70, houseY - 44, 140, 86);
-    g.fillStyle = houseColors[1];
-    g.fillRect(houseX - 70, houseY - 44, 140, 43);
-    g.strokeStyle = houseColors[2];
-    g.lineWidth = 2;
-    if (layout.kind === "ind" || layout.kind === "city") {
-      g.strokeRect(houseX - 70, houseY - 44, 140, 86);
-      g.fillStyle = "#7c838a";
-      g.fillRect(houseX - 30, houseY - 20, 22, 16);
-      g.fillRect(houseX + 14, houseY - 8, 18, 14);
-    } else {
-      g.beginPath();
-      g.moveTo(houseX - 70, houseY - 1);
-      g.lineTo(houseX + 70, houseY - 1);
-      g.stroke();
-    }
     g.fillStyle = "#c9b48d";
-    g.fillRect(houseX + 20, houseY + 42, 26, 10);
+    g.fillRect(houseX + 20, houseY + 42, 26, 8);
+    paintBuilding(g, buildings.at(-1), fewDetails);
     if (!fewDetails) {
       g.font = "600 15px Inter,system-ui,sans-serif";
       g.fillStyle = "rgba(255,255,255,.75)";
@@ -13472,6 +13947,7 @@ canvas.line-chart {
     noteRepaint(now);
   }
   function paintLand(canvas) {
+    forgetShadows();
     canvas = canvas || document.createElement("canvas");
     canvas.width = map.width;
     canvas.height = map.height;
@@ -14691,7 +15167,7 @@ canvas.line-chart {
     g.fill();
     g.restore();
   }
-  function draw() {
+  function drawMap() {
     const g = mapContext, viewScale = scale, zoomedOut = viewScale < 0.3, markerSize = (v) => Math.max(v, v * 0.45 / viewScale);
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (bg) drawBg(g);
@@ -14700,6 +15176,7 @@ canvas.line-chart {
       g.fillRect(0, 0, map.width, map.height);
     }
     g.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+    drawShadows(g);
     if (!zoomedOut)
       for (const t of S.traps) {
         g.save();
@@ -14723,21 +15200,7 @@ canvas.line-chart {
       const inUse = s.q < bowlsInUse(s.ti);
       g.globalAlpha = inUse ? 1 : 0.25;
       shrinkAround(g, s.x, s.y, catView.bowlSize);
-      g.fillStyle = "#3d7cc9";
-      g.beginPath();
-      g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
-      g.fill();
-      g.fillStyle = "#204a7c";
-      g.beginPath();
-      g.ellipse(s.x, s.y, 15, 9, 0, 0, 7);
-      g.fill();
-      if (inUse) {
-        g.fillStyle = "#b9824a";
-        const fullness = Math.min(1, s.stock / (P.care ? 500 : 70));
-        g.beginPath();
-        g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
-        g.fill();
-      }
+      drawBowl(g, s.x, s.y, inUse ? Math.min(1, s.stock / (P.care ? 500 : 70)) : null);
       g.restore();
     }
     g.globalAlpha = 1;
@@ -14745,10 +15208,7 @@ canvas.line-chart {
       for (const s of S.stn)
         if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
           shrinkAround(g, s.x, s.y, catView.bowlSize);
-          g.fillStyle = "#8fd3ff";
-          g.beginPath();
-          g.arc(s.x + 24, s.y + 8, 2 + 5 * s.water, 0, 7);
-          g.fill();
+          drawWaterDish(g, s.x + 24, s.y + 8, Math.min(1, s.water));
           g.restore();
         }
       for (const d of S.drips || []) {
@@ -15246,26 +15706,11 @@ canvas.line-chart {
       }
       g.stroke();
     }
-    const dayPoint = S.tick % DAY / DAY;
-    let darkness = 0;
-    {
-      const duskTime = nightStart();
-      if (dayPoint > duskTime - 0.07 && dayPoint < duskTime + 0.03)
-        darkness = (dayPoint - (duskTime - 0.07)) / 0.1;
-      else if (dayPoint >= duskTime + 0.03 && dayPoint < 0.92) darkness = 1;
-      else if (dayPoint >= 0.92) darkness = 1 - (dayPoint - 0.92) / 0.08;
-    }
+    const darkness = darknessNow();
     if (darkness > 0) {
       g.fillStyle = `rgba(8,14,40,${0.5 * darkness})`;
       g.fillRect(0, 0, W, H);
-      if (darkness > 0.6 && !zoomedOut)
-        for (let ti = 0; ti < K * K; ti++) {
-          const [ox, oy] = tileOrigin(ti), L = LY[ti];
-          g.fillStyle = "rgba(255,210,120,.18)";
-          g.beginPath();
-          g.arc(ox + L.house[0] + 33, oy + L.house[1] + 20, 60, 0, 7);
-          g.fill();
-        }
+      if (!zoomedOut) drawWindowLight(g, darkness);
       if (!zoomedOut)
         for (const car of S.cars) {
           g.save();
@@ -15415,6 +15860,17 @@ canvas.line-chart {
   }
   view.say = say;
   view.scuffle = scuffle;
+  function draw() {
+    const lifted = [];
+    for (const cat of S.cats) {
+      const lift = roofLift(cat);
+      if (!lift) continue;
+      lifted.push([cat, cat.y]);
+      cat.y -= lift;
+    }
+    drawMap();
+    for (const [cat, y] of lifted) cat.y = y;
+  }
 
   // colony:ui/tabs.js
   var tabButtons = [...document.querySelectorAll("#tabs [data-tab]")];
