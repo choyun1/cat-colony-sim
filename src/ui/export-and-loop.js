@@ -14,6 +14,7 @@ import { lastRows } from '../sim/overlays-and-records.js';
 import { map, eco, setEco } from './looks.js';
 import { seasonRepaint, resize } from './paint.js';
 import { draw } from './draw.js';
+import { catView } from './cat-looks.js';
 import { ui } from './charts-and-panels.js';
 import { drawCharts, chartIsPointedAt } from './dashboard.js';
 import { realityRows } from './reality-check.js';
@@ -275,7 +276,7 @@ function loop(now) {
   }
 }
 // ---------- sim info strip and low power ----------
-// Both choices are kept in the browser (localStorage) between visits.
+// These choices, and the collars on the map, are kept in the browser (localStorage) between visits.
 let hudOn = true;
 try {
   hudOn = localStorage.getItem('colonyHud') !== '0';
@@ -295,6 +296,25 @@ $('hudb').onclick = $('hudT').onclick = () => {
   hudLabel();
 };
 hudLabel();
+try {
+  catView.collars = localStorage.getItem('colonyCollars') !== '0';
+} catch (e) {}
+const collarLabel = () => {
+  $('collars').textContent = catView.collars ? 'Collars: on' : 'Collars: off';
+  $('collars').classList.toggle('on', catView.collars);
+};
+$('collars').onclick = () => {
+  catView.collars = !catView.collars;
+  try {
+    localStorage.setItem('colonyCollars', catView.collars ? '1' : '0');
+  } catch (e) {}
+  collarLabel();
+  if (S) {
+    draw();
+    ui();
+  }
+};
+collarLabel();
 $('eco').onclick = () => {
   setEco(!eco);
   try {

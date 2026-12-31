@@ -44,6 +44,11 @@
 // 10. No cat has its home on a road or in water, a bowl taken in at night comes
 //    back with all its food, and no cat courts, plays with, or grooms a cat
 //    that is away.
+// 11. Looks: the same map gives the same cats twice; the pane, the card of a
+//    followed cat, and the card of a dead cat each show a portrait; no two
+//    portraits share the name of their clipping outline; and the Collars
+//    switch changes the map with cats as figures and as dots, and hides the
+//    color key.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -372,6 +377,56 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   console.error(`homes, bowls, and cats away: ${JSON.stringify(result)}`);
   if (!result.homes || !result.bowls || !result.away) errors.push(`the check of homes, bowls, and cats away saw no case: ${JSON.stringify(result)}`);
   if (result.badHomes || result.foodLost || result.withAway) errors.push(`homes on roads, food lost, or cats with one that is away: ${JSON.stringify(result)}`);
+  await testPage.close();
+}
+
+// 11: looks, portraits, and the switch for collars
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, canvas = document.getElementById('map'), button = document.getElementById('collars');
+    colony.pauseUi();
+    const start = (k) => { Object.assign(colony.P, { land: 'Farmstead', seed: 1001, rix: 0, mc: true, k }); colony.reset(); colony.resize(); colony.step(); };
+    const faces = () => colony.S.cats.map((cat) => JSON.stringify(colony.catLookOf(cat, cat.mc?.name)));
+    // the clock stands still, so that nothing but the switch can change the picture
+    const now = performance.now(); performance.now = () => now;
+    const picture = () => { colony.draw(); return canvas.toDataURL(); };
+    // how many times the switch changed the map, and whether two clicks bring it back
+    const flip = () => {
+      // parts of a new large map ease into place over the first 15 or so drawings
+      for (let i = 0; i < 40; i++) colony.draw();
+      const on = picture(); button.click();
+      const off = picture(), keyHidden = document.getElementById('legend').hidden; button.click();
+      return { changed: on !== off, back: picture() === on, keyHidden };
+    };
+    const seen = {};
+    start(1);
+    const first = faces();
+    start(1);
+    seen.same = JSON.stringify(first) === JSON.stringify(faces());
+    seen.different = new Set(first).size === first.length;
+    seen.figures = flip();
+    // open the pane of a followed cat, and close it again
+    colony.ui();
+    const noki = colony.S.mcs[0], card = () => document.querySelector(`#cards .card[data-cid="${noki.id}"] .cat-portrait svg`);
+    colony.select(noki);
+    seen.pane = !!document.querySelector('#insp .cat-portrait svg');
+    seen.card = !!card();
+    const names = [...document.querySelectorAll('.cat-portrait clipPath')].map((clip) => clip.id);
+    seen.namesDiffer = names.length > 1 && new Set(names).size === names.length;
+    colony.select(null);
+    seen.cardAfter = !!card();
+    // a cat that nobody follows dies, and its end card opens
+    const other = colony.S.cats.find((cat) => !cat.mc);
+    other.dead = 'Car'; colony.step(); colony.S.memo = other.id; colony.ui();
+    seen.endCard = !!document.querySelector('#cards .card:not([data-cid]) .cat-portrait svg');
+    start(5);
+    seen.dots = flip();
+    return seen;
+  });
+  console.error(`looks: ${JSON.stringify(result)}`);
+  for (const [name, value] of Object.entries(result))
+    if (Object.values(typeof value === 'object' ? value : [value]).includes(false)) errors.push(`looks: ${name} is wrong: ${JSON.stringify(value)}`);
   await testPage.close();
 }
 

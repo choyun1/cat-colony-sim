@@ -89,7 +89,7 @@ argument, and a value that may be null used as if it never were. Two limits:
   only the main lists of `S` are described. Wild animals, adopters, and dog
   walkers have only their position described.
 - In a file without `// @ts-check`, nothing is reported. Every file in
-  `src/sim/` has it; the ones in `src/ui/` do not.
+  `src/sim/` has it; in `src/ui/`, only `cat-looks.js` does.
 
 `/** @type {Cat} */ (x)` tells the checker "trust me, x is a cat here". It
 checks nothing when the simulator runs, so use it only where the code around
@@ -135,7 +135,8 @@ the page from top to bottom (the list is at the top of the file).
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
 | `ui/paint.js` | Drawing, part 2: painting the ground, streams, roads, and buildings into the background; fading from one picture of the land to the next; resizing. |
-| `ui/draw.js` | Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds, and draw(). |
+| `ui/cat-looks.js` | Drawing, part 3: how each cat looks: its portrait for the panels, and the same cat from above for the map. A page that reuses these files can change how a look is chosen, and what shows, through `catView`. |
+| `ui/draw.js` | Drawing, part 4: markers, overlays, speech bubbles, fight clouds, and draw(). |
 | `ui/tabs.js` | The tabs under the map, the Map options and Sim options panels, and the chapters of How it works: what is shown and what is hidden. |
 | `ui/reality-check.js` | The reality check: this run beside figures measured in real cats, with their sources. |
 | `ui/charts-and-panels.js` | The labels on the map, the full list of counts, and the cards for cats and caretakers (ui()). |

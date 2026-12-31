@@ -25,6 +25,11 @@ window.__colony={
   // step() and the drawing functions itself, tick by tick
   drawOnlyLoop(){busy=null;run=false},
   draw,ui,drawCharts,updateInsp,
+  resize:()=>resize(),
+  select(cat){SEL=cat;updateInsp()},
+  catLookOf:(cat,name)=>catLookOf(cat,name),
+  portraitHtml:(...given)=>portraitHtml(...given),
+  drawCat:(...given)=>drawCat(...given),
   water,
   inRoad,
   night:()=>night(),

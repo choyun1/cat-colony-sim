@@ -5,11 +5,12 @@
 
 import { TY, DAY, $ } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
-import { archiveName, archiveGeneration } from '../sim/archive.js';
+import { archiveName, archiveGeneration, archivedLook } from '../sim/archive.js';
 import { familyCatId, setFamilyCatId, setFamilyShownT } from '../sim/overlays-and-records.js';
 import { chartContext, ui } from './charts-and-panels.js';
 import { followCat } from './inspect.js';
 import { openTab } from './tabs.js';
+import { portraitHtml } from './cat-looks.js';
 
 // ---------- family tree ----------
 // The Families tab: one chosen cat's relatives, read from the archive
@@ -42,8 +43,12 @@ export function memoCard() {
     mom = archived(record.momId),
     dad = archived(record.dadId),
     stat = k => (record.st && record.st[k]) || 0;
-  const fate = fateText(record.cause);
-  return `<div class="card"><header><i style="background:${record.col}"></i><div><h3>${archiveName(record)}</h3><div class="subtitle">${TY[record.t].k} · ${record.coat} ${record.fem ? 'queen' : 'tom'}</div></div></header>
+  const fate = fateText(record.cause),
+    seen = archivedLook(record),
+    face = seen
+      ? portraitHtml(seen, record, record.name)
+      : `<i style="background:${record.col}"></i>`;
+  return `<div class="card"><header>${face}<div><h3>${archiveName(record)}</h3><div class="subtitle">${TY[record.t].k} · ${record.coat} ${record.fem ? 'queen' : 'tom'}</div></div></header>
     <div class="status">${fate} on day ${day(record.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((record.age || 0) / DAY))} old · <button class="link-button" data-fam="${record.id}">Family tree</button></div>
     <div class="subtitle">As it was at the end</div><div class="energy-bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
     <div class="facts"><span>Arrived</span><span>${record.origin === 'born here' ? 'born here on day ' + day(record.born) : record.origin + ', day ' + day(record.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : 'unknown'} × ${dad ? archiveName(dad) : 'a tom from outside'}</span>` : ''}

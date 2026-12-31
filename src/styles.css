@@ -440,6 +440,28 @@ td i {
   font-size: 14px;
 }
 
+#insp .cat-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* a cat's portrait; the border has the color of its personality type */
+.cat-portrait {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 3px solid;
+  border-radius: 12px;
+  background: #e9efe4;
+}
+
+.cat-portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 #insp.on-right {
   left: auto;
   right: 10px;

@@ -16,6 +16,7 @@ import { bowlsInUse } from '../sim/caretaker-lives.js';
 import { ovMode, familyShownT, setLastRows } from '../sim/overlays-and-records.js';
 import { INFO, showInfo } from './inspect.js';
 import { drawRealityCheck } from './reality-check.js';
+import { catView, portraitHtml } from './cat-looks.js';
 import { memoCard, fateText, renderFam, drawLines } from './family.js';
 import { ovInfo } from './overlay-controls.js';
 
@@ -94,6 +95,7 @@ export function ui() {
   drawRealityCheck();
   const countByType = TY.map(() => 0);
   for (const c of S.cats) countByType[c.t]++;
+  $('legend').hidden = !catView.collars;
   $('legend').innerHTML =
     '<span style="color:var(--mute)">Collar color = personality:</span>' +
     TY.map(
@@ -466,7 +468,7 @@ export function ui() {
               ' · ' +
               ((c.age / DAY) | 0) +
               ' days old';
-          return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? ' “' + c.nick + '”' : ''}</h3><div class="subtitle">${TY[c.t].k} · ${c.coat ? c.coat.name : ''} ${c.fem ? 'queen' : 'tom'}</div></div></header>
+          return `<div class="card" data-cid="${c.id}"><header>${portraitHtml(c, c, story.name)}<div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? ' “' + c.nick + '”' : ''}</h3><div class="subtitle">${TY[c.t].k} · ${c.coat ? c.coat.name : ''} ${c.fem ? 'queen' : 'tom'}</div></div></header>
       <div class="status">${status}${hasPlotArmor(c) ? ' · plot armor' : ''} · <button class="link-button" data-fam="${c.id}">Family tree</button></div>${story.end ? '' : `<div class="subtitle">${c.sleep ? (c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep') : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Settling in'}</div><div class="energy-bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
       <div class="facts"><span>Fights won / lost</span><span>${stat('won')} / ${stat('lost')}</span><span>Meals taken / given up</span><span>${stat('took')} / ${stat('backed')}</span><span>Meals shared</span><span>${stat('shared')}</span><span>Alliance stands won / lost</span><span>${stat('allyWin')} / ${stat('allyLoss')}</span><span>Health</span><span>${[c.uri > 0 ? 'cat flu' : '', c.felv ? 'FeLV+' : '', c.fiv ? 'FIV+' : '', c.vacc ? 'vaccinated' : '', c.wound > 0.15 ? (c.abscess ? 'abscess' : 'wounded') : '', c.old > 0 ? 'elderly' : '', c.estrus > 0 ? 'in heat' : '', c.preg > 0 ? 'pregnant' : ''].filter(Boolean).join(', ') || 'healthy'}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? ' (starving)' : (c.bc ?? 1) < 0.6 ? ' (underweight)' : (c.bc ?? 1) > 1.1 ? ' (well padded)' : ''}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ''}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat('caught')} / ${stat('missed')}</span><span>Play sessions</span><span>${stat('plays')}</span><span>Places known</span><span>${placesKnownText(c)}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat('naps')}</span><span>Groomed others / was groomed</span><span>${stat('groomed')} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat('treats')}</span>${P.gens ? `<span>Kittens</span><span>${stat('kits')}</span>` : ''}</div>
       <ol>${story.log.map(entry => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join('')}</ol></div>`;
