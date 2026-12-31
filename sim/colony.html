@@ -3631,7 +3631,7 @@ canvas.line-chart {
     S.tnrPush[tileIndex] += 3;
   }
   function makeCarer(tileIndex, generation = 0) {
-    const personRandom = mulberry(P.seed * 131 + tileIndex * 977 + 5 + generation * 7919), [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex], between = (low, high) => low + personRandom() * (high - low);
+    const personRandom = mulberry(P.seed * 131 + tileIndex * 977 + 5 + generation * 7919), [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex], between2 = (low, high) => low + personRandom() * (high - low);
     let home = [originX + layout.house[0] + 33, originY + layout.house[1] + 52];
     if (water(...home) || inRoad(...home)) home = nearestDry(...home);
     return {
@@ -3643,13 +3643,13 @@ canvas.line-chart {
       x: home[0],
       y: home[1],
       inside: true,
-      gen: between(0.7, 1.3) * (layout.kind === "farm" || layout.kind === "suburb" ? 1.2 : 1),
-      hardy: between(0, 1),
-      rel: between(0.75, 1),
-      start: between(0.04, 0.12),
-      punct: between(0, 1),
-      pat: Math.round(between(10, 30)),
-      fav: between(0, 1),
+      gen: between2(0.7, 1.3) * (layout.kind === "farm" || layout.kind === "suburb" ? 1.2 : 1),
+      hardy: between2(0, 1),
+      rel: between2(0.75, 1),
+      start: between2(0.04, 0.12),
+      punct: between2(0, 1),
+      pat: Math.round(between2(10, 30)),
+      fav: between2(0, 1),
       taste: TY.map(() => Math.exp((personRandom() - 0.5) * 0.9)),
       mem: /* @__PURE__ */ new Map(),
       log: [],
@@ -3663,7 +3663,7 @@ canvas.line-chart {
       todayStart: 0.08,
       gnum: generation,
       // age in years: 30 to 75 for the first caretaker, 25 to 65 for a newcomer
-      age0: Math.round(generation ? between(25, 65) : between(30, 75))
+      age0: Math.round(generation ? between2(25, 65) : between2(30, 75))
     };
   }
 
@@ -6092,7 +6092,7 @@ canvas.line-chart {
   var H = TH;
   var K = 1;
   function genTile(random, tileIndex, kind) {
-    const [originX, originY] = tileOrigin(tileIndex), between = (low, high) => low + random() * (high - low), obstacles = [];
+    const [originX, originY] = tileOrigin(tileIndex), between2 = (low, high) => low + random() * (high - low), obstacles = [];
     const layout = {
       kind,
       woods: null,
@@ -6121,7 +6121,7 @@ canvas.line-chart {
     const free = (x, y, radius) => !roadNear(originX + x, originY + y, radius + RW / 2) && obstacles.every((o) => Math.hypot(x - o[0], y - o[1]) > radius + o[2]) && !(layout.woods && inEllipse(grow(layout.woods, radius * 0.6), x, y));
     const place = (radius, x0 = 30, x1 = 970, y0 = 30, y1 = 620, tries = 80) => {
       for (let attempt = 0; attempt < tries; attempt++) {
-        const x = between(x0, x1), y = between(y0, y1);
+        const x = between2(x0, x1), y = between2(y0, y1);
         if (free(x, y, radius)) return [x, y];
       }
       return null;
@@ -6173,7 +6173,7 @@ canvas.line-chart {
       for (let attempt = 0; attempt < 160; attempt++) {
         const roadPoint = pickRoadPoint((q) => q.x > 140 && q.x < 860 && q.y > 110 && q.y < 540);
         if (!roadPoint) return null;
-        const side = random() < 0.5 ? 1 : -1, [x, y] = besideRoad(roadPoint, side, between(minDist, maxDist));
+        const side = random() < 0.5 ? 1 : -1, [x, y] = besideRoad(roadPoint, side, between2(minDist, maxDist));
         if (x < 90 || x > 910 || y < 60 || y > 590) continue;
         if (near2 && attempt < 110 && Math.hypot(x - 500, y - 325) > near2) continue;
         if (free(x, y, 80) && !crossesWater(originX + x, originY + y, originX + roadPoint.x, originY + roadPoint.y))
@@ -6213,7 +6213,7 @@ canvas.line-chart {
     const placePond = (rxMin, rxMax, ryMin, ryMax, score) => {
       let best = null, bestScore = -1e9;
       for (let attempt = 0; attempt < 50; attempt++) {
-        const rx = between(rxMin, rxMax), ry = between(ryMin, ryMax), spot = place(Math.max(rx, ry) + 10, rx + 20, TW - rx - 20, ry + 20, TH - ry - 20, 1);
+        const rx = between2(rxMin, rxMax), ry = between2(ryMin, ryMax), spot = place(Math.max(rx, ry) + 10, rx + 20, TW - rx - 20, ry + 20, TH - ry - 20, 1);
         if (!spot) continue;
         const spotScore = score(spot[0], spot[1]);
         if (spotScore > bestScore) {
@@ -6229,7 +6229,7 @@ canvas.line-chart {
     const placeWoods = (rxMin, rxMax, ryMin, ryMax, score) => {
       let best = null, bestScore = -1e9;
       for (let attempt = 0; attempt < 120; attempt++) {
-        const rx = between(rxMin, rxMax), ry = between(ryMin, ryMax), cx = between(-0.15 * rx, TW + 0.15 * rx), cy = between(-0.15 * ry, TH + 0.15 * ry);
+        const rx = between2(rxMin, rxMax), ry = between2(ryMin, ryMax), cx = between2(-0.15 * rx, TW + 0.15 * rx), cy = between2(-0.15 * ry, TH + 0.15 * ry);
         if (obstacles.some(
           (o) => inEllipse({ cx, cy, rx: rx + o[2] + 10, ry: ry + o[2] + 10 }, o[0], o[1])
         ) || // the building's nearest point to the center
@@ -6256,10 +6256,10 @@ canvas.line-chart {
         }
       }
       layout.woods = best || {
-        cx: between(80, 220),
-        cy: between(60, 160),
-        rx: between(110, 170),
-        ry: between(75, 120)
+        cx: between2(80, 220),
+        cy: between2(60, 160),
+        rx: between2(110, 170),
+        ry: between2(75, 120)
       };
       obstacles.push([
         layout.woods.cx,
@@ -6287,7 +6287,7 @@ canvas.line-chart {
           [34, 400, 1]
         ]) {
           for (let attempt = 0; attempt < 150 && !spot; attempt++) {
-            const angle = between(0, 6.28), dist = between(95, maxDist), x = houseX2 + Math.cos(angle) * dist, y = houseY2 + Math.sin(angle) * dist;
+            const angle = between2(0, 6.28), dist = between2(95, maxDist), x = houseX2 + Math.cos(angle) * dist, y = houseY2 + Math.sin(angle) * dist;
             if (x > 40 && x < 960 && y > 40 && y < 610 && free(x, y, room) && okRoad(x, y, quiet) && !crossesWater(originX + houseX2, originY + houseY2, originX + x, originY + y) && !layout.lots.some((b) => inRect(b, x, y, -10)))
               spot = [x, y];
           }
@@ -6331,7 +6331,7 @@ canvas.line-chart {
     const jaggedLine = (a, b, jitter) => {
       const dist = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, pieces = Math.max(1, Math.round(dist / 60)), normalX = -(b[1] - a[1]) / dist, normalY = (b[0] - a[0]) / dist, points = [a];
       for (let i = 1; i < pieces; i++) {
-        const t = i / pieces, offset = between(-jitter, jitter);
+        const t = i / pieces, offset = between2(-jitter, jitter);
         points.push([
           a[0] + (b[0] - a[0]) * t + normalX * offset,
           a[1] + (b[1] - a[1]) * t + normalY * offset
@@ -6354,7 +6354,7 @@ canvas.line-chart {
     };
     const addPile = (x, y) => {
       if (layout.piles.length < 8 && x > 15 && x < TW - 15 && y > 15 && y < TH - 15 && free(x, y, 14) && !(layout.crop && inRect(layout.crop, x, y, 6)) && !layout.lots.some((b) => inRect(b, x, y, 6)) && !layout.sheds.some((b) => inRect(b, x, y, 8))) {
-        layout.piles.push([x, y, between(10, 15)]);
+        layout.piles.push([x, y, between2(10, 15)]);
         obstacles.push([x, y, 14]);
         return true;
       }
@@ -6363,7 +6363,7 @@ canvas.line-chart {
     const woodsEdgePiles = (count2) => {
       const woods2 = layout.woods;
       for (let attempt = 0, added = 0; attempt < 40 && added < count2; attempt++) {
-        const angle = between(0, 6.28);
+        const angle = between2(0, 6.28);
         if (addPile(
           woods2.cx + Math.cos(angle) * (woods2.rx + 16),
           woods2.cy + Math.sin(angle) * (woods2.ry + 16)
@@ -6373,7 +6373,7 @@ canvas.line-chart {
     };
     const randRect = (minW, maxW, minH, maxH, tries = 60) => {
       for (let attempt = 0; attempt < tries; attempt++) {
-        const w = between(minW, maxW), h = between(minH, maxH), rect = { x: between(10, TW - w - 10), y: between(10, TH - h - 10), w, h };
+        const w = between2(minW, maxW), h = between2(minH, maxH), rect = { x: between2(10, TW - w - 10), y: between2(10, TH - h - 10), w, h };
         if (rectOK(rect, 6)) return rect;
       }
       return null;
@@ -6384,7 +6384,7 @@ canvas.line-chart {
         for (let k = 2, added = 0; k < stream.pts.length - 1 && added < count2; k += 3) {
           const [x, y] = stream.pts[k], patchX = x - originX, patchY = y - originY;
           if (patchX < 0 || patchX > TW || patchY < 0 || patchY > TH || random() > 0.4) continue;
-          const [prevX, prevY] = stream.pts[k - 1], stepLength = Math.hypot(x - prevX, y - prevY) || 1, side = random() < 0.5 ? 1 : -1, dist = between(26, 40);
+          const [prevX, prevY] = stream.pts[k - 1], stepLength = Math.hypot(x - prevX, y - prevY) || 1, side = random() < 0.5 ? 1 : -1, dist = between2(26, 40);
           if (addTree(
             patchX - (y - prevY) / stepLength * side * dist,
             patchY + (x - prevX) / stepLength * side * dist
@@ -6415,7 +6415,7 @@ canvas.line-chart {
       const [houseX2, houseY2] = layout.house;
       let barn = null;
       for (let attempt = 0; attempt < 80 && !barn; attempt++) {
-        const angle = between(0, 6.28), dist = between(120, 190), barnW = between(90, 120), barnH = between(60, 78), x = houseX2 + Math.cos(angle) * dist, y = houseY2 + Math.sin(angle) * dist, rect = { x: x - barnW / 2, y: y - barnH / 2, w: barnW, h: barnH };
+        const angle = between2(0, 6.28), dist = between2(120, 190), barnW = between2(90, 120), barnH = between2(60, 78), x = houseX2 + Math.cos(angle) * dist, y = houseY2 + Math.sin(angle) * dist, rect = { x: x - barnW / 2, y: y - barnH / 2, w: barnW, h: barnH };
         if (x > 70 && x < 930 && y > 60 && y < 590 && free(x, y, Math.max(barnW, barnH) / 2 + 4) && !crossesRoad(originX + houseX2, originY + houseY2, originX + x, originY + y) && !crossesWater(originX + houseX2, originY + houseY2, originX + x, originY + y)) {
           barn = rect;
           layout.sheds.push({ ...rect, k: "barn" });
@@ -6425,7 +6425,7 @@ canvas.line-chart {
       const yardCenter = barn ? [barn.x + barn.w / 2, barn.y + barn.h / 2] : [houseX2, houseY2 + 90];
       if (random() < 0.55)
         for (let attempt = 0; attempt < 50; attempt++) {
-          const angle = between(0, 6.28), dist = between(80, 130), x = yardCenter[0] + Math.cos(angle) * dist, y = yardCenter[1] + Math.sin(angle) * dist, w = between(48, 62), h = between(34, 44);
+          const angle = between2(0, 6.28), dist = between2(80, 130), x = yardCenter[0] + Math.cos(angle) * dist, y = yardCenter[1] + Math.sin(angle) * dist, w = between2(48, 62), h = between2(34, 44);
           if (x > 40 && x < 960 && y > 40 && y < 610 && free(x, y, 36) && !crossesRoad(originX + houseX2, originY + houseY2, originX + x, originY + y)) {
             layout.sheds.push({ x: x - w / 2, y: y - h / 2, w, h, k: "shed" });
             obstacles.push([x, y, 36]);
@@ -6435,7 +6435,7 @@ canvas.line-chart {
       {
         const awayX2 = yardCenter[0] - houseX2, awayY2 = yardCenter[1] - houseY2, awayLength2 = Math.hypot(awayX2, awayY2) || 1;
         for (let attempt = 0; attempt < 40 && !layout.dump; attempt++) {
-          const dist = (barn ? Math.max(barn.w, barn.h) / 2 : 0) + between(28, 60), angle = between(-0.6, 0.6), rotCos = Math.cos(angle), rotSin = Math.sin(angle), x = yardCenter[0] + (awayX2 * rotCos - awayY2 * rotSin) / awayLength2 * dist, y = yardCenter[1] + (awayX2 * rotSin + awayY2 * rotCos) / awayLength2 * dist;
+          const dist = (barn ? Math.max(barn.w, barn.h) / 2 : 0) + between2(28, 60), angle = between2(-0.6, 0.6), rotCos = Math.cos(angle), rotSin = Math.sin(angle), x = yardCenter[0] + (awayX2 * rotCos - awayY2 * rotSin) / awayLength2 * dist, y = yardCenter[1] + (awayX2 * rotSin + awayY2 * rotCos) / awayLength2 * dist;
           if (x > 20 && x < 980 && y > 20 && y < 630 && free(x, y, 20)) layout.dump = [x, y];
         }
         layout.dump = layout.dump || place(20) || [houseX2, houseY2 + 90];
@@ -6450,7 +6450,7 @@ canvas.line-chart {
         (e) => Math.min(1, Math.hypot(e.cx - houseX2, e.cy - houseY2) / 450) + 0.6 * edgeNess(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) + 1.5 * Math.abs(heightHere(clamp(e.cx, 0, TW), clamp(e.cy, 0, TH)) - 0.5)
       );
       stations();
-      const gridX = [0, between(280, 420), between(580, 720), TW], gridY = [0, between(250, 400), TH], fields = [];
+      const gridX = [0, between2(280, 420), between2(580, 720), TW], gridY = [0, between2(250, 400), TH], fields = [];
       for (let i = 0; i < 3; i++)
         for (let j = 0; j < 2; j++) {
           const cell = {
@@ -6560,7 +6560,7 @@ canvas.line-chart {
           flush();
         }
       for (let attempt = 0; attempt < 40 && layout.trees.length < 4; attempt++) {
-        const angle = between(0, 6.28), dist = between(95, 150);
+        const angle = between2(0, 6.28), dist = between2(95, 150);
         addTree(houseX2 + Math.cos(angle) * dist, houseY2 + Math.sin(angle) * dist);
       }
       for (const wall of layout.walls)
@@ -6571,15 +6571,15 @@ canvas.line-chart {
       streamTrees(5);
       for (const field of [...layout.meadows, ...layout.lawns])
         if (random() < 0.4)
-          addTree(field.x + field.w * between(0.25, 0.75), field.y + field.h * between(0.25, 0.75));
-      woodsEdgePiles(2 + Math.floor(between(0, 2)));
+          addTree(field.x + field.w * between2(0.25, 0.75), field.y + field.h * between2(0.25, 0.75));
+      woodsEdgePiles(2 + Math.floor(between2(0, 2)));
       for (const line of [...layout.walls, ...layout.hedges])
         if (random() < 0.5) {
           const end = line[random() < 0.5 ? 0 : line.length - 1];
-          addPile(end[0] + between(-18, 18), end[1] + between(-18, 18));
+          addPile(end[0] + between2(-18, 18), end[1] + between2(-18, 18));
         }
       for (let attempt = 0; attempt < 30 && layout.piles.length < 3; attempt++)
-        addPile(gridX[1 + Math.floor(between(0, 2))] + between(-30, 30), gridY[1] + between(-30, 30));
+        addPile(gridX[1 + Math.floor(between2(0, 2))] + between2(-30, 30), gridY[1] + between2(-30, 30));
     } else if (kind === "suburb") {
       setHouse(houseByRoad(125, 150, 260));
       const [houseX2, houseY2] = layout.house;
@@ -6590,15 +6590,15 @@ canvas.line-chart {
       for (const roadIndex in pointsByRoad) {
         const points = pointsByRoad[roadIndex];
         for (const side of [1, -1]) {
-          let lastAlong = -1e9, gap = between(125, 150);
+          let lastAlong = -1e9, gap = between2(125, 150);
           for (const point of points) {
             if (point.s - lastAlong < gap) continue;
-            const horiz = Math.abs(Math.cos(point.a)) > 0.7, setback = roadWidth(point) / 2 + between(62, 74), [x, y] = besideRoad(point, side, setback), w = horiz ? between(80, 96) : between(54, 62), h = horiz ? between(54, 62) : between(80, 96), rect = { x: x - w / 2, y: y - h / 2, w, h };
+            const horiz = Math.abs(Math.cos(point.a)) > 0.7, setback = roadWidth(point) / 2 + between2(62, 74), [x, y] = besideRoad(point, side, setback), w = horiz ? between2(80, 96) : between2(54, 62), h = horiz ? between2(54, 62) : between2(80, 96), rect = { x: x - w / 2, y: y - h / 2, w, h };
             if (rect.x < 8 || rect.y < 8 || rect.x + w > TW - 8 || rect.y + h > TH - 8 || !free(x, y, 44) || random() < 0.12)
               continue;
             lastAlong = point.s;
-            gap = between(125, 150);
-            layout.sheds.push({ ...rect, k: "house", col: Math.floor(between(0, 5)) });
+            gap = between2(125, 150);
+            layout.sheds.push({ ...rect, k: "house", col: Math.floor(between2(0, 5)) });
             obstacles.push([x, y, 52]);
             lots.push({ p: point, side, sb: setback, x, y });
             drive(x, y, point);
@@ -6607,7 +6607,7 @@ canvas.line-chart {
       }
       const alongRoad = (point) => [Math.cos(point.a), Math.sin(point.a)];
       for (const lot of lots) {
-        const { p: point, side, sb: setback } = lot, depth = between(150, 185), [backX, backY] = besideRoad(point, side, setback + depth), [alongX, alongY] = alongRoad(point);
+        const { p: point, side, sb: setback } = lot, depth = between2(150, 185), [backX, backY] = besideRoad(point, side, setback + depth), [alongX, alongY] = alongRoad(point);
         const lawnCenter = besideRoad(point, side, setback + depth / 2 + 22), horiz = Math.abs(alongX) > 0.7, lawnW = horiz ? 110 : depth - 60, lawnH = horiz ? depth - 60 : 110, lawn = {
           x: lawnCenter[0] - lawnW / 2,
           y: lawnCenter[1] - lawnH / 2,
@@ -6640,7 +6640,7 @@ canvas.line-chart {
           }
         }
         if (random() < 0.25) {
-          const [shedX, shedY] = besideRoad(point, side, setback + depth * 0.75), w = between(34, 44), h = between(26, 32);
+          const [shedX, shedY] = besideRoad(point, side, setback + depth * 0.75), w = between2(34, 44), h = between2(26, 32);
           if (free(shedX, shedY, 24)) {
             layout.sheds.push({ x: shedX - w / 2, y: shedY - h / 2, w, h, k: "shed" });
             obstacles.push([shedX, shedY, 26]);
@@ -6651,12 +6651,12 @@ canvas.line-chart {
       {
         let done = false;
         for (let attempt = 0; attempt < 14 && !done; attempt++) {
-          const farther = attempt * 25, e = roads.horiz ? { rx: between(320, 480), ry: between(70, 105) } : { rx: between(70, 105), ry: between(240, 330) };
+          const farther = attempt * 25, e = roads.horiz ? { rx: between2(320, 480), ry: between2(70, 105) } : { rx: between2(70, 105), ry: between2(240, 330) };
           if (roads.horiz) {
-            e.cx = between(300, 700);
+            e.cx = between2(300, 700);
             e.cy = roads.my < 325 ? roads.my + 260 + farther : roads.my - 260 - farther;
           } else {
-            e.cy = between(220, 430);
+            e.cy = between2(220, 430);
             e.cx = roads.mx < 500 ? roads.mx + 260 + farther : roads.mx - 260 - farther;
           }
           if (e.cx - e.rx < -e.rx * 0.25 || e.cx + e.rx > TW + e.rx * 0.25 || e.cy - e.ry < -e.ry * 0.35 || e.cy + e.ry > TH + e.ry * 0.35)
@@ -6701,14 +6701,14 @@ canvas.line-chart {
           }
       for (const lawn of layout.lawns)
         if (random() < 0.4)
-          addTree(lawn.x + lawn.w * between(0.2, 0.8), lawn.y + lawn.h * between(0.2, 0.8));
+          addTree(lawn.x + lawn.w * between2(0.2, 0.8), lawn.y + lawn.h * between2(0.2, 0.8));
       for (let attempt = 0; attempt < 30 && !layout.dump; attempt++) {
-        const x = houseX2 + (random() < 0.5 ? -1 : 1) * between(84, 100), y = houseY2 + between(-20, 30);
+        const x = houseX2 + (random() < 0.5 ? -1 : 1) * between2(84, 100), y = houseY2 + between2(-20, 30);
         if (free(x, y, 18)) layout.dump = [x, y];
       }
       layout.dump = layout.dump || place(20) || [houseX2, houseY2 + 90];
       obstacles.push([layout.dump[0], layout.dump[1], 25]);
-      woodsEdgePiles(2 + Math.floor(between(0, 3)));
+      woodsEdgePiles(2 + Math.floor(between2(0, 3)));
       streamTrees(3);
     } else if (kind === "city") {
       layout.scraps = [];
@@ -6729,7 +6729,7 @@ canvas.line-chart {
       for (let attempt = 0; attempt < 120 && !layout.lots.length; attempt++) {
         const point = pickRoadPoint((q) => q.x > 120 && q.x < 880 && q.y > 100 && q.y < 550);
         if (!point) break;
-        const side = random() < 0.5 ? 1 : -1, horiz = Math.abs(Math.cos(point.a)) > 0.7, w = between(130, 190), h = between(90, 130), depth = horiz ? h : w;
+        const side = random() < 0.5 ? 1 : -1, horiz = Math.abs(Math.cos(point.a)) > 0.7, w = between2(130, 190), h = between2(90, 130), depth = horiz ? h : w;
         const [centerX, centerY] = besideRoad(point, side, roadWidth(point) / 2 + 10 + depth / 2), square = { x: centerX - w / 2, y: centerY - h / 2, w, h, k: "square" };
         if (!rectOK(square, 3)) continue;
         layout.lots.push(square);
@@ -6748,7 +6748,7 @@ canvas.line-chart {
           added++;
         }
       }
-      for (let attempt = 0, added = 0, wanted = 3 + Math.floor(between(0, 3)); attempt < 120 && added < wanted; attempt++) {
+      for (let attempt = 0, added = 0, wanted = 3 + Math.floor(between2(0, 3)); attempt < 120 && added < wanted; attempt++) {
         const point = pickRoadPoint(() => true);
         if (!point) break;
         const spot = curb(point, random() < 0.5 ? 1 : -1, 14);
@@ -6758,7 +6758,7 @@ canvas.line-chart {
           added++;
         }
       }
-      for (let attempt = 0, added = 0, wanted = 4 + Math.floor(between(0, 3)); attempt < 150 && added < wanted; attempt++) {
+      for (let attempt = 0, added = 0, wanted = 4 + Math.floor(between2(0, 3)); attempt < 150 && added < wanted; attempt++) {
         const point = pickRoadPoint(() => true);
         if (!point) break;
         const spot = curb(point, random() < 0.5 ? 1 : -1, 10);
@@ -6782,7 +6782,7 @@ canvas.line-chart {
       {
         const park = layout.woods;
         for (let attempt = 0, added = 0; attempt < 60 && added < 9; attempt++) {
-          const angle = between(0, 6.28), radiusShare = Math.sqrt(between(0.15, 0.8)), x = park.cx + Math.cos(angle) * park.rx * radiusShare, y = park.cy + Math.sin(angle) * park.ry * radiusShare;
+          const angle = between2(0, 6.28), radiusShare = Math.sqrt(between2(0.15, 0.8)), x = park.cx + Math.cos(angle) * park.rx * radiusShare, y = park.cy + Math.sin(angle) * park.ry * radiusShare;
           if (x > 8 && x < TW - 8 && y > 8 && y < TH - 8 && layout.trees.every((t) => Math.hypot(t[0] - x, t[1] - y) > 30)) {
             layout.trees.push([x, y]);
             added++;
@@ -6810,7 +6810,7 @@ canvas.line-chart {
           let nextAlong = -1e9;
           for (const point of pointsByRoad[roadIndex]) {
             if (point.s < nextAlong) continue;
-            const horiz = Math.abs(Math.cos(point.a)) > 0.7, frontWidth = between(38, 78), depth = between(55, 105), edge = roadWidth(point) / 2 + 13;
+            const horiz = Math.abs(Math.cos(point.a)) > 0.7, frontWidth = between2(38, 78), depth = between2(55, 105), edge = roadWidth(point) / 2 + 13;
             const q = horiz ? {
               x: point.x - frontWidth / 2,
               y: side * Math.cos(point.a) > 0 ? point.y + edge : point.y - edge - depth,
@@ -6822,7 +6822,7 @@ canvas.line-chart {
               w: depth,
               h: frontWidth
             };
-            q.c = Math.floor(between(0, 6));
+            q.c = Math.floor(between2(0, 6));
             q.gap = 2;
             if (blockOK(q)) {
               delete q.gap;
@@ -6832,12 +6832,12 @@ canvas.line-chart {
           }
         }
       for (let attempt = 0; attempt < 7e3 && layout.blocks.length < 240; attempt++) {
-        const w = between(32, 95), h = between(30, 80), q = {
-          x: between(0, TW - w),
-          y: between(0, TH - h),
+        const w = between2(32, 95), h = between2(30, 80), q = {
+          x: between2(0, TW - w),
+          y: between2(0, TH - h),
           w,
           h,
-          c: Math.floor(between(0, 6)),
+          c: Math.floor(between2(0, 6)),
           gap: 5
         };
         if (blockOK(q)) {
@@ -6852,11 +6852,11 @@ canvas.line-chart {
       for (let attempt = 0; attempt < 160 && warehouses.length < wanted; attempt++) {
         const point = pickRoadPoint((q2) => q2.x > 90 && q2.x < 910 && q2.y > 70 && q2.y < 580);
         if (!point) break;
-        const side = random() < 0.5 ? 1 : -1, horiz = Math.abs(Math.cos(point.a)) > 0.7, alongSize = between(170, 240), depth = between(100, 135), w = horiz ? alongSize : depth, h = horiz ? depth : alongSize;
+        const side = random() < 0.5 ? 1 : -1, horiz = Math.abs(Math.cos(point.a)) > 0.7, alongSize = between2(170, 240), depth = between2(100, 135), w = horiz ? alongSize : depth, h = horiz ? depth : alongSize;
         const [centerX, centerY] = besideRoad(
           point,
           side,
-          roadWidth(point) / 2 + between(70, 110) + depth / 2
+          roadWidth(point) / 2 + between2(70, 110) + depth / 2
         ), q = { x: centerX - w / 2, y: centerY - h / 2, w, h };
         if (!rectOK(q, 10)) continue;
         let lot = null;
@@ -6904,7 +6904,7 @@ canvas.line-chart {
             backCenter[1] + along[1] * share * (horiz ? q.w : q.h) + outward[1] * 26
           );
         if (!layout.dump) {
-          const x = backCenter[0] + outward[0] * 30 + along[0] * between(-40, 40), y = backCenter[1] + outward[1] * 30 + along[1] * between(-40, 40);
+          const x = backCenter[0] + outward[0] * 30 + along[0] * between2(-40, 40), y = backCenter[1] + outward[1] * 30 + along[1] * between2(-40, 40);
           if (free(x, y, 18)) layout.dump = [x, y];
         }
         if (random() < 0.7) {
@@ -6924,7 +6924,7 @@ canvas.line-chart {
         const roads = roadDir();
         let best = null;
         for (let attempt = 0; attempt < 8; attempt++) {
-          const offset = between(230, 330) * (random() < 0.5 ? 1 : -1), a = roads.horiz ? [0, roads.my + offset] : [roads.mx + offset, 0], b = roads.horiz ? [TW, roads.my + offset + between(-60, 60)] : [roads.mx + offset + between(-60, 60), TH];
+          const offset = between2(230, 330) * (random() < 0.5 ? 1 : -1), a = roads.horiz ? [0, roads.my + offset] : [roads.mx + offset, 0], b = roads.horiz ? [TW, roads.my + offset + between2(-60, 60)] : [roads.mx + offset + between2(-60, 60), TH];
           for (const run2 of clearRuns(a, b, lineClear, 200)) {
             const runLength = Math.hypot(run2[1][0] - run2[0][0], run2[1][1] - run2[0][1]);
             if (!best || runLength > best.l) best = { r: run2, l: runLength };
@@ -6966,17 +6966,17 @@ canvas.line-chart {
           ) / 300
         );
       stations();
-      for (let i = 0, count2 = 1 + Math.floor(between(0, 3)); i < count2; i++) {
+      for (let i = 0, count2 = 1 + Math.floor(between2(0, 3)); i < count2; i++) {
         const rect = randRect(130, 220, 80, 150);
         if (rect) layout.meadows.push({ rect: true, ...rect });
       }
-      for (let attempt = 0, wanted2 = Math.floor(between(2, 6)), added = 0; attempt < 40 && added < wanted2; attempt++) {
-        const x = between(20, 980), y = between(20, 630);
+      for (let attempt = 0, wanted2 = Math.floor(between2(2, 6)), added = 0; attempt < 40 && added < wanted2; attempt++) {
+        const x = between2(20, 980), y = between2(20, 630);
         if (edgeNess(x, y) > 0.6 && addTree(x, y)) added++;
       }
       woodsEdgePiles(1);
       for (let attempt = 0; attempt < 40 && layout.piles.length < 4; attempt++)
-        addPile(between(30, 970), between(30, 620));
+        addPile(between2(30, 970), between2(30, 620));
     }
     const woods = layout.woods, [houseX, houseY] = layout.house, awayX = woods.cx - houseX, awayY = woods.cy - houseY, awayLength = Math.hypot(awayX, awayY) || 1;
     layout.den = [
@@ -7300,13 +7300,13 @@ canvas.line-chart {
   };
   var makeRoad = (points, kind) => ({ pts: points, k: kind, ...ROAD_KINDS[kind] });
   function genRoads(random, tileKinds) {
-    const roads = [], between = (low, high) => low + random() * (high - low), mainCount = K === 1 ? random() < 0.2 ? 0 : random() < 0.75 ? 1 : 2 : K + Math.floor(random() * K);
+    const roads = [], between2 = (low, high) => low + random() * (high - low), mainCount = K === 1 ? random() < 0.2 ? 0 : random() < 0.75 ? 1 : 2 : K + Math.floor(random() * K);
     for (let i = 0; i < mainCount; i++) {
       if (roads.length && random() < 0.5) {
-        const base = finishRoad(roads[Math.floor(random() * roads.length)].pts), [joinX, joinY] = roadAt(base, base.len * between(0.25, 0.75));
+        const base = finishRoad(roads[Math.floor(random() * roads.length)].pts), [joinX, joinY] = roadAt(base, base.len * between2(0.25, 0.75));
         if (!outsideWorld(joinX, joinY, -40)) {
           const edgeDistance = [joinY, W - joinX, H - joinY, joinX], farthestFirst = [0, 1, 2, 3].sort((a, b) => edgeDistance[b] - edgeDistance[a]), side = farthestFirst[random() < 0.6 ? 0 : 1];
-          const start2 = side % 2 === 0 ? [clamp(joinX + between(-0.3, 0.3) * W, 0, W), side === 0 ? -60 : H + 60] : [side === 1 ? W + 60 : -60, clamp(joinY + between(-0.3, 0.3) * H, 0, H)];
+          const start2 = side % 2 === 0 ? [clamp(joinX + between2(-0.3, 0.3) * W, 0, W), side === 0 ? -60 : H + 60] : [side === 1 ? W + 60 : -60, clamp(joinY + between2(-0.3, 0.3) * H, 0, H)];
           roads.push(
             makeRoad(
               traceRoad(random, start2, INWARD[side], [joinX, joinY], null, 3 * (W + H)),
@@ -7349,11 +7349,11 @@ canvas.line-chart {
           clamp(point[1], originY, originY + TH)
         ];
         const alleyLines = [
-          ...[between(120, 220), between(410, 530)].map((offset) => [0, offset]),
-          ...[between(170, 320), between(460, 560), between(690, 850)].filter(() => random() < 0.85).map((offset) => [1, offset])
+          ...[between2(120, 220), between2(410, 530)].map((offset) => [0, offset]),
+          ...[between2(170, 320), between2(460, 560), between2(690, 850)].filter(() => random() < 0.85).map((offset) => [1, offset])
         ];
         for (const [vertical, offset] of alleyLines) {
-          const center2 = vertical ? [originX + offset, originY + between(200, 450)] : [originX + between(300, 700), originY + offset], angle2 = (vertical ? Math.PI / 2 : 0) + between(-0.12, 0.12), dir2 = [Math.cos(angle2), Math.sin(angle2)];
+          const center2 = vertical ? [originX + offset, originY + between2(200, 450)] : [originX + between2(300, 700), originY + offset], angle2 = (vertical ? Math.PI / 2 : 0) + between2(-0.12, 0.12), dir2 = [Math.cos(angle2), Math.sin(angle2)];
           const forward2 = traceRoad(random, center2, dir2, null, leftTile, 1400, 0.8), backward2 = traceRoad(random, center2, [-dir2[0], -dir2[1]], null, leftTile, 1400, 0.8), points = backward2.reverse().concat(forward2.slice(1));
           points[0] = clampToTile(points[0]);
           points[points.length - 1] = clampToTile(points[points.length - 1]);
@@ -7362,7 +7362,7 @@ canvas.line-chart {
         continue;
       }
       if (hasThroughRoad || kind === "farm" && random() < 0.4) continue;
-      const roadKind = kind === "suburb" ? "street" : kind === "ind" ? "access" : "lane", center = [originX + between(330, 670), originY + between(220, 430)], angle = (random() < 0.5 ? 0 : Math.PI / 2) + between(-0.35, 0.35), dir = [Math.cos(angle), Math.sin(angle)];
+      const roadKind = kind === "suburb" ? "street" : kind === "ind" ? "access" : "lane", center = [originX + between2(330, 670), originY + between2(220, 430)], angle = (random() < 0.5 ? 0 : Math.PI / 2) + between2(-0.35, 0.35), dir = [Math.cos(angle), Math.sin(angle)];
       const stopAt = (x, y) => roads.some((road) => distToPolyline(road.pts, x, y) < 22), maxLength = kind === "farm" ? 1600 : K === 1 ? 700 : 900, wiggle = kind === "farm" ? 1.4 : 0.5;
       const forward = traceRoad(random, center, dir, null, stopAt, maxLength, wiggle), backward = traceRoad(random, center, [-dir[0], -dir[1]], null, stopAt, maxLength, wiggle);
       roads.push(makeRoad(backward.reverse().concat(forward.slice(1)), roadKind));
@@ -10150,9 +10150,9 @@ canvas.line-chart {
       const isBox = SR() < 0.25, count2 = isBox ? 2 + Math.floor(rnd(0, 3)) : 1, typeWeights = [0.15, 1.2, 1.5, 2, 0.6, 0.3], weightTotal = typeWeights.reduce((sum2, weight) => sum2 + weight, 0);
       const siblings = [];
       for (let i = 0; i < count2; i++) {
-        let pick = SR() * weightTotal, type = 0;
-        while (pick > typeWeights[type]) {
-          pick -= typeWeights[type];
+        let pick2 = SR() * weightTotal, type = 0;
+        while (pick2 > typeWeights[type]) {
+          pick2 -= typeWeights[type];
           type++;
         }
         const newcomer = newCat(type, x + rnd(-6, 6), y + rnd(-6, 6), 70);
@@ -10186,9 +10186,9 @@ canvas.line-chart {
     if (S.tomDebt >= 1 && SR() < 1 / DAY) {
       S.tomDebt--;
       const typeOdds = PRIOR[P.prior], oddsTotal = typeOdds.reduce((sum2, weight) => sum2 + weight, 0);
-      let pick = SR() * oddsTotal, type = 0;
-      while (pick > typeOdds[type]) {
-        pick -= typeOdds[type];
+      let pick2 = SR() * oddsTotal, type = 0;
+      while (pick2 > typeOdds[type]) {
+        pick2 -= typeOdds[type];
         type++;
       }
       const edge = Math.floor(rnd(0, 4)), x = edge === 0 ? 8 : edge === 1 ? W - 8 : rnd(20, W - 20), y = edge === 2 ? 8 : edge === 3 ? H - 8 : rnd(20, H - 20);
@@ -10206,9 +10206,9 @@ canvas.line-chart {
     }
     if ((P.imm > 0 || S.vac > 0.05) && SR() < (P.imm * tileCount + S.vac) / (7 * DAY)) {
       const typeOdds = PRIOR[P.prior], oddsTotal = typeOdds.reduce((sum2, weight) => sum2 + weight, 0);
-      let pick = SR() * oddsTotal, type = 0;
-      while (pick > typeOdds[type]) {
-        pick -= typeOdds[type];
+      let pick2 = SR() * oddsTotal, type = 0;
+      while (pick2 > typeOdds[type]) {
+        pick2 -= typeOdds[type];
         type++;
       }
       const tileIndex = Math.floor(rnd(0, tileCount)), [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
@@ -10536,10 +10536,10 @@ canvas.line-chart {
               }
             });
             if (weightTotal > 0) {
-              let pick = SR() * weightTotal;
+              let pick2 = SR() * weightTotal;
               for (const [cat, weight, memory] of candidates) {
-                pick -= weight;
-                if (pick <= 0) {
+                pick2 -= weight;
+                if (pick2 <= 0) {
                   gain(cat, 8, PALATABILITY.treat);
                   person.treats--;
                   person.fed++;
@@ -10654,10 +10654,10 @@ canvas.line-chart {
             weightTotal += weight;
           });
           if (weightTotal > 0) {
-            let pick = SR() * weightTotal;
+            let pick2 = SR() * weightTotal;
             for (const [cat, weight, nursing] of candidates) {
-              pick -= weight;
-              if (pick <= 0) {
+              pick2 -= weight;
+              if (pick2 <= 0) {
                 if (SR() >= ADOPTER_TAKES * tameTo(cat, null)) {
                   person.declined = true;
                   S.adoptDeclined = (S.adoptDeclined || 0) + 1;
@@ -11336,28 +11336,28 @@ canvas.line-chart {
       const why = c.grq || (S.tick - c.ateT === 12 && SR() < 0.6 ? "meal" : null) || (c.wc > 0.35 && (underCover(c) || S.wet < 0.25) && SR() < 0.02 * TICK_SCALE ? "dry" : null);
       if (why === "allo") {
         c.grq = null;
-        let pick = null, bestFriendship = -1;
+        let pick2 = null, bestFriendship = -1;
         near(catGrid, c.x, c.y, 20, (other) => {
           if (other === c || other.gr || other.nest) return;
           const friendship = friend(c, other);
           if (friendship > bestFriendship) {
             bestFriendship = friendship;
-            pick = other;
+            pick2 = other;
           }
         });
-        if (pick) {
+        if (pick2) {
           const groomTicks = Math.round(rnd(40, 90));
           c.gr = groomTicks;
-          c.grO = pick;
+          c.grO = pick2;
           c.grRole = "give";
-          if (!pick.sleep) {
-            pick.gr = groomTicks;
-            pick.grO = c;
-            pick.grRole = "get";
+          if (!pick2.sleep) {
+            pick2.gr = groomTicks;
+            pick2.grO = c;
+            pick2.grRole = "get";
           }
           S.alloGr = (S.alloGr || 0) + 1;
-          logEvent(c, "groom", "Groomed " + catName(pick), "groomed");
-          logEvent(pick, "groomed", "Was groomed by " + catName(c), "groomedBy");
+          logEvent(c, "groom", "Groomed " + catName(pick2), "groomed");
+          logEvent(pick2, "groomed", "Was groomed by " + catName(c), "groomedBy");
         }
       } else if (why) {
         c.grq = null;
@@ -11369,18 +11369,18 @@ canvas.line-chart {
       }
     }
     if (!c.gr && !c.nurseT && (S.tick + c.id) % clockTicks(40) === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
-      let pick = null, bestFriendship = 0.2;
+      let pick2 = null, bestFriendship = 0.2;
       near(catGrid, c.x, c.y, 35, (other) => {
         if (other === c || other.sleep || other.gr || other.nest || other.sprayed > S.tick || c.sprayed > S.tick || !isIdle(other) && !(other.tgt && (other.tgt.k === "follow" || other.tgt.k === "bed")))
           return;
         const friendship = friend(c, other) + (other.mom === c || c.mom === other ? 0.6 : 0);
         if (friendship > bestFriendship) {
           bestFriendship = friendship;
-          pick = other;
+          pick2 = other;
         }
       });
-      if (pick) {
-        const other = pick, cGives = other.mom === c ? true : c.mom === other ? false : SR() < (P.hier ? c.dom >= other.dom ? 0.7 : 0.3 : 0.5), giver = cGives ? c : other, receiver = cGives ? other : c, groomTicks = Math.round(rnd(40, 90));
+      if (pick2) {
+        const other = pick2, cGives = other.mom === c ? true : c.mom === other ? false : SR() < (P.hier ? c.dom >= other.dom ? 0.7 : 0.3 : 0.5), giver = cGives ? c : other, receiver = cGives ? other : c, groomTicks = Math.round(rnd(40, 90));
         giver.gr = receiver.gr = groomTicks;
         giver.grO = receiver;
         receiver.grO = giver;
@@ -12514,7 +12514,6 @@ canvas.line-chart {
     color = typeof color === "string" ? hexC(color) : color;
     return alpha == null ? `rgb(${color[0] | 0},${color[1] | 0},${color[2] | 0})` : `rgba(${color[0] | 0},${color[1] | 0},${color[2] | 0},${alpha})`;
   };
-  var AUTUMN_LEAF_COLORS = ["#d08a2e", "#c0482b", "#e0b13a", "#b3652a"];
   function seasonLook() {
     const yearPoint = yearPhase();
     if (yearPoint < 0) return null;
@@ -12558,13 +12557,30 @@ canvas.line-chart {
       )
     };
   }
+  var FIXED_LOOK = {
+    fixed: true,
+    L: { ever: 0.3, evc: "#24492b" },
+    den: 1,
+    aut: 0,
+    leaf: "#34653b",
+    snow: 0,
+    sand: false,
+    g0: "#3f6a37",
+    g1: "#35592f",
+    lawn: "#5f9a48",
+    pasture: "#4a7a3a",
+    meadow: "#5a8a3e",
+    flw: 1,
+    floor: "#1f3a24"
+  };
+  var landLook = () => seasonLook() || FIXED_LOOK;
   var SPRING_SPREAD = 4 / 365;
   var AUTUMN_SPREAD = 8.5 / 365;
   var FULL_LEAF_FROM = 0.25;
   var FULL_LEAF_TO = 0.45;
   var BARE = 0.94;
   function treeLook(seasonNow, u, v) {
-    if (!seasonNow) return seasonNow;
+    if (!seasonNow || seasonNow.fixed) return seasonNow;
     const random = mulberry(Math.floor(u * 1e9) ^ Math.floor(v * 2e9)), size = Math.min(2.5, Math.sqrt(-2 * Math.log(1 - random()))), angle = 2 * Math.PI * random(), spring = SPRING_SPREAD * size * Math.cos(angle), autumn = AUTUMN_SPREAD * size * Math.sin(angle), towardAutumn = seasonNow.yp >= BARE ? 0 : clamp((seasonNow.yp - FULL_LEAF_FROM) / (FULL_LEAF_TO - FULL_LEAF_FROM), 0, 1), yp = (seasonNow.yp - spring - (autumn - spring) * towardAutumn + 1) % 1;
     return {
       ...seasonNow,
@@ -12577,128 +12593,233 @@ canvas.line-chart {
     u: Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1,
     v: Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1
   });
-  function drawTree(g, x, y, s, u, v, seasonNow, evergreen, shadow = true) {
-    if (!seasonNow) {
-      if (shadow) {
-        g.fillStyle = "rgba(0,0,0,.25)";
-        g.beginPath();
-        g.arc(x + 5, y + 6, s, 0, 7);
-        g.fill();
-      }
-      g.fillStyle = u < 0.5 ? "#24492b" : "#2c5733";
+
+  // colony:ui/trees.js
+  var SINGLE_TREE = {
+    size: 22,
+    // half the width of a full crown
+    up: 5
+    // how far the tree's middle is drawn above its place in the simulation
+  };
+  var AUTUMN_LEAF_COLORS = ["#d08a2e", "#c0482b", "#e0b13a", "#b3652a"];
+  var BARK = "#5a4532";
+  var LEAFY_EVERGREEN_CLIMATES = ["Mediterranean", "Gulf South", "Desert Southwest"];
+  var SNOW = "#f2f6fa";
+  var darker = (color, share) => mixC(color, "#0b1a22", share);
+  var lighter = (color, share) => mixC(color, "#fff3c0", share);
+  var isEvergreen = (look2, v) => v < look2.L.ever;
+  var isFir = (look2, v) => isEvergreen(look2, v) && !LEAFY_EVERGREEN_CLIMATES.includes(climName());
+  var leavesOf = (look2, v) => isEvergreen(look2, v) ? 1 : look2.den;
+  var crownRadius = (size, leaves) => size * (0.55 + 0.45 * leaves);
+  function singleTreeShape(x, y, look2, v) {
+    const middle = y - SINGLE_TREE.up, { size } = SINGLE_TREE, leaves = leavesOf(look2, v), radius = crownRadius(size, leaves), foot = middle + size * 0.98;
+    let addShape = null;
+    if (isFir(look2, v))
+      addShape = (path) => {
+        path.moveTo(x, middle - size * 1.15);
+        path.lineTo(x + size * 0.84, middle + size * 0.76);
+        path.lineTo(x - size * 0.84, middle + size * 0.76);
+        path.closePath();
+      };
+    else if (leaves > 0.6)
+      addShape = (path) => {
+        path.moveTo(x + radius * 0.93, middle - size * 0.22);
+        path.arc(x, middle - size * 0.22, radius * 0.93, 0, 2 * Math.PI);
+        path.closePath();
+      };
+    return { foot, crown: leaves > 0.25 ? radius * 0.78 : 0, addShape };
+  }
+  function drawTree(g, x, y, size, u, v, look2, { ownShadow = true, fewDetails = false } = {}) {
+    const random = mulberry(Math.floor(u * 1e9) ^ Math.floor(v * 1e9)), evergreen = isEvergreen(look2, v), leaves = leavesOf(look2, v);
+    if (ownShadow) {
+      g.fillStyle = `rgba(8,18,20,${0.08 + 0.22 * leaves})`;
       g.beginPath();
-      g.arc(x, y, s, 0, 7);
+      g.ellipse(x - size * 0.15, y + size * 0.85, size * 0.95, size * 0.5, 0, 0, 7);
       g.fill();
-      g.fillStyle = "rgba(120,170,100,.25)";
-      g.beginPath();
-      g.arc(x - s * 0.3, y - s * 0.3, s * 0.45, 0, 7);
-      g.fill();
-      return;
     }
-    const snow = seasonNow.snow;
-    if (evergreen) {
-      if (shadow) {
-        g.fillStyle = "rgba(0,0,0,.25)";
-        g.beginPath();
-        g.arc(x + 5, y + 6, s, 0, 7);
-        g.fill();
-      }
-      g.fillStyle = cssColor(mixC(seasonNow.L.evc, [0, 0, 0], u * 0.15));
-      g.beginPath();
-      g.arc(x, y, s, 0, 7);
-      g.fill();
-      g.fillStyle = "rgba(140,180,120,.2)";
-      g.beginPath();
-      g.arc(x - s * 0.3, y - s * 0.3, s * 0.45, 0, 7);
-      g.fill();
-      if (snow > 0) {
-        g.fillStyle = `rgba(244,247,250,${0.45 * snow})`;
-        for (let k = 0; k < 7; k++) {
-          const angle = k * 0.9 + u * 6, reach = s * (0.25 + 0.35 * ((k * 5 + u * 7) % 1));
-          g.beginPath();
-          g.ellipse(
-            x + Math.cos(angle) * reach,
-            y + Math.sin(angle) * reach,
-            s * 0.22,
-            s * 0.14,
-            angle,
-            0,
-            7
-          );
-          g.fill();
-        }
-      }
-      return;
-    }
-    const leafDensity = seasonNow.den;
-    if (leafDensity < 0.75) {
-      g.strokeStyle = `rgba(75,58,42,${0.9 - 0.6 * leafDensity})`;
-      g.lineCap = "round";
-      for (let k = 0; k < 6; k++) {
-        const angle = k * 1.05 + u * 3, branchLength = s * (0.7 + 0.25 * ((k * 7 + v * 10) % 3) / 2);
-        g.lineWidth = k < 3 ? 2.2 : 1.4;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + Math.cos(angle) * branchLength, y + Math.sin(angle) * branchLength);
-        g.stroke();
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(
-          x + Math.cos(angle) * branchLength * 0.55,
-          y + Math.sin(angle) * branchLength * 0.55
-        );
-        g.lineTo(
-          x + Math.cos(angle + 0.5) * branchLength * 0.85,
-          y + Math.sin(angle + 0.5) * branchLength * 0.85
-        );
-        g.stroke();
-      }
-      g.fillStyle = "#4b3a2a";
-      g.beginPath();
-      g.arc(x, y, 2.6, 0, 7);
-      g.fill();
-      if (snow > 0) {
-        g.strokeStyle = `rgba(244,247,250,${0.6 * snow})`;
-        g.lineWidth = 1.2;
-        for (let k = 0; k < 3; k++) {
-          const angle = k * 2.1 + u * 3;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + Math.cos(angle) * s * 0.6, y + Math.sin(angle) * s * 0.6);
-          g.stroke();
-        }
-      }
-    }
-    if (leafDensity > 0.02) {
-      const leafColor = mixC(
-        seasonNow.leaf,
+    if (isFir(look2, v))
+      return drawFir(g, x, y, size, mixC(look2.L.evc, "#2f6a4a", 0.25 + u * 0.2), look2.snow);
+    drawTrunk(g, x, y, size, leaves, look2.snow, random);
+    if (leaves <= 0.02) return;
+    const leafColor = evergreen ? mixC(look2.L.evc, "#2c5a3a", u * 0.2) : mixC(
+      mixC(
+        look2.leaf,
         AUTUMN_LEAF_COLORS[Math.floor(v * AUTUMN_LEAF_COLORS.length) % AUTUMN_LEAF_COLORS.length],
-        seasonNow.aut
-      ), crown = s * (0.55 + 0.45 * leafDensity);
-      if (shadow) {
-        g.fillStyle = `rgba(0,0,0,${0.25 * leafDensity})`;
-        g.beginPath();
-        g.arc(x + 5, y + 6, crown, 0, 7);
-        g.fill();
-      }
-      if (leafDensity >= 0.7) {
-        g.fillStyle = cssColor(mixC(leafColor, [0, 0, 0], u * 0.12));
-        g.beginPath();
-        g.arc(x, y, crown, 0, 7);
-        g.fill();
-      } else {
-        g.fillStyle = cssColor(leafColor, 0.35 + 0.65 * leafDensity);
-        for (let k = 0; k < 7; k++) {
-          const angle = k * 0.9 + u * 5, reach = crown * 0.5;
-          g.beginPath();
-          g.arc(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach, crown * 0.45, 0, 7);
-          g.fill();
-        }
-      }
-      g.fillStyle = `rgba(255,255,220,${0.18 * leafDensity})`;
+        look2.aut
+      ),
+      look2.aut > 0.3 ? "#8a5a2a" : "#2c5a3a",
+      u * 0.22
+    );
+    drawCrown(
+      g,
+      x,
+      y - size * 0.22,
+      crownRadius(size, leaves),
+      leafColor,
+      leaves,
+      look2.snow,
+      random,
+      fewDetails
+    );
+  }
+  function drawTrunk(g, x, y, size, leaves, snow, random) {
+    const foot = y + size * 0.98, fork = y + size * 0.25, width = Math.max(2, size * 0.15);
+    g.fillStyle = BARK;
+    g.beginPath();
+    g.moveTo(x - width * 1.25, foot);
+    g.quadraticCurveTo(x - width * 0.7, foot - size * 0.2, x - width * 0.6, fork);
+    g.lineTo(x + width * 0.6, fork);
+    g.quadraticCurveTo(x + width * 0.7, foot - size * 0.2, x + width * 1.25, foot);
+    g.quadraticCurveTo(x, foot + width * 0.7, x - width * 1.25, foot);
+    g.fill();
+    if (leaves > 0.8) return;
+    g.lineCap = "round";
+    const branch = (startX, startY, angle, length, thickness, depth) => {
+      const alongX = Math.cos(angle) * length, alongY = Math.sin(angle) * length;
+      g.strokeStyle = depth > 1 ? "#6b5540" : BARK;
+      g.lineWidth = thickness;
       g.beginPath();
-      g.arc(x - crown * 0.3, y - crown * 0.3, crown * 0.42, 0, 7);
+      g.moveTo(startX, startY);
+      g.quadraticCurveTo(
+        startX + alongX * 0.5 + (random() - 0.5) * 2,
+        startY + alongY * 0.5 - 1,
+        startX + alongX,
+        startY + alongY
+      );
+      g.stroke();
+      if (snow > 0 && depth < 2) {
+        g.strokeStyle = `rgba(244,247,250,${0.8 * snow})`;
+        g.lineWidth = Math.max(0.7, thickness * 0.45);
+        g.beginPath();
+        g.moveTo(startX, startY - thickness * 0.4);
+        g.lineTo(startX + alongX, startY + alongY - thickness * 0.4);
+        g.stroke();
+      }
+      if (depth < 2)
+        for (const turn of [-0.45 - random() * 0.3, 0.4 + random() * 0.35])
+          branch(
+            startX + alongX * (0.75 + 0.25 * random()),
+            startY + alongY * 0.85,
+            angle + turn,
+            length * 0.62,
+            thickness * 0.55,
+            depth + 1
+          );
+    };
+    for (const angle of [-2.5, -1.95, -1.5, -1.05, -0.6])
+      branch(
+        x,
+        fork + 1,
+        angle + (random() - 0.5) * 0.25,
+        size * (0.62 + 0.2 * random()),
+        Math.max(1.1, size * 0.1),
+        0
+      );
+  }
+  function drawCrown(g, x, y, radius, leafColor, leaves, snow, random, fewDetails) {
+    const full = leaves >= 0.7, alpha = full ? 1 : 0.45 + 0.5 * leaves, clumpCount = Math.round(9 + radius / 4);
+    let clumps = [];
+    for (let i = 0; i < clumpCount; i++) {
+      const angle = i * 2.4 + random() * 0.5, reach = Math.sqrt((i + 0.5) / clumpCount) * 0.66 * radius;
+      clumps.push([
+        Math.cos(angle) * reach,
+        Math.sin(angle) * reach * 0.92,
+        radius * (0.36 + 0.1 * random())
+      ]);
+    }
+    if (!full && leaves <= 0.5) clumps = clumps.filter((_, i) => i % 3);
+    const layer = (color, clumpScale, right, down, lowest) => {
+      g.fillStyle = cssColor(color, alpha);
+      g.beginPath();
+      for (const [clumpX, clumpY, clumpRadius] of clumps) {
+        if (clumpY >= lowest * radius) continue;
+        const centerX = x + clumpX + right * radius, centerY = y + clumpY + down * radius;
+        g.moveTo(centerX + clumpRadius * clumpScale, centerY);
+        g.arc(centerX, centerY, clumpRadius * clumpScale, 0, 7);
+      }
       g.fill();
+    };
+    if (full) {
+      g.fillStyle = cssColor(darker(leafColor, 0.36));
+      g.beginPath();
+      g.arc(x, y, radius * 0.72, 0, 7);
+      g.fill();
+    }
+    layer(darker(leafColor, 0.36), 1, 0, 0.05, 2);
+    layer(leafColor, 0.93, -0.05, -0.07, 0.42);
+    layer(lighter(leafColor, 0.13), 0.74, -0.1, -0.14, 0.1);
+    layer(lighter(leafColor, 0.27), 0.42, -0.15, -0.2, -0.18);
+    if (!fewDetails)
+      for (const [shade, lit] of [
+        [lighter(leafColor, 0.27), true],
+        [lighter(leafColor, 0.42), true],
+        [darker(leafColor, 0.25), false],
+        [darker(leafColor, 0.45), false]
+      ]) {
+        g.fillStyle = cssColor(shade, 0.75 * alpha);
+        g.beginPath();
+        for (let i = 0; i < radius * 0.55; i++) {
+          const angle = random() * 2 * Math.PI, reach = Math.sqrt(random()) * radius * 0.92, leafX = x + Math.cos(angle) * reach, leafY = y + radius * 0.1 + Math.abs(Math.sin(angle)) * reach * (lit ? -1 : 0.9), tilt = random() * 3;
+          g.moveTo(leafX + 1.7 * Math.cos(tilt), leafY + 1.7 * Math.sin(tilt));
+          g.ellipse(leafX, leafY, 1.7, 1, tilt, 0, 7);
+        }
+        g.fill();
+      }
+    if (snow > 0) layer(mixC(lighter(leafColor, 0.13), SNOW, snow), 0.5, -0.08, -0.2, 0);
+  }
+  function drawFir(g, x, y, size, color, snow) {
+    const TIERS = 4, foot = y + size, tip = y - size * 1.15;
+    g.fillStyle = "#4c3a2a";
+    g.fillRect(x - size * 0.09, foot - size * 0.35, size * 0.18, size * 0.38);
+    for (let tier = 0; tier < TIERS; tier++) {
+      const bottom = foot - size * (0.22 + tier * 0.42), top = tier === TIERS - 1 ? tip : bottom - size * 0.82, halfWidth = size * (0.86 - tier * 0.19), edge = bottom - size * 0.04, POINTS = 6;
+      const outline2 = (widthShare, droop) => {
+        const width = halfWidth * widthShare;
+        g.beginPath();
+        g.moveTo(x, top);
+        g.quadraticCurveTo(x + halfWidth * 0.35, bottom - size * 0.3, x + width, edge);
+        for (let i = 1; i <= POINTS; i++) {
+          const nextX = x + width - 2 * width * i / POINTS, middleX = nextX + width / POINTS, hang = size * 0.13 * (1 - Math.abs(middleX - x) / halfWidth * 0.6);
+          g.quadraticCurveTo(middleX, bottom + hang + droop, nextX, edge);
+        }
+        g.quadraticCurveTo(x - halfWidth * 0.35, bottom - size * 0.3, x, top);
+        g.fill();
+      };
+      g.fillStyle = cssColor(darker(color, 0.42 - tier * 0.05));
+      outline2(1, 2);
+      g.fillStyle = cssColor(lighter(color, tier * 0.035));
+      outline2(0.95, -size * 0.1);
+      g.fillStyle = cssColor(lighter(color, 0.16 + tier * 0.03), 0.8);
+      g.beginPath();
+      g.moveTo(x - halfWidth * 0.05, bottom - size * 0.64);
+      g.quadraticCurveTo(
+        x - halfWidth * 0.3,
+        bottom - size * 0.32,
+        x - halfWidth * 0.8,
+        bottom - size * 0.08
+      );
+      g.quadraticCurveTo(
+        x - halfWidth * 0.35,
+        bottom - size * 0.12,
+        x - halfWidth * 0.08,
+        bottom - size * 0.2
+      );
+      g.fill();
+      if (snow > 0) {
+        const snowTop = tier === TIERS - 1 ? tip : bottom - size * 0.57;
+        g.fillStyle = `rgba(244,247,250,${0.85 * snow})`;
+        g.beginPath();
+        g.moveTo(x, snowTop);
+        g.quadraticCurveTo(
+          x + halfWidth * 0.3,
+          bottom - size * 0.32,
+          x + halfWidth * 0.85,
+          bottom - size * 0.08
+        );
+        g.quadraticCurveTo(x, bottom - size * 0.24, x - halfWidth * 0.85, bottom - size * 0.08);
+        g.quadraticCurveTo(x - halfWidth * 0.3, bottom - size * 0.32, x, snowTop);
+        g.fill();
+      }
     }
   }
 
@@ -12709,7 +12830,6 @@ canvas.line-chart {
   var SHADOW_STRENGTH = 0.36;
   var FENCE_HEIGHT = 8;
   var TREE_HEIGHT = 24;
-  var CROWN = 17;
   var HOUSE_ROOFS = [
     ["#5b6a7a", "#6f7f90", "#3d4855"],
     ["#7a5d48", "#8f6d55", "#4d3a2c"],
@@ -13107,25 +13227,21 @@ canvas.line-chart {
       ]
     );
   }
-  function addTreeShadow(path, x, y, crown, [dx, dy]) {
-    const length = Math.hypot(dx, dy), acrossX = -dy / length * 2, acrossY = dx / length * 2;
-    if (length > crown) {
-      const startX = x + dx / length * crown, startY = y + dy / length * crown;
-      addOutline(path, [
-        [startX + acrossX, startY + acrossY],
-        [x + dx + acrossX, y + dy + acrossY],
-        [x + dx - acrossX, y + dy - acrossY],
-        [startX - acrossX, startY - acrossY]
-      ]);
-    }
+  function addTreeShadow(path, x, { foot, crown }, [dx, dy]) {
+    const length = Math.hypot(dx, dy), acrossX = -dy / length * 2.2, acrossY = dx / length * 2.2;
+    addOutline(path, [
+      [x + acrossX, foot + acrossY],
+      [x + dx + acrossX, foot + dy + acrossY],
+      [x + dx - acrossX, foot + dy - acrossY],
+      [x - acrossX, foot - acrossY]
+    ]);
     if (!crown) return;
-    path.moveTo(x + dx * 0.8 + crown, y + dy * 0.8);
-    path.arc(x + dx * 0.8, y + dy * 0.8, crown, 0, 2 * Math.PI);
-    path.moveTo(x + crown, y);
-    path.arc(x, y, crown, 0, 2 * Math.PI, true);
+    path.moveTo(x + dx + crown, foot + dy * 0.5);
+    path.ellipse(x + dx, foot + dy * 0.5, crown, crown * 0.62, 0, 0, 2 * Math.PI);
   }
   var shadowPath = null;
   var groundPath = null;
+  var crownPaths = [];
   var shadowKey = "";
   var shadowMap = null;
   var forgetShadows = () => shadowKey = "";
@@ -13140,25 +13256,51 @@ canvas.line-chart {
   }
   function makeShadows(share) {
     shadowPath = new Path2D();
-    const seasonNow = seasonLook(), tree = shadowOf(TREE_HEIGHT, share), fence = shadowOf(FENCE_HEIGHT, share);
+    const look2 = landLook(), crowns = [], tree = shadowOf(TREE_HEIGHT, share), fence = shadowOf(FENCE_HEIGHT, share);
     LY.forEach((layout, tileIndex) => {
       const [originX, originY] = tileOrigin(tileIndex), path = new Path2D();
       for (const b of buildingsOn(layout)) addBoxShadow(path, b, shadowOf(b.look.height, share));
       for (const wall of layout.walls)
         for (let i = 1; i < wall.length; i++) {
-          const [a, b] = [wall[i - 1], wall[i]];
-          addOutline(path, [
-            a,
-            b,
-            [b[0] + fence[0], b[1] + fence[1] + 3],
-            [a[0] + fence[0], a[1] + fence[1] + 3]
-          ]);
+          const [from, to] = [wall[i - 1], wall[i]], pieces = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 12), at = (share2) => [from[0] + (to[0] - from[0]) * share2, from[1] + (to[1] - from[1]) * share2];
+          for (let k = 0; k < pieces; k++) {
+            const a = at(k / pieces), b = at((k + 1) / pieces);
+            if (layout.kind !== "city" && inEllipse(layout.woods, ...at((k + 0.5) / pieces)))
+              continue;
+            addOutline(path, [
+              a,
+              b,
+              [b[0] + fence[0], b[1] + fence[1] + 3],
+              [a[0] + fence[0], a[1] + fence[1] + 3]
+            ]);
+          }
         }
       for (const [x, y] of layout.trees) {
-        const { u, v } = treeNumbers(x, y), evergreen = !seasonNow || v < seasonNow.L.ever, leaves = evergreen ? 1 : treeLook(seasonNow, u, v).den;
-        addTreeShadow(path, x, y, leaves > 0.25 ? CROWN * (0.55 + 0.45 * leaves) : 0, tree);
+        const { u, v } = treeNumbers(x, y), shape = singleTreeShape(x, y, treeLook(look2, u, v), v);
+        addTreeShadow(path, x, shape, tree);
+        if (shape.addShape) crowns.push({ x, y, originX, originY, addShape: shape.addShape });
       }
       shadowPath.addPath(path, new DOMMatrix([1, 0, 0, 1, originX, originY]));
+    });
+    cutOutCrowns(crowns);
+  }
+  function cutOutCrowns(crowns) {
+    const groups = [];
+    for (const crown of crowns) {
+      const mapX = crown.originX + crown.x, mapY = crown.originY + crown.y, isClear = (group2) => group2.every(([x, y]) => Math.hypot(x - mapX, y - mapY) > 52);
+      let group = groups.find(isClear);
+      if (!group) groups.push(group = []);
+      group.push([mapX, mapY, crown]);
+    }
+    crownPaths = groups.map((group) => {
+      const path = new Path2D();
+      path.rect(0, 0, W, H);
+      for (const [, , { originX, originY, addShape }] of group) {
+        const shape = new Path2D();
+        addShape(shape);
+        path.addPath(shape, new DOMMatrix([1, 0, 0, 1, originX, originY]));
+      }
+      return path;
     });
   }
   var shadowStrength = () => SHADOW_STRENGTH * (1 - darknessNow()) * (1 - 0.7 * Math.min(1, S.wet || 0));
@@ -13176,6 +13318,7 @@ canvas.line-chart {
     }
     g.save();
     g.clip(groundPath, "evenodd");
+    for (const path of crownPaths) g.clip(path, "evenodd");
     g.fillStyle = `rgba(10,16,32,${strength})`;
     g.fill(shadowPath);
     g.restore();
@@ -13280,9 +13423,659 @@ canvas.line-chart {
     return 0;
   }
 
+  // colony:ui/land.js
+  var partRandom = (tileIndex, part) => mulberry(tileIndex * 31 + P.seed * 7 + 7001 * part);
+  var between = (random, low, high) => low + random() * (high - low);
+  var pick = (random, list) => list[Math.floor(random() * list.length)];
+  function closedCurve(g, points) {
+    const middle = (i) => {
+      const [ax, ay] = points[i % points.length], [bx, by] = points[(i + 1) % points.length];
+      return [(ax + bx) / 2, (ay + by) / 2];
+    };
+    g.beginPath();
+    g.moveTo(...middle(0));
+    for (let i = 1; i <= points.length; i++)
+      g.quadraticCurveTo(...points[i % points.length], ...middle(i));
+    g.closePath();
+  }
+  function bend(points) {
+    for (let round = 0; round < 3; round++) {
+      const cut = [points[0]];
+      for (let i = 1; i < points.length; i++) {
+        const [ax, ay] = points[i - 1], [bx, by] = points[i];
+        cut.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
+        cut.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+      }
+      cut.push(points.at(-1));
+      points = cut;
+    }
+    return points;
+  }
+  function stepsAlong(points, gap) {
+    const steps = [];
+    let next = 0;
+    for (let i = 1; i < points.length; i++) {
+      const [ax, ay] = points[i - 1], [bx, by] = points[i], length = Math.hypot(bx - ax, by - ay);
+      if (!length) continue;
+      const ux2 = (bx - ax) / length, uy2 = (by - ay) / length;
+      for (; next < length; next += gap) steps.push({ x: ax + ux2 * next, y: ay + uy2 * next, ux: ux2, uy: uy2 });
+      next -= length;
+    }
+    const last = points.at(-1), { ux, uy } = steps.at(-1);
+    steps.push({ x: last[0], y: last[1], ux, uy });
+    return steps;
+  }
+  var beside = ({ x, y, ux, uy }, aside) => [x - uy * aside, y + ux * aside];
+  function bandPath(g, steps, halfWidth) {
+    g.beginPath();
+    steps.forEach((step2, i) => g.lineTo(...beside(step2, halfWidth(i, 1))));
+    for (let i = steps.length - 1; i >= 0; i--) g.lineTo(...beside(steps[i], -halfWidth(i, -1)));
+    g.closePath();
+  }
+  function band(g, steps, halfWidth, color) {
+    g.fillStyle = color;
+    bandPath(g, steps, halfWidth);
+    g.fill();
+  }
+  function sideLine(g, steps, aside, width, color) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.lineJoin = "round";
+    g.beginPath();
+    for (const step2 of steps) g.lineTo(...beside(step2, aside));
+    g.stroke();
+  }
+  function waves(seed) {
+    const random = mulberry(seed), [a, b, c] = [random() * 6, random() * 6, random() * 6];
+    return (along) => (Math.sin(along / 17 + a) + Math.sin(along / 31 + b) + 0.6 * Math.sin(along / 9 + c)) / 2.6;
+  }
+  function addTuft(path, x, y, height, random) {
+    for (const lean of [-1, -0.3, 0.4, 1]) {
+      path.moveTo(x + lean, y);
+      path.quadraticCurveTo(
+        x + lean * 1.3,
+        y - height * 0.6,
+        x + lean * height * 0.55 + random() - 0.5,
+        y - height * (1 - Math.abs(lean) * 0.3)
+      );
+    }
+  }
+  function tuftsIn(g, colors, random) {
+    const paths = colors.map(() => new Path2D());
+    return {
+      add: (x, y, height, i) => addTuft(paths[i], x, y, height, random),
+      draw() {
+        g.lineWidth = 1;
+        paths.forEach((path, i) => {
+          g.strokeStyle = colors[i];
+          g.stroke(path);
+        });
+      }
+    };
+  }
+  function dot(g, x, y, radius, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y, radius, 0, 7);
+    g.fill();
+  }
+  function paintGrass(g, tileIndex, look2, fewDetails) {
+    const random = partRandom(tileIndex, 1), color = look2.g0;
+    const SHRINK = 8, small = document.createElement("canvas"), smallContext = small.getContext("2d");
+    small.width = Math.ceil(TW / SHRINK);
+    small.height = Math.ceil(TH / SHRINK);
+    smallContext.fillStyle = cssColor(mixC(look2.g0, look2.g1, 0.4));
+    smallContext.fillRect(0, 0, small.width, small.height);
+    for (let i = 0; i < 46; i++) {
+      const x = random() * TW / SHRINK, y = random() * TH / SHRINK, radius = between(random, 50, 170) / SHRINK, patchColor = i % 2 ? lighter(color, 0.3) : darker(color, 0.5), gradient = smallContext.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, cssColor(patchColor, 0.16));
+      gradient.addColorStop(1, cssColor(patchColor, 0));
+      smallContext.fillStyle = gradient;
+      smallContext.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+    g.drawImage(small, 0, 0, small.width * SHRINK, small.height * SHRINK);
+    if (look2.snow > 0.9) return;
+    const colors = [darker(color, 0.28), lighter(color, 0.22)].map((c) => cssColor(c, 0.55)), tufts = tuftsIn(g, colors, random), count2 = (look2.sand ? 0.25 : 1) * (fewDetails ? 300 : 1500);
+    for (let i = 0; i < count2; i++)
+      tufts.add(random() * TW, random() * TH, between(random, 3, 7), random() < 0.55 ? 0 : 1);
+    tufts.draw();
+    if (fewDetails) return;
+    const flowers = partRandom(tileIndex, 2);
+    for (let i = 0; i < 90 * look2.flw; i++) {
+      const x = flowers() * TW, y = flowers() * TH, flowerColor = pick(flowers, ["#f7f3dc", "#f2d95c", "#e9e4ff"]);
+      for (let k = 0; k < 3; k++) dot(g, x + flowers() * 9, y + flowers() * 7, 1.1, flowerColor);
+    }
+  }
+  function paintLawns(g, tileIndex, lawns, look2, fewDetails) {
+    if (!lawns.length) return;
+    const random = partRandom(tileIndex, 3), color = look2.lawn, CORNER = 9, STRIPE = 12, overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, outlineOf = (list) => {
+      const path = new Path2D();
+      for (const lawn of list) path.roundRect(lawn.x, lawn.y, lawn.w, lawn.h, CORNER);
+      return path;
+    }, all = outlineOf(lawns), upright = /* @__PURE__ */ new Map();
+    g.strokeStyle = cssColor(darker(color, 0.3), 0.35);
+    g.lineWidth = 3;
+    g.stroke(all);
+    g.fillStyle = cssColor(color);
+    g.fill(all);
+    lawns.forEach((lawn, i) => {
+      const earlier = lawns.slice(0, i).find((other) => overlap(other, lawn));
+      upright.set(lawn, earlier ? upright.get(earlier) : random() < 0.5);
+    });
+    for (const up of [true, false]) {
+      const mowed = lawns.filter((lawn) => upright.get(lawn) === up);
+      g.save();
+      g.clip(outlineOf(mowed));
+      g.fillStyle = cssColor(lighter(color, 0.25), 0.28);
+      for (let at = 0; at < (up ? TW : TH); at += 2 * STRIPE)
+        up ? g.fillRect(at, 0, STRIPE, TH) : g.fillRect(0, at, TW, STRIPE);
+      if (!fewDetails)
+        for (const lawn of mowed)
+          for (let i = 0; i < lawn.w * lawn.h / 250; i++) {
+            const x = lawn.x + random() * lawn.w, y = lawn.y + random() * lawn.h;
+            g.fillStyle = cssColor(i % 2 ? darker(color, 0.3) : lighter(color, 0.3), 0.3);
+            up ? g.fillRect(x, y, 1, 3) : g.fillRect(x, y, 3, 1);
+          }
+      g.restore();
+    }
+    const bladeColors = [darker(color, 0.22), darker(look2.g0, 0.15)].map((c) => cssColor(c, 0.8)), blades = tuftsIn(g, bladeColors, random), inside = (lawn, x, y) => x > lawn.x + 3 && x < lawn.x + lawn.w - 3 && y > lawn.y + 3 && y < lawn.y + lawn.h - 3;
+    for (const lawn of lawns) {
+      const right = lawn.x + lawn.w, bottom = lawn.y + lawn.h, edge = stepsAlong(
+        [
+          [lawn.x, lawn.y],
+          [right, lawn.y],
+          [right, bottom],
+          [lawn.x, bottom],
+          [lawn.x, lawn.y]
+        ],
+        fewDetails ? 10 : 4
+      );
+      for (const { x, y } of edge)
+        if (!lawns.some((other) => other !== lawn && inside(other, x, y)))
+          blades.add(x + random() * 3, y + 2, between(random, 3, 5.5), random() < 0.5 ? 0 : 1);
+    }
+    blades.draw();
+  }
+  function paintPasture(g, tileIndex, pasture, look2, fewDetails) {
+    const random = partRandom(tileIndex, 4), color = look2.pasture;
+    g.fillStyle = cssColor(color);
+    g.beginPath();
+    g.roundRect(pasture.x, pasture.y, pasture.w, pasture.h, 6);
+    g.fill();
+    const count2 = pasture.w * pasture.h / (fewDetails ? 1200 : 420), tussocks = tuftsIn(
+      g,
+      [0.04, 0.16].map((share) => cssColor(lighter(color, share), 0.8)),
+      random
+    );
+    for (let i = 0; i < count2; i++) {
+      const x = between(random, pasture.x + 6, pasture.x + pasture.w - 6), y = between(random, pasture.y + 8, pasture.y + pasture.h - 3);
+      g.fillStyle = cssColor(darker(color, 0.25), 0.35);
+      g.beginPath();
+      g.ellipse(x, y, 4, 1.8, 0, 0, 7);
+      g.fill();
+      tussocks.add(x, y, between(random, 3, 6), i % 2);
+    }
+    tussocks.draw();
+  }
+  function paintDriveway(g, tileIndex, [start, end], onFarm) {
+    const steps = stepsAlong([start, end], onFarm ? 3 : 14), line = (width, color) => sideLine(g, steps, 0, width, color);
+    g.lineCap = "butt";
+    if (onFarm) {
+      const random = partRandom(tileIndex, 5);
+      line(14, "rgba(120,108,78,.55)");
+      line(11, "#a59a7c");
+      for (const aside of [-3, 3]) sideLine(g, steps, aside, 2.6, "rgba(95,82,58,.35)");
+      for (const step2 of steps) {
+        const [x, y] = beside(step2, between(random, -5, 5));
+        dot(g, x, y, 0.9, random() < 0.5 ? "#c4baa0" : "#7f745a");
+      }
+      return;
+    }
+    line(17, "rgba(20,20,10,.22)");
+    line(14, "#8d8b84");
+    line(12, "#a5a299");
+    g.strokeStyle = "rgba(60,58,50,.35)";
+    g.lineWidth = 1;
+    g.beginPath();
+    for (const step2 of steps) {
+      g.moveTo(...beside(step2, 6));
+      g.lineTo(...beside(step2, -6));
+    }
+    g.stroke();
+  }
+  function paintMeadow(g, tileIndex, meadowIndex, meadow, look2, fewDetails) {
+    const random = partRandom(tileIndex, 20 + meadowIndex), flowers = partRandom(tileIndex, 40 + meadowIndex), color = look2.meadow, box = meadow.rect ? meadow : {
+      x: meadow.cx - meadow.rx,
+      y: meadow.cy - meadow.ry,
+      w: 2 * meadow.rx,
+      h: 2 * meadow.ry
+    }, outline2 = [];
+    if (meadow.rect) {
+      const corners = [
+        [box.x, box.y],
+        [box.x + box.w, box.y],
+        [box.x + box.w, box.y + box.h],
+        [box.x, box.y + box.h],
+        [box.x, box.y]
+      ];
+      for (const step2 of stepsAlong(corners, 24).slice(0, -1))
+        outline2.push(beside(step2, between(random, -4.5, 4.5)));
+    } else
+      for (let i = 0; i < 18; i++) {
+        const angle = i / 18 * 2 * Math.PI, reach = between(random, 0.95, 1.06);
+        outline2.push([
+          meadow.cx + Math.cos(angle) * meadow.rx * reach,
+          meadow.cy + Math.sin(angle) * meadow.ry * reach
+        ]);
+      }
+    closedCurve(g, outline2);
+    g.fillStyle = cssColor(darker(color, 0.08));
+    g.fill();
+    if (look2.snow > 0.9) return;
+    const spots = [];
+    for (let i = 0; i < box.w * box.h / (fewDetails ? 220 : 42); i++) {
+      const x = box.x + random() * box.w, y = box.y + 4 + random() * (box.h - 2);
+      if (meadow.rect || inEllipse(meadow, x, y)) spots.push([x, y]);
+    }
+    const colors = [darker(color, 0.28), lighter(color, 0.15), mixC(color, "#c9b36a", 0.45)].map(
+      (c) => cssColor(c, 0.85)
+    );
+    const grass = tuftsIn(g, colors, random);
+    for (const [x, y] of spots) {
+      grass.add(x, y, between(random, 5, 10), Math.floor(random() * colors.length));
+    }
+    grass.draw();
+    for (const [x, y] of spots) {
+      const flowerShare = flowers(), flowerX = x + between(flowers, -2, 2), flowerY = y - between(flowers, 6, 9), flowerColor = pick(flowers, ["#f3e08a", "#ffffff", "#c99be0", "#f0a35e"]);
+      if (flowerShare < 0.16 * look2.flw) dot(g, flowerX, flowerY, 1.5, flowerColor);
+    }
+  }
+  var GRAIN_HEIGHT = [
+    [0, 0],
+    [0.08, 0],
+    [0.24, 7],
+    [0.6, 7],
+    [0.75, 0]
+  ];
+  function paintGrain(g, tileIndex, crop, soil, look2, fewDetails) {
+    const random = partRandom(tileIndex, 6), ROW = 11, height = (S && S.harvested ? 2 : look2.fixed ? 7 : kfAt(GRAIN_HEIGHT, look2.yp)) * (1 - 0.8 * look2.snow);
+    g.fillStyle = cssColor(darker(soil, 0.12));
+    g.fillRect(crop.x, crop.y, crop.w, crop.h);
+    g.strokeStyle = cssColor(darker(soil, 0.32));
+    g.lineWidth = 3;
+    g.beginPath();
+    const rows = [];
+    if (crop.ang)
+      for (let x = crop.x + 6; x < crop.x + crop.w; x += ROW)
+        rows.push([x, crop.y + 5, x, crop.y + crop.h - 3]);
+    else
+      for (let y = crop.y + 8; y < crop.y + crop.h; y += ROW)
+        rows.push([crop.x + 3, y, crop.x + crop.w - 3, y]);
+    for (const [ax, ay, bx, by] of rows) {
+      g.moveTo(ax, ay);
+      g.lineTo(bx, by);
+    }
+    g.stroke();
+    if (height < 1 || fewDetails) return;
+    const colors = [lighter(soil, 0.12), lighter(soil, 0.28), darker(soil, 0.14)].map(
+      (c) => cssColor(c, 0.9)
+    );
+    const grain = tuftsIn(g, colors, random);
+    for (const [ax, ay, bx, by] of rows)
+      for (const { x, y } of stepsAlong(
+        [
+          [ax, ay],
+          [bx, by]
+        ],
+        5
+      ))
+        grain.add(
+          x + between(random, -1.5, 1.5),
+          y + 1,
+          height * between(random, 0.8, 1.2),
+          Math.floor(random() * colors.length)
+        );
+    grain.draw();
+  }
+  function paintWoodsFloor(g, tileIndex, woods, look2, fewDetails) {
+    const random = partRandom(tileIndex, 7), color = mixC(look2.floor, look2.g1, 0.22), corners = Math.round((woods.rx + woods.ry) / 11), reach = Array.from({ length: corners }, () => between(random, 0.93, 1.06));
+    for (const [rim, alpha] of [
+      [9, 0.25],
+      [4, 0.4],
+      [0, 1]
+    ]) {
+      closedCurve(
+        g,
+        reach.map((share, i) => {
+          const angle = i / corners * 2 * Math.PI;
+          return [
+            woods.cx + Math.cos(angle) * (woods.rx * share + rim),
+            woods.cy + Math.sin(angle) * (woods.ry * share + rim)
+          ];
+        })
+      );
+      g.fillStyle = cssColor(color, alpha);
+      g.fill();
+    }
+    if (fewDetails) return;
+    g.save();
+    g.clip();
+    const leafColors = [darker(color, 0.4), mixC(color, "#a0672e", 0.35 + 0.4 * look2.aut)].map(
+      (c) => cssColor(mixC(c, SNOW, 0.5 * look2.snow), 0.6)
+    ), ferns = tuftsIn(g, [cssColor(lighter(color, 0.16), 0.7)], random);
+    for (let i = 0; i < woods.rx * woods.ry / 16; i++) {
+      const x = woods.cx + between(random, -1, 1) * woods.rx, y = woods.cy + between(random, -1, 1) * woods.ry;
+      if (i % 3) {
+        g.fillStyle = leafColors[i % 3 - 1];
+        g.beginPath();
+        g.ellipse(x, y, 2.6, 1.3, random() * 3, 0, 7);
+        g.fill();
+      } else ferns.add(x, y, between(random, 4, 7), 0);
+    }
+    ferns.draw();
+    g.restore();
+  }
+  var woodsTreesByLayout = /* @__PURE__ */ new WeakMap();
+  function woodsTrees(layout, tileIndex) {
+    let trees = woodsTreesByLayout.get(layout);
+    if (trees) return trees;
+    const { woods } = layout, [originX, originY] = tileOrigin(tileIndex), random = partRandom(tileIndex, 8), count2 = clamp(Math.PI * woods.rx * woods.ry / 850, 25, 115);
+    trees = [];
+    const footbridges = STREAMS.flatMap((stream) => stream.br), wetOrRoad = ({ x, y, size }) => {
+      for (let turn = 0; turn < 8; turn++)
+        for (const reach of [size * 0.75, size * 0.375]) {
+          const angle = turn / 8 * 2 * Math.PI, mapX = originX + x + Math.cos(angle) * reach, mapY = originY + y + size * 0.5 + Math.sin(angle) * reach;
+          if (gridAt(WM, mapX, mapY) || gridAt(RM, mapX, mapY)) return true;
+        }
+      return false;
+    }, hidesBridge = ({ x, y, size }) => footbridges.some(([bridgeX, bridgeY]) => {
+      const down = bridgeY - originY - y;
+      return Math.abs(bridgeX - originX - x) < size + 16 && down > -1.2 * size - 12 && down < size + 6;
+    }), touchesBuilding = ({ x, y, size }) => buildingsOn(layout).some(
+      (b) => x > b.x - size && x < b.x + b.w + size && y - 1.2 * size < b.y + b.h && y + size > b.y
+    ), onOtherPatch = ({ x, y }) => {
+      const mapX = originX + x, mapY = originY + y;
+      return mapX >= 0 && mapY >= 0 && mapX < W && mapY < H && LY[tileOf(mapX, mapY)] !== layout;
+    };
+    for (let i = 0; i < count2; i++) {
+      const tree = { size: between(random, 14, 27), u: random(), v: random() };
+      let best = null, bestDistance = -1, found = 0;
+      for (let attempt = 0; attempt < 40 && found < 8; attempt++) {
+        const angle = random() * 2 * Math.PI, reach = Math.sqrt(random()) * 0.95, place = {
+          ...tree,
+          x: woods.cx + Math.cos(angle) * woods.rx * reach,
+          y: woods.cy + Math.sin(angle) * woods.ry * reach
+        };
+        if (wetOrRoad(place) || hidesBridge(place) || touchesBuilding(place) || onOtherPatch(place))
+          continue;
+        found++;
+        const distance = Math.min(
+          ...trees.map((other) => Math.hypot(other.x - place.x, other.y - place.y))
+        );
+        if (distance > bestDistance) {
+          bestDistance = distance;
+          best = place;
+        }
+      }
+      if (best) trees.push(best);
+    }
+    trees.sort((a, b) => a.y + a.size - b.y - b.size);
+    woodsTreesByLayout.set(layout, trees);
+    return trees;
+  }
+  function paintWoodsTrees(g, tileIndex, look2, fewDetails) {
+    const layout = LY[tileIndex];
+    if (layout.kind === "city") return;
+    g.save();
+    g.translate(...tileOrigin(tileIndex));
+    for (const { x, y, size, u, v } of woodsTrees(layout, tileIndex))
+      drawTree(g, x, y, size, u, v, treeLook(look2, u, v), { fewDetails });
+    g.restore();
+  }
+  var DEEP_WATER = "#2c6484";
+  var WATER = "#3b7f9f";
+  var SHALLOW_WATER = "rgba(105,178,200,.55)";
+  function paintStream(g, stream, streamIndex, look2, fewDetails) {
+    const GAP = 4, size = stream.ditch ? 0.45 : 1, steps = stepsAlong(bend(stream.pts), GAP), random = partRandom(streamIndex, 60), edges = { 1: waves(P.seed + 2 * streamIndex + 1), "-1": waves(P.seed + 2 * streamIndex + 2) }, halfWidth = (width, sway) => (i, side) => (width + edges[side](i * GAP) * sway) * size, mud = mixC(mixC("#7c6b48", look2.g0, 0.3), SNOW, 0.5 * look2.snow), waterEdge = halfWidth(9, 1.3);
+    band(g, steps, halfWidth(14.5, 2.4), cssColor(mixC(mud, look2.g1, 0.55), 0.75));
+    band(g, steps, halfWidth(11.8, 1.8), cssColor(mud));
+    band(g, steps, waterEdge, DEEP_WATER);
+    g.save();
+    bandPath(g, steps, waterEdge);
+    g.clip();
+    g.save();
+    g.translate(0, 3.6 * size);
+    band(g, steps, waterEdge, WATER);
+    g.restore();
+    g.save();
+    g.translate(0, 2 * size);
+    band(g, steps, halfWidth(4.6, 1.5), SHALLOW_WATER);
+    g.restore();
+    if (!fewDetails) {
+      g.lineCap = "round";
+      for (let i = 6; i < steps.length - 8; i += stream.ditch ? 7 : 3) {
+        const aside = between(random, -5.5, 5.5) * size, length = 3 + Math.floor(random() * 4);
+        g.strokeStyle = `rgba(225,245,250,${between(random, 0.25, 0.6)})`;
+        g.lineWidth = between(random, 0.9, 1.5) * Math.sqrt(size);
+        g.beginPath();
+        for (let k = 0; k < length; k++)
+          g.lineTo(...beside(steps[i + k], aside + Math.sin(k * 1.3) * 0.8 * size));
+        g.stroke();
+      }
+    }
+    g.restore();
+    if (!fewDetails)
+      for (let i = 4; i < steps.length - 4; i++)
+        for (const side of [1, -1]) {
+          const [x, y] = beside(steps[i], side * (waterEdge(i, side) + 1.5)), chance = random();
+          if (gridAt(RM, x, y)) continue;
+          if (chance < 0.16 * size)
+            paintStone(g, x, y, between(random, 1.5, 3.5) * Math.sqrt(size), look2, random);
+          else if (chance > 0.84) paintReeds(g, x, y, look2, random);
+        }
+    for (const crossing of stream.br)
+      if (stream.ditch) dot(g, crossing[0], crossing[1], 7, cssColor(mud));
+      else paintFootbridge(g, crossing, steps);
+  }
+  function paintStone(g, x, y, radius, look2, random) {
+    const color = mixC(pick(random, ["#8f8d84", "#a9a598"]), SNOW, 0.6 * look2.snow);
+    g.fillStyle = cssColor(darker(color, 0.5));
+    g.beginPath();
+    g.ellipse(x, y + 1.1, radius * 1.2, radius * 0.9, 0, 0, 7);
+    g.fill();
+    g.fillStyle = cssColor(color);
+    g.beginPath();
+    g.ellipse(x, y, radius * 1.2, radius * 0.8, 0, 0, 7);
+    g.fill();
+  }
+  function paintReeds(g, x, y, look2, random) {
+    const color = mixC(mixC(look2.g0, "#6d8a3a", 0.5), "#a8925a", 0.5 - 0.5 * look2.den);
+    const reeds = tuftsIn(
+      g,
+      [darker(color, 0.3), color].map((c) => cssColor(c)),
+      random
+    );
+    for (const i of [0, 1])
+      reeds.add(x + between(random, -2.5, 2.5), y + 2, between(random, 7, 11), i);
+    reeds.draw();
+  }
+  function paintFootbridge(g, [x, y], steps) {
+    let nearest = steps[0], distance = Infinity;
+    for (const step2 of steps) {
+      const d = Math.hypot(step2.x - x, step2.y - y);
+      if (d < distance) {
+        distance = d;
+        nearest = step2;
+      }
+    }
+    const angle = Math.atan2(nearest.uy, nearest.ux) + Math.PI / 2;
+    g.save();
+    g.translate(x, y + 4);
+    g.rotate(angle);
+    g.fillStyle = "rgba(8,16,24,.38)";
+    g.fillRect(-18, -8, 36, 16);
+    g.restore();
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.fillStyle = "#6d5236";
+    g.fillRect(-19, -9, 38, 18);
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = ["#a98862", "#9b7b55", "#b3926b"][i % 3];
+      g.fillRect(-18.6 + i * 4.75, -8, 4, 16);
+    }
+    for (const rail of [-10, 7.4]) {
+      g.fillStyle = "#7d6040";
+      g.fillRect(-20, rail, 40, 2.6);
+      g.fillStyle = "#c9a97f";
+      g.fillRect(-20, rail, 40, 1);
+    }
+    g.restore();
+  }
+  function paintPond(g, tileIndex, pond, look2, fewDetails) {
+    const random = partRandom(tileIndex, 9), mud = mixC(mixC("#7c6b48", look2.g0, 0.3), SNOW, 0.5 * look2.snow), oval = (grow, down, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(pond.cx, pond.cy + down, pond.rx + grow, pond.ry + grow, 0, 0, 7);
+      g.fill();
+    };
+    oval(8, 0, cssColor(mixC(mud, look2.g1, 0.55), 0.75));
+    oval(4.5, 0, cssColor(mud));
+    oval(0, 0, DEEP_WATER);
+    g.save();
+    g.clip();
+    oval(0, 4, WATER);
+    g.fillStyle = SHALLOW_WATER;
+    g.beginPath();
+    g.ellipse(pond.cx, pond.cy + 3, pond.rx * 0.6, pond.ry * 0.55, 0, 0, 7);
+    g.fill();
+    g.lineCap = "round";
+    g.lineWidth = 1.1;
+    for (let i = 0; i < pond.rx * pond.ry / 130; i++) {
+      const x = pond.cx + between(random, -0.75, 0.75) * pond.rx, y = pond.cy + between(random, -0.7, 0.8) * pond.ry, width = between(random, 4, 11);
+      g.strokeStyle = `rgba(225,245,250,${between(random, 0.2, 0.5)})`;
+      g.beginPath();
+      g.moveTo(x - width, y);
+      g.quadraticCurveTo(x, y - 1.6, x + width, y);
+      g.stroke();
+    }
+    g.restore();
+    if (fewDetails) return;
+    const spots = Math.round((pond.rx + pond.ry) / 2.6);
+    for (let i = 0; i < spots; i++) {
+      const angle = between(random, 0, 2 * Math.PI), x = pond.cx + Math.cos(angle) * (pond.rx + 2), y = pond.cy + Math.sin(angle) * (pond.ry + 2);
+      if (random() < 0.35) paintStone(g, x, y, between(random, 1.5, 3.5), look2, random);
+      else paintReeds(g, x, y, look2, random);
+    }
+  }
+  var ROAD_LOOKS = {
+    lane: { order: 0, color: "#a69b80", edge: "#8a7f66", dirt: true },
+    alley: { order: 1, color: "#7d776c", edge: "#a39c8d", cobbles: true },
+    street: { order: 2, color: "#4a4e52", edge: "#b3b1a8" },
+    access: { order: 3, color: "#474b4e", edge: "#9d9c95" },
+    main: { order: 4, color: "#43474b", edge: "#b3b1a8", lines: true }
+  };
+  function paintLandRoads(g, look2, fewDetails) {
+    const GAP = 5, roads = ROADS.map((road, roadIndex) => {
+      const points = bend(road.pts);
+      return {
+        ...ROAD_LOOKS[road.k] || ROAD_LOOKS.main,
+        points,
+        steps: stepsAlong(points, GAP),
+        width: road.w || RW,
+        turnarounds: road.cds || [],
+        // a cul-de-sac has a round end
+        random: partRandom(roadIndex, 80),
+        roadIndex
+      };
+    }).sort((a, b) => a.order - b.order), verge = cssColor(mixC(mixC("#8a7d5e", look2.g0, 0.45), SNOW, 0.5 * look2.snow), 0.8), line = (road, width, color, { down = 0, dash = [] } = {}) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.lineCap = "butt";
+      g.lineJoin = "round";
+      g.setLineDash(dash);
+      g.beginPath();
+      for (const [x, y] of road.points) g.lineTo(x, y + down);
+      g.stroke();
+      g.setLineDash([]);
+      if (!dash.length)
+        for (const [x, y] of road.turnarounds)
+          dot(g, x, y + down, road.width * 0.9 + (width - road.width) / 2, color);
+    };
+    for (const road of roads) {
+      const { width, steps } = road, sides = { 1: waves(P.seed + 5 + road.roadIndex), "-1": waves(P.seed + 6 + road.roadIndex) }, paved = steps.map(({ x, y }) => LY[tileOf(x, y)]?.kind === "city");
+      band(
+        g,
+        steps,
+        (i, side) => paved[i] ? 0 : width / 2 + 5.5 + sides[side](i * GAP) * 2.2,
+        verge
+      );
+      if (road.dirt) continue;
+      line(road, width + 4, cssColor(darker(road.edge, 0.4)), { down: 1.6 });
+      line(road, width + 4, road.edge);
+      line(road, width, cssColor(darker(road.color, 0.35)));
+    }
+    for (const road of roads) {
+      line(road, road.dirt ? road.width : road.width - 2, road.color, { down: 0.8 });
+      paintRoadSurface(g, road, fewDetails);
+    }
+    for (const road of roads)
+      if (road.lines) {
+        for (const side of [-1, 1])
+          sideLine(g, road.steps, side * (road.width / 2 - 4.5), 1.1, "rgba(235,235,225,.5)");
+        line(road, 2.2, "#dcc466", { dash: [18, 16] });
+      }
+  }
+  function paintRoadSurface(g, { steps, width, color, dirt, cobbles, random }, fewDetails) {
+    g.lineCap = "butt";
+    if (!cobbles)
+      for (const side of [-1, 1])
+        sideLine(
+          g,
+          steps,
+          side * 0.27 * width,
+          0.2 * width,
+          dirt ? "rgba(95,82,58,.28)" : "rgba(255,255,255,.045)"
+        );
+    if (fewDetails) return;
+    const inner = width / 2 - 2;
+    if (cobbles) {
+      g.fillStyle = cssColor(lighter(color, 0.14), 0.55);
+      for (const step2 of steps)
+        for (let aside = -inner + 2; aside < inner; aside += 4.5) {
+          const [x, y] = beside(step2, aside + between(random, -0.7, 0.7));
+          g.beginPath();
+          g.ellipse(x, y, 1.9, 1.6, 0, 0, 7);
+          g.fill();
+        }
+      return;
+    }
+    for (const speckColor of ["rgba(255,255,255,.10)", "rgba(0,0,0,.16)"]) {
+      g.fillStyle = speckColor;
+      g.beginPath();
+      for (let i = 0; i < steps.length * 6; i++) {
+        const step2 = pick(random, steps), [x, y] = beside(step2, between(random, -inner, inner)), onward = between(random, 0, 5);
+        g.rect(x + step2.ux * onward, y + step2.uy * onward, 1.3, 1.3);
+      }
+      g.fill();
+    }
+    if (dirt) return;
+    g.strokeStyle = "rgba(15,17,20,.5)";
+    g.lineWidth = 0.9;
+    for (let i = 25; i < steps.length - 12; i += Math.round(between(random, 30, 80))) {
+      let aside = (random() < 0.5 ? -1 : 1) * width * 0.25;
+      g.beginPath();
+      for (let k = 0; k < 7; k++) {
+        g.lineTo(...beside(steps[i + k], aside));
+        aside += between(random, -3, 3);
+      }
+      g.stroke();
+    }
+  }
+
   // colony:ui/paint.js
   function paintGround(g, tileIndex, fewDetails) {
-    const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex], random = mulberry(tileIndex * 31 + P.seed * 7 + 1), seasonNow = seasonLook();
+    const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex], random = mulberry(tileIndex * 31 + P.seed * 7 + 1), seasonNow = seasonLook(), look2 = landLook();
     g.save();
     g.translate(originX, originY);
     g.beginPath();
@@ -13295,59 +14088,19 @@ canvas.line-chart {
         g.fillStyle = random() < 0.5 ? "rgba(255,245,225,.10)" : "rgba(40,30,20,.12)";
         g.fillRect(random() * TW, random() * TH, 4 + random() * 6, 3 + random() * 4);
       }
-    } else {
-      const grassGradient = g.createLinearGradient(0, 0, 0, TH);
-      grassGradient.addColorStop(0, seasonNow ? cssColor(seasonNow.g0) : "#3f6a37");
-      grassGradient.addColorStop(1, seasonNow ? cssColor(seasonNow.g1) : "#35592f");
-      g.fillStyle = grassGradient;
-      g.fillRect(0, 0, TW, TH);
-      const speckleLight = seasonNow ? cssColor(seasonNow.sand ? "#6f7a45" : seasonNow.sp1, 0.35) : "rgba(80,120,60,.35)", speckleDark = seasonNow ? cssColor(seasonNow.sand ? "#8a7a5a" : seasonNow.sp2, 0.35) : "rgba(30,55,28,.35)";
-      for (let i = 0, n = fewDetails ? 220 : 900; i < n; i++) {
-        g.fillStyle = random() < 0.5 ? speckleLight : speckleDark;
-        g.beginPath();
-        g.ellipse(
-          random() * TW,
-          random() * TH,
-          2 + random() * 9,
-          1 + random() * 4,
-          random() * 3,
-          0,
-          7
-        );
-        g.fill();
-      }
-    }
-    for (const q of layout.lawns || []) {
-      if (q.k === "pasture") {
-        g.fillStyle = seasonNow ? cssColor(seasonNow.pasture) : "#4a7a3a";
-        g.fillRect(q.x, q.y, q.w, q.h);
-        g.strokeStyle = "rgba(0,0,0,.08)";
-        g.lineWidth = 1;
-        for (let i = 0; i < q.w * q.h / 2500; i++) {
-          const x = q.x + random() * q.w, y = q.y + random() * q.h;
-          g.beginPath();
-          g.arc(x, y, 2, 0, 7);
-          g.stroke();
-        }
-      } else {
-        g.fillStyle = seasonNow ? cssColor(seasonNow.lawn) : "#5f9a48";
-        g.fillRect(q.x, q.y, q.w, q.h);
-        g.fillStyle = "rgba(255,255,255,.05)";
-        const horizontal = q.w > q.h;
-        for (let k = 0; k < (horizontal ? q.h : q.w); k += 16)
-          if (k / 16 % 2 < 1)
-            horizontal ? g.fillRect(q.x, q.y + k, q.w, 8) : g.fillRect(q.x + k, q.y, 8, q.h);
-      }
-    }
-    for (const d of layout.drives || []) {
-      g.lineCap = "round";
-      g.strokeStyle = layout.kind === "farm" ? "#a59a7c" : "#5d6064";
-      g.lineWidth = layout.kind === "farm" ? 11 : 14;
-      g.beginPath();
-      g.moveTo(...d[0]);
-      g.lineTo(...d[1]);
-      g.stroke();
-    }
+    } else paintGrass(g, tileIndex, look2, fewDetails);
+    const lawns = layout.lawns || [];
+    for (const pasture of lawns.filter((q) => q.k === "pasture"))
+      paintPasture(g, tileIndex, pasture, look2, fewDetails);
+    paintLawns(
+      g,
+      tileIndex,
+      lawns.filter((q) => q.k !== "pasture"),
+      look2,
+      fewDetails
+    );
+    for (const driveway of layout.drives || [])
+      paintDriveway(g, tileIndex, driveway, layout.kind === "farm");
     for (const q of layout.lots || []) {
       if (q.k === "square") {
         g.fillStyle = "#c3b69b";
@@ -13387,27 +14140,8 @@ canvas.line-chart {
       }
       g.stroke();
     }
-    for (const [meadowIndex, meadow] of layout.meadows.entries()) {
-      const flowerRandom = mulberry(tileIndex * 31 + P.seed * 7 + 1009 * (meadowIndex + 1));
-      g.fillStyle = seasonNow ? cssColor(seasonNow.meadow) : "#5a8a3e";
-      g.beginPath();
-      if (meadow.rect) g.rect(meadow.x, meadow.y, meadow.w, meadow.h);
-      else g.ellipse(meadow.cx, meadow.cy, meadow.rx, meadow.ry, 0, 0, 7);
-      g.fill();
-      g.save();
-      g.clip();
-      g.globalAlpha = 0.55;
-      const x0 = meadow.rect ? meadow.x : meadow.cx - meadow.rx, y0 = meadow.rect ? meadow.y : meadow.cy - meadow.ry, w2 = meadow.rect ? meadow.w : 2 * meadow.rx, h = meadow.rect ? meadow.h : 2 * meadow.ry;
-      for (let i = 0, n = Math.round(
-        (fewDetails ? 60 : Math.round(w2 * h / 300)) * (seasonNow ? seasonNow.flw : 1)
-      ); i < n; i++) {
-        g.fillStyle = ["#f3e9a0", "#ffffff", "#d9a7e6", "#7fae58"][Math.floor(flowerRandom() * 4)];
-        g.beginPath();
-        g.arc(x0 + flowerRandom() * w2, y0 + flowerRandom() * h, 1 + flowerRandom() * 1.6, 0, 7);
-        g.fill();
-      }
-      g.restore();
-    }
+    for (const [meadowIndex, meadow] of layout.meadows.entries())
+      paintMeadow(g, tileIndex, meadowIndex, meadow, look2, fewDetails);
     if (seasonNow && seasonNow.snow > 0) {
       g.fillStyle = `rgba(242,246,250,${(layout.kind === "city" ? 0.55 : 0.88) * seasonNow.snow})`;
       g.fillRect(0, 0, TW, TH);
@@ -13442,63 +14176,10 @@ canvas.line-chart {
         }
       }
     }
-    if (layout.pond) {
-      const p = layout.pond;
-      g.fillStyle = "#5c6b3a";
-      g.beginPath();
-      g.ellipse(p.cx, p.cy, p.rx + 7, p.ry + 7, 0, 0, 7);
-      g.fill();
-      const pondGradient = g.createRadialGradient(
-        p.cx - p.rx * 0.3,
-        p.cy - p.ry * 0.3,
-        4,
-        p.cx,
-        p.cy,
-        Math.max(p.rx, p.ry)
-      );
-      pondGradient.addColorStop(0, "#5fa3c7");
-      pondGradient.addColorStop(1, "#2d5f86");
-      g.fillStyle = pondGradient;
-      g.beginPath();
-      g.ellipse(p.cx, p.cy, p.rx, p.ry, 0, 0, 7);
-      g.fill();
-      g.strokeStyle = "rgba(255,255,255,.35)";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.ellipse(p.cx - p.rx * 0.2, p.cy - p.ry * 0.25, p.rx * 0.4, p.ry * 0.18, 0, 3.6, 5.6);
-      g.stroke();
-      g.strokeStyle = "#7d8a45";
-      g.lineWidth = 2;
-      for (let i = 0; i < 14; i++) {
-        const a = random() * 6.28, x = p.cx + Math.cos(a) * (p.rx + 3), y = p.cy + Math.sin(a) * (p.ry + 3);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + (random() - 0.5) * 4, y - 8 - random() * 6);
-        g.stroke();
-      }
-    }
+    if (layout.pond) paintPond(g, tileIndex, layout.pond, look2, fewDetails);
     if (layout.crop) {
-      const c = layout.crop, harvested = S && S.harvested, cropColor = seasonNow ? mixC(seasonNow.crop, "#f2f6fa", 0.85 * seasonNow.snow) : null;
-      g.fillStyle = cropColor ? cssColor(cropColor) : harvested ? "#a39a74" : "#b9a24f";
-      g.fillRect(c.x, c.y, c.w, c.h);
-      g.strokeStyle = cropColor ? cssColor(mixC(cropColor, [0, 0, 0], 0.22)) : harvested ? "#8a8263" : "#8f7b33";
-      g.lineWidth = 3;
-      g.beginPath();
-      if (c.ang) {
-        for (let x = c.x + 6; x < c.x + c.w; x += 11) {
-          g.moveTo(x, c.y + 3);
-          g.lineTo(x, c.y + c.h - 3);
-        }
-      } else {
-        for (let y = c.y + 6; y < c.y + c.h; y += 11) {
-          g.moveTo(c.x + 3, y);
-          g.lineTo(c.x + c.w - 3, y);
-        }
-      }
-      g.stroke();
-      g.strokeStyle = "rgba(0,0,0,.25)";
-      g.lineWidth = 2;
-      g.strokeRect(c.x, c.y, c.w, c.h);
+      const harvested = S && S.harvested, soil = seasonNow ? mixC(seasonNow.crop, "#f2f6fa", 0.85 * seasonNow.snow) : harvested ? "#a39a74" : "#b9a24f";
+      paintGrain(g, tileIndex, layout.crop, soil, look2, fewDetails);
     }
     for (const h of layout.walls) {
       if (h.k === "fence" || h.k === "chain") {
@@ -13628,100 +14309,8 @@ canvas.line-chart {
       g.restore();
       return;
     }
-    g.fillStyle = seasonNow ? cssColor(seasonNow.floor) : "#1f3a24";
-    g.beginPath();
-    g.ellipse(w.cx, w.cy, w.rx, w.ry, 0, 0, 7);
-    g.fill();
-    for (let i = 0; i < 70; i++) {
-      const a = random() * 6.28, q = Math.sqrt(random()) * 0.95, x = w.cx + Math.cos(a) * w.rx * q, y = w.cy + Math.sin(a) * w.ry * q, s = 14 + random() * 18, u = random(), v = random();
-      drawTree(g, x, y, s, u, v, treeLook(seasonNow, u, v), seasonNow && v < seasonNow.L.ever);
-    }
+    paintWoodsFloor(g, tileIndex, w, look2, fewDetails);
     g.restore();
-  }
-  function paintStreams(g) {
-    for (const stream of STREAMS)
-      (() => {
-        const strokeAlong = (w, col) => {
-          g.strokeStyle = col;
-          g.lineWidth = w;
-          g.lineCap = "round";
-          g.lineJoin = "round";
-          g.beginPath();
-          stream.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-          g.stroke();
-        };
-        if (stream.ditch) {
-          strokeAlong(15, "#5c6b3a");
-          strokeAlong(8, "#3d6b78");
-          g.fillStyle = "#5c6b3a";
-          for (const b of stream.br) {
-            g.beginPath();
-            g.arc(b[0], b[1], 7, 0, 7);
-            g.fill();
-          }
-          return;
-        }
-        strokeAlong(22, "#5c6b3a");
-        strokeAlong(15, "#336f93");
-        strokeAlong(5, "rgba(140,200,230,.45)");
-        for (let j = 0; j < stream.br.length; j++) {
-          const p = stream.br[j], k = stream.pts.findIndex((q2) => q2 === p), q = stream.pts[Math.max(0, k - 1)], a = Math.atan2(p[1] - q[1], p[0] - q[0]) + Math.PI / 2;
-          g.save();
-          g.translate(p[0], p[1]);
-          g.rotate(a);
-          g.fillStyle = "rgba(0,0,0,.3)";
-          g.fillRect(-15, -6, 32, 15);
-          g.fillStyle = "#9b7b55";
-          g.fillRect(-17, -8, 34, 16);
-          g.strokeStyle = "#6d5236";
-          g.lineWidth = 1.5;
-          for (let i = -13; i < 17; i += 6) {
-            g.beginPath();
-            g.moveTo(i, -8);
-            g.lineTo(i, 8);
-            g.stroke();
-          }
-          g.restore();
-        }
-      })();
-  }
-  function paintRoads(g) {
-    const line = (points, w, color, dash) => {
-      g.strokeStyle = color;
-      g.lineWidth = w;
-      g.setLineDash(dash || []);
-      g.lineCap = "butt";
-      g.lineJoin = "round";
-      g.beginPath();
-      points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-      g.stroke();
-    };
-    const ROAD_DRAW_ORDER = { lane: 0, alley: 1, street: 2, access: 3, main: 4 }, roadsInOrder = [...ROADS].sort(
-      (a, b) => (ROAD_DRAW_ORDER[a.k] ?? 4) - (ROAD_DRAW_ORDER[b.k] ?? 4)
-    );
-    const bulb = (r, rad, color) => {
-      g.fillStyle = color;
-      for (const p of r.cds || []) {
-        g.beginPath();
-        g.arc(p[0], p[1], rad, 0, 7);
-        g.fill();
-      }
-    };
-    for (const r of roadsInOrder) {
-      const w = r.w || RW;
-      line(r.pts, w + 8, "rgba(0,0,0,.25)");
-      bulb(r, w * 0.9 + 4, "rgba(0,0,0,.25)");
-      const edgeColor = r.k === "lane" ? "#7d7462" : r.k === "alley" ? "#6a645a" : "#4a4f54";
-      line(r.pts, w + 4, edgeColor);
-      bulb(r, w * 0.9 + 2, edgeColor);
-    }
-    for (const r of roadsInOrder) {
-      const w = r.w || RW, c = r.k === "lane" ? "#a69b80" : r.k === "alley" ? "#7d776c" : r.k === "street" ? "#3a3e42" : "#2e3236";
-      line(r.pts, w - 2, c);
-      bulb(r, w * 0.9 - 1, c);
-    }
-    for (const r of roadsInOrder) if (!r.k || r.k === "main") line(r.pts, 3, "#e8d36a", [24, 22]);
-    g.setLineDash([]);
   }
   function paintStructures(g, tileIndex, fewDetails) {
     const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
@@ -13787,34 +14376,14 @@ canvas.line-chart {
         g.stroke();
       }
     }
-    {
-      const seasonNow = seasonLook();
-      for (const [x, y] of layout.trees) {
-        if (!seasonNow) {
-          g.fillStyle = "#2f6234";
-          g.beginPath();
-          g.arc(x, y, 17, 0, 7);
-          g.fill();
-          g.fillStyle = "rgba(140,190,110,.35)";
-          g.beginPath();
-          g.arc(x - 5, y - 5, 8, 0, 7);
-          g.fill();
-          continue;
-        }
-        const { u, v } = treeNumbers(x, y);
-        drawTree(
-          g,
-          x,
-          y,
-          17,
-          u,
-          v,
-          treeLook(seasonNow, u, v),
-          v < seasonNow.L.ever,
-          false
-          // its shadow moves
-        );
-      }
+    const look2 = landLook();
+    for (const [x, y] of layout.trees) {
+      const { u, v } = treeNumbers(x, y);
+      drawTree(g, x, y - SINGLE_TREE.up, SINGLE_TREE.size, u, v, treeLook(look2, u, v), {
+        ownShadow: false,
+        // it moves (drawShadows)
+        fewDetails
+      });
     }
     g.fillStyle = "#c9b48d";
     g.fillRect(houseX + 20, houseY + 42, 26, 8);
@@ -13955,8 +14524,11 @@ canvas.line-chart {
     g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
     const fewDetails = scale < 0.45;
     for (let tileIndex = 0; tileIndex < K * K; tileIndex++) paintGround(g, tileIndex, fewDetails);
-    paintStreams(g);
-    if (P.road) paintRoads(g);
+    const look2 = landLook();
+    STREAMS.forEach((stream, i) => paintStream(g, stream, i, look2, fewDetails));
+    if (P.road) paintLandRoads(g, look2, fewDetails);
+    for (let tileIndex = 0; tileIndex < K * K; tileIndex++)
+      paintWoodsTrees(g, tileIndex, look2, fewDetails);
     for (let tileIndex = 0; tileIndex < K * K; tileIndex++) paintStructures(g, tileIndex, fewDetails);
     return canvas;
   }
@@ -14020,57 +14592,57 @@ canvas.line-chart {
     // long
   ];
   function makeCatLook(random, coat) {
-    const pick = (list) => list[Math.floor(random() * list.length)], between = (low, high) => low + random() * (high - low), head = pick(HEAD_KINDS.flatMap((kind) => Array(kind.share).fill(kind))), cheek = head.cheek + between(-1.5, 1.5), size = between(0.86, 1.2);
+    const pick2 = (list) => list[Math.floor(random() * list.length)], between2 = (low, high) => low + random() * (high - low), head = pick2(HEAD_KINDS.flatMap((kind) => Array(kind.share).fill(kind))), cheek = head.cheek + between2(-1.5, 1.5), size = between2(0.86, 1.2);
     return {
       head: {
-        top: head.top + between(-1.5, 1.5),
+        top: head.top + between2(-1.5, 1.5),
         cheek,
-        jaw: head.jaw + between(-2, 2),
-        chin: head.chin + between(-2, 2),
-        tall: head.tall + between(-0.035, 0.035)
+        jaw: head.jaw + between2(-2, 2),
+        chin: head.chin + between2(-2, 2),
+        tall: head.tall + between2(-0.035, 0.035)
       },
       ears: {
-        height: between(11, 22),
+        height: between2(11, 22),
         // above the head
-        inner: between(6, 13),
+        inner: between2(6, 13),
         // from the middle to where they start
-        out: between(23, 38),
+        out: between2(23, 38),
         // from the middle to the tip
-        round: between(1.5, 7)
+        round: between2(1.5, 7)
       },
       eye: {
-        color: coat.white === 2 && random() < 0.2 ? BLUE_EYES : pick(EYE_COLORS),
+        color: coat.white === 2 && random() < 0.2 ? BLUE_EYES : pick2(EYE_COLORS),
         size,
-        open: between(0.78, 1.18),
+        open: between2(0.78, 1.18),
         // from narrow to round
-        tilt: between(-1, 15),
-        pupil: between(1.7, 5),
+        tilt: between2(-1, 15),
+        pupil: between2(1.7, 5),
         sleepy: random() < 0.25,
-        apart: clamp(cheek * between(0.4, 0.5), size * 8.5 + 3.5, 19),
-        y: between(50.5, 57)
+        apart: clamp(cheek * between2(0.4, 0.5), size * 8.5 + 3.5, 19),
+        y: between2(50.5, 57)
       },
       nose: {
-        color: pick(["#d9807a", "#c56a68", coat.white ? "#e79a94" : "#4a3338"]),
-        wide: between(0.75, 1.4),
-        y: between(64, 69.5),
-        muzzle: between(0.8, 1.35)
+        color: pick2(["#d9807a", "#c56a68", coat.white ? "#e79a94" : "#4a3338"]),
+        wide: between2(0.75, 1.4),
+        y: between2(64, 69.5),
+        muzzle: between2(0.8, 1.35)
       },
       marks: Math.floor(random() * 12),
       flip: random() < 0.5,
       shift: {
-        x: between(-6, 6),
-        y: between(-4, 5),
-        size: between(0.82, 1.22),
-        turn: between(-0.24, 0.24)
+        x: between2(-6, 6),
+        y: between2(-4, 5),
+        size: between2(0.82, 1.22),
+        turn: between2(-0.24, 0.24)
       },
-      fluffy: random() < 0.3 ? between(0.4, 1) : 0,
+      fluffy: random() < 0.3 ? between2(0.4, 1) : 0,
       // The width varies less, since a narrow cat should mean a thin one.
       body: {
-        long: between(0.88, 1.16),
-        wide: between(0.93, 1.1),
-        tail: random() < 0.03 ? 0.3 : between(0.75, 1.2),
+        long: between2(0.88, 1.16),
+        wide: between2(0.93, 1.1),
+        tail: random() < 0.03 ? 0.3 : between2(0.75, 1.2),
         // a few have a short stump
-        curl: between(0.3, 1.5)
+        curl: between2(0.3, 1.5)
       }
     };
   }
@@ -14276,14 +14848,14 @@ canvas.line-chart {
       [50 + 5 + chin * 0.5, 56 + tall * 0.98],
       [50, 56 + tall * 1.14]
     ]), earsAbove = [-1, 1].map((side) => {
-      const x = (v) => 50 + side * v, rear = [x(cheek * 0.5), crown + tall * 0.22], ahead = [x(cheek * 0.88), crown + tall * 1.08], tip = [x(cheek * 0.88 + look2.ears.height * 0.98), crown + tall * 0.92], between = (from, to, part) => from.map((v, axis) => v + (to[axis] - v) * part).join(" "), cut = state.neutered && side > 0 ? 0.24 : 0.06;
+      const x = (v) => 50 + side * v, rear = [x(cheek * 0.5), crown + tall * 0.22], ahead = [x(cheek * 0.88), crown + tall * 1.08], tip = [x(cheek * 0.88 + look2.ears.height * 0.98), crown + tall * 0.92], between2 = (from, to, part) => from.map((v, axis) => v + (to[axis] - v) * part).join(" "), cut = state.neutered && side > 0 ? 0.24 : 0.06;
       return {
         color: ears.find(({ d }) => side * (parseFloat(d.slice(1)) - 50) > 0)?.fill ?? coat.base,
         outer: new Path2D(
-          `M${rear.join(" ")}${side < 0 ? nicked(rear, tip, ahead, nicks) : ""}L${between(tip, rear, cut)}L${between(tip, ahead, cut)}L${ahead.join(" ")}z`
+          `M${rear.join(" ")}${side < 0 ? nicked(rear, tip, ahead, nicks) : ""}L${between2(tip, rear, cut)}L${between2(tip, ahead, cut)}L${ahead.join(" ")}z`
         ),
         inner: new Path2D(
-          `M${between(ahead, rear, 0.14)}L${between(tip, ahead, cut + 0.16)}L${between(ahead, rear, 0.5)}z`
+          `M${between2(ahead, rear, 0.14)}L${between2(tip, ahead, cut + 0.16)}L${between2(ahead, rear, 0.5)}z`
         )
       };
     }), paths = { key, head: new Path2D(above), ears: earsAbove, ruff: ruff.map(withPath), marks: marks.map(withPath) };
@@ -16516,12 +17088,12 @@ canvas.line-chart {
     const daily = S.daily;
     if (daily.length > 1) {
       const most = Math.max(1, ...daily.map((row) => row.cats));
-      const bands = [...biggestLines, "other"], countIn = (row, band) => band === "other" ? row.cats - biggestLines.reduce((sum2, lineId) => sum2 + (row.lines[lineId] || 0), 0) : row.lines[band] || 0;
+      const bands = [...biggestLines, "other"], countIn = (row, band2) => band2 === "other" ? row.cats - biggestLines.reduce((sum2, lineId) => sum2 + (row.lines[lineId] || 0), 0) : row.lines[band2] || 0;
       let below = daily.map(() => 0);
-      for (const band of bands) {
-        const above = daily.map((row, i) => below[i] + countIn(row, band));
-        ctx.fillStyle = band === "other" ? "rgba(255,255,255,.14)" : lineColor.get(band);
-        ctx.globalAlpha = band === "other" ? 1 : 0.85;
+      for (const band2 of bands) {
+        const above = daily.map((row, i) => below[i] + countIn(row, band2));
+        ctx.fillStyle = band2 === "other" ? "rgba(255,255,255,.14)" : lineColor.get(band2);
+        ctx.globalAlpha = band2 === "other" ? 1 : 0.85;
         ctx.beginPath();
         daily.forEach((row, i) => {
           const x = i / (daily.length - 1) * width, y = height - above[i] / most * (height - 6);

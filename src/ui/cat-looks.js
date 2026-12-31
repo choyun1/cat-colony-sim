@@ -1,4 +1,4 @@
-//# Drawing, part 4: how each cat looks: its portrait for the panels, and the same
+//# Drawing, part 6: how each cat looks: its portrait for the panels, and the same
 //# cat from above for the map.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file

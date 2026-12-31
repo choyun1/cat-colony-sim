@@ -1,4 +1,4 @@
-//# Drawing, part 5: markers, overlays, speech bubbles, fight clouds,
+//# Drawing, part 7: markers, overlays, speech bubbles, fight clouds,
 //# and draw().
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file

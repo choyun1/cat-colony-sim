@@ -27,7 +27,8 @@
 //    state hashes (tools/lib/fingerprint.js). They must be equal: drawing
 //    must never change the simulation. Also checks that a cat resting where a
 //    shed's front wall is drawn is moved up onto the roof while the map is
-//    drawn, and that shadows and lit windows change with the time of day.
+//    drawn, that shadows and lit windows change with the time of day, and
+//    that no shadow falls on the crown of a single tree.
 // 6. Dashboard sum, tick by tick: steps one map for 20 to 60 days with many
 //    abandoned pets and immigrants, and after every tick that changes who
 //    is on the map checks the sum from step 4 again. Fails too if the run
@@ -211,7 +212,7 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   const result = await testPage.evaluate(() => {
     const colony = window.__colony, canvas = document.getElementById('map');
     colony.pauseUi();
-    Object.assign(colony.P, { land: 'Suburban edge', seed: 1002, rix: 0, k: 1 });
+    Object.assign(colony.P, { land: 'Suburban edge', seed: 1002, rix: 0, k: 1, season0: 'Summer' });
     colony.reset(); colony.resize();
     const shed = colony.map.LY[0].sheds.find((s) => s.k === 'shed'), cat = colony.S.cats[0],
       foot = shed.y + shed.h - 2, heights = [];
@@ -230,8 +231,11 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
       brightness = (x, y) => pixel(x, y).reduce((sum, value) => sum + value, 0);
     // 6 px left and right of the caretaker's house, near its front
     const sides = () => [brightness(house[0] - 76, house[1] + 36), brightness(house[0] + 76, house[1] + 36)];
-    at(0.02); const morning = sides();
-    at(0.36); const evening = sides();
+    // (in summer, when every tree has leaves) the crown of each single tree: no shadow may fall on it, its own least of all
+    const crowns = () => colony.map.LY[0].trees.map(([x, y]) => brightness(x, y - 12));
+    at(0.02); const morning = sides(), crownsMorning = crowns();
+    at(0.36); const evening = sides(), crownsEvening = crowns();
+    seen.crownsInTheSun = crownsMorning.every((value, i) => Math.abs(value - crownsEvening[i]) < 12);
     seen.shadowMoves = morning[0] < evening[0] - 20 && evening[1] < morning[1] - 20;
     at(0.8); // the leftmost window of the caretaker's house, which is always lit
     const [red, , blue] = pixel(house[0] - 57, house[1] + 32);

@@ -1,4 +1,4 @@
-//# Drawing, part 3: painting the ground, streams, roads, and buildings into
+//# Drawing, part 5: painting the ground, streams, roads, and buildings into
 //# the background; resizing.
 //#
 //# Drawing code uses short names in the usual canvas way: g is the canvas
@@ -28,12 +28,26 @@ import {
   seasonLook,
   treeLook,
   treeNumbers,
-  drawTree,
+  landLook,
 } from './looks.js';
+import { SINGLE_TREE, drawTree } from './trees.js';
+import {
+  paintGrass,
+  paintLawns,
+  paintPasture,
+  paintDriveway,
+  paintMeadow,
+  paintGrain,
+  paintPond,
+  paintWoodsFloor,
+  paintWoodsTrees,
+  paintStream,
+  paintLandRoads,
+} from './land.js';
 import { buildingsOn, paintBuilding, forgetShadows } from './buildings.js';
 
-// Paints one tile's ground: the base (paving in the old city, grass with
-// speckles elsewhere), lawns and pastures, driveways, lots and squares,
+// Paints one tile's ground: the base (paving in the old city, grass
+// elsewhere), lawns and pastures, driveways, lots and squares,
 // meadows with flowers, snow, hedges, the pond, the crop field, fences and
 // walls, piles (pallets in the industrial landscape, brush elsewhere), and
 // the woods (a park with a fountain in the old city). layout is the tile's
@@ -46,7 +60,8 @@ function paintGround(g, tileIndex, fewDetails) {
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex],
     random = mulberry(tileIndex * 31 + P.seed * 7 + 1),
-    seasonNow = seasonLook();
+    seasonNow = seasonLook(),
+    look = landLook();
   g.save();
   g.translate(originX, originY);
   g.beginPath();
@@ -59,67 +74,19 @@ function paintGround(g, tileIndex, fewDetails) {
       g.fillStyle = random() < 0.5 ? 'rgba(255,245,225,.10)' : 'rgba(40,30,20,.12)';
       g.fillRect(random() * TW, random() * TH, 4 + random() * 6, 3 + random() * 4);
     }
-  } else {
-    const grassGradient = g.createLinearGradient(0, 0, 0, TH);
-    grassGradient.addColorStop(0, seasonNow ? cssColor(seasonNow.g0) : '#3f6a37');
-    grassGradient.addColorStop(1, seasonNow ? cssColor(seasonNow.g1) : '#35592f');
-    g.fillStyle = grassGradient;
-    g.fillRect(0, 0, TW, TH);
-    const speckleLight = seasonNow
-        ? cssColor(seasonNow.sand ? '#6f7a45' : seasonNow.sp1, 0.35)
-        : 'rgba(80,120,60,.35)',
-      speckleDark = seasonNow
-        ? cssColor(seasonNow.sand ? '#8a7a5a' : seasonNow.sp2, 0.35)
-        : 'rgba(30,55,28,.35)';
-    for (let i = 0, n = fewDetails ? 220 : 900; i < n; i++) {
-      g.fillStyle = random() < 0.5 ? speckleLight : speckleDark;
-      g.beginPath();
-      g.ellipse(
-        random() * TW,
-        random() * TH,
-        2 + random() * 9,
-        1 + random() * 4,
-        random() * 3,
-        0,
-        7,
-      );
-      g.fill();
-    }
-  }
-  // lawns (light stripes, as if mowed) and pastures (dotted with tussocks)
-  for (const q of layout.lawns || []) {
-    if (q.k === 'pasture') {
-      g.fillStyle = seasonNow ? cssColor(seasonNow.pasture) : '#4a7a3a';
-      g.fillRect(q.x, q.y, q.w, q.h);
-      g.strokeStyle = 'rgba(0,0,0,.08)';
-      g.lineWidth = 1;
-      for (let i = 0; i < (q.w * q.h) / 2500; i++) {
-        const x = q.x + random() * q.w,
-          y = q.y + random() * q.h;
-        g.beginPath();
-        g.arc(x, y, 2, 0, 7);
-        g.stroke();
-      }
-    } else {
-      g.fillStyle = seasonNow ? cssColor(seasonNow.lawn) : '#5f9a48';
-      g.fillRect(q.x, q.y, q.w, q.h);
-      g.fillStyle = 'rgba(255,255,255,.05)';
-      const horizontal = q.w > q.h;
-      for (let k = 0; k < (horizontal ? q.h : q.w); k += 16)
-        if ((k / 16) % 2 < 1)
-          horizontal ? g.fillRect(q.x, q.y + k, q.w, 8) : g.fillRect(q.x + k, q.y, 8, q.h);
-    }
-  }
-  // driveways: gravel on farms, asphalt elsewhere
-  for (const d of layout.drives || []) {
-    g.lineCap = 'round';
-    g.strokeStyle = layout.kind === 'farm' ? '#a59a7c' : '#5d6064';
-    g.lineWidth = layout.kind === 'farm' ? 11 : 14;
-    g.beginPath();
-    g.moveTo(...d[0]);
-    g.lineTo(...d[1]);
-    g.stroke();
-  }
+  } else paintGrass(g, tileIndex, look, fewDetails);
+  const lawns = layout.lawns || [];
+  for (const pasture of lawns.filter(q => q.k === 'pasture'))
+    paintPasture(g, tileIndex, pasture, look, fewDetails);
+  paintLawns(
+    g,
+    tileIndex,
+    lawns.filter(q => q.k !== 'pasture'),
+    look,
+    fewDetails,
+  );
+  for (const driveway of layout.drives || [])
+    paintDriveway(g, tileIndex, driveway, layout.kind === 'farm');
   // a paved square (a 16 px grid of flagstones) or a parking lot (marked bays)
   for (const q of layout.lots || []) {
     if (q.k === 'square') {
@@ -160,38 +127,8 @@ function paintGround(g, tileIndex, fewDetails) {
     }
     g.stroke();
   }
-  for (const [meadowIndex, meadow] of layout.meadows.entries()) {
-    // Each meadow's flowers have a random sequence of their own: their number
-    // changes through the year, and sharing r would move every hedge leaf and
-    // tree drawn after them.
-    const flowerRandom = mulberry(tileIndex * 31 + P.seed * 7 + 1009 * (meadowIndex + 1));
-    g.fillStyle = seasonNow ? cssColor(seasonNow.meadow) : '#5a8a3e';
-    g.beginPath();
-    if (meadow.rect) g.rect(meadow.x, meadow.y, meadow.w, meadow.h);
-    else g.ellipse(meadow.cx, meadow.cy, meadow.rx, meadow.ry, 0, 0, 7);
-    g.fill();
-    g.save();
-    g.clip();
-    g.globalAlpha = 0.55;
-    const x0 = meadow.rect ? meadow.x : meadow.cx - meadow.rx,
-      y0 = meadow.rect ? meadow.y : meadow.cy - meadow.ry,
-      w = meadow.rect ? meadow.w : 2 * meadow.rx,
-      h = meadow.rect ? meadow.h : 2 * meadow.ry;
-    for (
-      let i = 0,
-        n = Math.round(
-          (fewDetails ? 60 : Math.round((w * h) / 300)) * (seasonNow ? seasonNow.flw : 1),
-        );
-      i < n;
-      i++
-    ) {
-      g.fillStyle = ['#f3e9a0', '#ffffff', '#d9a7e6', '#7fae58'][Math.floor(flowerRandom() * 4)];
-      g.beginPath();
-      g.arc(x0 + flowerRandom() * w, y0 + flowerRandom() * h, 1 + flowerRandom() * 1.6, 0, 7);
-      g.fill();
-    }
-    g.restore();
-  }
+  for (const [meadowIndex, meadow] of layout.meadows.entries())
+    paintMeadow(g, tileIndex, meadowIndex, meadow, look, fewDetails);
   // snow over everything painted so far, thinner on city paving
   if (seasonNow && seasonNow.snow > 0) {
     g.fillStyle = `rgba(242,246,250,${(layout.kind === 'city' ? 0.55 : 0.88) * seasonNow.snow})`;
@@ -235,75 +172,16 @@ function paintGround(g, tileIndex, fewDetails) {
       }
     }
   }
-  // the pond: a muddy rim, water shaded deeper toward one side, a glint, and
-  // 14 reeds around the edge
-  if (layout.pond) {
-    const p = layout.pond;
-    g.fillStyle = '#5c6b3a';
-    g.beginPath();
-    g.ellipse(p.cx, p.cy, p.rx + 7, p.ry + 7, 0, 0, 7);
-    g.fill();
-    const pondGradient = g.createRadialGradient(
-      p.cx - p.rx * 0.3,
-      p.cy - p.ry * 0.3,
-      4,
-      p.cx,
-      p.cy,
-      Math.max(p.rx, p.ry),
-    );
-    pondGradient.addColorStop(0, '#5fa3c7');
-    pondGradient.addColorStop(1, '#2d5f86');
-    g.fillStyle = pondGradient;
-    g.beginPath();
-    g.ellipse(p.cx, p.cy, p.rx, p.ry, 0, 0, 7);
-    g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.35)';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.ellipse(p.cx - p.rx * 0.2, p.cy - p.ry * 0.25, p.rx * 0.4, p.ry * 0.18, 0, 3.6, 5.6);
-    g.stroke();
-    g.strokeStyle = '#7d8a45';
-    g.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const a = random() * 6.28,
-        x = p.cx + Math.cos(a) * (p.rx + 3),
-        y = p.cy + Math.sin(a) * (p.ry + 3);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + (random() - 0.5) * 4, y - 8 - random() * 6);
-      g.stroke();
-    }
-  }
-  // the crop field: rows every 11 px, colored by the season or as stubble
-  // after the harvest
+  if (layout.pond) paintPond(g, tileIndex, layout.pond, look, fewDetails);
+  // the crop field, colored by the season or as stubble after the harvest
   if (layout.crop) {
-    const c = layout.crop,
-      harvested = S && S.harvested,
-      cropColor = seasonNow ? mixC(seasonNow.crop, '#f2f6fa', 0.85 * seasonNow.snow) : null;
-    g.fillStyle = cropColor ? cssColor(cropColor) : harvested ? '#a39a74' : '#b9a24f';
-    g.fillRect(c.x, c.y, c.w, c.h);
-    g.strokeStyle = cropColor
-      ? cssColor(mixC(cropColor, [0, 0, 0], 0.22))
-      : harvested
-        ? '#8a8263'
-        : '#8f7b33';
-    g.lineWidth = 3;
-    g.beginPath();
-    if (c.ang) {
-      for (let x = c.x + 6; x < c.x + c.w; x += 11) {
-        g.moveTo(x, c.y + 3);
-        g.lineTo(x, c.y + c.h - 3);
-      }
-    } else {
-      for (let y = c.y + 6; y < c.y + c.h; y += 11) {
-        g.moveTo(c.x + 3, y);
-        g.lineTo(c.x + c.w - 3, y);
-      }
-    }
-    g.stroke();
-    g.strokeStyle = 'rgba(0,0,0,.25)';
-    g.lineWidth = 2;
-    g.strokeRect(c.x, c.y, c.w, c.h);
+    const harvested = S && S.harvested,
+      soil = seasonNow
+        ? mixC(seasonNow.crop, '#f2f6fa', 0.85 * seasonNow.snow)
+        : harvested
+          ? '#a39a74'
+          : '#b9a24f';
+    paintGrain(g, tileIndex, layout.crop, soil, look, fewDetails);
   }
   // fences (wooden or chain-link, with posts) and stone walls (stones every 7 px)
   for (const h of layout.walls) {
@@ -413,7 +291,7 @@ function paintGround(g, tileIndex, fewDetails) {
       }
     }
   // the woods (w): in the old city a park with a path and a fountain; elsewhere
-  // a woodland floor with 70 trees placed at random inside the ellipse
+  // a woodland floor, whose trees come after the streams and roads (paintLand)
   const w = layout.woods;
   if (layout.kind === 'city') {
     g.fillStyle = '#b7a98d';
@@ -442,124 +320,8 @@ function paintGround(g, tileIndex, fewDetails) {
     g.restore();
     return;
   }
-  g.fillStyle = seasonNow ? cssColor(seasonNow.floor) : '#1f3a24';
-  g.beginPath();
-  g.ellipse(w.cx, w.cy, w.rx, w.ry, 0, 0, 7);
-  g.fill();
-  for (let i = 0; i < 70; i++) {
-    const a = random() * 6.28,
-      q = Math.sqrt(random()) * 0.95,
-      x = w.cx + Math.cos(a) * w.rx * q,
-      y = w.cy + Math.sin(a) * w.ry * q,
-      s = 14 + random() * 18,
-      u = random(),
-      v = random();
-    drawTree(g, x, y, s, u, v, treeLook(seasonNow, u, v), seasonNow && v < seasonNow.L.ever);
-  }
+  paintWoodsFloor(g, tileIndex, w, look, fewDetails);
   g.restore();
-}
-// Streams with their footbridges (planks across the water, turned to the
-// stream's direction), and drainage ditches with crossing points.
-function paintStreams(g) {
-  for (const stream of STREAMS)
-    (() => {
-      const strokeAlong = (w, col) => {
-        g.strokeStyle = col;
-        g.lineWidth = w;
-        g.lineCap = 'round';
-        g.lineJoin = 'round';
-        g.beginPath();
-        stream.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-        g.stroke();
-      };
-      if (stream.ditch) {
-        strokeAlong(15, '#5c6b3a');
-        strokeAlong(8, '#3d6b78');
-        g.fillStyle = '#5c6b3a';
-        for (const b of stream.br) {
-          g.beginPath();
-          g.arc(b[0], b[1], 7, 0, 7);
-          g.fill();
-        }
-        return;
-      }
-      strokeAlong(22, '#5c6b3a');
-      strokeAlong(15, '#336f93');
-      strokeAlong(5, 'rgba(140,200,230,.45)');
-      for (let j = 0; j < stream.br.length; j++) {
-        const p = stream.br[j],
-          k = stream.pts.findIndex(q => q === p),
-          q = stream.pts[Math.max(0, k - 1)],
-          a = Math.atan2(p[1] - q[1], p[0] - q[0]) + Math.PI / 2;
-        g.save();
-        g.translate(p[0], p[1]);
-        g.rotate(a);
-        g.fillStyle = 'rgba(0,0,0,.3)';
-        g.fillRect(-15, -6, 32, 15);
-        g.fillStyle = '#9b7b55';
-        g.fillRect(-17, -8, 34, 16);
-        g.strokeStyle = '#6d5236';
-        g.lineWidth = 1.5;
-        for (let i = -13; i < 17; i += 6) {
-          g.beginPath();
-          g.moveTo(i, -8);
-          g.lineTo(i, 8);
-          g.stroke();
-        }
-        g.restore();
-      }
-    })();
-}
-// Roads, in order from the smallest (lanes) to main roads, so bigger roads
-// are painted over smaller ones where they meet: first every road's shadow
-// and edge, then every road's surface, then a dashed yellow center line on
-// main roads. Cul-de-sacs (r.cds) get round ends.
-function paintRoads(g) {
-  const line = (points, w, color, dash) => {
-    g.strokeStyle = color;
-    g.lineWidth = w;
-    g.setLineDash(dash || []);
-    g.lineCap = 'butt';
-    g.lineJoin = 'round';
-    g.beginPath();
-    points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.stroke();
-  };
-  const ROAD_DRAW_ORDER = { lane: 0, alley: 1, street: 2, access: 3, main: 4 },
-    roadsInOrder = [...ROADS].sort(
-      (a, b) => (ROAD_DRAW_ORDER[a.k] ?? 4) - (ROAD_DRAW_ORDER[b.k] ?? 4),
-    );
-  const bulb = (r, rad, color) => {
-    g.fillStyle = color;
-    for (const p of r.cds || []) {
-      g.beginPath();
-      g.arc(p[0], p[1], rad, 0, 7);
-      g.fill();
-    }
-  };
-  for (const r of roadsInOrder) {
-    const w = r.w || RW;
-    line(r.pts, w + 8, 'rgba(0,0,0,.25)');
-    bulb(r, w * 0.9 + 4, 'rgba(0,0,0,.25)');
-    const edgeColor = r.k === 'lane' ? '#7d7462' : r.k === 'alley' ? '#6a645a' : '#4a4f54';
-    line(r.pts, w + 4, edgeColor);
-    bulb(r, w * 0.9 + 2, edgeColor);
-  }
-  for (const r of roadsInOrder) {
-    const w = r.w || RW,
-      c =
-        r.k === 'lane'
-          ? '#a69b80'
-          : r.k === 'alley'
-            ? '#7d776c'
-            : r.k === 'street'
-              ? '#3a3e42'
-              : '#2e3236';
-    line(r.pts, w - 2, c);
-    bulb(r, w * 0.9 - 1, c);
-  }
-  for (const r of roadsInOrder) if (!r.k || r.k === 'main') line(r.pts, 3, '#e8d36a', [24, 22]);
-  g.setLineDash([]);
 }
 // Paints one tile's buildings (ui/buildings.js) and what stands on the ground:
 // the caretaker's path to the first feeding station, scrap spots (market
@@ -635,33 +397,13 @@ function paintStructures(g, tileIndex, fewDetails) {
       g.stroke();
     }
   }
-  {
-    const seasonNow = seasonLook();
-    for (const [x, y] of layout.trees) {
-      if (!seasonNow) {
-        g.fillStyle = '#2f6234';
-        g.beginPath();
-        g.arc(x, y, 17, 0, 7);
-        g.fill();
-        g.fillStyle = 'rgba(140,190,110,.35)';
-        g.beginPath();
-        g.arc(x - 5, y - 5, 8, 0, 7);
-        g.fill();
-        continue;
-      }
-      const { u, v } = treeNumbers(x, y);
-      drawTree(
-        g,
-        x,
-        y,
-        17,
-        u,
-        v,
-        treeLook(seasonNow, u, v),
-        v < seasonNow.L.ever,
-        false, // its shadow moves
-      );
-    }
+  const look = landLook();
+  for (const [x, y] of layout.trees) {
+    const { u, v } = treeNumbers(x, y);
+    drawTree(g, x, y - SINGLE_TREE.up, SINGLE_TREE.size, u, v, treeLook(look, u, v), {
+      ownShadow: false, // it moves (drawShadows)
+      fewDetails,
+    });
   }
   g.fillStyle = '#c9b48d'; // the doormat
   g.fillRect(houseX + 20, houseY + 42, 26, 8);
@@ -843,8 +585,11 @@ function paintLand(canvas) {
   g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   const fewDetails = scale < 0.45;
   for (let tileIndex = 0; tileIndex < K * K; tileIndex++) paintGround(g, tileIndex, fewDetails);
-  paintStreams(g);
-  if (P.road) paintRoads(g);
+  const look = landLook();
+  STREAMS.forEach((stream, i) => paintStream(g, stream, i, look, fewDetails));
+  if (P.road) paintLandRoads(g, look, fewDetails);
+  for (let tileIndex = 0; tileIndex < K * K; tileIndex++)
+    paintWoodsTrees(g, tileIndex, look, fewDetails);
   for (let tileIndex = 0; tileIndex < K * K; tileIndex++) paintStructures(g, tileIndex, fewDetails);
   return canvas;
 }

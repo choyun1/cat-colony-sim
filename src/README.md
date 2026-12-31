@@ -133,11 +133,13 @@ the page from top to bottom (the list is at the top of the file).
 | `sim/step.js` | step(): one tick of the whole world. |
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
-| `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
-| `ui/buildings.js` | Drawing, part 2: buildings with front walls and sloped roofs, the shadows that move with the time of day, lit windows, cats lying on roofs, and the bowls of food and water. |
-| `ui/paint.js` | Drawing, part 3: painting the ground, streams, roads, and buildings into the background; fading from one picture of the land to the next; resizing. |
-| `ui/cat-looks.js` | Drawing, part 4: how each cat looks: its portrait for the panels, and the same cat from above for the map. A page that reuses these files can change how a look is chosen, and what shows, through `catView`. |
-| `ui/draw.js` | Drawing, part 5: markers, overlays, speech bubbles, fight clouds, and draw(). |
+| `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`). |
+| `ui/trees.js` | Drawing, part 2: trees with trunks, crowns, and bare branches, through the year. |
+| `ui/buildings.js` | Drawing, part 3: buildings with front walls and sloped roofs, the shadows that move with the time of day, lit windows, cats lying on roofs, and the bowls of food and water. |
+| `ui/land.js` | Drawing, part 4: grass, lawns, overgrown ground, fields, the woods, streams, ditches, ponds, and roads. |
+| `ui/paint.js` | Drawing, part 5: putting the land, hedges, fences, and buildings together in the background; fading from one picture of the land to the next; resizing. |
+| `ui/cat-looks.js` | Drawing, part 6: how each cat looks: its portrait for the panels, and the same cat from above for the map. A page that reuses these files can change how a look is chosen, and what shows, through `catView`. |
+| `ui/draw.js` | Drawing, part 7: markers, overlays, speech bubbles, fight clouds, and draw(). |
 | `ui/tabs.js` | The tabs under the map, the Map options and Sim options panels, and the chapters of How it works: what is shown and what is hidden. |
 | `ui/reality-check.js` | The reality check: this run beside figures measured in real cats, with their sources. |
 | `ui/charts-and-panels.js` | The labels on the map, the full list of counts, and the cards for cats and caretakers (ui()). |
