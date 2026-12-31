@@ -47,6 +47,8 @@ disagree, this change should not be credited with fewer starved cats.
 
 ## The simulator itself starves more cats than earlier the same day
 
+**Corrected later the same day:** this did not repeat on 32 other maps (`notes/2026-12-31-starving-baseline.md`).
+
 The "before" runs on the two versions use the same 32 maps, so they also compare the simulator with itself, without this
 change. From `d87a149` to `e20ba48`, starved per 100 cat-years rose from 8.7 to 14.1 (+5.3 ± 1.0), adults starved per 100
 adult-years rose from 3.8 to 7.0 (+3.1 ± 0.7), and the average number of cats did not clearly change (-3.0 ± 2.9). The notes on the
