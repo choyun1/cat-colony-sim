@@ -338,9 +338,10 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
 }
 // A home spot for a new cat of this type on patch tileIndex (a random
 // patch if not given). Sociable types (soc > 0.3) settle by a shed 40%
-// of the time. Otherwise a random field spot, mostly not in the woods
-// (70% of woods spots are turned down); loners (soc < 0) keep more than
-// 250 px from the house. After 30 tries, any field spot.
+// of the time, unless the spot picked is on a road or in water. Otherwise a
+// random field spot, mostly not in the woods (70% of woods spots are turned
+// down); loners (soc < 0) keep more than 250 px from the house. After 30
+// tries, any field spot.
 /**
  * @param {number} type
  * @param {number} [tileIndex]
@@ -351,11 +352,11 @@ export function homeSpot(type, tileIndex) {
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
   if (TY[type].soc > 0.3 && layout.sheds.length && SR() < 0.4) {
-    const shed = layout.sheds[Math.floor(rnd(0, layout.sheds.length))];
-    return [
-      originX + shed.x + shed.w / 2 + rnd(-50, 50),
-      originY + shed.y + shed.h / 2 + rnd(-40, 40),
-    ];
+    const shed = layout.sheds[Math.floor(rnd(0, layout.sheds.length))],
+      x = originX + shed.x + shed.w / 2 + rnd(-50, 50),
+      y = originY + shed.y + shed.h / 2 + rnd(-40, 40);
+    // a shed can stand beside a road or a stream
+    if (!water(x, y) && !inRoad(x, y)) return [x, y];
   }
   for (let attempt = 0; attempt < 30; attempt++) {
     const [x, y] = fieldSpot(tileIndex);

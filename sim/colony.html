@@ -5043,11 +5043,8 @@ canvas.line-chart {
     tileIndex = tileIndex ?? Math.floor(rnd(0, K * K));
     const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
     if (TY[type].soc > 0.3 && layout.sheds.length && SR() < 0.4) {
-      const shed = layout.sheds[Math.floor(rnd(0, layout.sheds.length))];
-      return [
-        originX + shed.x + shed.w / 2 + rnd(-50, 50),
-        originY + shed.y + shed.h / 2 + rnd(-40, 40)
-      ];
+      const shed = layout.sheds[Math.floor(rnd(0, layout.sheds.length))], x = originX + shed.x + shed.w / 2 + rnd(-50, 50), y = originY + shed.y + shed.h / 2 + rnd(-40, 40);
+      if (!water(x, y) && !inRoad(x, y)) return [x, y];
     }
     for (let attempt = 0; attempt < 30; attempt++) {
       const [x, y] = fieldSpot(tileIndex);
@@ -9476,7 +9473,7 @@ canvas.line-chart {
     if (!isNight && S.wildOut) {
       for (const bowl of S.act)
         if (bowl.stash) {
-          bowl.stock = Math.min(STOCK_CAP, bowl.stock + bowl.stash);
+          bowl.stock += bowl.stash;
           bowl.stash = 0;
         }
     }
@@ -9968,6 +9965,28 @@ canvas.line-chart {
       }
     }
   }
+  function leaveOffWith(gone) {
+    gone.gr = 0;
+    gone.grO = null;
+    for (const cat of S.cats) {
+      if (cat.court === gone) {
+        cat.court = null;
+        if (cat.tgt && cat.tgt.k === "court") {
+          cat.tgt = null;
+          cat.dec = 0;
+        }
+      }
+      if (cat.tgt && cat.tgt.k === "play" && cat.tgt.o === gone) {
+        cat.tgt = null;
+        cat.dec = 0;
+        cat.pl = 0;
+      }
+      if (cat.grO === gone) {
+        cat.gr = 0;
+        cat.grO = null;
+      }
+    }
+  }
   function checkTraps() {
     for (const trap of S.traps) {
       if (S.tick < trap.until) continue;
@@ -10046,11 +10065,18 @@ canvas.line-chart {
     if (S.held.length) {
       S.held = S.held.filter((stay) => !stay.c.dead);
       S.cats = S.cats.filter((cat) => !cat.held || cat.dead);
-      for (const stay of S.held) removeFromGrid(catGrid, stay.c);
+      for (const stay of S.held) {
+        removeFromGrid(catGrid, stay.c);
+        if (!stay.away) {
+          stay.away = true;
+          leaveOffWith(stay.c);
+        }
+      }
       for (const stay of S.held)
         if (S.tick >= stay.until) {
           const cat = stay.c;
           cat.held = false;
+          cat.court = null;
           cat.x = stay.x;
           cat.y = stay.y;
           cat.tgt = null;
@@ -10114,9 +10140,9 @@ canvas.line-chart {
         const [homeX, homeY] = homeSpot(type, tileIndex);
         newcomer.hx = (homeX + x) / 2;
         newcomer.hy = (homeY + y) / 2;
-        if (water(newcomer.hx, newcomer.hy)) {
-          newcomer.hx = x;
-          newcomer.hy = y;
+        if (water(newcomer.hx, newcomer.hy) || inRoad(newcomer.hx, newcomer.hy)) {
+          newcomer.hx = homeX;
+          newcomer.hy = homeY;
         }
         for (const sibling of siblings) {
           newcomer.fr.set(sibling.id, 0.7);
@@ -10475,7 +10501,8 @@ canvas.line-chart {
                 memory.aff = Math.min(1, memory.aff + 0.04 * tameness);
               }
               const weight = typePreference[cat.t] * person.taste[cat.t] * tameness * (cat.E < 85 ? 1 : 0.3) * Math.pow(1 + 3 * memory.aff, person.fav);
-              if (weight > 0 && person.treats > 0) {
+              const canEat = !cat.sleep && !cat.nest && !cat.inTrap && !cat.held && !cat.dead;
+              if (canEat && weight > 0 && person.treats > 0) {
                 candidates.push([cat, weight, memory]);
                 weightTotal += weight;
               }
@@ -11550,7 +11577,7 @@ canvas.line-chart {
       move.speed = Math.min(move.speed * 1.1, traits.spd * 1.2);
     } else if (c.tgt.k === "carry") {
       const kitten = c.carryK;
-      if (!kitten || kitten.dead || kitten.age >= WEAN_A || ++c.carryT > 400) {
+      if (!kitten || kitten.dead || kitten.held || kitten.age >= WEAN_A || ++c.carryT > 400) {
         gain(c, c.carryV || 0, c.carryP || PALATABILITY.mouse);
         c.carryK = null;
         c.tgt = null;
@@ -12060,19 +12087,20 @@ canvas.line-chart {
       view.say(c, "yowl");
     }
   }
+  var canCourt = (tom) => !tom.sleep && !tom.inTrap && !tom.held;
   function heatAndPregnancy(c) {
     if (c.estrus > 0) {
       c.estrus--;
       if ((S.tick + c.id) % clockTicks(15) === 0) {
         near(catGrid, c.x, c.y, 320, (tom) => {
-          if (isTom(tom) && !tom.court && !(tom.courtCool > S.tick) && !tom.leaving) {
+          if (isTom(tom) && canCourt(tom) && !tom.court && !(tom.courtCool > S.tick) && !tom.leaving) {
             tom.court = c;
             tom.dec = 0;
           }
         });
         const close = [];
         near(catGrid, c.x, c.y, 30, (tom) => {
-          if (isTom(tom) && tom.court === c) close.push(tom);
+          if (isTom(tom) && canCourt(tom) && tom.court === c) close.push(tom);
         });
         for (const tom of close)
           c.suitors.set(tom, (c.suitors.get(tom) || 0) + 1 + 0.3 * clamp(tom.dom, 0, 5));
@@ -12147,7 +12175,7 @@ canvas.line-chart {
         const [homeX, homeY] = homeSpot(momType, tileOf(c.hx, c.hy));
         kitten.hx = (c.hx + homeX) / 2;
         kitten.hy = (c.hy + homeY) / 2;
-        if (water(kitten.hx, kitten.hy)) {
+        if (water(kitten.hx, kitten.hy) || inRoad(kitten.hx, kitten.hy)) {
           kitten.hx = c.hx;
           kitten.hy = c.hy;
         }
