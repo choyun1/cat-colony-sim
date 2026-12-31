@@ -1,0 +1,207 @@
+diff --git a/src/sim/constants.js b/src/sim/constants.js
+index 9dc7a77..8d9b210 100644
+--- a/src/sim/constants.js
++++ b/src/sim/constants.js
+@@ -99,6 +99,7 @@ export const TW = 1000,
+   BIG_RAT_VALUE = 2.5,
+   // energy a cat takes in one feeding at a bowl; it is also the prize cats
+   // fight over at food and sets the size of fight wounds
++  MEAL_TICKS = 16,
+   BOUT = 8,
+   // cell size of the spatial grid for finding nearby animals, px
+   CELL = 100,
+diff --git a/src/sim/step.js b/src/sim/step.js
+index d40ef88..f9d2df5 100644
+--- a/src/sim/step.js
++++ b/src/sim/step.js
+@@ -15,6 +15,7 @@ import {
+   BIG_RAT_VALUE,
+   RUSH_SPEED,
+   BOUT,
++  MEAL_TICKS,
+   MK,
+   P,
+   PRIOR,
+@@ -3926,6 +3927,7 @@ function checkTargetAndGroom(c, isNight) {
+   // start grooming when there's a reason and a quiet moment: after a meal, on waking, after a scare or lost contest, or wet after rain
+   if (
+     !c.gr &&
++    !c.meal &&
+     !c.nurseT &&
+     !(
+       c.tgt &&
+@@ -3942,7 +3944,7 @@ function checkTargetAndGroom(c, isNight) {
+       let pick = /** @type {Cat | null} */ (null),
+         bestFriendship = -1;
+       near(catGrid, c.x, c.y, 20, other => {
+-        if (other === c || other.gr || other.nest) return;
++        if (other === c || other.gr || other.meal || other.nest) return;
+         const friendship = friend(c, other);
+         if (friendship > bestFriendship) {
+           bestFriendship = friendship;
+@@ -3975,6 +3977,7 @@ function checkTargetAndGroom(c, isNight) {
+   // friends resting together groom each other, usually the higher-ranked one grooming the other; mothers groom their weanlings
+   if (
+     !c.gr &&
++    !c.meal &&
+     !c.nurseT &&
+     (S.tick + c.id) % clockTicks(40) === 0 &&
+     c.E > 50 &&
+@@ -3988,6 +3991,7 @@ function checkTargetAndGroom(c, isNight) {
+         other === c ||
+         other.sleep ||
+         other.gr ||
++        other.meal ||
+         other.nest ||
+         other.sprayed > S.tick ||
+         c.sprayed > S.tick ||
+@@ -4033,6 +4037,10 @@ function checkTargetAndGroom(c, isNight) {
+  * @param {boolean} isNight
+  */
+ function chooseWhenDue(c, isNight) {
++  if (c.meal && (!c.tgt || c.tgt.s !== c.meal.s)) {
++    c.meal = null;
++    S.mealsCut = (S.mealsCut || 0) + 1;
++  }
+   // when a committed trip times out, choose again now: the cat only chooses when c.dec runs out, and 600 is a multiple of its 15-tick cycle, so the time-out never met it (NOTES.md, 2026-12-21)
+   const commit =
+     (c.tgt && c.tgt.k === 'drink' && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500) ||
+@@ -4062,7 +4070,9 @@ function chooseWhenDue(c, isNight) {
+         /** @type {number} */ (c.perchT) > 0 &&
+         (c.tgt.wait ? c.E > 8 : c.E > 35) &&
+         (c.hyd ?? 1) > 0.3));
+-  if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === 'play') && !c.gr && !c.nurseT) {
++  // this is when it would have left or decided to have more, so it is served no more for now
++  if (c.meal && c.dec <= 1) c.meal.served = true;
++  if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === 'play') && !c.gr && !c.nurseT && !c.meal) {
+     if ((commit || onTask) && c.tgt) c.dec = 15;
+     else {
+       choose(c, isNight);
+@@ -4090,6 +4100,37 @@ function startMove(c) {
+       (1 - 0.35 * c.old),
+   };
+ }
++// A meal at a bowl or scrap pile: from its first bite the cat goes up to the
++// bowl and eats there for MEAL_TICKS. It gives up after MEAL_WALK ticks of
++// trying to get there and eats where it stands.
++/** @param {Cat} c @param {FoodSpot} bowl */
++function startMeal(c, bowl) {
++  if (c.meal || !MEAL_TICKS) return;
++  c.meal = { s: bowl, left: MEAL_TICKS, walk: MEAL_WALK, served: false };
++}
++/** @param {CatWithGoal} c @param {Move} move */
++function eatOn(c, move) {
++  const meal = /** @type {NonNullable<Cat['meal']>} */ (c.meal),
++    { s } = meal,
++    dist = Math.hypot(s.x - c.x, s.y - c.y);
++  move.x = s.x;
++  move.y = s.y;
++  if (dist > MEAL_REACH && meal.walk > 0) {
++    meal.walk--;
++    return;
++  }
++  move.x = c.x;
++  move.y = c.y;
++  move.speed = 0;
++  c.head = Math.atan2(s.y - c.y, s.x - c.x);
++  if (--meal.left <= 0) {
++    c.meal = null;
++    c.ateT = S.tick;
++    c.tgt = /** @type {any} */ (null);
++    c.dec = 0;
++    S.mealsDone = (S.mealsDone || 0) + 1;
++  }
++}
+ // What the cat does at or toward its target this tick: grooming, nursing,
+ // perching to wait for a bowl, defending kittens, moving the nest,
+ // walking into a trap, courting, leaving the map, following its mother,
+@@ -4126,6 +4167,8 @@ function actOnTarget(c, move) {
+       }
+       if (!c.gr) c.grO = null;
+     }
++  } else if (c.meal) {
++    eatOn(c, move);
+   } else if (c.nurseT > 0) {
+     c.nurseT--;
+     move.x = c.x;
+@@ -4507,6 +4550,7 @@ function reactToThreats(c, move, isNight) {
+         person.kind === 'care' &&
+         person.wait > 0 &&
+         tameness >= 0.5 &&
++        !c.meal &&
+         c.E < 85 &&
+         dist < 170 &&
+         (c.hyd ?? 1) >= 0.3
+@@ -4648,6 +4692,7 @@ function reactToThreats(c, move, isNight) {
+       }
+     }
+ }
++const MEAL_WALK = 12, MEAL_REACH = 14;
+ const ROUTE_STALE = 64; // px; once the target (another cat, say) has moved this far, the route is planned again
+ // A cat that flees stops grooming or nursing. To reach a target across
+ // water it follows a route over a bridge (route() in routing.js; checked
+@@ -4668,6 +4713,13 @@ function followRoute(c, move) {
+     move.speed = 0;
+   }
+   if (c.fl !== 'wild') c.ref2 = 0;
++  // a scare ends a meal; what the cat has already eaten stays eaten
++  if (c.fl && c.meal) {
++    c.meal = null;
++    c.tgt = null;
++    c.dec = 0;
++    S.mealsCut = (S.mealsCut || 0) + 1;
++  }
+   if (c.fl && (c.gr || c.nurseT)) {
+     if (c.grO) {
+       c.grO.gr = 0;
+@@ -5332,13 +5384,20 @@ function serveMeals() {
+     const eaters = [];
+     near(catGrid, bowl.x, bowl.y, 32, cat => {
+       if (cat.tgt && cat.tgt.s === bowl) {
++        if (cat.meal && cat.meal.served) return;
+         if (cat.E < 95) eaters.push(cat);
+         else if (bowl.stock > 40 && !bowl.dump) {
+           const amount = Math.min(bowl.stock - 40, 6 * appetite(cat, PALATABILITY.kibble));
+           bowl.stock -= amount;
+           gain(cat, amount, 1);
+-          cat.tgt = null;
+-          cat.dec = 0;
++          if (MEAL_TICKS) {
++            startMeal(cat, bowl);
++            /** @type {NonNullable<Cat['meal']>} */ (cat.meal).served = true;
++          }
++          else {
++            cat.tgt = null;
++            cat.dec = 0;
++          }
+         }
+       }
+     });
+@@ -5361,6 +5420,7 @@ function serveMeals() {
+           );
+           bowl.stock -= share;
+           gain(kitten, share);
++          startMeal(kitten, bowl);
+         }
+         for (const kitten of kittens) eaters.splice(eaters.indexOf(kitten), 1);
+       }
+@@ -5382,6 +5442,7 @@ function serveMeals() {
+         eaters.push(...hungry);
+       }
+     }
++    for (const eater of eaters) startMeal(eater, bowl);
+     if (eaters.length === 1) gain(eaters[0], prize);
+     else {
+       resolveContest(eaters, prize);
+diff --git a/src/sim/types.js b/src/sim/types.js
+index c2cffeb..aa6a79d 100644
+--- a/src/sim/types.js
++++ b/src/sim/types.js
+@@ -674,6 +674,7 @@
+  * @property {number | undefined} dryT ticks with hyd at 0
+  * @property {number} wc how wet its coat is, 0 to 1
+  * @property {number} wetT ticks spent out in the rain; written but never read
++ * @property {{ s: FoodSpot, left: number, walk: number, served: boolean } | null} [meal] its meal at a bowl, while it lasts
+  * @property {number} ateT tick of its last meal
+  * @property {number[] | undefined} eh its energy every 25 ticks, last 72
+  *   values, for the chart in the inspector
