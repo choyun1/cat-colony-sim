@@ -1,0 +1,180 @@
+A: ./before.jsonl (page ef8afa068951c546, commit unknown)
+B: ./after.jsonl (page bae2f65714ddea53, commit unknown)
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                         103   97.9  -5.406 ± 7.688 
+Cats, average over the run              101   96.3  -5.098 ± 3.805 
+Cats, lowest                           32.6   31.7  -0.906 ± 2.054 
+Cats, highest                           162    161  -1.719 ± 5.376 
+Kittens born                            564    529    -35.4 ± 23.4 
+Kittens surviving to adulthood        0.371  0.367  -0.004 ± 0.009 
+Adults neutered at the end            0.615  0.587  -0.028 ± 0.031 
+Adopted                                50.4   48.8  -1.531 ± 1.768 
+Taken by animal control                14.5   13.1  -1.438 ± 2.073 
+Food eaten by bowl raiders             9516   9880      +364 ± 684 
+Litters per breeding queen per year   1.415  1.420  +0.005 ± 0.017 
+Average age at death, adults (years)  2.449  2.559  +0.111 ± 0.060 
+Average tameness                      0.557  0.572  +0.015 ± 0.011 
+Average aggression                    0.442  0.450  +0.008 ± 0.014 
+Deaths: illness (all kinds)           0.563  0.552  -0.011 ± 0.011 
+Deaths: predators                     0.208  0.215  +0.007 ± 0.011 
+Deaths: starvation                    0.148  0.176  +0.028 ± 0.011 *
+Deaths: cars                          0.057  0.035  -0.022 ± 0.004 *
+Deaths: fights and toms               0.017  0.015  -0.002 ± 0.002 
+Deaths: old age                       0.001  0.001  +0.000 ± 0.000 
+Share that are Bullys                 0.165  0.158  -0.007 ± 0.015 
+Share that are Gremlins               0.106  0.132  +0.026 ± 0.012 *
+Share that are Bolds                  0.300  0.324  +0.024 ± 0.016 
+Share that are Mellows                0.102  0.089  -0.013 ± 0.011 
+Share that are Loners                 0.159  0.154  -0.005 ± 0.016 
+Share that are Hiders                 0.168  0.143  -0.025 ± 0.020 
+
+* |B - A| is at least 2 standard errors from zero
+
+Old city, seeds 1009 to 1016
+A: ./city-before.jsonl (page 9e344d16dcd0e295, commit unknown)
+B: ./city-after.jsonl (page bae2f65714ddea53, commit unknown)
+8 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                         162    167   +5.625 ± 13.0 
+Cats, average over the run              139    140  +0.976 ± 3.486 
+Cats, lowest                           35.0   35.0  +0.000 ± 0.500 
+Cats, highest                           214    208  -6.500 ± 9.343 
+Kittens born                            852    798    -53.9 ± 52.3 
+Kittens surviving to adulthood        0.389  0.400  +0.011 ± 0.014 
+Adults neutered at the end            0.626  0.694  +0.068 ± 0.028 *
+Adopted                                58.1   61.6  +3.500 ± 4.387 
+Taken by animal control               0.500  0.500  +0.000 ± 0.267 
+Food eaten by bowl raiders            0.000  0.000  +0.000 ± 0.000 
+Litters per breeding queen per year   1.629  1.585  -0.045 ± 0.026 
+Average age at death, adults (years)  2.113  2.137  +0.024 ± 0.045 
+Average tameness                      0.689  0.673  -0.016 ± 0.019 
+Average aggression                    0.485  0.471  -0.014 ± 0.027 
+Deaths: illness (all kinds)           0.669  0.681  +0.012 ± 0.020 
+Deaths: predators                     0.035  0.041  +0.006 ± 0.003 
+Deaths: starvation                    0.216  0.208  -0.009 ± 0.023 
+Deaths: cars                          0.045  0.031  -0.015 ± 0.006 *
+Deaths: fights and toms               0.023  0.028  +0.005 ± 0.003 
+Deaths: old age                       0.001  0.000  -0.001 ± 0.000 
+Share that are Bullys                 0.177  0.134  -0.043 ± 0.032 
+Share that are Gremlins               0.096  0.116  +0.020 ± 0.023 
+Share that are Bolds                  0.441  0.431  -0.010 ± 0.050 
+Share that are Mellows                0.081  0.078  -0.003 ± 0.015 
+Share that are Loners                 0.094  0.117  +0.023 ± 0.026 
+Share that are Hiders                 0.111  0.124  +0.013 ± 0.030 
+
+* |B - A| is at least 2 standard errors from zero
+
+Counts a map over the 6 years, before, after, difference
+all 32
+   waterGiveUps   81.3 48.9 -32.4 ± 31.0
+   rescues        117.2 120.2 +3.1 ± 4.9
+   leftN          36.6 39.5 +2.9 ± 2.6
+   starveEp       1025.9 931.8 -94.1 ± 74.2
+   carInjured     59.0 36 -23.0 ± 6.6
+   cross          40775.9 33672.8 -7103.2 ± 3129.1
+   near           1755.4 1282.5 -472.8 ± 115.4
+   dispersed      95.9 93.7 -2.2 ± 5.1
+   births         564.1 528.7 -35.4 ± 23.4
+   kills          0 0 +0.0 ± 0.0
+   litters        174.9 162.4 -12.5 ± 7.1
+   shyDrinkN      4737.4 4339.9 -397.5 ± 255.0
+   adult car      22.2 12.7 -9.6 ± 2.0
+   kit car        3.7 2.1 -1.6 ± 0.5
+   adult starved  24.9 28.8 +3.8 ± 2.6
+   kit starved    40.5 48.2 +7.7 ± 3.9
+   adult-yrs      464.3 443.4 -21.0 ± 19.1
+Farmstead 8
+   waterGiveUps   15.5 18 +2.5 ± 4.0
+   rescues        86.6 98.5 +11.9 ± 7.9
+   leftN          57.5 58.1 +0.6 ± 6.4
+   starveEp       1049.4 912.6 -136.8 ± 81.7
+   carInjured     30.2 16.1 -14.1 ± 7.4
+   cross          13513.4 10073 -3440.4 ± 1434.2
+   near           1304.8 929 -375.8 ± 185.2
+   dispersed      92.9 85.8 -7.1 ± 9.0
+   births         536.8 462.6 -74.1 ± 36.5
+   kills          0 0 +0.0 ± 0.0
+   litters        166.4 140 -26.4 ± 9.4
+   shyDrinkN      5682.5 5255.2 -427.2 ± 351.8
+   adult car      20.2 9.5 -10.8 ± 4.0
+   kit car        3.1 1.2 -1.9 ± 1.2
+   adult starved  13.9 18.4 +4.5 ± 5.2
+   kit starved    28.1 27 -1.1 ± 8.3
+   adult-yrs      450.5 454.9 +4.3 ± 15.2
+Suburban edge 8
+   waterGiveUps   63.6 63.8 +0.1 ± 13.0
+   rescues        79.1 81.1 +2.0 ± 11.5
+   leftN          30.8 37.4 +6.6 ± 3.6
+   starveEp       810.4 723.6 -86.8 ± 165.7
+   carInjured     21.9 12.9 -9.0 ± 8.5
+   cross          6987.4 7131.8 +144.4 ± 2354.0
+   near           800.8 532.8 -268.0 ± 187.3
+   dispersed      81.4 69.1 -12.2 ± 11.5
+   births         405.2 368.2 -37.0 ± 59.4
+   kills          0 0 +0.0 ± 0.0
+   litters        127.1 112.8 -14.4 ± 18.3
+   shyDrinkN      5128.6 4437.2 -691.4 ± 844.2
+   adult car      14.8 7.2 -7.5 ± 5.0
+   kit car        3.1 1.4 -1.8 ± 0.9
+   adult starved  17.5 16.9 -0.6 ± 2.7
+   kit starved    26.8 31.1 +4.4 ± 5.9
+   adult-yrs      392.8 400.0 +7.1 ± 51.5
+Industrial lot 8
+   waterGiveUps   188.9 68.4 -120.5 ± 123.7
+   rescues        195.1 188.6 -6.5 ± 12.1
+   leftN          42.1 43 +0.9 ± 5.0
+   starveEp       1015 867.5 -147.5 ± 201.4
+   carInjured     29.9 14 -15.9 ± 6.1
+   cross          10673 8251.5 -2421.5 ± 1503.7
+   near           1112 754.1 -357.9 ± 171.9
+   dispersed      93.6 96.9 +3.2 ± 10.9
+   births         434.9 423.1 -11.8 ± 53.2
+   kills          0 0 +0.0 ± 0.0
+   litters        133.4 131.5 -1.9 ± 17.0
+   shyDrinkN      4079.2 4294.2 +215.0 ± 469.6
+   adult car      18.9 12 -6.9 ± 2.6
+   kit car        3.5 1.8 -1.8 ± 0.6
+   adult starved  22.1 24.5 +2.4 ± 8.2
+   kit starved    37.5 43 +5.5 ± 6.3
+   adult-yrs      357.0 334.4 -22.6 ± 34.8
+Old city 8
+   waterGiveUps   57.4 45.5 -11.9 ± 4.4
+   rescues        107.8 112.8 +5.0 ± 7.6
+   leftN          16 19.6 +3.6 ± 6.1
+   starveEp       1228.8 1223.4 -5.4 ± 145.4
+   carInjured     153.9 101 -52.9 ± 20.7
+   cross          131930 109234.8 -22695.2 ± 10784.4
+   near           3804 2914.2 -889.8 ± 320.8
+   dispersed      115.9 123.1 +7.2 ± 10.2
+   births         879.6 860.8 -18.9 ± 41.1
+   kills          0 0 +0.0 ± 0.0
+   litters        272.8 265.2 -7.5 ± 11.8
+   shyDrinkN      4059.1 3372.9 -686.2 ± 129.8
+   adult car      35.1 21.9 -13.2 ± 4.4
+   kit car        5.1 4.1 -1.0 ± 1.6
+   adult starved  46.1 55.2 +9.1 ± 3.4
+   kit starved    69.6 91.8 +22.1 ± 8.9
+   adult-yrs      657.0 584.2 -72.8 ± 42.3
+
+New Old city maps
+Old city 8
+   waterGiveUps   64 70.9 +6.9 ± 17.3
+   rescues        102.8 110.1 +7.4 ± 6.0
+   leftN          16.4 15.5 -0.9 ± 1.4
+   starveEp       1139 1181.2 +42.2 ± 97.5
+   carInjured     120.9 90.2 -30.6 ± 10.7
+   cross          112624.9 105411.4 -7213.5 ± 3699.1
+   near           2942.4 2466.1 -476.2 ± 146.3
+   dispersed      115.2 99 -16.2 ± 13.0
+   births         851.5 797.6 -53.9 ± 52.3
+   kills          0 0 +0.0 ± 0.0
+   litters        261.6 246.5 -15.1 ± 16.1
+   shyDrinkN      3768.4 3696.6 -71.8 ± 465.6
+   adult car      23.2 16.1 -7.1 ± 2.7
+   kit car        4.4 2.8 -1.6 ± 1.0
+   adult starved  54.1 52.1 -2.0 ± 7.7
+   kit starved    85.2 71.6 -13.6 ± 12.6
+   adult-yrs      613.0 629.4 +16.5 ± 19.0

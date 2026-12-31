@@ -80,7 +80,15 @@ export function crossesWater(x1, y1, x2, y2) {
 }
 // shared routes around water: cats know the way to places they know, so when water lies on the straight line the way round is planned once
 // (A* on a 16 px grid of dry ground, then pulled tight) and every cat going between the same spots uses it
-const ROUTE_CELL = 16;
+//
+// Cats plan a way across a road too, so that they cross it straight instead of walking along it. A px on a road
+// counts as ROAD_PRICE px of open ground, and a px within CURB px of one as CURB_PRICE. The prices are guesses
+// (notes/2026-12-31-cats-cross-roads-straight.md).
+const ROUTE_CELL = 16,
+  ROAD_PRICE = 5,
+  CURB_PRICE = 2,
+  CURB = 10, // px
+  ROAD_SQUARES = 8; // of ROUTE_CELL px: how far past a road a straight line is looked for
 let routeGridW = 0,
   routeGridH = 0,
   /** @type {RouteGrid | null} */
@@ -93,11 +101,39 @@ let routeGridW = 0,
   routeSeen = /** @type {Uint32Array} */ (/** @type {any} */ (null)),
   routeClosed = /** @type {Uint32Array} */ (/** @type {any} */ (null)),
   routeSearchId = 0;
+// What a px of walking costs at (x, y), in px of open ground.
+/**
+ * @param {number} x
+ * @param {number} y
+ */
+function walkPrice(x, y) {
+  if (inRoad(x, y)) return ROAD_PRICE;
+  for (const dx of [-CURB, 0, CURB])
+    for (const dy of [-CURB, 0, CURB]) if (inRoad(x + dx, y + dy)) return CURB_PRICE;
+  return 1;
+}
+// What a straight walk costs, in px of open ground. Checked every 4 px.
+/**
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} x2
+ * @param {number} y2
+ */
+function walkCost(x1, y1, x2, y2) {
+  const dist = Math.hypot(x2 - x1, y2 - y1),
+    steps = Math.ceil(dist / 4);
+  let total = 0;
+  for (let i = 0; i < steps; i++) {
+    const part = (i + 0.5) / steps;
+    total += walkPrice(x1 + (x2 - x1) * part, y1 + (y2 - y1) * part);
+  }
+  return steps ? (total * dist) / steps : 0;
+}
 // The route grid, built once per map (again only when the water grid
-// changes): 1 for each 16 px square whose center is in water. It also
+// changes, or roads are turned on or off): 1 for each 16 px square whose center is in water. It also
 // clears the route cache and the search arrays.
 function routeGrid() {
-  if (routeWater && routeWater._wm === WM) return routeWater;
+  if (routeWater && routeWater._wm === WM && routeWater._road === P.road) return routeWater;
   routeGridW = Math.ceil(W / ROUTE_CELL);
   routeGridH = Math.ceil(H / ROUTE_CELL);
   const cellCount = routeGridW * routeGridH,
@@ -112,6 +148,13 @@ function routeGrid() {
         ) === 1
           ? 1
           : 0;
+  // what a px of walking costs in each square
+  isWater._price = new Float32Array(cellCount).map((_, cell) => {
+    const x = (cell % routeGridW) * ROUTE_CELL + ROUTE_CELL / 2,
+      y = Math.floor(cell / routeGridW) * ROUTE_CELL + ROUTE_CELL / 2;
+    return walkPrice(x, y);
+  });
+  isWater._road = P.road;
   // a step between two neighboring dry squares is blocked if the straight line between their centers touches water (thin or diagonal streams fall between square centers).
   // blockedStep has 9 slots per square, one per neighbor:
   // (dy + 1) x 3 + (dx + 1). The line is checked every 3 px.
@@ -180,14 +223,16 @@ function astar(x1, y1, x2, y2) {
   S.astarMs = (S.astarMs || 0) + performance.now() - startMs;
   return result;
 }
-// The shortest dry walk from (x1, y1) to (x2, y2), by A* search on the
-// route grid: steps to the 8 neighbors cost 1 (1.414 diagonally); a
+// The cheapest dry walk from (x1, y1) to (x2, y2), by A* search on the
+// route grid: steps to the 8 neighbors cost 1 (1.414 diagonally), times
+// the square's price on a road or beside one; a
 // diagonal step may not cut the corner of a water square, and no step
 // may cross water between square centers. The guess of the cost still
 // to go is the octile distance (no water). It gives up after 60,000
 // squares. The path of square centers is then pulled tight: from each
 // point it jumps to the farthest later point it can walk to in a
-// straight line. Returns { pts, len } (the points after the start, and
+// straight line that costs no more, but never to one on or beside a road, so
+// that a road is crossed in one go. Returns { pts, len } (the points after the start, and
 // the length in px) or null.
 /**
  * @param {number} x1
@@ -326,7 +371,7 @@ function astarSearch(x1, y1, x2, y2) {
         if (isWater[next] || routeClosed[next] === searchId) continue;
         if (dx && dy && (isWater[y * gridW + X] || isWater[Y * gridW + x])) continue;
         if (isWater._eb[cell * 9 + (dy + 1) * 3 + dx + 1]) continue;
-        const newCost = costHere + (dx && dy ? 1.414 : 1);
+        const newCost = costHere + (dx && dy ? 1.414 : 1) * isWater._price[next];
         if (routeSeen[next] === searchId && routeCost[next] <= newCost) continue;
         routeSeen[next] = searchId;
         routeCost[next] = newCost;
@@ -346,18 +391,27 @@ function astarSearch(x1, y1, x2, y2) {
   path.reverse();
   path.push([x2, y2]);
   // pull it tight
-  const points = [];
+  const points = [],
+    // what the path costs from the start to each of its points
+    pathCost = [walkCost(x1, y1, path[0][0], path[0][1])],
+    /** @type {(index: number) => boolean} */
+    isTurn = index => index === path.length - 1 || walkPrice(path[index][0], path[index][1]) === 1;
+  for (let i = 1; i < path.length; i++)
+    pathCost.push(pathCost[i - 1] + walkCost(...path[i - 1], ...path[i]));
   let fromX = x1,
     fromY = y1,
     nextIndex = 0,
     length = 0;
   while (nextIndex < path.length) {
+    const costHere = nextIndex ? pathCost[nextIndex - 1] : 0;
     let reach = nextIndex;
-    while (
-      reach + 1 < path.length &&
-      !crossesWater(fromX, fromY, path[reach + 1][0], path[reach + 1][1])
-    )
-      reach++;
+    // it looks on past a road, which is at most ROAD_SQUARES squares of the path
+    for (let i = nextIndex + 1; i < path.length && i <= reach + ROAD_SQUARES; i++) {
+      const [x, y] = path[i];
+      if (crossesWater(fromX, fromY, x, y)) break;
+      // a straight line may cost 2% more, as it clips squares that the path goes round
+      if (isTurn(i) && walkCost(fromX, fromY, x, y) <= (pathCost[i] - costHere) * 1.02) reach = i;
+    }
     points.push(path[reach]);
     length += Math.hypot(path[reach][0] - fromX, path[reach][1] - fromY);
     fromX = path[reach][0];
@@ -398,7 +452,14 @@ export function route(x1, y1, x2, y2, sres = 48) {
   }
   // a shared route is only good if its first leg is reachable from here (a nearby start can be on the far bank of a stream).
   // If not, plan one for this 16 px start square and cache it apart.
-  if (!result || !crossesWater(x1, y1, result.pts[0][0], result.pts[0][1])) return result;
+  // The same goes for a nearby start on the other side of a road.
+  if (!result) return result;
+  const [firstX, firstY] = result.pts[0];
+  if (
+    !crossesWater(x1, y1, firstX, firstY) &&
+    !(P.road && result.pts.length > 1 && crossesRoad(x1, y1, firstX, firstY))
+  )
+    return result;
   const ownKey = key + 'f' + ((x1 / 16) | 0) + ',' + ((y1 / 16) | 0);
   if (routeCache.has(ownKey)) return /** @type {Route | null} */ (routeCache.get(ownKey));
   result = astar(x1, y1, x2, y2);
