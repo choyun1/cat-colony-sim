@@ -1,0 +1,65 @@
+A: /tmp/p2.jsonl (page 6931840ff523dad1, commit 8d55022)
+B: /tmp/p3.jsonl (page f822d271f6c56dbf, commit unknown)
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                         107    111  +4.000 ± 6.889 
+Cats, average over the run             98.4   99.3  +0.943 ± 2.663 
+Cats, lowest                           32.6   34.3  +1.750 ± 1.171 
+Cats, highest                           155    156  +0.875 ± 4.868 
+Kittens born                            538    539   +1.219 ± 21.2 
+Kittens surviving to adulthood        0.372  0.372  -0.001 ± 0.008 
+Adults neutered at the end            0.612  0.611  -0.001 ± 0.020 
+Adopted                                49.1   50.8  +1.688 ± 1.765 
+Taken by animal control                12.8   14.0  +1.156 ± 2.054 
+Food eaten by bowl raiders             9866  10021      +155 ± 391 
+Litters per breeding queen per year   1.404  1.392  -0.012 ± 0.015 
+Average age at death, adults (years)  2.618  2.587  -0.031 ± 0.059 
+Average tameness                      0.571  0.568  -0.003 ± 0.016 
+Average aggression                    0.436  0.434  -0.003 ± 0.015 
+Deaths: illness (all kinds)           0.568  0.575  +0.007 ± 0.011 
+Deaths: predators                     0.221  0.221  +0.001 ± 0.011 
+Deaths: starvation                    0.134  0.127  -0.008 ± 0.011 
+Deaths: cars                          0.053  0.054  +0.001 ± 0.004 
+Deaths: fights and toms               0.015  0.016  +0.000 ± 0.001 
+Deaths: old age                       0.001  0.000  -0.001 ± 0.000 *
+Share that are Bullys                 0.152  0.150  -0.002 ± 0.015 
+Share that are Gremlins               0.089  0.105  +0.016 ± 0.009 
+Share that are Bolds                  0.326  0.314  -0.013 ± 0.026 
+Share that are Mellows                0.115  0.108  -0.007 ± 0.019 
+Share that are Loners                 0.162  0.164  +0.002 ± 0.016 
+Share that are Hiders                 0.156  0.160  +0.004 ± 0.020 
+
+* |B - A| is at least 2 standard errors from zero
+
+More measures, per map over 6 years unless named otherwise: before, after, difference ± standard error
+
+avg cats                        98.39    99.33   +0.94 ± 2.66
+raccoon deaths                   2.88     2.53   -0.34 ± 0.41
+dog deaths                       2.47     2.28   -0.19 ± 0.31
+fight injury                     3.72     4.12   +0.41 ± 0.54
+adult deaths/100 adult-yr       19.54    19.92   +0.38 ± 0.96
+kitten deaths/100 born          60.00    59.94   -0.06 ± 0.85
+starved                         59.91    55.44   -4.47 ± 6.52
+litters                        165.59   165.38   -0.22 ± 6.56
+vet/100ay                        1.37     1.47   +0.10 ± 0.18
+Farmstead                       89.98    87.99   -1.99 ± 6.04
+Industrial lot                  77.37    82.54   +5.17 ± 6.48
+Old city                       139.57   144.41   +4.84 ± 3.07
+Suburban edge                   86.62    82.38   -4.24 ± 5.29
+
+All of the day's fixes against main with #164
+
+avg cats                        91.69    99.33   +7.64 ± 3.42
+raccoon deaths                   9.88     2.53   -7.34 ± 1.49
+dog deaths                       7.44     2.28   -5.16 ± 1.73
+fight injury                     4.97     4.12   -0.84 ± 0.68
+adult deaths/100 adult-yr       20.52    19.92   -0.60 ± 1.29
+kitten deaths/100 born          60.76    59.94   -0.83 ± 1.03
+starved                         51.44    55.44   +4.00 ± 6.80
+litters                        157.44   165.38   +7.94 ± 7.63
+vet/100ay                        1.52     1.47   -0.05 ± 0.18
+Farmstead                       83.94    87.99   +4.05 ± 6.08
+Industrial lot                  66.52    82.54  +16.02 ± 7.01
+Old city                       139.39   144.41   +5.02 ± 5.14
+Suburban edge                   76.91    82.38   +5.47 ± 9.03

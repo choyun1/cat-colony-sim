@@ -41,6 +41,9 @@
 // 9. Threats: a raccoon put on top of a sleeping cat wakes it, a wound wakes a
 //    sleeping cat, and a cat with a dog after it runs from the dog even when
 //    a passer-by with food is beside it.
+// 10. No cat has its home on a road or in water, a bowl taken in at night comes
+//    back with all its food, and no cat courts, plays with, or grooms a cat
+//    that is away.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -339,6 +342,36 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   if (!result.asleep || !result.chased) errors.push(`the check of threats saw no case: ${JSON.stringify(result)}`);
   else if (result.woke < result.asleep) errors.push(`a sleeping cat slept through a raccoon: ${JSON.stringify(result)}`);
   else if (result.ran < result.chased) errors.push(`a cat went for food with a dog after it: ${JSON.stringify(result)}`);
+  await testPage.close();
+}
+
+// 10: homes off the roads, full bowls in the morning, and nobody with a cat that is away
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, seen = { homes: 0, badHomes: 0, bowls: 0, foodLost: 0, away: 0, withAway: 0 };
+    colony.pauseUi();
+    for (const [land, seed] of [['Old city', 1002], ['Industrial lot', 1002]]) {
+      Object.assign(colony.P, { land, seed, rix: 0 });
+      colony.reset();
+      for (let t = 0; t < 30 * colony.DAY; t++) {
+        // a big colony's bowls: more food than STOCK_CAP (1,500) in all
+        const S = colony.S;
+        if (S.wildOut && t % colony.DAY === Math.round(0.6 * colony.DAY)) for (const bowl of S.act) { bowl.stock = 1000; bowl.stash = 1000; }
+        const stashed = S.act.filter((bowl) => bowl.stash).map((bowl) => [bowl, bowl.stock + bowl.stash]);
+        colony.step();
+        for (const [bowl, food] of stashed) if (!bowl.stash) { seen.bowls++; if (bowl.stock < food - 20) seen.foodLost++; }
+        seen.away += S.held.length ? 1 : 0;
+        for (const cat of S.cats)
+          if ([cat.court, cat.grO, cat.tgt && cat.tgt.k === 'play' && cat.tgt.o].some((other) => other && other.held && !S.cats.includes(other))) seen.withAway++;
+      }
+      for (const cat of colony.S.cats) { seen.homes++; if (colony.inRoad(cat.hx, cat.hy) || colony.water(cat.hx, cat.hy)) seen.badHomes++; }
+    }
+    return seen;
+  });
+  console.error(`homes, bowls, and cats away: ${JSON.stringify(result)}`);
+  if (!result.homes || !result.bowls || !result.away) errors.push(`the check of homes, bowls, and cats away saw no case: ${JSON.stringify(result)}`);
+  if (result.badHomes || result.foodLost || result.withAway) errors.push(`homes on roads, food lost, or cats with one that is away: ${JSON.stringify(result)}`);
   await testPage.close();
 }
 

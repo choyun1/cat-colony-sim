@@ -1085,6 +1085,7 @@
  * @property {number} y
  * @property {string} [why] 'vet', or 'hand' for neutering by a caretaker;
  *   missing when it came from a trap
+ * @property {boolean} [away] it is off the map, and the cats it was with know
  * @property {number} [done] 1 once it is back
  */
 

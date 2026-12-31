@@ -1100,11 +1100,14 @@ function releaseWildAnimals(isNight, dayShare, tileCount) {
       }
     }
   }
-  // bowls taken in for the night go back out in the morning
+  // Bowls taken in for the night go back out in the morning, with all that was
+  // in them at dusk. A limit of STOCK_CAP here threw food away, as the rounds
+  // fill bowls past it for a big colony or in the cold
+  // (notes/2026-12-31-simulation-bugs.md).
   if (!isNight && S.wildOut)
     for (const bowl of S.act)
       if (bowl.stash) {
-        bowl.stock = Math.min(STOCK_CAP, bowl.stock + bowl.stash);
+        bowl.stock += bowl.stash;
         bowl.stash = 0;
       }
   if (!isNight) S.wildOut = false;
@@ -1828,6 +1831,33 @@ function updateNeighbors() {
             }
   }
 }
+// When a cat is taken away, the cats that were courting, playing with, or
+// grooming it stop. Until 2026-12-31 they went on at the spot where it had
+// been (notes/2026-12-31-simulation-bugs.md). A dog chasing it and a mother
+// driving it off stop by themselves, and so does one bringing it prey.
+/** @param {Cat} gone */
+function leaveOffWith(gone) {
+  gone.gr = 0;
+  gone.grO = null;
+  for (const cat of S.cats) {
+    if (cat.court === gone) {
+      cat.court = null;
+      if (cat.tgt && cat.tgt.k === 'court') {
+        cat.tgt = null;
+        cat.dec = 0;
+      }
+    }
+    if (cat.tgt && cat.tgt.k === 'play' && cat.tgt.o === gone) {
+      cat.tgt = null;
+      cat.dec = 0;
+      cat.pl = 0;
+    }
+    if (cat.grO === gone) {
+      cat.gr = 0;
+      cat.grO = null;
+    }
+  }
+}
 // Traps whose time is up are checked: what happens to the cat inside
 // (TNR, adoption, removal), and held cats return after surgery.
 function checkTraps() {
@@ -1932,11 +1962,18 @@ function checkTraps() {
     S.cats = S.cats.filter(cat => !cat.held || cat.dead);
     // The grid of cats was filled at the start of the tick. Out of it too, or
     // other cats could still fight one that is away, and adopters take it home.
-    for (const stay of S.held) removeFromGrid(catGrid, stay.c);
+    for (const stay of S.held) {
+      removeFromGrid(catGrid, stay.c);
+      if (!stay.away) {
+        stay.away = true;
+        leaveOffWith(stay.c);
+      }
+    }
     for (const stay of S.held)
       if (S.tick >= stay.until) {
         const cat = stay.c;
         cat.held = false;
+        cat.court = null;
         cat.x = stay.x;
         cat.y = stay.y;
         cat.tgt = null;
@@ -2030,9 +2067,9 @@ function addNewcomers(tileCount) {
       const [homeX, homeY] = homeSpot(type, tileIndex);
       newcomer.hx = (homeX + x) / 2;
       newcomer.hy = (homeY + y) / 2;
-      if (water(newcomer.hx, newcomer.hy)) {
-        newcomer.hx = x;
-        newcomer.hy = y;
+      if (water(newcomer.hx, newcomer.hy) || inRoad(newcomer.hx, newcomer.hy)) {
+        newcomer.hx = homeX;
+        newcomer.hy = homeY;
       }
       for (const sibling of siblings) {
         newcomer.fr.set(sibling.id, 0.7);
@@ -2579,7 +2616,8 @@ function moveCaretakersAndAdopters(dayShare) {
         // +1 seen, more trust, fondness + 4% x tameness). A cat is picked for a
         // treat with weight type preference x the caretaker's taste for its type
         // x tameness x (0.3 if its energy is 85 or more) x (1 + 3 x fondness) to
-        // the power of how much they play favorites. A treat is 8 energy, +3%
+        // the power of how much they play favorites. Only a cat that is awake and
+        // free, and out of the nest, can take one. A treat is 8 energy, +3%
         // fondness, and more trust. Past 60% fondness the cat gets a name.
         if (++person.clk % CARER_LOOK_EVERY === 0) {
           let weightTotal = 0;
@@ -2605,7 +2643,8 @@ function moveCaretakersAndAdopters(dayShare) {
               tameness *
               (cat.E < 85 ? 1 : 0.3) *
               Math.pow(1 + 3 * memory.aff, person.fav);
-            if (weight > 0 && person.treats > 0) {
+            const canEat = !cat.sleep && !cat.nest && !cat.inTrap && !cat.held && !cat.dead;
+            if (canEat && weight > 0 && person.treats > 0) {
               candidates.push([cat, weight, memory]);
               weightTotal += weight;
             }
@@ -4284,7 +4323,7 @@ function actOnTarget(c, move) {
     // its value and some hunting skill
   } else if (c.tgt.k === 'carry') {
     const kitten = c.carryK;
-    if (!kitten || kitten.dead || kitten.age >= WEAN_A || ++c.carryT > 400) {
+    if (!kitten || kitten.dead || kitten.held || kitten.age >= WEAN_A || ++c.carryT > 400) {
       gain(c, c.carryV || 0, c.carryP || PALATABILITY.mouse);
       c.carryK = null;
       c.tgt = /** @type {any} */ (null);
@@ -5042,6 +5081,11 @@ function callAndComeIntoHeat(c) {
     view.say(c, 'yowl');
   }
 }
+// Whether a tom can come courting now: not asleep, in a trap, or away. Until
+// 2026-12-31 sleeping toms earned matings and fought
+// (notes/2026-12-31-simulation-bugs.md).
+/** @param {Cat} tom */
+const canCourt = tom => !tom.sleep && !tom.inTrap && !tom.held;
 // Heat, mating, pregnancy, and birth. Runs every tick, awake or asleep: until
 // 2026-12-22 it ran only while the cat was awake, so a pregnancy took twice
 // as long as set (notes/2026-12-22-pregnancy-during-sleep.md).
@@ -5050,12 +5094,18 @@ function heatAndPregnancy(c) {
   if (c.estrus > 0) {
     c.estrus--;
     // a queen in heat draws the toms nearby; the ones that stay close court her, and rivals fight
-    // every 15 ticks: toms within 320 px come courting; those within 30 px
+    // every 15 ticks: awake toms within 320 px come courting; those within 30 px
     // score as suitors (1 + 0.3 x rank each time) and, every 60 ticks of a
     // 600-tick day (30 until 2026-12-22), may fight each other
     if ((S.tick + c.id) % clockTicks(15) === 0) {
       near(catGrid, c.x, c.y, 320, tom => {
-        if (isTom(tom) && !tom.court && !(tom.courtCool > S.tick) && !tom.leaving) {
+        if (
+          isTom(tom) &&
+          canCourt(tom) &&
+          !tom.court &&
+          !(tom.courtCool > S.tick) &&
+          !tom.leaving
+        ) {
           tom.court = c;
           tom.dec = 0;
         }
@@ -5063,7 +5113,7 @@ function heatAndPregnancy(c) {
       /** @type {Cat[]} */
       const close = [];
       near(catGrid, c.x, c.y, 30, tom => {
-        if (isTom(tom) && tom.court === c) close.push(tom);
+        if (isTom(tom) && canCourt(tom) && tom.court === c) close.push(tom);
       });
       for (const tom of close)
         // @ts-expect-error: a queen in heat always has a list of suitors
@@ -5169,7 +5219,7 @@ function heatAndPregnancy(c) {
       const [homeX, homeY] = homeSpot(momType, tileOf(c.hx, c.hy));
       kitten.hx = (c.hx + homeX) / 2;
       kitten.hy = (c.hy + homeY) / 2;
-      if (water(kitten.hx, kitten.hy)) {
+      if (water(kitten.hx, kitten.hy) || inRoad(kitten.hx, kitten.hy)) {
         kitten.hx = c.hx;
         kitten.hy = c.hy;
       }
