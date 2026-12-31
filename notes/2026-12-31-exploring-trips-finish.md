@@ -55,7 +55,7 @@ Most trips still stop early, now mostly because the cat finds prey (25%), goes t
 - Adults that starve, per 100 adult-years: 3.6 to 3.7 (+0.1 ± 0.5).
 - Killed per adult per year (365 days): mice 181 to 183 (+2 ± 8), birds 28.6 to 27.9 (-0.7 ± 1.2).
 - Bowls and scraps found by adults new to them, a year per map: 155 to 160 (+4 ± 5). So longer trips did not clearly help cats find food.
-- The share of cats that are Loners rose from 15.6% to 20.0% (+4.5 ± 1.7 points). It is the only one of the 25 summary
-  measures that moved by 2 standard errors or more. One in 25 is about what chance gives, and no cause was looked for.
+- The share of cats that are Loners rose from 15.6% to 20.0% (+4.5 ± 1.7 points). It is the only one of the 26 summary
+  measures that moved by 2 standard errors or more. One in 26 is about what chance gives, and no cause was looked for.
 
 **Limits:** 32 maps cannot rule out a change of a few cats. Results are under review (produced with AI help).
