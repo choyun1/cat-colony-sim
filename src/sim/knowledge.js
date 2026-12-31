@@ -360,9 +360,20 @@ export function senseWater(cat) {
   S.sensed = (S.sensed || 0) + found;
   return found;
 }
+// Is the cat on an exploring trip that is not over yet? A trip is over once the cat
+// is within 15 px of its target, or after 400 ticks.
+/** @param {Cat} cat */
+export function isExploring(cat) {
+  const goal = cat.tgt;
+  return (
+    !!goal &&
+    goal.k === 'explore' &&
+    S.tick - /** @type {number} */ (goal.t0) < 400 &&
+    Math.hypot(goal.x - cat.x, goal.y - cat.y) > 15
+  );
+}
 // a cat that knows of nothing useful goes exploring past its usual ground, preferring places it hasn't seen.
-// It keeps its current explore target for up to 400 ticks, until within
-// 15 px. Otherwise it tries 12 random points 180 to 380 px away (on the
+// It keeps the target of a trip that is not over. Otherwise it tries 12 random points 180 to 380 px away (on the
 // map, dry, not on a road); for the first 8 tries it also turns down any
 // point within 150 px (each way) of a place it already knows. Returns
 // null if all 12 fail.
@@ -371,14 +382,7 @@ export function senseWater(cat) {
  * @returns {Goal | null}
  */
 export function exploreTo(cat) {
-  const current = cat.tgt;
-  if (
-    current &&
-    current.k === 'explore' &&
-    S.tick - /** @type {number} */ (current.t0) < 400 &&
-    Math.hypot(current.x - cat.x, current.y - cat.y) > 15
-  )
-    return current;
+  if (isExploring(cat)) return /** @type {Goal} */ (cat.tgt);
   for (let attempt = 0; attempt < 12; attempt++) {
     const angle = rnd(0, 6.28),
       distance = rnd(180, 380),

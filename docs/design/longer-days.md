@@ -264,6 +264,9 @@ Scripts: `results/design-note-reviews-2026-12-30/longer-days/`.
 3. **Side effects that are not in this note.** At the switch, litters per breeding queen fell from
    1.36 to 1.27 (-0.09 ± 0.02), and vet trips from 5.0 to 3.2 a year per map. Exploring trips rose
    from 79 to 761 a year per map (+682 ± 61), and the cause is unknown.
+   What came of it (2026-12-31): the main cause is the rule that fed cats hunt less, added in the same
+   change, not a missed clock number. Trips now also run on until they are over. See
+   `notes/2026-12-31-exploring-trips-finish.md`.
 4. **The sleep target is not a range.** 12.2 hours is all sleep and 8.9 is sleep without drowsiness,
    for the same cats (`docs/SOURCES.md`). The sim went from 9.6 to 11.5 hours, so it moved from near
    one to near the other.

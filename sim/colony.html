@@ -4492,10 +4492,12 @@ canvas.line-chart {
     S.sensed = (S.sensed || 0) + found;
     return found;
   }
+  function isExploring(cat) {
+    const goal = cat.tgt;
+    return !!goal && goal.k === "explore" && S.tick - goal.t0 < 400 && Math.hypot(goal.x - cat.x, goal.y - cat.y) > 15;
+  }
   function exploreTo(cat) {
-    const current = cat.tgt;
-    if (current && current.k === "explore" && S.tick - current.t0 < 400 && Math.hypot(current.x - cat.x, current.y - cat.y) > 15)
-      return current;
+    if (isExploring(cat)) return cat.tgt;
     for (let attempt = 0; attempt < 12; attempt++) {
       const angle = rnd(0, 6.28), distance = rnd(180, 380), x = clamp(cat.x + Math.cos(angle) * distance, 15, W - 15), y = clamp(cat.y + Math.sin(angle) * distance, 15, H - 15);
       if (water(x, y) || inRoad(x, y)) continue;
@@ -8863,7 +8865,7 @@ canvas.line-chart {
       cat.huntSpot[2] *= 0.6;
     if (!best && cat.sp > 0.9 && cat.E > 15 && cat.age >= WEAN_A && !nursing && (cat.hyd ?? 1) >= 0.3 && SR() < 0.5 + 0.5 * sleepDebt(cat) && napTry(cat))
       return;
-    if (!best && cat.E >= 15 && cat.E < 50 && cat.age >= WEAN_A * 1.5 && !nursing && !cat.nestPos && SR() < 0.5) {
+    if (!best && cat.E >= 15 && cat.E < 50 && cat.age >= WEAN_A * 1.5 && !nursing && !cat.nestPos && (isExploring(cat) || SR() < 0.5)) {
       const trip = exploreTo(cat);
       if (trip) {
         cat.tgt = trip;
