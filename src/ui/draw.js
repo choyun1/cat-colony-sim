@@ -402,6 +402,13 @@ const PX_PER_CM = 0.35, // a grown female cat, about 50 cm, is drawn about 17.6 
     dog: { body: 90 },
     coyote: { body: 90 },
   };
+// Makes what is drawn next smaller around x, y, when a page asks for smaller animals (catView). Undo it with g.restore().
+function shrinkAround(g, x, y, size) {
+  g.save();
+  g.translate(x, y);
+  g.scale(size, size);
+  g.translate(-x, -y);
+}
 // four legs showing past the body, as pairs of [x, y] from hip to paw
 function drawLegs(g, col, width, legs) {
   g.strokeStyle = col;
@@ -419,7 +426,7 @@ function drawLegs(g, col, width, legs) {
 // A stray dog from above: broad chest, ears folded at the back of a wide head with rounded flaps falling
 // outward and forward, a blunt pale muzzle with a black nose, and a curled-up tail. Drawn 31 units long, nose at y = -17.
 function drawDog(g, a) {
-  const z = (VISITOR_SIZE.dog.body * PX_PER_CM) / 31,
+  const z = (VISITOR_SIZE.dog.body * PX_PER_CM * catView.animalSize) / 31,
     coat = WILD.dog.col,
     dark = '#6b4230',
     line = '#1a1612';
@@ -513,7 +520,7 @@ function drawDog(g, a) {
 // A coyote from above: as long as a dog but much narrower, with long thin legs, big pointed ears, a thin muzzle, and a
 // straight bushy tail with a black tip. Drawn 32 units long, nose at y = -19.
 function drawCoyote(g, k) {
-  const z = (VISITOR_SIZE.coyote.body * PX_PER_CM) / 32,
+  const z = (VISITOR_SIZE.coyote.body * PX_PER_CM * catView.animalSize) / 32,
     coat = '#a08a6c',
     line = '#2a2016';
   g.save();
@@ -633,6 +640,7 @@ export function draw() {
   for (const s of S.stn) {
     const inUse = s.q < bowlsInUse(s.ti);
     g.globalAlpha = inUse ? 1 : 0.25;
+    shrinkAround(g, s.x, s.y, catView.bowlSize);
     g.fillStyle = '#3d7cc9';
     g.beginPath();
     g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
@@ -648,6 +656,7 @@ export function draw() {
       g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
       g.fill();
     }
+    g.restore();
   }
   g.globalAlpha = 1;
   // water: a puddle beside each bowl with water in it, and the drips,
@@ -655,17 +664,21 @@ export function draw() {
   if (P.heat && !zoomedOut) {
     for (const s of S.stn)
       if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
+        shrinkAround(g, s.x, s.y, catView.bowlSize);
         g.fillStyle = '#8fd3ff';
         g.beginPath();
         g.arc(s.x + 24, s.y + 8, 2 + 5 * s.water, 0, 7);
         g.fill();
+        g.restore();
       }
     for (const d of S.drips || []) {
       g.fillStyle = d.water > 0.1 ? '#6ec1f0' : '#8a8174';
       g.strokeStyle = 'rgba(0,0,0,.35)';
       g.lineWidth = 1;
       g.beginPath();
+      shrinkAround(g, d.x, d.y, catView.animalSize);
       d.kind === 'trough' ? g.rect(d.x - 9, d.y - 4, 18, 8) : g.arc(d.x, d.y, 5, 0, 7);
+      g.restore();
       g.fill();
       g.stroke();
     }
@@ -725,6 +738,7 @@ export function draw() {
       const isMouse = !p.bird && !p.rat && !p.rabbit;
       if (p.gone || (p.rat && p.hid) || (isMouse && mouseOutOfSight(p))) continue;
       g.globalAlpha = isMouse ? mouseOpacity(p) : smallOpacity(p);
+      shrinkAround(g, p.x, p.y, isMouse ? catView.mouseSize : catView.animalSize);
       if (p.rat) {
         const z = p.big ? 1.5 : 1.1,
           cx = Math.cos(p.h),
@@ -744,6 +758,7 @@ export function draw() {
         );
         g.stroke();
         g.strokeStyle = '#5c5148';
+        g.restore();
         continue;
       }
       if (p.rabbit) {
@@ -778,6 +793,7 @@ export function draw() {
         g.arc(-6, 0, 1.8, 0, 7);
         g.fill();
         g.restore();
+        g.restore();
         continue;
       }
       if (p.bird) {
@@ -793,6 +809,7 @@ export function draw() {
         g.arc(4, 0, 2.4, 0, 7);
         g.fill();
         g.restore();
+        g.restore();
         continue;
       }
       const cx = Math.cos(p.h),
@@ -805,6 +822,7 @@ export function draw() {
       g.moveTo(p.x - cx * 4, p.y - sx * 4);
       g.quadraticCurveTo(p.x - cx * 7 + sx * 2, p.y - sx * 7 - cx * 2, p.x - cx * 9, p.y - sx * 9);
       g.stroke();
+      g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -832,7 +850,9 @@ export function draw() {
     for (const b of S.left) {
       g.fillStyle = b.prey === 'bird' ? '#7a7466' : '#5b4a3c';
       g.beginPath();
+      shrinkAround(g, b.x, b.y, catView.animalSize);
       g.ellipse(b.x, b.y, b.prey === 'rabbit' ? 5 : b.prey === 'rat' ? 3.2 : 2.4, 1.5, 0.4, 0, 7);
+      g.restore();
       g.fill();
     }
   if (!zoomedOut && S.bodies)
@@ -841,6 +861,7 @@ export function draw() {
         z = b.kit ? 0.6 : 1;
       g.save();
       g.translate(b.x, b.y);
+      g.scale(catView.animalSize, catView.animalSize);
       g.globalAlpha = 0.55 + 0.35 * foodLeft;
       g.fillStyle = b.col;
       g.strokeStyle = 'rgba(20,17,14,.8)';
@@ -871,6 +892,7 @@ export function draw() {
     for (const c of S.cats)
       if (c.nestPos && !c.dead && litterOf(c).some(k => k.nest)) {
         const [x, y] = c.nestPos;
+        shrinkAround(g, x, y, catView.animalSize);
         g.fillStyle = 'rgba(196,168,110,.55)';
         g.beginPath();
         g.arc(x, y, 13, 0, 7);
@@ -878,6 +900,7 @@ export function draw() {
         g.strokeStyle = 'rgba(120,95,55,.7)';
         g.lineWidth = 2;
         g.stroke();
+        g.restore();
       }
   }
   if (!zoomedOut) {
@@ -887,6 +910,7 @@ export function draw() {
         g.save();
         g.translate(c.tgt.x, c.tgt.y);
         g.rotate(c.id + S.tick * 0.03);
+        g.scale(catView.animalSize, catView.animalSize);
         g.fillStyle = leafColor;
         g.strokeStyle = 'rgba(0,0,0,.4)';
         g.lineWidth = 0.8;
@@ -925,6 +949,7 @@ export function draw() {
       const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8,
         hx = c.x + Math.cos(c.head) * s * 1.25,
         hy = c.y + Math.sin(c.head) * s * 1.25;
+      shrinkAround(g, c.x, c.y, catView.animalSize);
       if (c.gr > 0 && !c.sleep) {
         const a = c.head + Math.sin(S.tick * 0.6 + c.id) * 0.9;
         g.strokeStyle = 'rgba(255,255,255,.85)';
@@ -953,14 +978,17 @@ export function draw() {
         );
         g.fill();
       }
+      g.restore();
+      // the heart keeps its size, since a smaller one could not be read
       if (c.estrus > 0) {
         g.fillStyle = '#ff7aa8';
         g.font = 'bold 11px system-ui';
         g.textAlign = 'center';
-        g.fillText('♥', c.x, c.y - s - 6);
+        g.fillText('♥', c.x, c.y - s * catView.animalSize - 6);
         g.textAlign = 'left';
       }
       if (c.carryK) {
+        shrinkAround(g, c.x, c.y, catView.animalSize);
         g.fillStyle = '#8a6a4e';
         g.strokeStyle = '#2a1d14';
         g.lineWidth = 0.8;
@@ -968,6 +996,7 @@ export function draw() {
         g.ellipse(hx, hy, 3.6, 2.2, c.head, 0, 7);
         g.fill();
         g.stroke();
+        g.restore();
       }
     }
     g.globalAlpha = 1;
@@ -1237,10 +1266,11 @@ export function draw() {
         k = a.kind,
         size = VISITOR_SIZE[k],
         noseY = k === 'fox' || k === 'opossum' ? -16 : -14,
-        z = (size.body * PX_PER_CM) / (13 - noseY), // drawn from the nose to the rump at y = 13
+        pxPerCm = PX_PER_CM * catView.animalSize,
+        z = (size.body * pxPerCm) / (13 - noseY), // drawn from the nose to the rump at y = 13
         halfWidth = size.halfWidth,
-        tailEnd = 13 + (size.tail * PX_PER_CM) / z,
-        outline = 1.1 / z;
+        tailEnd = 13 + (size.tail * pxPerCm) / z,
+        outline = (1.1 * catView.animalSize) / z;
       g.save();
       g.translate(a.x, a.y);
       g.rotate((a.h || 0) + Math.PI / 2);
