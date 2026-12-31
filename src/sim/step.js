@@ -4715,11 +4715,17 @@ function followRoute(c, move) {
   }
   if (c.rt && !c.fl) {
     const points = c.rt.p;
-    while (
-      c.rt.i < points.length &&
-      Math.hypot(points[c.rt.i][0] - c.x, points[c.rt.i][1] - c.y) < 12
-    )
+    // It turns toward the next point from 12 px away, but only once the way
+    // there is dry. When it turned too early at a corner of the water, it ran
+    // into the bank and followed it back, again and again
+    // (notes/2026-12-31-cats-stuck-at-water.md).
+    while (c.rt.i < points.length) {
+      const [turnX, turnY] = points[c.rt.i],
+        next = points[c.rt.i + 1],
+        away = Math.hypot(turnX - c.x, turnY - c.y);
+      if (away >= 12 || (next && away >= 2 && crossesWater(c.x, c.y, next[0], next[1]))) break;
       c.rt.i++;
+    }
     if (c.rt.i >= points.length - 1) c.rt = null;
     else {
       move.x = points[c.rt.i][0];
