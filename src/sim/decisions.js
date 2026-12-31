@@ -46,7 +46,7 @@ import {
   litterOf,
   playAge,
 } from './disease-and-life-cycle.js';
-import { senseWater, exploreTo, findWater, findWaterNow } from './knowledge.js';
+import { senseWater, exploreTo, isExploring, findWater, findWaterNow } from './knowledge.js';
 import { tameTo, strangerNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
 import { freePerch, roomAt } from './resting-spots.js';
@@ -911,7 +911,9 @@ export function choose(cat, night) {
   if (cat.huntSpot && Math.hypot(cat.huntSpot[0] - cat.x, cat.huntSpot[1] - cat.y) < 35 && !best)
     cat.huntSpot[2] *= 0.6;
   // Nothing worth doing: a sleepy cat naps; a hungry one (energy 15 to
-  // 50, older than 1.5 x weaning) explores half the time; a thin,
+  // 50, older than 1.5 x weaning) sets out exploring half the time, and once
+  // out keeps going until the trip is over or something better turns up
+  // (notes/2026-12-31-exploring-trips-finish.md); a thin,
   // starving one (under 15) rests where it is; otherwise it wanders near
   // home (toms twice as far: up to 180 x 140 px).
   if (
@@ -932,7 +934,7 @@ export function choose(cat, night) {
     cat.age >= WEAN_A * 1.5 &&
     !nursing &&
     !cat.nestPos &&
-    SR() < 0.5
+    (isExploring(cat) || SR() < 0.5)
   ) {
     const trip = exploreTo(cat);
     if (trip) {
