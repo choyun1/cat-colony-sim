@@ -449,7 +449,7 @@ export function dailyPrune() {
 // gone dry.
 /**
  * @param {Cat} cat
- * @returns {[number, number, Bowl | null] | null}
+ * @returns {[number, number, Bowl | null, number] | null}
  */
 export function findWater(cat) {
   const cached = cat._wf;
@@ -473,16 +473,16 @@ export function findWater(cat) {
 //   for the first 3 such places; after that, a flat 500);
 // a spot with no way around is skipped, and so is water it gave up on
 // lately (c.badW). Bowls are drunk from 20 px right and 8 px below their
-// center. Returns [x, y, bowl or null], or null.
+// center. Returns [x, y, bowl or null, cost], or null.
 /**
  * @param {Cat} cat
- * @returns {[number, number, Bowl | null] | null}
+ * @returns {[number, number, Bowl | null, number] | null}
  */
 export function findWaterNow(cat) {
   const tileIndex = tileOf(cat.x, cat.y),
     tameness = tameTo(cat, null),
     shyDay = tameness < 0.5 && !night();
-  /** @type {[number, number, Bowl | null] | null} */
+  /** @type {[number, number, Bowl | null, number] | null} */
   let best = null,
     bestCost = 650,
     routesWorkedOut = 0;
@@ -510,7 +510,7 @@ export function findWaterNow(cat) {
     }
     if (cost < bestCost) {
       bestCost = cost;
-      best = [x, y, bowl];
+      best = [x, y, bowl, cost];
     }
   };
   for (const edge of S.wpts[tileIndex] || [])

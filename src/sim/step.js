@@ -10,6 +10,8 @@ import {
   TH,
   DAY,
   PREY_V,
+  PREY_WATER,
+  BADLY_THIRSTY,
   BIRD_VALUE,
   RAT_VALUE,
   BIG_RAT_VALUE,
@@ -4039,7 +4041,7 @@ function chooseWhenDue(c, isNight) {
     (c.tgt &&
       c.tgt.k === 'stn' &&
       c.tgt.s &&
-      (c.hyd ?? 1) >= 0.3 &&
+      (c.hyd ?? 1) >= BADLY_THIRSTY &&
       Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 &&
       c.E < (c.fem && c.litter && litterOf(c).some(kitten => kitten.age < WEAN_A) ? 60 : 40) &&
       c.tgt.s.stock > 3 * BOUT &&
@@ -4057,11 +4059,11 @@ function chooseWhenDue(c, isNight) {
   const onTask =
     c.tgt &&
     (((c.tgt.k === 'defend' || c.tgt.k === 'fetch' || c.tgt.k === 'den') &&
-      (c.carryKit || !((c.hyd ?? 1) < 0.3 || c.E < 12))) ||
+      (c.carryKit || !((c.hyd ?? 1) < BADLY_THIRSTY || c.E < 12))) ||
       (c.tgt.k === 'perch' &&
         /** @type {number} */ (c.perchT) > 0 &&
         (c.tgt.wait ? c.E > 8 : c.E > 35) &&
-        (c.hyd ?? 1) > 0.3));
+        (c.hyd ?? 1) > BADLY_THIRSTY));
   if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === 'play') && !c.gr && !c.nurseT) {
     if ((commit || onTask) && c.tgt) c.dec = 15;
     else {
@@ -4494,7 +4496,9 @@ function reactToThreats(c, move, isNight) {
       if (
         tameness < 0.5 &&
         dist <
-          (40 + (1 - tameness) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)
+          (40 + (1 - tameness) * 110) *
+            (1 - 0.6 * desperation(c)) *
+            ((c.hyd ?? 1) < BADLY_THIRSTY ? 0.4 : 1)
       ) {
         c.fl = 'hum';
         stressEvent(c, 'person');
@@ -4509,7 +4513,7 @@ function reactToThreats(c, move, isNight) {
         tameness >= 0.5 &&
         c.E < 85 &&
         dist < 170 &&
-        (c.hyd ?? 1) >= 0.3
+        (c.hyd ?? 1) >= BADLY_THIRSTY
       ) {
         c.fl = 'care';
         if (SR() < 0.01) view.say(c, 'meow');
@@ -4531,7 +4535,7 @@ function reactToThreats(c, move, isNight) {
         move.y = c.y + ((c.y - walker.y) / dist) * 40;
         break;
       }
-      if (tameness >= 0.5 && c.E < 75 && walker.food > 0 && (c.hyd ?? 1) >= 0.3) {
+      if (tameness >= 0.5 && c.E < 75 && walker.food > 0 && (c.hyd ?? 1) >= BADLY_THIRSTY) {
         c.fl = 'walk';
         move.x = walker.x + Math.cos(c.id) * 10;
         move.y = walker.y + Math.sin(c.id) * 10;
@@ -5017,11 +5021,7 @@ function pounce(c, goalDist) {
         remains = prey.rabbit ? rabbitRemains(/** @type {Rabbit} */ (prey)) : 0;
       S.kills[kind]++;
       if (prey.rabbit) loseRabbit(/** @type {Rabbit} */ (prey), 'cat');
-      if (P.heat)
-        c.hyd = Math.min(
-          1,
-          (c.hyd ?? 1) + (prey.bird ? 0.2 : prey.rat ? 0.3 : prey.rabbit ? 0.4 : 0.15),
-        );
+      if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + PREY_WATER * mealValue);
       DG[dangerGridIndex(prey.x, prey.y)] += 1;
       if (!prey.bird)
         c.huntSpot = [

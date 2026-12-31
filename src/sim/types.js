@@ -842,7 +842,7 @@
  * @property {boolean | undefined} _pe at a perch
  * @property {boolean} inH in a hedge (checked every 10 ticks)
  * @property {{ t: number, x: number, y: number,
- *   r: [number, number, Bowl | null] | null } | null | undefined} _wf last
+ *   r: [number, number, Bowl | null, number] | null } | null | undefined} _wf last
  *   search for water: tick, where it was, and the water found (x, y, and the
  *   bowl if it is one)
  * @property {number | undefined} _hw tick when, very thirsty, it last sniffed
