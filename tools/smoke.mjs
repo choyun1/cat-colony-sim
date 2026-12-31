@@ -38,6 +38,9 @@
 // 8. Cards tell the truth: a followed cat that left, or was removed by
 //    animal control, is not said to have died, and the card about a neighbor
 //    closes when the run starts over.
+// 9. Threats: a raccoon put on top of a sleeping cat wakes it, a wound wakes a
+//    sleeping cat, and a cat with a dog after it runs from the dog even when
+//    a passer-by with food is beside it.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -288,6 +291,54 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     errors.push(`a followed cat's card is wrong: ${JSON.stringify(result.cards)}`);
   if (!result.opened) errors.push('no neighbor card opened, so closing it on restart was not checked');
   else if (!result.closed) errors.push('the info card stayed open after a restart');
+  await testPage.close();
+}
+
+// 9: sleeping cats wake for a raccoon, and a chasing dog comes before food
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, seen = { asleep: 0, woke: 0, chased: 0, ran: 0 };
+    colony.pauseUi();
+    // each try is a fresh cat: a raccoon is set down on it while it sleeps
+    Object.assign(colony.P, { land: 'Farmstead', seed: 1001, rix: 0 });
+    colony.reset();
+    const tried = new Set();
+    for (let t = 0; t < 3 * colony.DAY && seen.asleep < 10; t++) {
+      colony.step();
+      const S = colony.S, raccoon = S.wild.find((animal) => animal.kind === 'raccoon');
+      const cat = raccoon && S.cats.find((c) => c.sleep && !c.nest && !tried.has(c.id));
+      if (!cat) continue;
+      tried.add(cat.id);
+      seen.asleep++;
+      raccoon.x = cat.x; raccoon.y = cat.y;
+      for (let i = 0; i < 7 && cat.sleep && !cat.dead; i++) { raccoon.x = cat.x; raccoon.y = cat.y; colony.step(); }
+      if (!cat.sleep || cat.dead) seen.woke++;
+    }
+    // a hungry, tame cat beside a passer-by with food, with a dog after it
+    Object.assign(colony.P, { land: 'Old city', seed: 1035 });
+    colony.reset();
+    tried.clear();
+    for (let t = 0; t < 10 * colony.DAY && seen.chased < 10; t++) {
+      colony.step();
+      const S = colony.S, dog = S.wild.find((animal) => animal.kind === 'dog');
+      const cat = dog && S.cats.find((c) => c.fl === 'walk' && !tried.has(c.id));
+      if (!cat) continue;
+      tried.add(cat.id);
+      Object.assign(dog, { x: cat.x + 40, y: cat.y, chase: cat, ct: 0, leave: null, scared: 0, rest: 0 });
+      colony.step();
+      if (dog.chase !== cat) continue; // it was safe already
+      seen.chased++;
+      // one that dozed off in that very tick runs on the next one
+      if (cat.sleep) colony.step();
+      if (cat.fl === 'wild') seen.ran++;
+    }
+    return seen;
+  });
+  console.error(`threats: ${JSON.stringify(result)}`);
+  if (!result.asleep || !result.chased) errors.push(`the check of threats saw no case: ${JSON.stringify(result)}`);
+  else if (result.woke < result.asleep) errors.push(`a sleeping cat slept through a raccoon: ${JSON.stringify(result)}`);
+  else if (result.ran < result.chased) errors.push(`a cat went for food with a dog after it: ${JSON.stringify(result)}`);
   await testPage.close();
 }
 

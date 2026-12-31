@@ -145,6 +145,7 @@ import {
   appetite,
   gain,
   hurt,
+  startleAwake,
   STOCK_CAP,
 } from './disease-and-life-cycle.js';
 import { CAT_NAMES } from './names.js';
@@ -1157,7 +1158,10 @@ function dogLooksForCat(animal, range) {
       )
         return;
       const dist = Math.sqrt(d2),
-        running = cat.fl || cat.v > cat.tr.spd * 1.2,
+        // running from something, not going to a person for food ('care', 'walk')
+        // or waiting at a road
+        running =
+          cat.fl === 'hum' || cat.fl === 'coy' || cat.fl === 'wild' || cat.v > cat.tr.spd * 1.2,
         trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? (dist < 50 ? 0.5 : 0.12) : 0.05;
       let chaseChance =
         drive * trigger * (1 - 0.85 * (animal.known?.get(cat.id) || 0)) * (pack ? 1.4 : 1);
@@ -1296,6 +1300,7 @@ function moveWildAnimals(isNight) {
             cat.sprayed = S.tick + 2.5 * DAY;
             S.sprayed++;
             cat.E -= 5;
+            startleAwake(cat);
             logEvent(
               cat,
               'skunk',
@@ -3653,7 +3658,8 @@ function sleepOrWake(c, isNight) {
     }
     // It wakes when rested (c.sp under 0.12), hungry (energy under 35, or 15
     // for a nap), thirsty, at the end of a nap, or when startled: a hungry
-    // coyote within 30% of its threat range, a person within 35 px (shy cats
+    // coyote within 30% of its threat range, a raccoon within 13.5 px or a dog
+    // that is after it within 60 px, a person within 35 px (shy cats
     // only), or a pile-mate getting up (35% if it is nearly rested).
     let startle = null;
     const wakeRange = threatRange(c, isNight) * 0.3;
@@ -3663,6 +3669,16 @@ function sleepOrWake(c, isNight) {
           startle = 'a coyote';
           break;
         }
+    // The distances are 30% of those at which an awake cat moves away (45 and
+    // 200 px, reactToThreats), as for the coyote. That share is a tuning guess.
+    if (!startle && S.wild.length)
+      for (const animal of nearList(wildGrid, c.x, c.y, 60)) {
+        if (animal.gone) continue;
+        if (animal.kind === 'dog' && animal.chase === c) startle = 'a dog';
+        else if (animal.kind === 'raccoon' && Math.hypot(c.x - animal.x, c.y - animal.y) < 45 * 0.3)
+          startle = 'a raccoon';
+        if (startle) break;
+      }
     if (!startle && c.tr.tame < 0.5 && S.hum.length)
       for (const person of nearList(peopleGrid, c.x, c.y, 35)) {
         startle = 'a person';
@@ -4391,7 +4407,14 @@ function stalkPrey(c, move) {
  */
 function reactToThreats(c, move, isNight) {
   const traits = c.tr;
-  if (S.hum.length)
+  // A dog that is after the cat comes before any person. Until 2026-12-31 a cat
+  // going to someone for food went on while the dog bit it
+  // (notes/2026-12-31-hurt-cats-wake-up.md).
+  const chasedByDog =
+    S.wild.length > 0 &&
+    !c.nest &&
+    nearList(wildGrid, c.x, c.y, 200).some(animal => animal.chase === c && !animal.gone);
+  if (S.hum.length && !chasedByDog)
     // A shy cat (tameness under 0.5) flees 60 px from a person within 40 to
     // 150 px (closer the tamer; much closer when desperate or thirsty); a
     // tame, hungry one goes up to a caretaker waiting at a bowl within 170
@@ -4428,7 +4451,7 @@ function reactToThreats(c, move, isNight) {
     }
   // passers-by: a very shy cat (under 0.3) steps 40 px away from one within
   // 30 px; a tame, hungry cat goes up to one with snacks
-  if (!c.fl && S.walk.length && !c.sleep) {
+  if (!c.fl && S.walk.length && !c.sleep && !chasedByDog) {
     const tameness = tameTo(c, null);
     for (const walker of nearList(walkerGrid, c.x, c.y, 120)) {
       const dist = Math.hypot(c.x - walker.x, c.y - walker.y) || 1;

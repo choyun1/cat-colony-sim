@@ -908,7 +908,7 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 
 | Rate | Code | Value | What it gives | Status and source |
 |---|---|---|---|---|
-| Sleep | `step`, `sim/decisions.js` | the need for sleep fills in 0.33 `DAY` awake and drains in 0.45 `DAY` asleep; bedtime most likely around midday, least at dawn and dusk | fed adults sleep 41% of the day, 9.8 hours (6 rural runs of 10 days, project folder `diagnostics/timebudget-2026-12-22`) | cited: 8.9 to 12.2 hours in the laboratory (Guitterres-Rivas 1980). Time of day: tuning guess (Horn 2011: unowned cats are more nocturnal than owned ones). |
+| Sleep | `step`, `sim/decisions.js` | the need for sleep fills in 0.33 `DAY` awake and drains in 0.45 `DAY` asleep; bedtime most likely around midday, least at dawn and dusk; a coyote, a raccoon, or a chasing dog wakes a cat at 30% of the distance at which it would move away awake | fed adults sleep 41% of the day, 9.8 hours (6 rural runs of 10 days, project folder `diagnostics/timebudget-2026-12-22`) | cited: 8.9 to 12.2 hours in the laboratory (Guitterres-Rivas 1980). Waking distance: tuning guess. Time of day: tuning guess (Horn 2011: unowned cats are more nocturnal than owned ones). |
 | Sleep debt, catnaps | `sim/cats.js` | penalties from 6 hours owed; naps of 1 to 2 hours | | uncited: tuning guess. |
 | Sight and hearing | `sim/cats.js` | sight 220 px x senses, x0.75 at night, less in rain; hearing 70 px x senses | | uncited: tuning guess (no scale in meters). |
 | Heritability of personality | `HERITABILITY` (`sim/genetics.js`) | 0.45 for every trait | | cited: 0.40 to 0.53 (Salonen 2019, pedigreed pets; speed, senses, and fighting ability were not among the traits). |
