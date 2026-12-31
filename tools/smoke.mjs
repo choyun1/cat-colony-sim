@@ -479,7 +479,7 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     if (Object.values(typeof value === 'object' ? value : [value]).includes(false)) errors.push(`looks: ${name} is wrong: ${JSON.stringify(value)}`);
   await testPage.close();
 }
-// 12: cats walk, turn smoothly, and stand still while the colony is paused
+// 12: cats walk, turn smoothly, lie down, wash, play, and eat, and stand still while the colony is paused
 {
   const testPage = await openPage();
   const result = await testPage.evaluate(() => {
@@ -507,6 +507,24 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     const before = picture(); cat.head = Math.PI / 2;
     const [first] = frames(1, 0, 1), last = frames(60, 0, 1).at(-1);
     seen.turns = first !== before && first !== last;
+    // each of these must keep changing what is seen, and end again
+    const changing = (count) => new Set(frames(count, 0, 1)).size > count / 2;
+    Object.assign(cat, { pose: 'curl', sleep: true });
+    seen.liesDown = changing(60);
+    seen.breathes = changing(30);
+    frames(10, 0, 0);
+    seen.sleeperPauses = new Set(frames(6, 0, 0)).size === 1;
+    cat.sleep = false;
+    seen.stretches = changing(30);
+    frames(60, 0, 1);
+    Object.assign(cat, { gr: 50, grO: null });
+    const washing = frames(60, 0, 1).at(-1);
+    cat.gr = 0;
+    seen.washes = washing !== frames(60, 0, 1).at(-1);
+    cat.tgt = { k: 'play', toy: true, x: cat.x, y: cat.y + 5 };
+    seen.plays = changing(60);
+    cat.tgt = { k: 'stn', x: cat.x, y: cat.y + 10, s: { x: cat.x, y: cat.y + 10, mealT: colony.S.tick + 60 } };
+    seen.eats = changing(30);
     return seen;
   });
   console.error(`walking: ${JSON.stringify(result)}`);

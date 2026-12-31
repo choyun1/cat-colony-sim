@@ -56,11 +56,32 @@ import { S } from '../sim/shared-state.js';
 /**
  * How a cat is on the map right now.
  * @typedef {object} CatFigure
- * @property {'awake' | 'sprawl' | 'loaf' | 'curled'} pose
+ * @property {CatShape} shape
  * @property {number} size half its width with the fur, in map px
  * @property {number} thin 1 when well fed, less when thin
- * @property {CatMotion} [motion] how it moves, if awake; it stands still if left out
- * @property {'still' | 'moving'} [part] only what a kept picture shows, or only what moves; all if left out
+ * @property {number} [lean] how far the body is turned to one side, in radians
+ * @property {number} [eyeSize] 1, or more for a cat that is small on the screen
+ * @property {'still' | 'moving' | 'body' | 'head'} [part] only the body and head of an awake
+ *   cat, only its paws and tail, only the head, or all but the head; everything if left out
+ */
+/**
+ * Where the parts of a cat are, in half widths, with its head toward -y. Two shapes can be
+ * mixed number by number, which is how a cat goes from one to the other.
+ * @typedef {object} CatShape
+ * @property {number[]} trunk its middle and its two radii
+ * @property {number[]} head its middle, and how far it is turned
+ * @property {number[]} tail where it starts, the point it bends toward, and where it ends
+ * @property {number[][]} legs left front, right front, left hind, and right hind, each like the tail
+ * @property {number} legWidth
+ * @property {number} closed 1 when the eyes are closed
+ * @property {number} lift how far it is off the ground
+ * @property {boolean} [tailOver] whether the tail lies over the body
+ * @property {boolean} [pawOver] whether the right front paw is over the head
+ * @property {boolean} [banded] whether a tabby's legs show their bands
+ */
+/**
+ * What the shapes need to know of a cat's build.
+ * @typedef {{ long: number, build: number, curl: number, side: number, end: number }} CatBuild
  */
 /**
  * Where an awake cat is in its walk.
@@ -102,6 +123,8 @@ const FACE_INK = '#2b1d2e',
   WHITE_FUR = '#f7f2ea',
   EYE_COLORS = ['#a9bf4a', '#7fae5e', '#e0bb3f', '#d98b2b', '#c9a94a'],
   KITTEN_EYES = '#7fb0d0',
+  PUPIL = '#17120f',
+  LID_ON_DARK = '#b9b2a4', // closed eyes of a cat with a dark coat
   BLUE_EYES = '#7fb6dc';
 
 // Kinds of heads, with how common each is: half the width at the top, the cheeks,
@@ -553,16 +576,273 @@ const GROUND = 0.62, // the share of a stride for which a paw is on the ground
   STRIDE = (2 * PAW_REACH) / GROUND, // how far a stride takes it, so that paws do not slide
   MOST_STRIDES = 3, // a second; quicker legs would only flicker, so then the paws slide
   STANDING = { step: 0, gait: 0, sway: 0 },
-  // each paw's side, where its leg starts, how far out it is, and how much later in the
-  // stride it steps: left hind, left front, right hind, and right front
+  // each paw's side, and how much later in the stride than the left hind paw it steps
   PAWS = [
-    { side: -1, front: false, late: 0 },
     { side: -1, front: true, late: 0.25 },
-    { side: 1, front: false, late: 0.5 },
     { side: 1, front: true, late: 0.75 },
+    { side: -1, front: false, late: 0 },
+    { side: 1, front: false, late: 0.5 },
   ];
 /** How far the body leans to one side as it walks. @param {CatMotion} motion */
 const leanOf = ({ step, gait }) => 0.05 * gait * Math.sin(2 * Math.PI * step);
+
+// The shapes of a cat, and how it goes from one to another. Cho approved a moving sample
+// of them; their numbers and times were set by eye (notes/2026-12-31-cats-wash-play-and-sleep.md).
+/**
+ * @param {CatLook} look
+ * @param {number} thin 1 when well fed, less when thin
+ * @returns {CatBuild}
+ */
+const buildOf = (look, thin) => ({
+  long: look.body.long,
+  // heavier heads sit on broader bodies
+  build: thin * look.body.wide * (0.88 + 0.12 * (look.head.cheek / 36)) * (1 + 0.12 * look.fluffy),
+  curl: look.body.curl,
+  side: look.flip ? -1 : 1,
+  end: 1.2 + (look.body.long - 1) * 2, // where the tail starts
+});
+/** from 0 to 1, slow at both ends @param {number} x */
+const ease = x => {
+  const part = clamp(x, 0, 1);
+  return part * part * (3 - 2 * part);
+};
+const mix = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ part) =>
+  from + (to - from) * part;
+const mixAll = (
+  /** @type {number[]} */ from,
+  /** @type {number[]} */ to,
+  /** @type {number} */ part,
+) => from.map((v, i) => mix(v, to[i], part));
+/**
+ * The shape partway from one to another.
+ * @param {CatShape} from
+ * @param {CatShape} to
+ * @param {number} part from 0 to 1
+ * @returns {CatShape}
+ */
+function mixShapes(from, to, part) {
+  if (part <= 0) return from;
+  if (part >= 1) return to;
+  const { tailOver, pawOver, banded } = part > 0.5 ? to : from;
+  return {
+    trunk: mixAll(from.trunk, to.trunk, part),
+    head: mixAll(from.head, to.head, part),
+    tail: mixAll(from.tail, to.tail, part),
+    legs: from.legs.map((leg, i) => mixAll(leg, to.legs[i], part)),
+    legWidth: mix(from.legWidth, to.legWidth, part),
+    closed: mix(from.closed, to.closed, part),
+    lift: mix(from.lift, to.lift, part),
+    ...{ tailOver, pawOver, banded },
+  };
+}
+const TUCKED = [
+    [-0.3, -0.2, -0.35, -0.2, -0.35, -0.25],
+    [0.3, -0.2, 0.35, -0.2, 0.35, -0.25],
+    [-0.3, 0.8, -0.35, 0.8, -0.35, 0.8],
+    [0.3, 0.8, 0.35, 0.8, 0.35, 0.8],
+  ],
+  AWAKE = { legWidth: 0.3, closed: 0, lift: 0 },
+  ASLEEP = { legWidth: 0.24, closed: 1, lift: 0 };
+/**
+ * A cat that stands or walks.
+ * @param {CatBuild} cat
+ * @param {CatMotion} motion
+ * @returns {CatShape}
+ */
+const walking = ({ long, build, curl, side, end }, { step, gait, sway }) => ({
+  ...AWAKE,
+  trunk: [0, 0.35 + (long - 1), 0.66 * build, long],
+  head: [0, -0.72, 0],
+  tail: [
+    ...[0, end, side * 0.1 + sway * 0.35, end + 0.7],
+    ...[side * 0.65 * curl + sway * 0.75, end + 0.85],
+  ],
+  legs: PAWS.map(({ side: at, front, late }) => {
+    // back at the pace of the body while on the ground, and then ahead again
+    const phase = (step + 1 - late) % 1,
+      lift = Math.max(0, (phase - GROUND) / (1 - GROUND)),
+      along = lift ? Math.cos(Math.PI * lift) : (2 * phase) / GROUND - 1,
+      root = front ? -0.12 : 0.98 + (long - 1) * 2,
+      // a cat that stops draws its paws in under its body
+      out =
+        0.35 * (1 - gait) +
+        gait * (front ? 0.62 : 0.6) * (0.55 + 0.45 * build) -
+        0.06 * Math.sin(Math.PI * lift);
+    return [
+      ...[at * 0.3, root, at * out, root],
+      ...[at * out, root + PAW_REACH * along * gait + (front ? -0.12 : 0.02)],
+    ];
+  }),
+});
+/** @type {Record<'sprawl' | 'loaf' | 'curled' | 'stretch' | 'sit' | 'crouch' | 'leap', (cat: CatBuild) => CatShape>} */
+const SHAPES = {
+  sprawl: ({ long, build, curl, side, end }) => ({
+    ...ASLEEP,
+    banded: true,
+    trunk: [0, 0.25 + (long - 1), 0.52 * build, 1.05 * long],
+    head: [0, -0.95, 0],
+    tail: [0, end - 0.1, side * 0.15, end + 0.7, side * 0.8 * curl, end + 0.9],
+    legs: [
+      [-0.3, -0.5, -0.7, -0.7, -0.9, -1.05],
+      [0.3, -0.5, 0.6, -0.8, 0.8, -1.15],
+      [-0.3, 0.7, -0.6, 1, -0.8, 1.4],
+      [0.3, 0.7, 0.6, 1, 0.75, 1.45],
+    ],
+  }),
+  loaf: ({ build, side }) => ({
+    ...ASLEEP,
+    trunk: [0, 0.25, 0.74 * build, 0.82],
+    head: [0, -0.45, 0],
+    tail: [0, 0.9, side * 0.9, 1.1, side * 0.8, 0.3],
+    legs: TUCKED,
+  }),
+  curled: ({ side }) => ({
+    ...ASLEEP,
+    tailOver: true,
+    trunk: [0, 0.05, 0.9, 0.86],
+    head: [-side * 0.3, -0.3, -side * 0.7],
+    tail: [side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35],
+    legs: TUCKED.map(leg => leg.map(v => v * 0.6)),
+  }),
+  // front down, rump up, and paws ahead
+  stretch: ({ long, build, side, end }) => ({
+    ...AWAKE,
+    trunk: [0, 0.3 + (long - 1), 0.6 * build, 1.12 * long],
+    head: [0, -0.8, 0],
+    tail: [0, end + 0.1, side * 0.1, end + 0.8, -side * 0.1, end + 1.2],
+    legs: [
+      [-0.3, -0.4, -0.4, -0.9, -0.42, -1.55],
+      [0.3, -0.4, 0.4, -0.9, 0.42, -1.55],
+      ...TUCKED.slice(2),
+    ],
+  }),
+  sit: ({ build, side }) => ({
+    ...AWAKE,
+    trunk: [0, 0.22, 0.74 * build, 0.84],
+    head: [0, -0.52, 0],
+    tail: [0, 0.95, side * 0.9, 1.2, side * 0.95, 0.35],
+    legs: [
+      [-0.25, -0.3, -0.3, -0.6, -0.28, -0.8],
+      [0.25, -0.3, 0.3, -0.6, 0.28, -0.8],
+      ...TUCKED.slice(2),
+    ],
+  }),
+  crouch: ({ build, side, end }) => ({
+    ...AWAKE,
+    trunk: [0, 0.3, 0.72 * build, 0.88],
+    head: [0, -0.62, 0],
+    tail: [0, end - 0.15, side * 0.1, end + 0.6, 0, end + 1],
+    legs: [
+      [-0.35, -0.4, -0.5, -0.6, -0.42, -0.85],
+      [0.35, -0.4, 0.5, -0.6, 0.42, -0.85],
+      [-0.4, 0.7, -0.75, 0.75, -0.7, 0.5],
+      [0.4, 0.7, 0.75, 0.75, 0.7, 0.5],
+    ],
+  }),
+  leap: ({ long, build, side, end }) => ({
+    ...AWAKE,
+    lift: 0.75,
+    trunk: [0, 0.3 + (long - 1), 0.56 * build, 1.14 * long],
+    head: [0, -0.9, 0],
+    tail: [0, end + 0.1, 0, end + 0.7, side * 0.15, end + 1.3],
+    legs: [
+      [-0.3, -0.5, -0.4, -1.1, -0.35, -1.75],
+      [0.3, -0.5, 0.4, -1.1, 0.35, -1.75],
+      [-0.3, 1, -0.45, 1.3, -0.4, 1.8],
+      [0.3, 1, 0.45, 1.3, 0.4, 1.8],
+    ],
+  }),
+};
+/** a part that is raised from one time to another, in seconds, and lowered as slowly */
+const during = (
+  /** @type {number} */ time,
+  /** @type {number} */ from,
+  /** @type {number} */ to,
+  takes = 0.25,
+) => ease((time - from) / takes) * (1 - ease((time - to + takes) / takes));
+
+const WASH_SECONDS = 5.6; // a paw and the face, then the side, and then again from the start
+/**
+ * A cat washing itself: it licks a paw, wipes its face with it, and licks its side.
+ * @param {CatBuild} cat
+ * @param {number} time in seconds
+ */
+function washing(cat, time) {
+  const shape = SHAPES.sit(cat),
+    at = time % WASH_SECONDS,
+    paw = during(at, 0, 3),
+    wiping = ease((at - 1.4) / 0.2),
+    flank = during(at, 3.1, WASH_SECONDS, 0.35),
+    lick = Math.sin(at * 13),
+    wipe = wiping * Math.sin((at - 1.4) * 8),
+    // up to the mouth, and then past the ear
+    to = mixAll([0.12, -1.12 + 0.05 * lick], [0.42, -0.72 + 0.22 * wipe], wiping);
+  shape.legs[1] = mixAll(shape.legs[1], [0.36, -0.2, 0.75, -0.75, ...to], paw);
+  shape.pawOver = paw > 0.3;
+  shape.head[2] += paw * mix(0.12 + 0.1 * lick, 0.35 + 0.18 * wipe, wiping);
+  shape.head = mixAll(shape.head, [-0.5, -0.22 + 0.09 * lick, -2.15 + 0.12 * lick], flank);
+  shape.closed = Math.max(0.6 * paw * wiping, 0.9 * flank);
+  return shape;
+}
+/**
+ * A cat washing another one, or being washed.
+ * @param {CatBuild} cat
+ * @param {number} time in seconds
+ * @param {boolean} gives whether it is the one that licks
+ */
+function washingAnother(cat, time, gives) {
+  const shape = SHAPES.sit(cat),
+    lick = Math.sin(time * (gives ? 13 : 2));
+  shape.head = gives
+    ? [0, -0.68 + 0.09 * lick, 0.15 * Math.sin(time * 1.3)]
+    : [0, -0.5, 0.3 + 0.06 * lick];
+  shape.closed = gives ? 0.4 : 1;
+  return shape;
+}
+/**
+ * A cat with its head down in a bowl, chewing.
+ * @param {CatBuild} cat
+ * @param {CatMotion} motion
+ * @param {number} time in seconds
+ */
+function eating(cat, motion, time) {
+  const shape = walking(cat, motion),
+    chew = Math.sin(time * 21);
+  shape.head = [0.05 * chew, -1.08 - 0.07 * chew, 0.06 * Math.sin(time * 7.5)];
+  shape.trunk[1] -= 0.08;
+  return shape;
+}
+/**
+ * A cat at play: it runs, leaps at what it is after, and, while it stands, bats at it with
+ * its paws or crouches and wiggles.
+ * @param {CatBuild} cat
+ * @param {CatMotion} motion
+ * @param {number} time in seconds
+ * @param {number} leap from 0 to 1, how far it is into the air
+ */
+function playing(cat, motion, time, leap) {
+  const still = 1 - ease(motion.gait / 0.4),
+    at = time % 3.4,
+    wiggle = still * during(at, 0.1, 1, 0.15) * Math.sin(time * 24),
+    beat = Math.max(0, at - 1.1) * 2.6,
+    front = Math.floor(beat) % 2,
+    out = front ? 1 : -1,
+    hit = still * Math.sin(Math.PI * (beat % 1)),
+    shape = structuredClone(
+      mixShapes(mixShapes(walking(cat, motion), SHAPES.crouch(cat), still), SHAPES.leap(cat), leap),
+    );
+  shape.trunk[0] += 0.09 * wiggle;
+  shape.tail[0] += 0.14 * wiggle;
+  shape.tail[2] += 0.25 * wiggle;
+  shape.tail[4] += 0.5 * wiggle + 0.4 * still * Math.sin(time * 7);
+  shape.legs[front] = mixAll(
+    shape.legs[front],
+    [out * 0.35, -0.45, out * 0.6, -1.1, out * 0.12, -1.65],
+    hit,
+  );
+  shape.head[2] += 0.18 * out * hit;
+  return shape;
+}
 
 /**
  * Draws a cat from above, in map px, around (0, 0) and with its head up.
@@ -574,16 +854,11 @@ const leanOf = ({ step, gait }) => 0.05 * gait * Math.sin(2 * Math.PI * step);
  * @param {string | null} collar its color, or null for none
  */
 function drawFromAbove(g, figure, coat, look, state, collar) {
-  const { pose, size: s, thin, motion = STANDING, part } = figure,
-    { long, wide } = look.body,
+  const { shape, size: s, thin, lean = 0, eyeSize = 1, part } = figure,
     wear = state.wear ?? UNWORN,
-    { curl } = look.body,
-    end = 1.2 + (long - 1) * 2, // where the tail starts
     paths = pathsOf(look, coat, state),
     pattern = (/** @type {number[][][]} */ list) => list[look.marks % list.length],
     side = look.flip ? -1 : 1,
-    // heavier heads sit on broader bodies
-    build = thin * wide * (0.88 + 0.12 * (look.head.cheek / 36)) * (1 + 0.12 * look.fluffy),
     tailColor = coat.patch && look.marks % 2 ? coat.patch : coat.base,
     ellipse = (/** @type {number[]} */ [x, y, rx, ry]) => {
       g.beginPath();
@@ -715,9 +990,59 @@ function drawFromAbove(g, figure, coat, look, state, collar) {
       g.restore();
     },
     /**
+     * The eyes, in the units of the portrait. They are almonds that lie across the face.
+     * How far apart they are, their slant, size, and shape, and how far they are from the
+     * nose follow the portrait.
+     */
+    eyes = (/** @type {number} */ nose) => {
+      const { eye } = look,
+        { kitten } = state,
+        open = 1 - shape.closed,
+        shut = open < 0.3,
+        small = clamp((eyeSize - 1) / 0.4, 0, 1), // thinner edges leave more of the color
+        size = 0.8 * eye.size * (kitten ? 1.1 : 1) * eyeSize,
+        // seen from above, the muzzle is longer
+        y = nose - 1.25 * (look.nose.y - eye.y - (kitten ? 2.5 : 0));
+      for (const at of [-1, 1]) {
+        g.save();
+        g.translate(50 + at * eye.apart * (kitten ? 0.92 : 1), y);
+        g.rotate((-at * eye.tilt * Math.PI) / 180);
+        g.scale(size, size * eye.open * (shut ? 1 : open));
+        g.lineCap = 'round';
+        g.beginPath();
+        if (shut) {
+          g.moveTo(-8, 0);
+          g.quadraticCurveTo(0, 4, 8, 0);
+          g.strokeStyle = coat.base < '#555555' ? LID_ON_DARK : OUTLINE_COLOR;
+          g.lineWidth = 3;
+          g.stroke();
+        } else {
+          g.moveTo(-8.5, 1);
+          g.bezierCurveTo(-5, -7.5, 5, -7.5, 8.5, -0.5);
+          g.bezierCurveTo(5, 7.5, -5, 7.5, -8.5, 1);
+          g.closePath();
+          g.strokeStyle = g.fillStyle = PUPIL;
+          g.lineWidth = 2.8 - 1.2 * small;
+          g.stroke();
+          g.fillStyle = state.blueEyes ? KITTEN_EYES : eye.color;
+          g.fill();
+          g.fillStyle = PUPIL;
+          ellipse([0, 0, eye.pupil * (0.85 - 0.15 * small), 5.2]);
+          g.fill();
+          if (eye.sleepy && !kitten) {
+            g.beginPath();
+            g.moveTo(-9, 0);
+            g.bezierCurveTo(-5.5, -8.5, 5.5, -8.5, 9, -0.5);
+            g.bezierCurveTo(5, -3.8, -5, -3.8, -9, 0);
+            g.fill();
+          }
+        }
+        g.restore();
+      }
+    },
+    /**
      * The head of the portrait seen from above, around this place: turned round, so
-     * that the nose is ahead and the forehead is behind it. The eyes look ahead, so
-     * they do not show.
+     * that the nose is ahead and the forehead is behind it, with the eyes between them.
      */
     head = (/** @type {number} */ x, /** @type {number} */ y, turn = 0) => {
       if (collar) drawCollar(x, y, turn);
@@ -766,8 +1091,9 @@ function drawFromAbove(g, figure, coat, look, state, collar) {
         g.fillStyle = '#e8a7a0';
         g.fill(inner);
       }
-      // whiskers, and the nose at the tip of the muzzle
+      // the eyes, the whiskers, and the nose at the tip of the muzzle
       const front = 54 + 37 * look.head.tall * (state.kitten ? 0.9 : 1);
+      eyes(front - 1.5);
       g.strokeStyle = WHITE_FUR;
       g.lineWidth = 1.8;
       g.beginPath();
@@ -809,68 +1135,25 @@ function drawFromAbove(g, figure, coat, look, state, collar) {
       rings([x, y, (x + kx) / 2, (y + ky) / 2, kx, ky], width, TAIL_RINGS);
     };
 
+  const leg = (/** @type {number[]} */ line) => {
+    limb(line, shape.legWidth, coat.white ? WHITE_FUR : coat.base);
+    if (shape.banded && !coat.white) rings(line, shape.legWidth, LEG_RINGS);
+  };
   g.save();
-  if (part !== 'still') {
+  if (!part || part === 'moving' || part === 'body') {
     g.fillStyle = 'rgba(0,0,0,.28)';
     ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
     g.fill();
+    shape.legs.forEach((line, i) => (i === 1 && shape.pawOver) || leg(line));
   }
-  if (pose === 'sprawl') {
-    const paw = coat.white ? WHITE_FUR : coat.base;
-    for (const leg of [
-      [-0.3, -0.5, -0.7, -0.7, -0.9, -1.05],
-      [0.3, -0.5, 0.6, -0.8, 0.8, -1.15],
-      [-0.3, 0.7, -0.6, 1, -0.8, 1.4],
-      [0.3, 0.7, 0.6, 1, 0.75, 1.45],
-    ]) {
-      limb(leg, 0.24, paw);
-      if (!coat.white) rings(leg, 0.24, LEG_RINGS);
-    }
-    tail([0, end - 0.1, side * 0.15, end + 0.7, side * 0.8 * curl, end + 0.9]);
-    trunk([0, 0.25 + (long - 1), 0.52 * build, 1.05 * long]);
-    head(0, -0.95);
-  } else if (pose === 'loaf') {
-    tail([0, 0.9, side * 0.9, 1.1, side * 0.8, 0.3]);
-    trunk([0, 0.25, 0.74 * build, 0.82]);
-    head(0, -0.45);
-  } else if (pose === 'curled') {
-    trunk([0, 0.05, 0.9, 0.86]);
-    tail([side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35]);
-    head(-side * 0.3, -0.3, -side * 0.7);
-  } else {
-    const { gait, sway } = motion;
-    if (part !== 'still') {
-      if (gait > 0)
-        for (const { side: at, front, late } of PAWS) {
-          // back at the pace of the body while on the ground, and then ahead again
-          const phase = (motion.step + 1 - late) % 1,
-            lift = Math.max(0, (phase - GROUND) / (1 - GROUND)),
-            along = lift ? Math.cos(Math.PI * lift) : (2 * phase) / GROUND - 1,
-            root = front ? -0.12 : 0.98 + (long - 1) * 2,
-            // a cat that stops draws its paws in under its body
-            out =
-              0.35 * (1 - gait) +
-              gait * (front ? 0.62 : 0.6) * (0.55 + 0.45 * build) -
-              0.06 * Math.sin(Math.PI * lift),
-            y = root + PAW_REACH * along * gait + (front ? -0.12 : 0.02);
-          limb(
-            [at * 0.3, root, at * out, root, at * out, y],
-            0.3,
-            coat.white ? WHITE_FUR : coat.base,
-          );
-        }
-      g.save();
-      g.rotate(leanOf(motion));
-      tail([
-        ...[0, end, side * 0.1 + sway * 0.35, end + 0.7],
-        ...[side * 0.65 * curl + sway * 0.75, end + 0.85],
-      ]);
-      g.restore();
-    }
-    if (part !== 'moving') {
-      trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
-      head(0, -0.72);
-    }
+  g.rotate(lean);
+  if (part !== 'still' && part !== 'head' && !shape.tailOver) tail(shape.tail);
+  if (part !== 'moving' && part !== 'head') trunk(shape.trunk);
+  if (part !== 'still' && part !== 'head' && shape.tailOver) tail(shape.tail);
+  if (part !== 'moving' && part !== 'body') {
+    const [x, y, turn] = shape.head;
+    head(x, y, turn);
+    if (shape.pawOver) leg(shape.legs[1]);
   }
   g.restore();
 }
@@ -1002,41 +1285,132 @@ export const portraitHtml = (cat, now, name) =>
   `<span class="cat-portrait" style="border-color:${TY[now.t].col}">${portrait(cat.coat, catLookOf(cat, name), stateOf(cat, now))}</span>`;
 
 /**
- * A picture of each cat as it looks now, head up. Drawing a cat takes several times
+ * Pictures of each cat as it looks now, head up. Drawing a cat takes several times
  * as long as copying its picture (docs/design/cat-looks.md, decision 3), so a new
- * one is made only when something that shows has changed.
- * @type {WeakMap<Cat, { key: string, canvas: HTMLCanvasElement, reach: number }>}
+ * one is made only when something that shows has changed. A cat has one picture, or two
+ * while it sleeps: its body, which breathes, and its head.
+ * @type {WeakMap<Cat, { key: string, canvases: { canvas: HTMLCanvasElement, reach: number }[] }>}
  */
 const pictures = new WeakMap();
 /**
+ * What a cat is doing, as far as it can be seen.
+ * @typedef {'awake' | 'circling' | 'curled' | 'loaf' | 'sprawl' | 'stretch' | 'wash' | 'washOther' | 'washed' | 'play' | 'eat'} Doing
+ */
+/**
  * How each cat has moved on the screen lately. Like the looks, this is only for the
  * drawing and is not kept on the cat.
- * @typedef {CatMotion & { x: number, y: number, heading: number, pace: number, at: number, tick: number, ticked: number, clock: number }} Walk
- *   where it was drawn last, which way, and at what time; its pace in map px a second; the
- *   last step of the colony and when that was; and the seconds for which it has been watched
+ * @typedef {object} Moves
+ * @property {number} x where it was drawn last
+ * @property {number} y
+ * @property {number} heading which way it faced
+ * @property {number} pace in map px a second
+ * @property {number} at when it was drawn last, in ms
+ * @property {number} tick the last step of the colony
+ * @property {number} ticked when that was, in ms
+ * @property {number} clock the seconds for which it has been watched, without pauses
+ * @property {Doing} doing
+ * @property {number} since when it began that, on its clock
+ * @property {number} settled how far it is from its last shape to the present one, 0 to 1
+ * @property {CatShape | null} from its last shape
+ * @property {number} woke when it woke up, on its clock
+ * @property {number} leap how far it is into a leap, 0 to 1
  */
+/** @typedef {CatMotion & Moves} Walk */
 /** @type {WeakMap<Cat, Walk>} */
 const lastWalks = new WeakMap();
 const TURN_SECONDS = 0.1, // most of a turn is done in this time,
   TURN_PX = 12, // or over this distance, so that fast cats do not walk sideways
   JUMP = 30, // px; a cat that is this far away at once did not walk there
-  PAUSED_MS = 150; // when the colony stands still for this long, its cats do too
+  PAUSED_MS = 150, // when the colony stands still for this long, its cats do too
+  CIRCLING = 1.1, // seconds in which a cat turns around once before it curls up
+  STRETCHING = 1.15, // seconds from waking up to the end of the stretch
+  /** the seconds a cat takes to go to each shape @type {Record<Doing, number>} */
+  SETTLING = {
+    ...{ awake: 0.4, circling: 0.2, curled: 0.6, loaf: 0.6, sprawl: 0.75, stretch: 0.55 },
+    ...{ wash: 0.45, washOther: 0.45, washed: 0.45, play: 0.25, eat: 0.15 },
+  };
+const isAsleep = (/** @type {Doing} */ doing) =>
+  doing === 'curled' || doing === 'loaf' || doing === 'sprawl';
+/** @param {Cat} cat @returns {'curled' | 'loaf' | 'sprawl'} */
+const sleepShape = cat => (cat.pose === 'sprawl' || cat.pose === 'loaf' ? cat.pose : 'curled');
+/**
+ * What a cat does now.
+ * @param {Cat} cat
+ * @param {Walk} walk
+ * @returns {Doing}
+ */
+function doingOf(cat, walk) {
+  const { tgt } = cat,
+    { doing, clock } = walk;
+  if (cat.sleep) {
+    const pose = sleepShape(cat);
+    if (doing === 'circling')
+      return clock - walk.since < CIRCLING && pose === 'curled' ? doing : pose;
+    // a cat that only woke for a moment lies down again at once, and up on a perch there is no room to turn
+    const circles = pose === 'curled' && !isAsleep(doing) && clock - walk.woke > 2 && !cat.perchOn;
+    return circles ? 'circling' : pose;
+  }
+  if (isAsleep(doing)) walk.woke = clock;
+  if (clock - walk.woke < STRETCHING && walk.gait < 0.3 && !cat.fl && !cat.inTrap) return 'stretch';
+  if (cat.gr > 0) return !cat.grO ? 'wash' : cat.grRole === 'give' ? 'washOther' : 'washed';
+  if (tgt?.k === 'play') return 'play';
+  // cats eat from up to 32 px away, at most 6 steps apart (serveMeals in src/sim/step.js)
+  if (tgt?.s && tgt.k === 'stn' && S.tick - (tgt.s.mealT ?? -9) <= 6 && Math.hypot(tgt.s.x - cat.x, tgt.s.y - cat.y) < 32) return 'eat'; // prettier-ignore
+  return 'awake';
+}
+/**
+ * The shape of a cat now, on its way from the last one to that of what it does.
+ * @param {Cat} cat
+ * @param {Walk} walk
+ * @param {CatBuild} build
+ * @returns {CatShape}
+ */
+function shapeOf(cat, walk, build) {
+  const { doing, from, settled } = walk,
+    time = walk.clock - walk.since,
+    to =
+      doing === 'awake'
+        ? walking(build, walk)
+        : doing === 'circling'
+          ? walking(build, { step: time * 3, gait: during(time, 0, CIRCLING, 0.2), sway: 0.3 * Math.sin(time * 6) }) // prettier-ignore
+          : doing === 'wash'
+            ? washing(build, time + (cat.id % 2 ? 3.1 : 0)) // some begin with their side
+            : doing === 'washOther' || doing === 'washed'
+              ? washingAnother(build, time, doing === 'washOther')
+              : doing === 'eat'
+                ? eating(build, walk, time)
+                : doing === 'play'
+                  ? playing(build, walk, time, walk.leap)
+                  : SHAPES[doing](build);
+  if (!from || settled >= 1) return to;
+  // a cat that lies down flat crouches first
+  if (doing === 'sprawl') {
+    const crouch = SHAPES.crouch(build);
+    return settled < 0.5
+      ? mixShapes(from, crouch, ease(settled * 2))
+      : mixShapes(crouch, to, ease(settled * 2 - 1));
+  }
+  return mixShapes(from, to, ease(settled));
+}
 /**
  * Works out from where a cat was drawn last how its legs, its tail, and its turn have
- * moved on. It goes by the time that has passed on the screen and not by the colony's
- * steps, so that legs do not flicker at high speeds.
+ * moved on, and what it does. It goes by the time that has passed on the screen and not by
+ * the colony's steps, so that legs do not flicker at high speeds.
  * @param {Cat} cat
  * @param {number} size half its width as it is shown, in map px
+ * @param {CatBuild} build
  * @returns {Walk}
  */
-function walkOf(cat, size) {
+function walkOf(cat, size, build) {
   const now = performance.now(),
     { x, y, head } = cat;
   let walk = lastWalks.get(cat);
   if (!walk || Math.hypot(x - walk.x, y - walk.y) > JUMP) {
     walk = {
       ...{ x, y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now, clock: cat.id },
-      ...{ step: (cat.id * 0.37) % 1, gait: 0, sway: 0 },
+      ...{ step: (cat.id * 0.37) % 1, gait: 0, sway: 0, leap: 0 },
+      ...{ doing: cat.sleep ? sleepShape(cat) : 'awake', since: cat.id, settled: 1, from: null },
+      woke: -9,
     };
     lastWalks.set(cat, walk);
     return walk;
@@ -1046,7 +1420,9 @@ function walkOf(cat, size) {
   walk.at = now;
   if (walk.tick !== S.tick) [walk.tick, walk.ticked] = [S.tick, now];
   if (!seconds || now - walk.ticked > PAUSED_MS) return walk;
-  const moved = Math.hypot(x - walk.x, y - walk.y),
+  // a cat that lies down or gets up may be moved onto a roof or off it, which is no walk
+  const lay = isAsleep(walk.doing) || walk.doing === 'circling',
+    moved = lay || cat.sleep ? 0 : Math.hypot(x - walk.x, y - walk.y),
     toGo = Math.atan2(Math.sin(head - walk.heading), Math.cos(head - walk.heading));
   walk.x = x;
   walk.y = y;
@@ -1060,51 +1436,65 @@ function walkOf(cat, size) {
   walk.sway =
     0.5 * walk.gait * Math.sin(2 * Math.PI * walk.step) +
     0.35 * (1 - walk.gait) * Math.sin(1.7 * walk.clock);
+  // it leaps over the last few half widths to its toy or to the cat it chases
+  const { tgt } = cat;
+  let leap = 0;
+  if (tgt?.k === 'play' && !(tgt.o && !tgt.chase)) {
+    const { x: toX, y: toY } = tgt.o ?? tgt,
+      caught = tgt.o ? 9 : 6, // px, at which the simulator counts it as reached (play in src/sim/step.js)
+      left = (Math.hypot(toX - x, toY - y) - caught) / (3 * size);
+    leap = walk.gait * Math.sin(Math.PI * clamp(1 - left, 0, 1));
+  }
+  walk.leap += (leap - walk.leap) * (1 - Math.exp(-seconds / 0.06)); // no flicker at high speeds
+  walk.settled = Math.min(
+    1,
+    // a cat that walks off is on its feet at once
+    walk.settled + seconds / (walk.doing === 'awake' && walk.gait > 0.3 ? 0.15 : SETTLING[walk.doing]), // prettier-ignore
+  );
+  const doing = doingOf(cat, walk);
+  if (doing !== walk.doing) {
+    walk.from = shapeOf(cat, walk, build);
+    walk.doing = doing;
+    walk.since = walk.clock;
+    walk.settled = 0;
+  }
   return walk;
 }
 
-const REACH = 3.4; // from the middle of a cat to the edge of its picture, in half widths
+// From the middle of a cat to the edge of its picture, in half widths. The pictures of
+// sleepers are smaller, since copying takes longer the larger they are.
+const REACH = 3.4,
+  SLEEPER_REACH = { curled: 1.8, loaf: 1.8, sprawl: 3, head: 2.2 };
 /**
  * Draws a cat on the map at its place, facing c.head: awake, or asleep (sprawled,
  * loaf, or curled). It is bigger when followed, smaller as a kitten, a little bigger
  * as a tom, and narrower when thin. A neutered cat has the tip of its left ear cut,
  * as TNR programs mark them. An awake cat steps with its paws as it moves, its tail
- * sways, and it turns smoothly. Up on a perch it is lifted, with a shadow below.
+ * sways, and it turns smoothly. It can be seen to wash, play, eat, lie down, breathe, and
+ * stretch. Up on a perch it is lifted, with a shadow below.
  * @param {CanvasRenderingContext2D} g in map px
  * @param {Cat} cat
  * @param {number} pixels canvas pixels for each map px
- * @param {boolean} [walks] whether it steps and sways if awake
+ * @param {boolean} [moves] whether its body moves; if not, only its place does
  */
-export function drawCat(g, cat, pixels, walks = true) {
+export function drawCat(g, cat, pixels, moves = true) {
   const state = stateOf(cat, cat),
     look = catLookOf(cat, cat.mc?.name),
     size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1),
     shown = catView.animalSize, // the whole picture is shrunk, so the outlines get thinner with the cat
-    pose = !cat.sleep
-      ? 'awake'
-      : cat.pose === 'sprawl' || cat.pose === 'loaf'
-        ? cat.pose
-        : 'curled',
     // in steps of 4%, too small to see, so that eating does not make a new picture
     thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25,
     collar = catView.collars ? TY[cat.t].col : null,
-    walk = walks && pose === 'awake' ? walkOf(cat, size * shown) : null,
-    part = walk ? 'still' : undefined,
-    key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
-  if (!walk) lastWalks.delete(cat); // it starts afresh when it gets up
-  let picture = pictures.get(cat);
-  if (picture?.key !== key) {
-    const reach = size * REACH,
-      canvas = document.createElement('canvas'),
-      pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
-    canvas.width = canvas.height = Math.ceil(2 * reach * shown * pixels);
-    pen.scale(canvas.width / (2 * reach), canvas.width / (2 * reach));
-    pen.translate(reach, reach);
-    drawFromAbove(pen, { pose, size, thin, part }, cat.coat, look, state, collar);
-    picture = { key, canvas, reach };
-    pictures.set(cat, picture);
-  }
-  const { canvas, reach } = picture;
+    build = buildOf(look, thin),
+    walk = moves ? walkOf(cat, size * shown, build) : null,
+    doing = walk ? walk.doing : cat.sleep ? sleepShape(cat) : 'awake',
+    asleep = isAsleep(doing),
+    // the eyes are up to 40% larger on a cat whose half width is under 6 px of the page
+    onPage = (size * shown * pixels) / devicePixelRatio,
+    eyeSize = 1.4 - 0.4 * clamp((onPage - 6) / 12, 0, 1),
+    // on its way to another shape, or busy, it is drawn anew each time
+    kept = !walk || (walk.settled >= 1 && (asleep || doing === 'awake'));
+  if (!walk) lastWalks.delete(cat);
   g.save();
   g.translate(cat.x, cat.y);
   g.scale(shown, shown);
@@ -1115,19 +1505,77 @@ export function drawCat(g, cat, pixels, walks = true) {
     g.fill();
     g.translate(0, -size * 0.55);
   }
+  const figure = { size, thin, eyeSize };
+  if (walk && !kept) {
+    const shape = shapeOf(cat, walk, build);
+    g.translate(0, -shape.lift * size);
+    if (doing === 'circling') {
+      const turned = 2 * Math.PI * ease((walk.clock - walk.since) / CIRCLING);
+      g.rotate(walk.heading + Math.PI / 2);
+      g.translate(0.5 * size * (1 - Math.cos(turned)), -0.5 * size * Math.sin(turned));
+      g.rotate(turned);
+    } else g.rotate(walk.heading + Math.PI / 2);
+    drawFromAbove(g, { ...figure, shape, lean: leanOf(walk) }, cat.coat, look, state, collar);
+    g.restore();
+    return;
+  }
+  /** @type {CatFigure['part'][]} */
+  const parts = !walk ? [undefined] : asleep ? ['body', 'head'] : ['still'],
+    key = JSON.stringify([doing, parts, size, thin, collar, pixels * shown, state]);
+  let picture = pictures.get(cat);
+  if (picture?.key !== key) {
+    const shape = asleep
+        ? SHAPES[/** @type {'curled' | 'loaf' | 'sprawl'} */ (doing)](build)
+        : walking(build, STANDING),
+      canvases = parts.map(part => {
+        const reach =
+            size *
+            (part === 'head'
+              ? SLEEPER_REACH.head
+              : part === 'body'
+                ? SLEEPER_REACH[/** @type {'curled' | 'loaf' | 'sprawl'} */ (doing)]
+                : REACH),
+          canvas = document.createElement('canvas'),
+          pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+        canvas.width = canvas.height = Math.ceil(2 * reach * shown * pixels);
+        pen.scale(canvas.width / (2 * reach), canvas.width / (2 * reach));
+        pen.translate(reach, reach);
+        drawFromAbove(pen, { ...figure, shape, part }, cat.coat, look, state, collar);
+        return { canvas, reach };
+      });
+    picture = { key, canvases };
+    pictures.set(cat, picture);
+  }
+  const { canvases } = picture,
+    copy = (/** @type {{ canvas: HTMLCanvasElement, reach: number }} */ { canvas, reach }) =>
+      g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
   g.rotate((walk ? walk.heading : cat.head) + Math.PI / 2);
-  if (walk) {
+  if (walk && asleep) {
+    // it breathes in from the moment it has settled, and now and then the tip of its tail twitches
+    const time = walk.clock - walk.since - SETTLING[doing],
+      breath = Math.sin(time * 2.1),
+      twitch = Math.max(0, Math.sin(time * 0.5 + cat.id)) ** 40;
+    g.save();
+    g.scale(1 + 0.045 * breath, 1 + 0.02 * breath);
+    if (twitch > 0.05) {
+      const shape = SHAPES[/** @type {'curled' | 'loaf' | 'sprawl'} */ (doing)](build);
+      shape.tail[4] += 0.18 * (twitch - 0.05) * Math.sin(time * 14);
+      drawFromAbove(g, { ...figure, shape, part: 'body' }, cat.coat, look, state, null);
+    } else copy(canvases[0]);
+    g.restore();
+    copy(canvases[1]);
+  } else if (walk) {
     // the paws and the tail are drawn anew each time, under the kept picture of the rest
     drawFromAbove(
       g,
-      { pose, size, thin, part: 'moving', motion: walk },
+      { ...figure, shape: walking(build, walk), lean: leanOf(walk), part: 'moving' },
       cat.coat,
       look,
       state,
       null,
     );
     g.rotate(leanOf(walk));
-  }
-  g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
+    copy(canvases[0]);
+  } else copy(canvases[0]);
   g.restore();
 }
