@@ -243,6 +243,7 @@ export function momConfront(mother, intruder) {
   // for a day, and is hurt with chance 0.2; she is bitten with chance 0.1.
   if (intruder.t != null) {
     const tom = /** @type {Cat} */ (intruder);
+    startleAwake(tom);
     tom.tgt = {
       k: 'wander',
       x: clamp(tom.x + awayX * 140, 8, W - 8),
@@ -521,6 +522,22 @@ export function hurt(cat, cost, prize) {
     (cat.wound || 0) + rnd(0.15, 0.45) * Math.min(1.5, cost / prize / 2) * (armored ? 0.5 : 1),
   );
   if (SR() < ((0.0015 * cost) / prize) * (armored ? 0.1 : 1)) cat.dead = 'Fight injury';
+  startleAwake(cat);
+}
+// Wakes a cat that is hurt, sprayed, or driven off in its sleep, so that it
+// can get away on its next turn. Until 2026-12-31 it slept on, and a raccoon
+// could hit it again and again (notes/2026-12-31-hurt-cats-wake-up.md). Kittens in the
+// nest cannot walk yet, so they stay as they are.
+/** @param {Cat} cat */
+export function startleAwake(cat) {
+  if (!cat.sleep || cat.nest || cat.dead) return;
+  cat.sleep = false;
+  cat.napT = 0;
+  cat.woke = S.tick;
+  cat.tgt = null;
+  cat.dec = 0;
+  cat.pile = 0;
+  cat.grq = 'tense';
 }
 
 // the most food a bowl can hold
