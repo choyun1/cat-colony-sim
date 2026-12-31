@@ -713,8 +713,9 @@ const ROAD_LOOKS = {
   access: { order: 3, color: '#474b4e', edge: '#9d9c95' },
   main: { order: 4, color: '#43474b', edge: '#b3b1a8', lines: true },
 };
-// All roads: first every road's worn verge and curb, then every road's
-// surface, so that roads that meet run into each other, then their markings.
+// All roads: first every road's worn verge and curb, then every road's surface
+// with its markings, so that roads that meet run into each other. Of two main
+// roads, the later one may end at the earlier, whose markings then run on.
 export function paintLandRoads(g, look, fewDetails) {
   const GAP = 5,
     roads = ROADS.map((road, roadIndex) => {
@@ -728,7 +729,7 @@ export function paintLandRoads(g, look, fewDetails) {
         random: partRandom(roadIndex, 80),
         roadIndex,
       };
-    }).sort((a, b) => a.order - b.order),
+    }).sort((a, b) => a.order - b.order || b.roadIndex - a.roadIndex),
     verge = cssColor(mixC(mixC('#8a7d5e', look.g0, 0.45), SNOW, 0.5 * look.snow), 0.8),
     line = (road, width, color, { down = 0, dash = [] } = {}) => {
       g.strokeStyle = color;
@@ -763,13 +764,11 @@ export function paintLandRoads(g, look, fewDetails) {
   for (const road of roads) {
     line(road, road.dirt ? road.width : road.width - 2, road.color, { down: 0.8 });
     paintRoadSurface(g, road, fewDetails);
+    if (!road.lines) continue;
+    for (const side of [-1, 1])
+      sideLine(g, road.steps, side * (road.width / 2 - 4.5), 1.1, 'rgba(235,235,225,.5)');
+    line(road, 2.2, '#dcc466', { dash: [18, 16] });
   }
-  for (const road of roads)
-    if (road.lines) {
-      for (const side of [-1, 1])
-        sideLine(g, road.steps, side * (road.width / 2 - 4.5), 1.1, 'rgba(235,235,225,.5)');
-      line(road, 2.2, '#dcc466', { dash: [18, 16] });
-    }
 }
 function paintRoadSurface(g, { steps, width, color, dirt, cobbles, random }, fewDetails) {
   g.lineCap = 'butt';

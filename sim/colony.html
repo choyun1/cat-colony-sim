@@ -14026,7 +14026,7 @@ canvas.line-chart {
         random: partRandom(roadIndex, 80),
         roadIndex
       };
-    }).sort((a, b) => a.order - b.order), verge = cssColor(mixC(mixC("#8a7d5e", look2.g0, 0.45), SNOW, 0.5 * look2.snow), 0.8), line = (road, width, color, { down = 0, dash = [] } = {}) => {
+    }).sort((a, b) => a.order - b.order || b.roadIndex - a.roadIndex), verge = cssColor(mixC(mixC("#8a7d5e", look2.g0, 0.45), SNOW, 0.5 * look2.snow), 0.8), line = (road, width, color, { down = 0, dash = [] } = {}) => {
       g.strokeStyle = color;
       g.lineWidth = width;
       g.lineCap = "butt";
@@ -14056,13 +14056,11 @@ canvas.line-chart {
     for (const road of roads) {
       line(road, road.dirt ? road.width : road.width - 2, road.color, { down: 0.8 });
       paintRoadSurface(g, road, fewDetails);
+      if (!road.lines) continue;
+      for (const side of [-1, 1])
+        sideLine(g, road.steps, side * (road.width / 2 - 4.5), 1.1, "rgba(235,235,225,.5)");
+      line(road, 2.2, "#dcc466", { dash: [18, 16] });
     }
-    for (const road of roads)
-      if (road.lines) {
-        for (const side of [-1, 1])
-          sideLine(g, road.steps, side * (road.width / 2 - 4.5), 1.1, "rgba(235,235,225,.5)");
-        line(road, 2.2, "#dcc466", { dash: [18, 16] });
-      }
   }
   function paintRoadSurface(g, { steps, width, color, dirt, cobbles, random }, fewDetails) {
     g.lineCap = "butt";
