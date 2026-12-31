@@ -34,7 +34,8 @@ export function chartContext(canvas) {
 }
 // What a cat is doing, in words, by its target's kind (c.tgt.k) ...
 export const ACTIVITY_TEXT = {
-    rest: 'Too weak to roam; lying still to save energy',
+    rest: 'Resting, awake',
+    weak: 'Too weak to roam; lying still to save energy',
     play: 'Playing',
     nurse: 'Going back to nurse the kittens',
     follow: 'Following mom',

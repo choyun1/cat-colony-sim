@@ -848,6 +848,17 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
   were more nocturnal and more active than owned ones, and "highly
   active" (running, stalking) 14% of the time against 3%; no consistent
   difference in home range between the sexes.
+- **[Izawa 1983]** Izawa M. Daily activities of the feral cat *Felis catus*
+  Linn. *J Mammal Soc Japan* 9(5):219–228. Read: abstract, methods, and
+  results, as text taken from the scanned PDF. Ainoshima, an island in
+  Japan where feral cats live on fishery waste: seven cats rested
+  (slept, lay, sat, or groomed) 18 h 51 min a day (± 44 min, 95%
+  confidence), 78.5%; short moves of under 30 minutes between rests of two
+  hours or more.
+- **[Bishop 2008]** Bishop KL, Pai AK, Schmitt D. Whole body mechanics of
+  stealthy walking in cats. *PLOS ONE* 3(11):e3808.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC2583958 . Read: parts of the
+  results. Six cats changed from a walk to a trot at about 1 m/s.
 - **[Finkler 2011]** Finkler H, Gunther I, Terkel J. Behavioral differences
   between urban feeding groups of neutered and sexually intact
   free-roaming cats following a trap-neuter-return procedure. *JAVMA*
@@ -933,6 +944,8 @@ outcomes are from the same 32 maps as area 5 (321,474 adult-days).
 | Rats' numbers and behavior | `RAT_CAPACITY` (`sim/weather.js`), `sim/rats.js` | 8 to 45 per map by landscape; see code | | uncited: tuning guess; the papers on wariness are listed under "Sources already cited". |
 | Rats kill kittens | `ratStep` | 1% (grown rat) or 0.3% per check for a newborn left alone | 52 kittens, 0.7 per 100 born | uncited: tuning guess. |
 | Walking speeds, steering, beds, perches | `sim/movement.js`, `sim/knowledge.js` | see code | | uncited: tuning guess (no scale in meters). |
+| Pace on a trip | `TRIP_PACE` (`sim/step.js`) | 1.6 x walking speed on the way to a bowl, water, or bed, until 40 px away (1 until 2026-12-31) | median trip to food that ended in a meal: 1.4 hours before, 1.0 after (16 maps) | cited for size: walk of about 0.6 m/s (Verdugo 2013), change to a trot near 1 m/s (Bishop 2008). That cats go to food and bed at that pace is a guess. |
+| Resting between meals | `HUNGRY_AT` (`sim/decisions.js`) | a healthy adult with 60 energy or more does not look for food | adults rest 62.5% of the day before, 68.1% after (16 maps) | direction cited: feral cats rested 78.5% of the day (Izawa 1983). The 60 is a guess. |
 | Most cats that rest together | `sim/resting-spots.js` | `GROUP_LIMIT` 5, `PERCH_LIMIT` 2 | room for 3 to 5 cats in an outdoor shelter ([Alley Cat Allies](https://www.alleycat.org/outdoor-cat-cold-weather-tips/), advice, not a study); farm cats were asleep alone in 31.7% of observations and in bodily contact in 16% (Macdonald et al. 1987, as reported in Vitale 2022, *Animals* 12:126) | 5 is the top of the advice; 2 is a guess. See `docs/design/cats-sharing-a-spot.md`. |
 | Stress level | `sim/stress.js` | `RESTING_STRESS` 25; points per event 4 to 30 (coyote: 22 if it is after the cat, 8 if not); falls by half in 3 days, or 1 out of sight | average 31.4 of 100 over 32 maps (2026-12-30) | resting level: settled shelter cats averaged 2.6 on a 1 to 7 score, which is 27 of 100 ([Kessler & Turner 1997](https://doi.org/10.1017/s0962728600019837)). Fall: shelter cats settled by day 9, or day 2 with a hiding box ([van der Leij et al. 2019](https://doi.org/10.1371/journal.pone.0223492)). Fewer points for a coyote that is not after the cat: stress hormones in fur seals followed shark attacks, not shark numbers ([Hammerschlag et al. 2017](https://doi.org/10.1002/ecy.2049), abstract read). Points and the pull below 25: uncited: tuning guess. |
 | What stress changes | `sim/stress.js`, `sim/decisions.js`, `sim/movement.js` | from none at 20 to full at 70: hides, no play, looks for food at 50 energy or less; cat flu chance x (0.7 + stress / 100) / 1.01 | cats -3.0 ± 4.7 against the switch at 50 (32 maps) | hiding and less play ([Carlstead et al. 1993](https://doi.org/10.1016/0168-1591(93)90062-t)); eating less ([Tanaka et al. 2012](https://doi.org/10.2460/javma.240.5.570)); illness: anxious cats that were not stroked fell ill 2.4 times as often as stroked ones ([Gourkow et al. 2014](https://doi.org/10.1016/j.prevetmed.2014.06.005)); using 2.4 for stress 100 against 0 is a guess. The 20, 70, and 50 are uncited: tuning guess. |

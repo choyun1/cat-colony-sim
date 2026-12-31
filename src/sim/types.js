@@ -659,6 +659,10 @@
  * @property {number} ref 1 while hiding from a coyote, so it counts once
  * @property {number} ref2 the same for a dog or fox
  * @property {number | undefined} commitT ticks it has stuck to the trip to a bowl
+ * @property {number | undefined} hungryT the last tick it had less than HUNGRY_AT
+ *   energy when it chose what to do
+ * @property {number | undefined} pace how fast it goes this tick, times its walking
+ *   speed: over 1 on a trip to food, water, or bed
  * @property {number | undefined} drinkT ticks it has stuck to an urgent trip to
  *   water
  *

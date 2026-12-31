@@ -283,6 +283,8 @@ export function newCat(type, x, y, energy, ability, genes, coatGenes, female) {
     _wf: undefined,
     _hw: undefined,
     commitT: undefined,
+    hungryT: undefined,
+    pace: undefined,
     drinkT: undefined,
     rt: undefined,
     lg: undefined,
