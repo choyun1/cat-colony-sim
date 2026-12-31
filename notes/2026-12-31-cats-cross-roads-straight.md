@@ -50,3 +50,9 @@ adults there, 16.1 instead of 23.2 a map (-7.1 ± 2.7). So the rise in starving 
 The other landscapes were not repeated on new maps.
 
 These runs do not have the correction for cats stuck at corners of the water, which was merged while they ran.
+
+**In the game**, with that correction in both versions (Clowder City's `tools/play-check.mjs`, plan `2`, streets 1001 to 1024, a game of up to
+56 days each): cars killed 2.0 cats a game before and 1.6 after (-0.5 ± 0.3), 10.9 and 6.0 starved (-4.9 ± 2.8), and 64 and 69 cats were left
+(+5.1 ± 3.4). None of these passes 2 standard errors, and starving again does not rise.
+
+**Fuzz test:** `stalled` six times, the known kind; main reports it five times (`notes/2026-12-31-cats-walk.md`).
