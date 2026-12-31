@@ -16,7 +16,7 @@ import { bowlsInUse } from '../sim/caretaker-lives.js';
 import { ovMode, familyShownT, setLastRows } from '../sim/overlays-and-records.js';
 import { INFO, showInfo } from './inspect.js';
 import { drawRealityCheck } from './reality-check.js';
-import { memoCard, renderFam, drawLines } from './family.js';
+import { memoCard, fateText, renderFam, drawLines } from './family.js';
 import { ovInfo } from './overlay-controls.js';
 
 // Sizes a canvas to its box on the page, at up to twice the pixels on a
@@ -457,9 +457,7 @@ export function ui() {
           const story = c.mc,
             stat = k => story.st[k] || 0;
           const status = story.end
-            ? story.end.why === 'Adopted'
-              ? 'Adopted on day ' + story.end.d
-              : 'Died on day ' + story.end.d
+            ? fateText(story.end.why) + ' on day ' + story.end.d
             : 'Rank ' +
               (ranked.indexOf(c) + 1) +
               ' of ' +

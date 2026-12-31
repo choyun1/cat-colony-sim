@@ -17,6 +17,17 @@ import { openTab } from './tabs.js';
 // the map, dead or alive. Every name is a button (data-fam) that moves the
 // tree to that cat.
 
+// How a cat's time here ended, in words, from its cause (cat.dead), for the
+// cards. Not every cat that is gone has died.
+export const fateText = cause =>
+  cause === 'Adopted'
+    ? 'Adopted'
+    : cause === 'Dispersed'
+      ? 'Left the area'
+      : cause === 'Removed'
+        ? 'Removed by animal control'
+        : 'Died (' + cause.toLowerCase() + ')';
+
 // The card for a followed cat that has died or left: how it ended, its
 // parents, its last state, and its diary. S.memo holds its id. Returns '' when
 // there is nothing to show (no such cat, it is still alive, or it is still
@@ -31,14 +42,7 @@ export function memoCard() {
     mom = archived(record.momId),
     dad = archived(record.dadId),
     stat = k => (record.st && record.st[k]) || 0;
-  const fate =
-    record.cause === 'Adopted'
-      ? 'Adopted'
-      : record.cause === 'Dispersed'
-        ? 'Left the area'
-        : record.cause === 'Removed'
-          ? 'Removed by animal control'
-          : 'Died (' + record.cause.toLowerCase() + ')';
+  const fate = fateText(record.cause);
   return `<div class="card"><header><i style="background:${record.col}"></i><div><h3>${archiveName(record)}</h3><div class="subtitle">${TY[record.t].k} · ${record.coat} ${record.fem ? 'queen' : 'tom'}</div></div></header>
     <div class="status">${fate} on day ${day(record.died)}, ${(n => (n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days')))(Math.floor((record.age || 0) / DAY))} old · <button class="link-button" data-fam="${record.id}">Family tree</button></div>
     <div class="subtitle">As it was at the end</div><div class="energy-bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>

@@ -287,12 +287,13 @@ document.addEventListener('keydown', e => {
 // ---------- info card for anything that isn't a cat ----------
 // A small card beside a clicked neighbor, body, leftover, wild animal,
 // person, or prey animal: a title, what it is doing, and a line on what it
-// does in the sim. INFO is { k: kind of thing, o: the thing } or null.
+// does in the sim. INFO is { k: kind of thing, o: the thing, run: the colony
+// state (S) it belongs to } or null.
 export let INFO = null;
 // setters for INFO,
 // which other files change (a module cannot assign another module's variable)
 export function setINFO(value) {
-  INFO = value;
+  INFO = value && { ...value, run: S };
 }
 const WILDLIFE_INFO = {
   raccoon: [
@@ -489,6 +490,8 @@ function infoText(kind, thing) {
 // "Gone from the map" as its status.
 export function showInfo() {
   const card = $('info');
+  // after a restart, a card from the run before has nothing on the new map
+  if (INFO && INFO.run !== S) INFO = null;
   if (!INFO) {
     card.hidden = true;
     return;

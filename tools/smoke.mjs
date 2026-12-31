@@ -35,6 +35,9 @@
 //    that has just been taken to the vet or clinic, again and again until
 //    the cat is back, and checks that the cat is alive, that no new wound
 //    appeared while it was away, and that the dog gave up the chase.
+// 8. Cards tell the truth: a followed cat that left, or was removed by
+//    animal control, is not said to have died, and the card about a neighbor
+//    closes when the run starts over.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -251,6 +254,40 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   if (!result.chases) errors.push('the check of a dog chasing a cat that is away found no such cat');
   else if (result.dead || result.wounded || result.kept || !result.back)
     errors.push(`a dog could reach a cat that is away: ${JSON.stringify(result)}`);
+  await testPage.close();
+}
+
+// 8: the cards of followed cats that are gone, and the info card after a restart
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, info = document.getElementById('info');
+    colony.drawOnlyLoop();
+    Object.assign(colony.P, { land: 'Farmstead', seed: 1001, rix: 0, mc: true });
+    colony.reset();
+    colony.step();
+    // Noki leaves the area, and Meko is removed by animal control
+    const endings = ['Dispersed', 'Removed'];
+    const followed = colony.S.mcs.slice(0, 2);
+    followed.forEach((cat, i) => { cat.dead = endings[i]; });
+    colony.step();
+    colony.ui();
+    const cards = followed.map((cat) => document.querySelector(`#cards .card[data-cid="${cat.id}"] .status`).textContent);
+    // click the neighbors until one opens its card, then start over
+    const map = document.getElementById('map'), box = map.getBoundingClientRect(), scale = box.width / colony.map.W;
+    for (const neighbor of colony.S.nbrs) {
+      map.dispatchEvent(new MouseEvent('click', { clientX: box.left + neighbor.x * scale, clientY: box.top + neighbor.y * scale, bubbles: true }));
+      if (!info.hidden) break;
+    }
+    const opened = !info.hidden;
+    document.getElementById('reset').click();
+    return { cards, opened, closed: info.hidden };
+  });
+  console.error(`cards: ${JSON.stringify(result)}`);
+  if (!result.cards[0].startsWith('Left the area on day') || !result.cards[1].startsWith('Removed by animal control on day'))
+    errors.push(`a followed cat's card is wrong: ${JSON.stringify(result.cards)}`);
+  if (!result.opened) errors.push('no neighbor card opened, so closing it on restart was not checked');
+  else if (!result.closed) errors.push('the info card stayed open after a restart');
   await testPage.close();
 }
 
