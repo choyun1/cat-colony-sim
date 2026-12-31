@@ -1,4 +1,4 @@
-//# Drawing, part 4: markers, overlays, speech bubbles, fight clouds,
+//# Drawing, part 5: markers, overlays, speech bubbles, fight clouds,
 //# and draw().
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
@@ -37,6 +37,7 @@ import {
 } from '../sim/overlays-and-records.js';
 import { map, mapContext, bg, scale, dpr } from './looks.js';
 import { drawBg } from './paint.js';
+import { darknessNow, drawShadows, drawWindowLight, roofLift } from './buildings.js';
 import { catView, drawCat } from './cat-looks.js';
 
 // plain dots of one color for a list of things, as on a zoomed-out map
@@ -594,7 +595,8 @@ function drawCoyote(g, k) {
   g.fill();
   g.restore();
 }
-// Draws one frame of the map, back to front: the painted background, traps,
+// Draws one frame of the map, back to front: the painted background, shadows,
+// traps,
 // feeding stations, water, garbage piles, prey, neighbors, leftovers and
 // bodies, the overlay, nests, play toys, cats with their health marks,
 // followed cats with their names, the selected cat's bracket and path,
@@ -602,7 +604,7 @@ function drawCoyote(g, k) {
 // nightfall, coyotes, wild animals, and the shadows of hawks and owls.
 // zoomedOut (fewer than 0.3 screen px per map px) draws most things as
 // plain dots; markerSize keeps a marker from shrinking below a readable size.
-export function draw() {
+function drawMap() {
   const g = mapContext,
     viewScale = scale,
     zoomedOut = viewScale < 0.3,
@@ -614,6 +616,7 @@ export function draw() {
     g.fillRect(0, 0, map.width, map.height);
   }
   g.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+  drawShadows(g);
   // traps: a cage, orange for animal control, showing the cat inside if one
   if (!zoomedOut)
     for (const t of S.traps) {
@@ -1205,30 +1208,12 @@ export function draw() {
     }
     g.stroke();
   }
-  // nightfall: the map darkens over a tenth of a day around nightStart,
-  // stays dark, and lightens over the last 8% of the day; at night,
-  // windows glow and cars have headlights
-  const dayPoint = (S.tick % DAY) / DAY;
-  let darkness = 0;
-  {
-    const duskTime = nightStart();
-    if (dayPoint > duskTime - 0.07 && dayPoint < duskTime + 0.03)
-      darkness = (dayPoint - (duskTime - 0.07)) / 0.1;
-    else if (dayPoint >= duskTime + 0.03 && dayPoint < 0.92) darkness = 1;
-    else if (dayPoint >= 0.92) darkness = 1 - (dayPoint - 0.92) / 0.08;
-  }
+  // nightfall: the map darkens, windows light up, and cars have headlights
+  const darkness = darknessNow();
   if (darkness > 0) {
     g.fillStyle = `rgba(8,14,40,${0.5 * darkness})`;
     g.fillRect(0, 0, W, H);
-    if (darkness > 0.6 && !zoomedOut)
-      for (let ti = 0; ti < K * K; ti++) {
-        const [ox, oy] = tileOrigin(ti),
-          L = LY[ti];
-        g.fillStyle = 'rgba(255,210,120,.18)';
-        g.beginPath();
-        g.arc(ox + L.house[0] + 33, oy + L.house[1] + 20, 60, 0, 7);
-        g.fill();
-      }
+    if (!zoomedOut) drawWindowLight(g, darkness);
     if (!zoomedOut)
       for (const car of S.cars) {
         g.save();
@@ -1403,3 +1388,17 @@ export function draw() {
 // (src/sim/view-hooks.js)
 view.say = say;
 view.scuffle = scuffle;
+// Draws the map with each cat that rests inside a building up on its roof
+// (roofLift), then puts the cats back exactly where they were: drawing must
+// never change the simulation.
+export function draw() {
+  const lifted = [];
+  for (const cat of S.cats) {
+    const lift = roofLift(cat);
+    if (!lift) continue;
+    lifted.push([cat, cat.y]);
+    cat.y -= lift;
+  }
+  drawMap();
+  for (const [cat, y] of lifted) cat.y = y;
+}

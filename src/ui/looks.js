@@ -143,16 +143,25 @@ export function treeLook(seasonNow, u, v) {
     leaf: kfAt(seasonNow.L.leaf, yp),
   };
 }
+// A single tree's two random numbers, u and v (0 to 1), come from its position
+// (a common hash), so it keeps its look and timing from one repaint to the next.
+export const treeNumbers = (x, y) => ({
+  u: Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1,
+  v: Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1,
+});
 // one tree, seen from above: an evergreen keeps its color; a deciduous tree goes from buds to full green to autumn color to bare branches
 // g: the canvas context; x, y: its center; s: crown radius in px; u, v: the
 // tree's own random numbers (0 to 1); seasonNow: treeLook's result, or null
-// for the original fixed look. Every tree has a shadow down and to the right.
-export function drawTree(g, x, y, s, u, v, seasonNow, evergreen) {
+// for the original fixed look. Trees in the woods have a shadow
+// down and to the right; single trees get one that moves (ui/buildings.js).
+export function drawTree(g, x, y, s, u, v, seasonNow, evergreen, shadow = true) {
   if (!seasonNow) {
-    g.fillStyle = 'rgba(0,0,0,.25)';
-    g.beginPath();
-    g.arc(x + 5, y + 6, s, 0, 7);
-    g.fill();
+    if (shadow) {
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.beginPath();
+      g.arc(x + 5, y + 6, s, 0, 7);
+      g.fill();
+    }
     g.fillStyle = u < 0.5 ? '#24492b' : '#2c5733';
     g.beginPath();
     g.arc(x, y, s, 0, 7);
@@ -165,10 +174,12 @@ export function drawTree(g, x, y, s, u, v, seasonNow, evergreen) {
   }
   const snow = seasonNow.snow;
   if (evergreen) {
-    g.fillStyle = 'rgba(0,0,0,.25)';
-    g.beginPath();
-    g.arc(x + 5, y + 6, s, 0, 7);
-    g.fill();
+    if (shadow) {
+      g.fillStyle = 'rgba(0,0,0,.25)';
+      g.beginPath();
+      g.arc(x + 5, y + 6, s, 0, 7);
+      g.fill();
+    }
     g.fillStyle = cssColor(mixC(seasonNow.L.evc, [0, 0, 0], u * 0.15));
     g.beginPath();
     g.arc(x, y, s, 0, 7);
@@ -247,10 +258,12 @@ export function drawTree(g, x, y, s, u, v, seasonNow, evergreen) {
         seasonNow.aut,
       ),
       crown = s * (0.55 + 0.45 * leafDensity);
-    g.fillStyle = `rgba(0,0,0,${0.25 * leafDensity})`;
-    g.beginPath();
-    g.arc(x + 5, y + 6, crown, 0, 7);
-    g.fill();
+    if (shadow) {
+      g.fillStyle = `rgba(0,0,0,${0.25 * leafDensity})`;
+      g.beginPath();
+      g.arc(x + 5, y + 6, crown, 0, 7);
+      g.fill();
+    }
     if (leafDensity >= 0.7) {
       g.fillStyle = cssColor(mixC(leafColor, [0, 0, 0], u * 0.12));
       g.beginPath();

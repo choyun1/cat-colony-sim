@@ -1,4 +1,4 @@
-//# Drawing, part 2: painting the ground, streams, roads, and buildings into
+//# Drawing, part 3: painting the ground, streams, roads, and buildings into
 //# the background; resizing.
 //#
 //# Drawing code uses short names in the usual canvas way: g is the canvas
@@ -27,8 +27,10 @@ import {
   cssColor,
   seasonLook,
   treeLook,
+  treeNumbers,
   drawTree,
 } from './looks.js';
+import { buildingsOn, paintBuilding, forgetShadows } from './buildings.js';
 
 // Paints one tile's ground: the base (paving in the old city, grass with
 // speckles elsewhere), lawns and pastures, driveways, lots and squares,
@@ -308,6 +310,19 @@ function paintGround(g, tileIndex, fewDetails) {
     if (h.k === 'fence' || h.k === 'chain') {
       const chainLink = h.k === 'chain';
       g.lineCap = 'butt';
+      if (!chainLink) {
+        // the front of the boards, below the top edge
+        g.fillStyle = '#5e472d';
+        for (let i = 1; i < h.length; i++) {
+          const [[ax, ay], [bx, by]] = [h[i - 1], h[i]];
+          g.beginPath();
+          g.moveTo(ax, ay);
+          g.lineTo(bx, by);
+          g.lineTo(bx, by + 7);
+          g.lineTo(ax, ay + 7);
+          g.fill();
+        }
+      }
       g.strokeStyle = chainLink ? '#a3a9ae' : '#8a6a45';
       g.lineWidth = chainLink ? 1.6 : 3;
       g.beginPath();
@@ -546,56 +561,33 @@ function paintRoads(g) {
   for (const r of roadsInOrder) if (!r.k || r.k === 'main') line(r.pts, 3, '#e8d36a', [24, 22]);
   g.setLineDash([]);
 }
-// Paints one tile's buildings and what stands on the ground: city blocks,
-// scrap spots (market stalls, a doorstep bowl, café tables), sheds, barns,
-// warehouses, houses and the cat house, single trees, the caretaker's house
-// with its path to the first feeding station, and, unless zoomed out, the
-// labels.
+// Paints one tile's buildings (ui/buildings.js) and what stands on the ground:
+// the caretaker's path to the first feeding station, scrap spots (market
+// stalls, a doorstep bowl, café tables), single trees, and, unless zoomed out,
+// the labels. The shadows of buildings and single trees move, so they are
+// drawn every frame instead (drawShadows).
 function paintStructures(g, tileIndex, fewDetails) {
   const [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
   g.save();
   g.translate(originX, originY);
-  // old-city blocks: q.c picks one of six palettes; the first three are
-  // pitched roofs (two halves, the ridge along the long side), the others
-  // flat roofs with a parapet and a vent
-  for (const q of layout.blocks || []) {
-    const palette = [
-      ['#b5583a', '#c56a45', '#7d3a26'],
-      ['#a64e34', '#bd6244', '#6e3322'],
-      ['#c27a52', '#d38b63', '#7f4b31'],
-      ['#cfc5b0', '#ddd4c1', '#8f8774'],
-      ['#b9ae98', '#c8bea9', '#7c7363'],
-      ['#9c8f80', '#ada192', '#6a6055'],
-    ][q.c];
-    g.fillStyle = 'rgba(0,0,0,.32)';
-    g.fillRect(q.x + 5, q.y + 6, q.w, q.h);
-    g.fillStyle = palette[0];
-    g.fillRect(q.x, q.y, q.w, q.h);
-    const horizontal = q.w >= q.h;
-    if (q.c < 3) {
-      g.fillStyle = palette[1];
-      horizontal ? g.fillRect(q.x, q.y, q.w, q.h / 2) : g.fillRect(q.x, q.y, q.w / 2, q.h);
-      g.strokeStyle = palette[2];
-      g.lineWidth = 1.3;
-      g.strokeRect(q.x, q.y, q.w, q.h);
-      g.beginPath();
-      if (horizontal) {
-        g.moveTo(q.x, q.y + q.h / 2);
-        g.lineTo(q.x + q.w, q.y + q.h / 2);
-      } else {
-        g.moveTo(q.x + q.w / 2, q.y);
-        g.lineTo(q.x + q.w / 2, q.y + q.h);
-      }
-      g.stroke();
-    } else {
-      g.strokeStyle = palette[2];
-      g.lineWidth = 1.5;
-      g.strokeRect(q.x + 3, q.y + 3, q.w - 6, q.h - 6);
-      g.fillStyle = palette[2];
-      g.fillRect(q.x + q.w * 0.3, q.y + q.h * 0.3, 8, 8);
-    }
-  }
+  // the caretaker's path to the first feeding station, under the buildings
+  const [houseX, houseY] = layout.house;
+  g.strokeStyle = 'rgba(200,180,130,.35)';
+  g.lineWidth = 10;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(houseX + 33, houseY + 50);
+  g.quadraticCurveTo(
+    (houseX + layout.stn[0][0]) / 2,
+    houseY + 60,
+    layout.stn[0][0],
+    layout.stn[0][1],
+  );
+  g.stroke();
+  // the caretaker's house stands last, over a tree that touches it
+  const buildings = buildingsOn(layout);
+  for (const building of buildings.slice(0, -1)) paintBuilding(g, building, fewDetails);
   // places where scraps turn up in the old city: a striped market stall, a
   // doorstep bowl, or a café table with four chairs
   for (const [x, y, k] of layout.scraps || []) {
@@ -643,91 +635,10 @@ function paintStructures(g, tileIndex, fewDetails) {
       g.stroke();
     }
   }
-  // buildings from above: the cat house (with its door), warehouses (flat
-  // metal roofs with skylights), and pitched roofs for barns (with a white
-  // trim), houses (one of five roof colors) and sheds
-  for (const s of layout.sheds) {
-    g.fillStyle = 'rgba(0,0,0,.3)';
-    g.fillRect(s.x + 5, s.y + 6, s.w, s.h);
-    if (s.k === 'cathouse') {
-      g.fillStyle = '#a27d52';
-      g.fillRect(s.x, s.y, s.w, s.h);
-      g.fillStyle = '#7a4a2c';
-      g.fillRect(s.x, s.y, s.w, s.h * 0.45);
-      g.fillStyle = '#2a1d14';
-      g.beginPath();
-      g.arc(s.x + s.w / 2, s.y + s.h * 0.72, 3.5, 0, 7);
-      g.fill();
-      continue;
-    }
-    if (s.k === 'wh') {
-      g.fillStyle = '#b4b8bc';
-      g.fillRect(s.x, s.y, s.w, s.h);
-      g.strokeStyle = '#7f8489';
-      g.lineWidth = 2;
-      g.strokeRect(s.x, s.y, s.w, s.h);
-      g.fillStyle = '#8d9297';
-      for (let i = 0; i < 3; i++)
-        g.fillRect(s.x + s.w * (0.2 + 0.3 * i) - 7, s.y + s.h * 0.45 - 6, 14, 12);
-      g.strokeStyle = 'rgba(0,0,0,.12)';
-      g.lineWidth = 1;
-      g.beginPath();
-      if (s.w > s.h)
-        for (let x = s.x + 20; x < s.x + s.w; x += 20) {
-          g.moveTo(x, s.y);
-          g.lineTo(x, s.y + s.h);
-        }
-      else
-        for (let y = s.y + 20; y < s.y + s.h; y += 20) {
-          g.moveTo(s.x, y);
-          g.lineTo(s.x + s.w, y);
-        }
-      g.stroke();
-      continue;
-    }
-    const roof =
-      s.k === 'barn'
-        ? ['#8e2f25', '#a8392d', '#5e1d17']
-        : s.k === 'house'
-          ? [
-              ['#5b6a7a', '#6f7f90', '#3d4855'],
-              ['#7a5d48', '#8f6d55', '#4d3a2c'],
-              ['#4f5a4a', '#636f5d', '#333b30'],
-              ['#6d6a66', '#84807b', '#47443f'],
-              ['#7b4b45', '#925a52', '#4f2f2b'],
-            ][s.col || 0]
-          : ['#7a6a55', '#958368', '#4d4232'];
-    const horizontal = s.w >= s.h;
-    g.fillStyle = roof[0];
-    g.fillRect(s.x, s.y, s.w, s.h);
-    g.fillStyle = roof[1];
-    horizontal ? g.fillRect(s.x, s.y, s.w, s.h / 2) : g.fillRect(s.x, s.y, s.w / 2, s.h);
-    g.strokeStyle = roof[2];
-    g.lineWidth = 1.5;
-    g.strokeRect(s.x, s.y, s.w, s.h);
-    g.beginPath();
-    if (horizontal) {
-      g.moveTo(s.x, s.y + s.h / 2);
-      g.lineTo(s.x + s.w, s.y + s.h / 2);
-    } else {
-      g.moveTo(s.x + s.w / 2, s.y);
-      g.lineTo(s.x + s.w / 2, s.y + s.h);
-    }
-    g.stroke();
-    if (s.k === 'barn') {
-      g.strokeStyle = 'rgba(255,255,255,.55)';
-      g.lineWidth = 2;
-      g.strokeRect(s.x + 2, s.y + 2, s.w - 4, s.h - 4);
-    }
-  }
   {
     const seasonNow = seasonLook();
     for (const [x, y] of layout.trees) {
       if (!seasonNow) {
-        g.fillStyle = 'rgba(0,0,0,.28)';
-        g.beginPath();
-        g.arc(x + 6, y + 7, 17, 0, 7);
-        g.fill();
         g.fillStyle = '#2f6234';
         g.beginPath();
         g.arc(x, y, 17, 0, 7);
@@ -738,66 +649,23 @@ function paintStructures(g, tileIndex, fewDetails) {
         g.fill();
         continue;
       }
-      // each tree's two random numbers come from its position (a common hash),
-      // so it keeps its look and timing from one repaint to the next
-      const treeU = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1,
-        treeV = Math.abs(Math.sin(x * 39.3468 + y * 11.135) * 24634.6345) % 1;
+      const { u, v } = treeNumbers(x, y);
       drawTree(
         g,
         x,
         y,
         17,
-        treeU,
-        treeV,
-        treeLook(seasonNow, treeU, treeV),
-        treeV < seasonNow.L.ever,
+        u,
+        v,
+        treeLook(seasonNow, u, v),
+        v < seasonNow.L.ever,
+        false, // its shadow moves
       );
     }
   }
-  // the caretaker's house, colored by landscape, with a path to the first
-  // feeding station and a doormat
-  const [houseX, houseY] = layout.house;
-  g.strokeStyle = 'rgba(200,180,130,.35)';
-  g.lineWidth = 10;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(houseX + 33, houseY + 50);
-  g.quadraticCurveTo(
-    (houseX + layout.stn[0][0]) / 2,
-    houseY + 60,
-    layout.stn[0][0],
-    layout.stn[0][1],
-  );
-  g.stroke();
-  g.fillStyle = 'rgba(0,0,0,.3)';
-  g.fillRect(houseX - 62, houseY - 34, 136, 88);
-  const houseColors =
-    layout.kind === 'city'
-      ? ['#d6c7a6', '#e2d5b8', '#8f8166']
-      : layout.kind === 'ind'
-        ? ['#9ba2a8', '#9ba2a8', '#6a7177']
-        : layout.kind === 'suburb'
-          ? ['#4f6378', '#627890', '#33414f']
-          : ['#8a4b3a', '#a65a44', '#5e3126'];
-  g.fillStyle = houseColors[0];
-  g.fillRect(houseX - 70, houseY - 44, 140, 86);
-  g.fillStyle = houseColors[1];
-  g.fillRect(houseX - 70, houseY - 44, 140, 43);
-  g.strokeStyle = houseColors[2];
-  g.lineWidth = 2;
-  if (layout.kind === 'ind' || layout.kind === 'city') {
-    g.strokeRect(houseX - 70, houseY - 44, 140, 86);
-    g.fillStyle = '#7c838a';
-    g.fillRect(houseX - 30, houseY - 20, 22, 16);
-    g.fillRect(houseX + 14, houseY - 8, 18, 14);
-  } else {
-    g.beginPath();
-    g.moveTo(houseX - 70, houseY - 1);
-    g.lineTo(houseX + 70, houseY - 1);
-    g.stroke();
-  }
-  g.fillStyle = '#c9b48d';
-  g.fillRect(houseX + 20, houseY + 42, 26, 10);
+  g.fillStyle = '#c9b48d'; // the doormat
+  g.fillRect(houseX + 20, houseY + 42, 26, 8);
+  paintBuilding(g, buildings.at(-1), fewDetails);
   // labels, one per kind of place (only the first house and the first cat
   // house are labeled; `labeled` remembers which)
   if (!fewDetails) {
@@ -967,6 +835,7 @@ function fadeToNewBg() {
 }
 // the whole background, painted on the canvas given or on a new one
 function paintLand(canvas) {
+  forgetShadows(); // the trees' leaves may have changed
   canvas = canvas || document.createElement('canvas');
   canvas.width = map.width; // also clears it
   canvas.height = map.height;
