@@ -165,18 +165,19 @@ Noki and Meko have fixed coats, but by decision 2 their faces would differ from 
 - **B. Let their looks differ by map,** like those of all other cats.
 
 *Recommended: A.* Cho sent photos on 2026-12-31, and the picture below shows looks that I set by hand from
-them. They are the game's drawing with chosen values, so they need no new drawing code. The photos
-are not in this repository.
+them. The photos are not in this repository. Cho then asked for more triangular heads, chose the milder
+of two versions for both cats, and said that the marking on Noki's cheeks made the face look hollow. So
+the drawing gets two optional values that only these two looks use: how much the face narrows below the
+eyes (both cats), and thin stripes on the cheeks in place of the swirl of a classic tabby (Noki).
 
-- **Both** have tall, wide-set ears, a narrow face, short fur, a pink nose, and a long tail.
-- **Noki** has gray-green eyes. Version A has a white muzzle and chin, and version B a white chin only. The
-  drawing shows a cat from above, so Noki's white chest does not show, and the white legs show only
-  when Noki lies stretched out.
+- **Both** have tall, wide-set ears, a face that narrows to a small chin, short fur, a pink nose, and a long tail.
+- **Noki** has gray-green eyes and a white muzzle and chin. The drawing shows a cat from above, so
+  Noki's white chest does not show, and the white legs show only when Noki lies stretched out.
 - **Meko** has amber eyes with wide pupils, thin stripes on the forehead, and closely spaced stripes on the body.
   The rings on Meko's tail and legs are missing, since the drawing gives every cat a plain tail and
   plain legs.
 
-![Noki in versions A and B, and Meko, each as a portrait and in four poses on the map](cat-looks/noki-meko.png)
+![Noki and Meko, each as a portrait and in four poses on the map](cat-looks/noki-meko.png)
 
 ### 7. Kittens' eyes
 
