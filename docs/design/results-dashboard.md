@@ -168,7 +168,8 @@ with these corrections. Scripts: `results/design-note-reviews-2026-12-30/results
    and 2 to 3 with B, for the average. Each spread rests on only 8 maps.
 3. **A batch can be extended only on the same version.** The script skips a map by landscape and
    seed alone, and no line records the version, so mixed versions would go unnoticed. No mixed batch
-   was found.
+   was found. What came of it (2026-12-31): each line now names the version, and the script refuses
+   to mix them (#154, `notes/2026-12-31-cat-count-and-batch-version.md`).
 4. **The 100-map run took 101 minutes,** not about 1 hour.
 5. **Mice over time were partly saved already,** once a year.
 
