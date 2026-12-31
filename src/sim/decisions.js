@@ -159,6 +159,16 @@ const NURSE_ENERGY = 30;
 // (Tanaka et al. 2012). The value is a guess (docs/design/gradual-stress.md).
 const STRESSED_FULL = 50;
 
+// How cats wait out the rain (docs/design/cats-in-rain.md). A cat in the open gets wet
+// from this much rain on (sim/step.js), and grooms to dry off while its coat is
+// wetter than MOSTLY_DRY. It goes for cover, and stays there, while its energy is over
+// 45, less in heavier rain: 25 in a storm. Feral cats rested more in wet weather
+// (Harper 2004), but how hungry a cat must be to go out is a guess.
+const GETS_WET = 0.25,
+  MOSTLY_DRY = 0.35;
+/** @param {number} wetness */
+const energyToWait = wetness => 45 - 20 * wetness;
+
 // What a cat is doing when no other cat can draw it into play: playing, hunting,
 // going to eat, defending her kittens, or moving them to a new nest. Until
 // 2026-12-31 play could pull a mother away from defending
@@ -192,7 +202,8 @@ function drinkDetour(cat) {
 // urgency, and the first that applies wins: stay in bed, nap, leave the
 // map, drink when badly thirsty, carry a kitten, court, look after a
 // nest, nurse, drink in passing, perch, top up at a full bowl, shelter from
-// rain, shade in the heat, go to bed, catnap, hunt for fun, play, follow mother, go home when
+// rain, shade in the heat, go to bed, catnap, wait under cover until it is dry,
+// hunt for fun, play, follow mother, go home when
 // full, meet the caretaker at breakfast; otherwise it scores every known
 // bowl, trap and prey in reach, and takes the best (or patrols, naps,
 // explores, rests, or wanders). step() calls this every 15 ticks or so.
@@ -428,11 +439,12 @@ export function choose(cat, night) {
   // How often a cat takes up a perch, a snack or play follows the
   // clock: in a longer day it makes more choices, so each chance is
   // multiplied by TICK_SCALE (1/2 at 1,200 ticks a day).
-  // by day, a fed, rested cat sometimes (12%) climbs a perch within 150
+  // by day and out of the rain, a fed, rested cat sometimes (12%) climbs a perch within 150
   // px for 80 to 220 ticks, less often the more stressed it is: it is in plain
   // sight there
   if (
     !night &&
+    wetness <= GETS_WET &&
     cat.age >= WEAN_A &&
     cat.E > 55 &&
     cat.sp < 0.6 &&
@@ -470,9 +482,11 @@ export function choose(cat, night) {
       return;
     }
   }
-  // rain: get under cover
-  if (wetness > 0.25 && cat.E > 45 && !underCover(cat)) {
-    const shelter = shelterFor(cat, true);
+  // rain: get under cover, which a perch is not, and keep to the place it is heading for
+  // while there is room
+  if (wetness > GETS_WET && cat.E > energyToWait(wetness) && !underCover(cat)) {
+    if (cat.tgt && cat.tgt.k === 'shelter' && roomAt(cat, cat.tgt.x, cat.tgt.y)) return;
+    const shelter = shelterFor(cat, true, 'cover');
     if (shelter) {
       cat.tgt = { k: 'shelter', x: shelter[0], y: shelter[1] };
       return;
@@ -489,6 +503,15 @@ export function choose(cat, night) {
       }
     }
   }
+  // under cover in the rain, or until its coat is mostly dry, a cat waits: not when it is
+  // hungry, thin and not yet full, or a kitten that still goes where its mother goes
+  const waitsUnderCover =
+    (wetness > GETS_WET || cat.wc > MOSTLY_DRY) &&
+    cat.E > energyToWait(wetness) &&
+    !(cat.bc < 0.8 && cat.E < 95) &&
+    !(cat.age < WEAN_A && cat.mom && !cat.mom.dead) &&
+    !cat.nestPos &&
+    underCover(cat);
   // bedtime: sleep pressure plus the time of day (cats nap most around midday, least at dawn and dusk).
   // Sleep pressure must pass 0.35 at the quiet hours, 0.85 normally,
   // 0.97 at the peak of the hunt; less when wet (-0.3) or hot (-0.4). A
@@ -502,7 +525,10 @@ export function choose(cat, night) {
       (cat.E > 60 || (cat.sp > 0.97 && cat.E > 35)) &&
       !(cat.bc < 0.8 && cat.E < 92 && cat.sp < 0.97)
     ) {
-      const bed = findBed(cat);
+      const bed =
+        waitsUnderCover && roomAt(cat, cat.x, cat.y)
+          ? /** @type {[number, number, null, boolean]} */ ([cat.x, cat.y, null, true])
+          : findBed(cat);
       cat.tgt = { k: 'bed', x: bed[0], y: bed[1], with: bed[2], t0: S.tick, room: bed[3] };
       return;
     }
@@ -517,6 +543,10 @@ export function choose(cat, night) {
     napTry(cat)
   )
     return;
+  if (waitsUnderCover) {
+    cat.tgt = { k: 'shelter', x: cat.x, y: cat.y };
+    return;
+  }
   // hunting for fun: stay on the prey it is after until the time is up, or
   // start a new hunt if the urge is due
   if (cat.funHunt && S.tick < cat.funHunt.until && !cat.funHunt.prey.gone) {

@@ -1,7 +1,7 @@
 # Cats that stay out of the rain
 
-Status: proposed 2026-12-31, waiting for Cho's answers. Written with AI help
-and under review. No behavior has changed yet.
+Status: built 2026-12-31 as 1C, 2B, and 3B (see "What came of it"). Written with
+AI help and under review.
 
 ## In short
 
@@ -202,3 +202,11 @@ author's blind spots, and the changed trial has not been reviewed again.
 4. Copy the new simulator into the game. Another change to how cats rest between
    trips is being built now and touches the same list of choices, so whichever
    is merged second needs both tested together.
+
+## What came of it (2026-12-31)
+
+Cho picked "Show it, and wet cats seek cover" before this note was written, and
+merged the note. The choice of 1C, 2B, and 3B for the build was then made by
+Claude, not by Cho, as the closest to that pick. It is built as proposed, by the
+same rule as the trial's version 1C. The tests, with what it does to trapping in
+the game, are in `notes/2026-12-31-cats-stay-out-of-the-rain.md`.

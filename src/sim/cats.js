@@ -87,7 +87,10 @@ export const napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
 export function napTry(cat) {
   if (
     !inRoad(cat.x, cat.y) &&
-    (safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) &&
+    // in the rain it naps only where it is dry, which a perch is not
+    (wetNow() > 0.25
+      ? underCover(cat)
+      : safeSpot(cat) || cat.perchOn || (!night() && underCover(cat))) &&
     roomAt(cat, cat.x, cat.y)
   ) {
     cat.sleep = true;
@@ -99,7 +102,7 @@ export function napTry(cat) {
     S.catnaps = (S.catnaps || 0) + 1;
     return true;
   }
-  const refugeSpot = freeSpot(cat, cat.x, cat.y, 120);
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 120, wetNow() > 0.25 ? 'cover' : 'any');
   if (refugeSpot) {
     cat.tgt = {
       k: 'bed',

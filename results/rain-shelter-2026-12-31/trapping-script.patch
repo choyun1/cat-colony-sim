@@ -1,0 +1,162 @@
+--- a/tools/play-check.mjs	2026-12-31 19:52:51.122866991 +0000
++++ b/tools/play-check.mjs	2026-12-31 19:50:26.530652156 +0000
+@@ -24,14 +24,12 @@
+ // to like people, or to put up with them, and holds an adoption day when at least 3 are
+ // listed; "u" is the same, but fills the list with cats nothing is known about; "d"
+ // lists the tamest cats, known or not, which no player could do.
+-// "v" works through the first four plans, cat houses first, on free days when no neighbor
+-// is annoyed; "p" has the last person hired do it before anything else; "vp" is both. All buy two cat houses, place them
+-// near the bowls and away from homes, and send trusted cats to be neutered.
+ // Adding "f" keeps the portion fixed; otherwise it goes up while more than 12% of the
+ // cats are thin.
+ // Prints one JSON line. Money is in dollars.
+ import * as colony from '../src/colony.js';
+ import { createProgram, RULES } from '../src/program.js';
++import { S } from '../vendor/cat-colony-sim/src/sim/shared-state.js';
+ import * as say from '../src/messages.js';
+ import { createStories } from '../src/stories.js';
+ import { createTally } from './bodies-and-homes.mjs';
+@@ -62,7 +60,7 @@
+   portionSum = 0,
+   brokeDays = 0,
+   visits = 0,
+-  jobs = { feed: 0, watch: 0, guard: 0, trap: 0, clean: 0, plan: 0 },
++  jobs = { feed: 0, watch: 0, guard: 0, trap: 0, clean: 0 },
+   plays = 0, // times someone played with a cat
+   jumped = 0; // jobs that were not the first on someone's list
+ 
+@@ -119,7 +117,6 @@
+     angriest = residents.reduce((a, b) => (mood(b) > mood(a) ? b : a));
+   if (planName.includes('m') && isAnnoyed(angriest) && !program.bowlMove && !program.bowlWait())
+     moveBowlFrom(angriest.neighbor);
+-  if (/[vp]/.test(planName)) followPlans();
+   if (program.task) return;
+   if (busy && program.visitDay === colony.today()) {
+     visits++;
+@@ -134,52 +131,7 @@
+   else if (busy && program.money < 600) {
+     fundraisers++;
+     program.begin('fundraiser');
+-  } else if (planName.includes('v') && program.plans.current && !isAnnoyed(angriest))
+-    program.begin('help');
+-}
+-
+-const finished = {}; // the day each plan was finished
+-let vetTrips = 0,
+-  inHouses = 0,
+-  looks = 0;
+-function followPlans() {
+-  const { plans, houses } = program,
+-    order = ['houses', 'vet', 'records', 'permit'];
+-  for (const id of order) if (plans.has(id)) finished[id] ??= colony.today();
+-  const next = order.find(id => !plans.has(id)),
+-    last = program.staff.at(-1);
+-  if (planName.includes('p') && last && last.jobs.includes('plan') !== Boolean(next))
+-    program.togglePlanning(last);
+-  if (colony.today() >= 3 && !plans.current && next) program.startPlan(next);
+-  // two houses, once there is money to spare
+-  if (houses.length < 2 && !program.houseRefusal() && program.money > 500) {
+-    const bowls = colony.bowlsOut(),
+-      spot = quietSpot(bowls[houses.length % bowls.length]);
+-    if (spot) program.buyHouse(spot);
+-  }
+-  for (const { spot } of houses) inHouses += colony.catsInHouse(spot);
+-  if (houses.length) looks++;
+-  if (!plans.has('vet') || program.money < 500) return;
+-  for (const cat of colony.livingCats())
+-    if (!program.vetTripOf(cat) && !program.vetRefusal(cat, 'neuter'))
+-      program.sendToVet(cat, 'neuter');
+-}
+-// the spot within 150 px of a bowl that is farthest from every home, or null
+-function quietSpot(bowl) {
+-  const clear = ([x, y]) =>
+-    Math.min(
+-      ...program.neighbors.residents.map(({ neighbor }) =>
+-        Math.hypot(neighbor.x - x, neighbor.y - y),
+-      ),
+-    );
+-  let best = null;
+-  for (let i = 0; i < 300; i++) {
+-    const angle = i * 2.4,
+-      far = 40 + 110 * Math.sqrt(i / 300),
+-      spot = [bowl.x + Math.cos(angle) * far, bowl.y + Math.sin(angle) * far];
+-    if (colony.canPutHouse(spot) && (!best || clear(spot) > clear(best))) best = spot;
+   }
+-  return best;
+ }
+ 
+ // Fills the adoption list, the tamest first, and says if there are enough for a day.
+@@ -223,8 +175,9 @@
+   moves++;
+ }
+ 
++const rainTraps = { open: { dry: 0, rain: 0 }, caught: { dry: 0, rain: 0 }, rainSteps: 0, steps: 0 };
+ const doing = new Map();
+-for (let day = 1; day <= colony.YEAR_DAYS && !program.dismissed && !program.ruined; day++) {
++for (let day = 1; day <= 20 && !program.dismissed && !program.ruined; day++) {
+   for (let step = 0; step < colony.STEPS_PER_DAY && !program.dismissed && !program.ruined; step++) {
+     if (step % 100 === 0) decide();
+     const complained = program.neighbors.residents.map(({ lastComplaint }) => lastComplaint);
+@@ -234,18 +187,21 @@
+       if (lastComplaint !== complained[i]) tally.complained(i);
+     });
+     tally.afterStep();
++    const sky = S.wet > 0.25 ? 'rain' : 'dry';
++    rainTraps.steps++;
++    if (sky === 'rain') rainTraps.rainSteps++;
++    for (const place of program.traps.places) if (place.open) rainTraps.open[sky]++;
+     for (const { text } of program.collectNews()) if (/^Animal control/.test(text)) controlVisits++;
+-    for (const { what } of program.collectCaught()) caught[what] = (caught[what] || 0) + 1;
++    for (const { what } of program.collectCaught()) {
++      caught[what] = (caught[what] || 0) + 1;
++      rainTraps.caught[sky]++;
++    }
+     stories.look(program.onlookers());
+     for (const { cat, eye } of program.collectChecked()) stories.checkedOn(cat, eye);
+     for (const { cat, eye, name } of program.collectPlayed()) {
+       stories.playedWith(cat, eye, name);
+       plays++;
+     }
+-    for (const { cat, trip, name } of program.collectVetted()) {
+-      stories.takenToVet(cat, name, trip);
+-      vetTrips++;
+-    }
+     for (const cat of program.collectLetters()) stories.letterAbout(cat);
+     for (const { id, name } of program.collectBuried()) stories.buriedBy(id, name);
+     for (const { name, doing: now } of program.staff) {
+@@ -288,7 +244,7 @@
+     fundraisers,
+     talks,
+     moves,
+-    complaints: program.changes.filter(({ reason }) => /complained about/.test(reason)).length,
++    complaints: program.changes.filter(({ amount }) => amount === RULES.complaint).length,
+     controlVisits,
+     owed: Math.round(program.loans.owed()),
+     late: program.changes.filter(({ reason }) => reason === say.REASONS.lateLoan).length,
+@@ -298,7 +254,7 @@
+     thinDays,
+     visits,
+     brokeDays,
+-    emptyDays: program.changes.filter(({ reason }) => reason === say.REASONS.empty).length,
++    emptyDays: program.changes.filter(({ amount }) => amount === RULES.emptyDay).length,
+     staff: program.staff.map(({ came, missed, truth }) => ({
+       came,
+       missed,
+@@ -307,6 +263,7 @@
+       eye: Number(truth.eye.toFixed(2)),
+     })),
+     caught,
++    rainTraps,
+     jobs,
+     jumped,
+     plays,
+@@ -316,9 +273,6 @@
+       ).toFixed(1),
+     ),
+     adoptionDays,
+-    finished,
+-    vetTrips,
+-    catsInHouses: Number((inHouses / (looks || 1)).toFixed(1)),
+     ...tally.result(),
+     ...colony.tallies(),
+     seasons: seasons.map(({ cats, money, confidence }) => [cats, money, confidence]),
