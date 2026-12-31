@@ -15145,7 +15145,7 @@ canvas.line-chart {
   });
   var INFO = null;
   function setINFO(value) {
-    INFO = value;
+    INFO = value && { ...value, run: S };
   }
   var WILDLIFE_INFO = {
     raccoon: [
@@ -15264,6 +15264,7 @@ canvas.line-chart {
   }
   function showInfo() {
     const card = $("info");
+    if (INFO && INFO.run !== S) INFO = null;
     if (!INFO) {
       card.hidden = true;
       return;
@@ -15305,11 +15306,12 @@ canvas.line-chart {
   }
 
   // colony:ui/family.js
+  var fateText = (cause) => cause === "Adopted" ? "Adopted" : cause === "Dispersed" ? "Left the area" : cause === "Removed" ? "Removed by animal control" : "Died (" + cause.toLowerCase() + ")";
   function memoCard() {
     const record2 = S.memo != null && S.arch ? S.arch.get(S.memo) : null;
     if (!record2 || record2.died == null || S.mcs.some((c) => c.id === record2.id)) return "";
     const day = (x) => Math.floor(x / DAY) + 1, last = record2.last || { tr: record2.tr }, archived = (id) => id == null ? null : S.arch.get(id), mom = archived(record2.momId), dad = archived(record2.dadId), stat = (k) => record2.st && record2.st[k] || 0;
-    const fate = record2.cause === "Adopted" ? "Adopted" : record2.cause === "Dispersed" ? "Left the area" : record2.cause === "Removed" ? "Removed by animal control" : "Died (" + record2.cause.toLowerCase() + ")";
+    const fate = fateText(record2.cause);
     return `<div class="card"><header><i style="background:${record2.col}"></i><div><h3>${archiveName(record2)}</h3><div class="subtitle">${TY[record2.t].k} · ${record2.coat} ${record2.fem ? "queen" : "tom"}</div></div></header>
     <div class="status">${fate} on day ${day(record2.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((record2.age || 0) / DAY))} old · <button class="link-button" data-fam="${record2.id}">Family tree</button></div>
     <div class="subtitle">As it was at the end</div><div class="energy-bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
@@ -15785,7 +15787,7 @@ canvas.line-chart {
     const ranked = [...S.cats].sort((a, b) => b.dom - a.dom);
     $("cards").innerHTML = S.mcs.length ? S.mcs.map((c) => {
       const story = c.mc, stat = (k) => story.st[k] || 0;
-      const status = story.end ? story.end.why === "Adopted" ? "Adopted on day " + story.end.d : "Died on day " + story.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
+      const status = story.end ? fateText(story.end.why) + " on day " + story.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
       return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="subtitle">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
       <div class="status">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="link-button" data-fam="${c.id}">Family tree</button></div>${story.end ? "" : `<div class="subtitle">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="energy-bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
       <div class="facts"><span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Meals taken / given up</span><span>${stat("took")} / ${stat("backed")}</span><span>Meals shared</span><span>${stat("shared")}</span><span>Alliance stands won / lost</span><span>${stat("allyWin")} / ${stat("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span><span>Play sessions</span><span>${stat("plays")}</span><span>Places known</span><span>${placesKnownText(c)}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat("naps")}</span><span>Groomed others / was groomed</span><span>${stat("groomed")} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat("treats")}</span>${P.gens ? `<span>Kittens</span><span>${stat("kits")}</span>` : ""}</div>
