@@ -1,0 +1,155 @@
+# Adult deaths by cause and other measures, paired by map; adult deaths per 100 adult-years, mean ± standard error
+
+## Default test, seeds 1001 to 1008: before, after
+A: /tmp/w/before32.jsonl (page f822d271f6c56dbf, commit unknown)
+B: /tmp/w/after32.jsonl (page ef8afa068951c546, commit unknown)
+32 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                         111    103  -7.281 ± 6.176 
+Cats, average over the run             99.3    101  +2.092 ± 2.785 
+Cats, lowest                           34.3   32.6  -1.781 ± 1.226 
+Cats, highest                           156    162  +6.156 ± 4.976 
+Kittens born                            539    564    +25.3 ± 19.5 
+Kittens surviving to adulthood        0.372  0.371  -0.001 ± 0.007 
+Adults neutered at the end            0.611  0.615  +0.004 ± 0.022 
+Adopted                                50.8   50.4  -0.375 ± 2.079 
+Taken by animal control                14.0   14.5  +0.531 ± 1.877 
+Food eaten by bowl raiders            10021   9516      -505 ± 489 
+Litters per breeding queen per year   1.392  1.415  +0.022 ± 0.013 
+Average age at death, adults (years)  2.587  2.449  -0.138 ± 0.060 *
+Average tameness                      0.568  0.557  -0.010 ± 0.014 
+Average aggression                    0.434  0.442  +0.008 ± 0.013 
+Deaths: illness (all kinds)           0.575  0.563  -0.012 ± 0.012 
+Deaths: predators                     0.221  0.208  -0.013 ± 0.010 
+Deaths: starvation                    0.127  0.148  +0.022 ± 0.011 
+Deaths: cars                          0.054  0.057  +0.003 ± 0.004 
+Deaths: fights and toms               0.016  0.017  +0.002 ± 0.002 
+Deaths: old age                       0.000  0.001  +0.000 ± 0.000 
+Share that are Bullys                 0.150  0.165  +0.015 ± 0.014 
+Share that are Gremlins               0.105  0.106  +0.001 ± 0.013 
+Share that are Bolds                  0.314  0.300  -0.014 ± 0.018 
+Share that are Mellows                0.108  0.102  -0.005 ± 0.013 
+Share that are Loners                 0.164  0.159  -0.004 ± 0.017 
+Share that are Hiders                 0.160  0.168  +0.008 ± 0.018 
+
+* |B - A| is at least 2 standard errors from zero
+avg cats                        99.33   101.42   +2.09 ± 2.79
+raccoon deaths                   2.53     3.44   +0.91 ± 0.50
+dog deaths                       2.28     2.75   +0.47 ± 0.43
+fight injury                     4.12     4.47   +0.34 ± 0.64
+adult deaths/100 adult-yr       19.92    22.97   +3.05 ± 0.99
+kitten deaths/100 born          59.94    60.08   +0.14 ± 0.73
+starved                         55.44    65.41   +9.97 ± 5.60
+litters                        165.38   174.91   +9.53 ± 6.06
+vet/100ay                        1.47     1.38   -0.09 ± 0.18
+Farmstead                       87.99    96.28   +8.29 ± 5.58
+Industrial lot                  82.54    78.19   -4.35 ± 6.29
+Old city                       144.41   148.09   +3.68 ± 4.37
+Suburban edge                   82.38    83.13   +0.75 ± 5.97
+
+## Seeds 1001 to 1016: before, after
+all                          18.53   20.88   +2.35 ± 0.58
+year 1                       13.23   15.96   +2.73 ± 1.46
+year 2                       15.53   16.85   +1.31 ± 1.24
+year 3                       19.95   22.86   +2.91 ± 1.87
+year 4                       22.29   22.52   +0.23 ± 2.17
+year 5                       20.99   20.91   -0.08 ± 3.11
+year 6                       17.93   22.79   +4.86 ± 1.95
+Adopted                       7.97    7.45   -0.52 ± 0.35
+Cat flu                       0.79    0.92   +0.13 ± 0.07
+Coyote                        1.92    2.13   +0.21 ± 0.23
+Dehydration                   0.01    0.00   -0.01 ± 0.01
+Disease                       6.45    6.65   +0.20 ± 0.18
+Dispersed                    23.00   21.43   -1.58 ± 0.93
+FeLV                          0.91    0.92   +0.01 ± 0.13
+Fight injury                  0.76    0.86   +0.10 ± 0.08
+Hit by car                    3.49    3.67   +0.17 ± 0.17
+Killed by a dog               0.22    0.30   +0.07 ± 0.05
+Old age                       0.07    0.10   +0.03 ± 0.02
+Removed                       2.49    2.48   -0.02 ± 0.21
+Starved                       3.92    5.34   +1.43 ± 0.42
+pooled [18.64, 20.6]
+avg cats                        98.89   102.75   +3.86 ± 1.90
+raccoon deaths                   2.81     3.81   +1.00 ± 0.43
+dog deaths                       2.30     2.98   +0.69 ± 0.30
+fight injury                     3.77     4.27   +0.50 ± 0.42
+adult deaths/100 adult-yr       18.53    20.88   +2.35 ± 0.58
+kitten deaths/100 born          59.82    60.11   +0.29 ± 0.51
+starved                         59.06    68.81   +9.75 ± 3.75
+litters                        164.09   175.16  +11.06 ± 3.68
+vet/100ay                        1.53     1.41   -0.13 ± 0.12
+Farmstead                       92.41    97.41   +5.00 ± 4.08
+Industrial lot                  80.87    81.56   +0.69 ± 4.48
+Old city                       139.44   143.53   +4.08 ± 2.69
+Suburban edge                   82.82    88.50   +5.68 ± 3.92
+
+## Seeds 1009 to 1016: before, four fixes
+all                          17.14   16.97   -0.17 ± 0.74
+year 1                       11.79   12.86   +1.07 ± 1.12
+year 2                       14.09   13.67   -0.42 ± 2.76
+year 3                       17.01   20.30   +3.29 ± 1.88
+year 4                       22.07   16.36   -5.71 ± 2.08
+year 5                       22.34   19.82   -2.52 ± 6.63
+year 6                       16.82   16.01   -0.81 ± 2.29
+Adopted                       7.80    7.69   -0.11 ± 0.39
+Cat flu                       0.78    0.68   -0.10 ± 0.11
+Coyote                        1.54    1.16   -0.38 ± 0.27
+Disease                       6.54    6.28   -0.26 ± 0.26
+Dispersed                    25.13   23.13   -2.00 ± 1.54
+FeLV                          0.86    0.79   -0.07 ± 0.13
+Fight injury                  0.76    0.76   +0.00 ± 0.09
+Hit by car                    2.32    2.42   +0.09 ± 0.18
+Killed by a dog               0.24    0.21   -0.03 ± 0.04
+Old age                       0.10    0.10   -0.01 ± 0.03
+Removed                       2.15    2.34   +0.19 ± 0.28
+Starved                       4.00    4.58   +0.58 ± 0.51
+pooled [17.39, 17.44]
+avg cats                        98.44    97.88   -0.56 ± 3.61
+raccoon deaths                   3.09     3.31   +0.22 ± 0.49
+dog deaths                       2.31     2.31   +0.00 ± 0.32
+fight injury                     3.41     3.84   +0.44 ± 0.56
+adult deaths/100 adult-yr       17.14    16.97   -0.17 ± 0.74
+kitten deaths/100 born          59.71    61.00   +1.29 ± 0.89
+starved                         62.69    66.56   +3.88 ± 4.97
+litters                        162.81   160.81   -2.00 ± 5.87
+vet/100ay                        1.60     1.50   -0.10 ± 0.19
+Farmstead                       96.83    84.08  -12.75 ± 8.72
+Industrial lot                  79.21    80.20   +0.99 ± 5.18
+Old city                       134.47   138.89   +4.42 ± 4.36
+Suburban edge                   83.26    88.33   +5.08 ± 8.88
+
+## Seeds 1009 to 1016: four fixes, after
+all                          16.97   18.79   +1.82 ± 0.71
+year 1                       12.86   13.44   +0.58 ± 0.55
+year 2                       13.67   14.98   +1.31 ± 2.43
+year 3                       20.30   22.09   +1.79 ± 2.18
+year 4                       16.36   19.34   +2.98 ± 1.53
+year 5                       19.82   18.22   -1.60 ± 3.27
+year 6                       16.01   21.57   +5.56 ± 2.39
+Adopted                       7.69    6.83   -0.87 ± 0.33
+Cat flu                       0.68    0.86   +0.18 ± 0.10
+Coyote                        1.16    1.82   +0.66 ± 0.26
+Disease                       6.28    6.52   +0.25 ± 0.24
+Dispersed                    23.13   21.22   -1.91 ± 0.95
+FeLV                          0.79    0.79   -0.00 ± 0.12
+Fight injury                  0.76    0.80   +0.04 ± 0.09
+Hit by car                    2.42    2.40   -0.02 ± 0.12
+Killed by a dog               0.21    0.30   +0.09 ± 0.05
+Old age                       0.10    0.11   +0.02 ± 0.04
+Removed                       2.34    2.28   -0.07 ± 0.20
+Starved                       4.58    5.19   +0.61 ± 0.50
+pooled [17.44, 19.05]
+avg cats                        97.88   104.07   +6.20 ± 2.97
+raccoon deaths                   3.31     4.19   +0.88 ± 0.85
+dog deaths                       2.31     3.22   +0.91 ± 0.37
+fight injury                     3.84     4.06   +0.22 ± 0.49
+adult deaths/100 adult-yr       16.97    18.79   +1.82 ± 0.71
+kitten deaths/100 born          61.00    60.14   -0.86 ± 0.97
+starved                         66.56    72.22   +5.66 ± 4.83
+litters                        160.81   175.41  +14.59 ± 6.09
+vet/100ay                        1.50     1.44   -0.07 ± 0.15
+Farmstead                       84.08    98.55  +14.46 ± 5.92
+Industrial lot                  80.20    84.93   +4.73 ± 3.11
+Old city                       138.89   138.96   +0.06 ± 2.70
+Suburban edge                   88.33    93.87   +5.53 ± 9.45

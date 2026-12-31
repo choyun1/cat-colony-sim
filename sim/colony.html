@@ -2052,7 +2052,7 @@ canvas.line-chart {
       <p>Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
     </details>
     <details><summary>Caretakers' lives</summary>
-      <p>Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
+      <p>Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. A queen that is pregnant or has kittens to raise stays. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
     </details>
     <details><summary>TNR program</summary>
       <p>TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped, and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Adults neutered chart (Dashboard, People) shows how close the colony is to the target; one model suggests a colony shrinks only once roughly three quarters of its adults are neutered (later authors dispute it), because the intact remainder breeds faster when there's more food to go round.</p>
@@ -4839,7 +4839,7 @@ canvas.line-chart {
   var threatRange = (cat, night2) => Math.max(sightRange(cat, night2) * 0.6, hearingRange(cat)) * (0.5 + cat.tr.cau) * (hasPlotArmor(cat) ? 1.4 : 1) * (1 - 0.3 * tiredness(cat));
   var napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
   function napTry(cat) {
-    if ((safeSpot(cat) || cat.perchOn || !night() && underCover(cat)) && roomAt(cat, cat.x, cat.y)) {
+    if (!inRoad(cat.x, cat.y) && (safeSpot(cat) || cat.perchOn || !night() && underCover(cat)) && roomAt(cat, cat.x, cat.y)) {
       cat.sleep = true;
       cat.napT = S.tick + napLen();
       cat.pose = poseFor(cat, false);
@@ -8471,6 +8471,7 @@ canvas.line-chart {
   }
   var NURSE_ENERGY = 30;
   var STRESSED_FULL = 50;
+  var NOT_FREE_TO_PLAY = ["play", "prey", "stn", "defend", "fetch", "den"];
   function choose(cat, night2) {
     if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= 0.3 && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
       return;
@@ -8690,7 +8691,7 @@ canvas.line-chart {
     if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * (1 - stress) * TICK_SCALE) {
       let best2 = null, bestLiking = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {
-        if (o === cat || o.sleep || wantsToHide(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
+        if (o === cat || o.sleep || wantsToHide(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.inTrap || o.tgt && NOT_FREE_TO_PLAY.includes(o.tgt.k))
           return;
         const liking = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
         if (liking > 0.25 && liking > bestLiking && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
@@ -9560,6 +9561,7 @@ canvas.line-chart {
         goalX = animal.hx;
         goalY = animal.hy;
         speed = species.sp * 1.3;
+        animal.chase = null;
         if (Math.hypot(animal.x - animal.hx, animal.y - animal.hy) < 14) {
           animal.gone = 1;
           if (raider && animal.full >= species.need * 0.6) S.wweek[animal.ti].fed++;
@@ -10636,6 +10638,11 @@ canvas.line-chart {
               person.wx = person.x;
               person.wy = person.y;
             }
+          } else if (person.av) {
+            person.wx = person.x;
+            person.wy = person.y;
+            person.av = 0;
+            person.avH = null;
           }
         } else {
           let weightTotal = 0;
@@ -10911,6 +10918,7 @@ canvas.line-chart {
       return true;
     }
   }
+  var staysForKittens = (c) => c.fem && (c.preg > 0 || S.cats.some((kitten) => kitten.mom === c && kitten.age < WEAN_A));
   function moveOrLeaveWhenHungry(c) {
     c.hungT = c.E < 15 ? (c.hungT || 0) + 1 : Math.max(0, (c.hungT || 0) - 2);
     if (c.pushedOut && (S.tick + c.id) % 60 === 0) {
@@ -10942,7 +10950,7 @@ canvas.line-chart {
             "pushed",
             "Kept getting chased off by " + catName(bully) + " and the others and moved to the edge of the colony"
           );
-        } else if (P.gens && c.age < 2 * ADULT && !c.neut && (!c.fem && SR() < (city ? 0.2 : 0.6) || c.fem && c.bc < 0.85 && SR() < 0.25)) {
+        } else if (P.gens && c.age < 2 * ADULT && !c.neut && !staysForKittens(c) && (!c.fem && SR() < (city ? 0.2 : 0.6) || c.fem && c.bc < 0.85 && SR() < 0.25)) {
           const edgeDists = [c.x, W - c.x, c.y, H - c.y], edge = edgeDists.indexOf(Math.min(...edgeDists));
           c.leaving = true;
           c.emi = 1;
@@ -10986,7 +10994,7 @@ canvas.line-chart {
         }
       }
     }
-    if (P.gens && c.hungT > 0.8 * DAY && c.age >= ADULT && !c.hero && !c.leaving && !(c.fem && S.cats.some((kitten) => kitten.mom === c && kitten.age < WEAN_A)) && SR() < 0.5 / DAY * (c.neut ? 0.5 : 1) * (c.age < 2 * ADULT ? 1.3 : 0.8) && !S.act.some((bowl) => bowl.ti === tileOf(c.hx, c.hy) && bowl.stock > 100 && c.kn.has(bowl))) {
+    if (P.gens && c.hungT > 0.8 * DAY && c.age >= ADULT && !c.hero && !c.leaving && !staysForKittens(c) && SR() < 0.5 / DAY * (c.neut ? 0.5 : 1) * (c.age < 2 * ADULT ? 1.3 : 0.8) && !S.act.some((bowl) => bowl.ti === tileOf(c.hx, c.hy) && bowl.stock > 100 && c.kn.has(bowl))) {
       const edgeDists = [c.x, W - c.x, c.y, H - c.y], edge = edgeDists.indexOf(Math.min(...edgeDists));
       c.leaving = true;
       c.emi = 1;
@@ -10996,7 +11004,7 @@ canvas.line-chart {
       c.dec = 0;
       S.famLeft = (S.famLeft || 0) + 1;
       logEvent(c, "disperse", "Went hungry too long with empty bowls and left to look for food");
-    } else if (P.gens && c.bc < 0.6 && c.age >= ADULT && !c.hero && !c.leaving && !c.neut && !(c.fem && S.cats.some((kitten) => kitten.mom === c && kitten.age < WEAN_A)) && SR() < 0.12 / DAY * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)) {
+    } else if (P.gens && c.bc < 0.6 && c.age >= ADULT && !c.hero && !c.leaving && !c.neut && !staysForKittens(c) && SR() < 0.12 / DAY * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)) {
       const edgeDists = [c.x, W - c.x, c.y, H - c.y], edge = edgeDists.indexOf(Math.min(...edgeDists));
       c.leaving = true;
       c.emi = 1;
@@ -11285,7 +11293,12 @@ canvas.line-chart {
       c.dec = 0;
       S.spotsFull = (S.spotsFull || 0) + 1;
     }
-    if (c.tgt && c.tgt.k === "bed" && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < (c.tgt.room ? 2 : 6) && !(P.gens && !c.neut && c.E > 85 && c.age > ADULT && c.cool <= 0 && !(c.sd > 0.3))) {
+    if (c.tgt && c.tgt.k === "bed" && inRoad(c.x, c.y)) {
+      const dist = Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y);
+      if (dist < 1.5 || dist < 6 && inRoad(c.tgt.x, c.tgt.y))
+        [c.tgt.x, c.tgt.y] = nearestDry(c.x, c.y);
+    }
+    if (c.tgt && c.tgt.k === "bed" && !inRoad(c.x, c.y) && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < (c.tgt.room ? 2 : 6) && !(P.gens && !c.neut && c.E > 85 && c.age > ADULT && c.cool <= 0 && !(c.sd > 0.3))) {
       c.sleep = true;
       c.napT = c.tgt.nap ? S.tick + napLen() : 0;
       if (c.tgt.nap) S.catnaps = (S.catnaps || 0) + 1;
@@ -11454,7 +11467,7 @@ canvas.line-chart {
         c.lastNurse = S.tick;
         c.tgt = null;
         c.dec = 0;
-        if (c.sp > 0.6 && c.E > 40) {
+        if (c.sp > 0.6 && c.E > 40 && !inRoad(c.x, c.y)) {
           c.sleep = true;
           c.pose = "curl";
           c.naps = (c.naps || 0) + 1;
