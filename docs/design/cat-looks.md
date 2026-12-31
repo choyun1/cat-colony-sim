@@ -241,6 +241,11 @@ are remade.
 
 The help text on coats and collars, and `src/README.md`, change in the same pull request.
 
+## What came of it
+
+**2026-12-31, later:** awake cats step with their paws, sway their tails, and turn smoothly. Their kept picture now holds
+only the body and head (`notes/2026-12-31-cats-walk.md`).
+
 ## What a review found
 
 A second Claude, given only this note, its sources, the code, and the trial copy, tried to break it on
