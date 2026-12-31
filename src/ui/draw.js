@@ -1,4 +1,4 @@
-//# Drawing, part 3: cats, markers, overlays, speech bubbles, fight clouds,
+//# Drawing, part 4: markers, overlays, speech bubbles, fight clouds,
 //# and draw().
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
@@ -37,227 +37,8 @@ import {
 } from '../sim/overlays-and-records.js';
 import { map, mapContext, bg, scale, dpr } from './looks.js';
 import { drawBg } from './paint.js';
+import { catView, drawCat } from './cat-looks.js';
 
-// coat markings, clipped to the body outline: tortie patches, tabby stripes (thin mackerel bars or a classic blotch), white chest or mostly white
-function drawCoatMarkings(g, c, s, path) {
-  const coat = c.coat;
-  if (!coat || (!coat.patch && !coat.stripe && !coat.white)) return;
-  g.save();
-  path();
-  g.clip();
-  if (coat.patch) {
-    g.fillStyle = coat.patch;
-    g.beginPath();
-    g.ellipse(-s * 0.35, s * 0.05, s * 0.42, s * 0.55, 0.4, 0, 7);
-    g.fill();
-    g.beginPath();
-    g.ellipse(s * 0.38, s * 0.75, s * 0.34, s * 0.38, 0, 0, 7);
-    g.fill();
-  }
-  if (coat.stripe) {
-    g.strokeStyle = coat.stripe;
-    g.lineWidth = s * 0.17;
-    g.beginPath();
-    if (coat.mack)
-      for (let i = -1; i <= 3; i++) {
-        g.moveTo(-s * 1.2, i * s * 0.42 - s * 0.05);
-        g.lineTo(s * 1.2, i * s * 0.42 + s * 0.08);
-      }
-    else {
-      g.ellipse(0, s * 0.4, s * 0.34, s * 0.42, 0, 0, 7);
-      g.moveTo(-s, -s * 0.05);
-      g.lineTo(s, -s * 0.05);
-    }
-    g.stroke();
-  }
-  if (coat.white) {
-    g.fillStyle = '#f3efe6';
-    g.beginPath();
-    if (coat.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
-    else g.ellipse(0, -s * 0.25, s * 0.42, s * 0.36, 0, 0, 7);
-    g.fill();
-  }
-  g.restore();
-}
-// a collar in the personality type's color
-function collar(g, c, s, y) {
-  g.strokeStyle = TY[c.t].col;
-  g.lineWidth = Math.max(1.6, s * 0.26);
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-s * 0.5, y);
-  g.quadraticCurveTo(0, y + s * 0.22, s * 0.5, y);
-  g.stroke();
-  g.lineCap = 'butt';
-}
-// One cat, seen from above, size s (bigger for followed cats, smaller for
-// kittens, a little bigger for toms), narrower when thin: asleep (sprawled,
-// loaf, or curled), or awake as a body and a head with ears, facing c.head.
-// A neutered cat has one ear tipped (shorter), as TNR programs mark them.
-// Up on a perch it is lifted, with a shadow below. Coat markings and the
-// collar go on top.
-function drawCat(g, c) {
-  const base = c.coat ? c.coat.base : TY[c.t].col,
-    s = (c.mc ? 10 : c.age < ADULT && P.gens ? 5.5 : 8) * (!c.fem && c.age >= ADULT ? 1.08 : 1),
-    thin = 0.6 + 0.4 * (c.bc ?? 1);
-  g.save();
-  g.translate(c.x, c.y);
-  if (c.perchOn && !c.moving) {
-    g.fillStyle = 'rgba(0,0,0,.28)';
-    g.beginPath();
-    g.ellipse(1.5, s * 0.55, s * 0.8, s * 0.28, 0, 0, 7);
-    g.fill();
-    g.translate(0, -s * 0.55);
-  }
-  g.strokeStyle = '#14110e';
-  g.lineWidth = 1.2;
-  if (c.sleep) {
-    const r = s * 0.88;
-    if (c.pose === 'sprawl') {
-      g.rotate(c.head + Math.PI / 2);
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.beginPath();
-      g.ellipse(1.5, 2, r * 0.6, r * 1.6, 0, 0, 7);
-      g.fill();
-      g.lineCap = 'round';
-      g.strokeStyle = base;
-      g.lineWidth = r * 0.32;
-      g.beginPath();
-      g.moveTo(-r * 0.3, -r * 0.6);
-      g.lineTo(-r * 1.05, -r * 1.15);
-      g.moveTo(r * 0.3, -r * 0.6);
-      g.lineTo(r * 0.95, -r * 1.3);
-      g.moveTo(-r * 0.3, r * 0.8);
-      g.lineTo(-r * 0.9, r * 1.55);
-      g.moveTo(r * 0.3, r * 0.8);
-      g.lineTo(r * 0.85, r * 1.6);
-      g.stroke();
-      g.lineWidth = r * 0.22;
-      g.beginPath();
-      g.moveTo(0, r * 1.3);
-      g.quadraticCurveTo(r * 0.2, r * 2.2, r * 0.9, r * 2.4);
-      g.stroke();
-      g.lineCap = 'butt';
-      g.strokeStyle = '#14110e';
-      g.lineWidth = 1.2;
-      const body = () => {
-        g.beginPath();
-        g.ellipse(0, r * 0.25, r * 0.55 * thin, r * 1.2, 0, 0, 7);
-      };
-      g.fillStyle = base;
-      body();
-      g.fill();
-      drawCoatMarkings(g, c, r, body);
-      body();
-      g.stroke();
-      g.fillStyle = base;
-      g.beginPath();
-      g.arc(0, -r * 1.1, r * 0.55, 0, 7);
-      g.fill();
-      g.stroke();
-      collar(g, c, r, -r * 0.62);
-    } else if (c.pose === 'loaf') {
-      g.rotate(c.head + Math.PI / 2);
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.beginPath();
-      g.ellipse(1.5, 2, r * 0.95, r * 1.05, 0, 0, 7);
-      g.fill();
-      const body = () => {
-        g.beginPath();
-        g.ellipse(0, r * 0.15, r * 0.9 * thin, r * 0.95, 0, 0, 7);
-      };
-      g.fillStyle = base;
-      body();
-      g.fill();
-      drawCoatMarkings(g, c, r, body);
-      body();
-      g.stroke();
-      g.fillStyle = base;
-      g.beginPath();
-      g.moveTo(-r * 0.55, -r * 0.6);
-      g.lineTo(-r * 0.42, -r * 1.05);
-      g.lineTo(-r * 0.1, -r * 0.75);
-      g.lineTo(r * 0.1, -r * 0.75);
-      g.lineTo(r * 0.42, -r * 1.05);
-      g.lineTo(r * 0.55, -r * 0.6);
-      g.arc(0, -r * 0.55, r * 0.55, 0, Math.PI);
-      g.closePath();
-      g.fill();
-      g.stroke();
-      g.beginPath();
-      g.moveTo(-r * 0.28, -r * 0.5);
-      g.lineTo(-r * 0.1, -r * 0.5);
-      g.moveTo(r * 0.1, -r * 0.5);
-      g.lineTo(r * 0.28, -r * 0.5);
-      g.stroke();
-      collar(g, c, r, -r * 0.05);
-    } else {
-      g.fillStyle = 'rgba(0,0,0,.3)';
-      g.beginPath();
-      g.arc(1.5, 2, r, 0, 7);
-      g.fill();
-      const body = () => {
-        g.beginPath();
-        g.arc(0, 0, r, 0, 7);
-      };
-      g.fillStyle = base;
-      body();
-      g.fill();
-      drawCoatMarkings(g, c, r, body);
-      body();
-      g.stroke();
-      g.beginPath();
-      g.arc(0, 0, r * 0.55, 0.6, 3.6);
-      g.stroke();
-      g.fillStyle = TY[c.t].col;
-      g.beginPath();
-      g.arc(r * 0.62, -r * 0.55, Math.max(1.5, r * 0.22), 0, 7);
-      g.fill();
-    }
-    g.restore();
-    return;
-  }
-  g.rotate(c.head + Math.PI / 2);
-  g.fillStyle = 'rgba(0,0,0,.3)';
-  g.beginPath();
-  g.ellipse(1.5, 2, s * 0.85 * thin, s * 1.15, 0, 0, 7);
-  g.fill();
-  const body = () => {
-    g.beginPath();
-    g.ellipse(0, s * 0.35, s * 0.72 * thin, s * 1.0, 0, 0, 7);
-  };
-  g.fillStyle = base;
-  body();
-  g.fill();
-  drawCoatMarkings(g, c, s, body);
-  body();
-  g.stroke();
-  g.fillStyle = base;
-  g.beginPath();
-  g.moveTo(-s * 0.62, -s * 0.55);
-  g.lineTo(-s * 0.5, c.neut ? -s * 0.95 : -s * 1.35);
-  g.lineTo(-s * 0.08, -s * 0.85);
-  g.lineTo(s * 0.08, -s * 0.85);
-  g.lineTo(s * 0.5, -s * 1.35);
-  g.lineTo(s * 0.62, -s * 0.55);
-  g.arc(0, -s * 0.5, s * 0.64, 0, Math.PI);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  if (c.coat && c.coat.stripe && !c.mc) {
-    g.strokeStyle = c.coat.stripe;
-    g.lineWidth = s * 0.12;
-    g.beginPath();
-    g.moveTo(-s * 0.18, -s * 0.9);
-    g.lineTo(-s * 0.12, -s * 0.6);
-    g.moveTo(s * 0.18, -s * 0.9);
-    g.lineTo(s * 0.12, -s * 0.6);
-    g.stroke();
-    g.strokeStyle = '#14110e';
-  }
-  collar(g, c, s, -s * 0.02);
-  g.restore();
-}
 // plain dots of one color for a list of things, as on a zoomed-out map
 function drawDots(g, list, color, radius) {
   g.fillStyle = color;
@@ -1116,21 +897,24 @@ export function draw() {
         g.restore();
       }
   }
-  if (zoomedOut)
-    TY.forEach((t, i) =>
+  // zoomed out, cats are dots in the colors of their types, or of their coats
+  // when the collars are hidden, since the types are then hidden too
+  if (zoomedOut) {
+    const colorOf = cat => (catView.collars ? TY[cat.t].col : cat.coat.base),
+      others = S.cats.filter(c => !c.mc);
+    for (const color of new Set(others.map(colorOf)))
       drawFadedDots(
         g,
-        S.cats.filter(c => c.t === i && !c.mc),
-        t.col,
+        others.filter(cat => colorOf(cat) === color),
+        color,
         markerSize(5),
         catOpacity,
-      ),
-    );
-  else
+      );
+  } else
     for (const c of S.cats)
       if (!c.mc) {
         g.globalAlpha = catOpacity(c);
-        drawCat(g, c);
+        drawCat(g, c, dpr * viewScale);
       }
   g.globalAlpha = 1;
   // marks by a cat's head: grooming strokes, sneezes (cat flu), a wound
@@ -1157,7 +941,7 @@ export function draw() {
           g.fill();
         }
       }
-      if (c.wound > 0.15 && !c.sleep) {
+      if (c.wound > 0.15 && !c.sleep && catView.wounds) {
         g.fillStyle = c.abscess ? '#e0a23a' : '#d0342c';
         g.beginPath();
         g.arc(
@@ -1191,7 +975,8 @@ export function draw() {
   // followed cats on top, then fight clouds, speech bubbles, and the
   // followed cats' yellow rings and names
   for (const c of S.mcs)
-    if (!c.mc.end) zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c);
+    if (!c.mc.end)
+      zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale);
   drawScuffles(g, zoomedOut, markerSize);
   drawVocs(g, zoomedOut);
   const labelSize = Math.max(14, 12 / viewScale);

@@ -15,6 +15,7 @@ import { standing } from '../sim/contests.js';
 import { archiveName } from '../sim/archive.js';
 import { mainStressCause, RESTING_STRESS, STRESSED } from '../sim/stress.js';
 import { map, scale } from './looks.js';
+import { portraitHtml } from './cat-looks.js';
 import { openTab } from './tabs.js';
 import { ACTIVITY_TEXT, FLEE_TEXT, placesKnownText, ui } from './charts-and-panels.js';
 
@@ -98,7 +99,7 @@ export function updateInsp() {
           ? 'Taken to be neutered; back soon'
           : 'Trapped for neutering; back soon';
   } else status = 'Not on the map';
-  let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div><div class="status">${escapeHtml(status)}</div>`;
+  let html = `<div class="cat-heading">${portraitHtml(c, c, c.mc?.name)}<div><h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? ' “' + escapeHtml(c.nick) + '”' : ''}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : '')} ${c.fem ? 'queen' : 'tom'} · ${age < WEAN_A / DAY ? age + ' days old (kitten)' : age + ' days old'}</div></div></div><div class="status">${escapeHtml(status)}</div>`;
   if (onMap) {
     html +=
       meter('Energy', c.E / 100, '#ffd84d', Math.round(c.E)) +

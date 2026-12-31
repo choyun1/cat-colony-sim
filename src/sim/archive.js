@@ -51,6 +51,7 @@ export function archiveAdd(cat) {
     age: cat.age,
   };
   S.arch.set(cat.id, entry);
+  archivedLooks.set(entry, { id: cat.id, coat: cat.coat, hero: cat.hero });
   for (const parentId of [entry.momId, entry.dadId])
     if (parentId != null) {
       const parent = S.arch.get(parentId);
@@ -58,6 +59,15 @@ export function archiveAdd(cat) {
     }
   return entry;
 }
+
+// What the portrait of an archived cat needs (ui/cat-looks.js), or null.
+// Kept beside the archive and not in it, since the entry has the coat's name
+// and the colony's state need not grow for a picture. An entry in a copied
+// state, such as a saved game, has none.
+/** @type {WeakMap<ArchivedCat, { id: number, coat: Coat, hero: boolean }>} */
+const archivedLooks = new WeakMap();
+/** @param {ArchivedCat} entry */
+export const archivedLook = entry => archivedLooks.get(entry) || null;
 
 // Leaves a dead cat's body on the map (S.bodies), where scavengers can eat
 // it and people may find it.

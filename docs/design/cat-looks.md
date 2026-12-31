@@ -1,7 +1,6 @@
 # Give each cat a look of its own
 
-Status: proposed 2026-12-31, waiting for Cho's answers. Nothing is built. Written with AI help and
-under review. Ticket: [#166](https://github.com/choyun1/cat-colony-sim/issues/166).
+Status: accepted by Cho on 2026-12-31 and built in PR 171. Written with AI help and under review. Ticket: [#166](https://github.com/choyun1/cat-colony-sim/issues/166).
 
 ## In short
 
@@ -192,6 +191,35 @@ their eyes do not give away when a mother can be trapped. The simulator hides no
 *Recommended: A.* It is closer to that source, and the pane also says "kitten" only until weaning. The
 game can keep B. Only the eye color changes at weaning. The head and body stay small until 0.45 of a
 year, as the body does now.
+
+### 8. Rings on tabbies' tails and legs (added 2026-12-31)
+
+Setting Noki's and Meko's looks from photos showed that the drawing gives every tabby a plain tail and
+plain legs. The photos show rings on Meko's tail and legs.
+
+- **A. Rings for every tabby,** in the color of its stripes: on the tail, and on the legs when the cat
+  lies stretched out. Cats with white have white legs, so they get rings on the tail only.
+- **B. Rings for Meko only.**
+
+*Recommended: A.*
+
+## What came of it (2026-12-31)
+
+Cho accepted all of the recommendations, and all are built in PR 171. The note
+`notes/2026-12-31-cat-looks.md` has the checks and the new times. They differ from the trial's in one
+way: on a sharp screen, the new drawing is slower than the old one at the top speed, because more pictures
+are remade.
+
+![Twelve cats without and with collars, their portraits, and Noki and Meko in four poses, as built](cat-looks/built.png)
+
+- **1, sharing:** `src/ui/cat-looks.js`, with the five replaceable things in one object, `catView`. Clowder
+  City does not use it yet.
+- **2, 3, and 6:** as recommended.
+- **4, the collar:** the button is named Collars and sits under the map, beside Low power.
+- **5, portraits:** as recommended. The border keeps the color of the type when the collars are off,
+  since the panel names the type anyway.
+- **7, eyes:** blue until weaning. I still could not open the Catster page.
+- **8, rings:** on all tabbies. A kitten or a cat seen from far away has them too, though they are hard to see.
 
 ## What stays as it is
 

@@ -30,6 +30,7 @@ sim/archive.js
 sim/overlays-and-records.js
 ui/looks.js
 ui/paint.js
+ui/cat-looks.js
 ui/draw.js
 ui/tabs.js
 ui/reality-check.js

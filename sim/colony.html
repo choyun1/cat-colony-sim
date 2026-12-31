@@ -446,6 +446,28 @@ td i {
   font-size: 14px;
 }
 
+#insp .cat-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* a cat's portrait; the border has the color of its personality type */
+.cat-portrait {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 3px solid;
+  border-radius: 12px;
+  background: #e9efe4;
+}
+
+.cat-portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 #insp.on-right {
   left: auto;
   right: 10px;
@@ -1747,6 +1769,7 @@ canvas.line-chart {
         <button id="ff">Skip 10 days</button>
         <button id="reset" title="Replays this map and starting colony from day 1">Restart</button>
         <button id="hudb" title="Shows or hides the strip along the top of the map: day, head count, time, weather, and the map's seed and climate">Sim info: on</button>
+        <button id="collars" title="Shows or hides the collars on the map, whose colors tell each cat's personality type. With the collars hidden, each cat on a zoomed-out map is a dot in the color of its coat">Collars: on</button>
         <button id="eco" title="Draws the map less often and gives the simulation less time per frame, so the computer runs cooler; high speeds will lag">Low power: off</button>
       </div>
       <div class="row run-bar overlay-bar" id="ovbar"><span class="overlay-label">Overlay</span>
@@ -1931,7 +1954,7 @@ canvas.line-chart {
       <p>Cats groom themselves after a meal, often on waking, after a scare or a lost contest (it seems to settle them), and to dry off after rain. A wet coat keeps chilling a cat for a while after the rain stops and grooming dries it faster; grooming also clears parasites, which build up over time and raise the risk of illness. A cat waking in a sleeping pile often grooms a pile-mate, its best friend among those close by. Friends resting together also groom each other, more often the higher-ranked cat grooming the lower-ranked one (one reading of colony studies is that it channels tension that might otherwise become a fight); it strengthens their friendship, and friends are less likely to escalate against each other at a bowl. A scare interrupts grooming and nursing.</p>
     </details>
     <details><summary>Genetics and coats</summary>
-      <p>Each cat has its own value for every personality trait (aggression, caution, sociability, tameness, playfulness, speed, senses, how readily it defers to higher-ranked cats, and fighting ability), made of its genes plus its own environment, with genes explaining a little under half the variation (roughly what studies of cat personality find). The founding cats get the averages of their type plus individual variation. A kitten's genes are the average of its mother's and father's plus random scatter, so kittens resemble their parents without copying them; its type label is whichever of the six profiles it most resembles, so the type mix can shift as traits evolve. The father is an unneutered tom from nearby, more often a dominant one, and about a third of the kittens in a litter have a different father, as in real colonies; with no tom around, it's a tom from outside. Kittens that spend time around people while young (near the caretaker, adopters or, in the old city, passers-by) grow up tamer whatever their genes. Coats are inherited too: orange is carried on the X chromosome, so toms are orange or not, queens with one copy each way are torties (calico with white), and an orange tom's color comes from his mother; dilute turns black to blue and orange to cream; agouti makes non-orange cats tabby, with mackerel stripes dominant over classic blotches; white spotting gives a white chest and paws, or a mostly white cat. A colored collar shows each cat's personality type, and a starving cat looks visibly thinner.</p>
+      <p>Each cat has its own value for every personality trait (aggression, caution, sociability, tameness, playfulness, speed, senses, how readily it defers to higher-ranked cats, and fighting ability), made of its genes plus its own environment, with genes explaining a little under half the variation (roughly what studies of cat personality find). The founding cats get the averages of their type plus individual variation. A kitten's genes are the average of its mother's and father's plus random scatter, so kittens resemble their parents without copying them; its type label is whichever of the six profiles it most resembles, so the type mix can shift as traits evolve. The father is an unneutered tom from nearby, more often a dominant one, and about a third of the kittens in a litter have a different father, as in real colonies; with no tom around, it's a tom from outside. Kittens that spend time around people while young (near the caretaker, adopters or, in the old city, passers-by) grow up tamer whatever their genes. Coats are inherited too: orange is carried on the X chromosome, so toms are orange or not, queens with one copy each way are torties (calico with white), and an orange tom's color comes from his mother; dilute turns black to blue and orange to cream; agouti makes non-orange cats tabby, with mackerel stripes dominant over classic blotches; white spotting gives a white chest and paws, or a mostly white cat. Each cat also has a look of its own, on the map and in its portrait: the shape of its head, ears, eyes, and tail, and where its stripes and patches are. These come from chance, not from its genes, and say nothing about its personality; the same map seed always gives the same cats. Noki and Meko are drawn after the real cats. A kitten's eyes are blue until it is weaned, a neutered cat has the tip of its left ear cut, a tom that is not neutered has full cheeks, and a starving cat looks visibly thinner. A colored collar shows each cat's personality type, and so does the border of its portrait. The Collars button under the map hides the collars; on a zoomed-out map, where cats are dots, the dots then take the colors of the coats.</p>
     </details>
     <details><summary>Toms, queens, and female lines</summary>
       <p>Toms are bigger and stronger fighters, and unneutered toms roam about twice as far. Every cat belongs to its mother's female line, the backbone of a real colony: related queens tend to nest together and nurse whichever kittens are in the shared nest. A queen in heat (shown with a small heart) draws the unneutered toms nearby; the ones that stay close court her, rivals that escalate fight (the loser is wounded and backs off), and each kitten's father is drawn from her suitors, weighted by time spent with her and fights won, so a litter can have several fathers. Pregnancy follows, then the litter. Many young toms leave home at one to two years old, fewer if they are neutered or live in the old city: some settle on another patch, others leave the area for good, while newcomers to the colony are mostly toms. An unrelated tom that comes across an unguarded nest may kill the kittens; a mother or related queen nearby keeps them safe.</p>
@@ -5164,6 +5187,7 @@ canvas.line-chart {
       age: cat.age
     };
     S.arch.set(cat.id, entry);
+    archivedLooks.set(entry, { id: cat.id, coat: cat.coat, hero: cat.hero });
     for (const parentId of [entry.momId, entry.dadId])
       if (parentId != null) {
         const parent = S.arch.get(parentId);
@@ -5171,6 +5195,8 @@ canvas.line-chart {
       }
     return entry;
   }
+  var archivedLooks = /* @__PURE__ */ new WeakMap();
+  var archivedLook = (entry) => archivedLooks.get(entry) || null;
   function leaveBody(cat) {
     if (!S.bodies) S.bodies = [];
     const hidden = ["Disease", "Cat flu", "FeLV", "Old age", "Starved", "Dehydration", "Fight injury"].includes(
@@ -13469,217 +13495,638 @@ canvas.line-chart {
   view.resize = resize;
   view.paintBg = fadeToNewBg;
 
-  // colony:ui/draw.js
-  function drawCoatMarkings(g, c, s, path) {
-    const coat = c.coat;
-    if (!coat || !coat.patch && !coat.stripe && !coat.white) return;
-    g.save();
-    path();
-    g.clip();
-    if (coat.patch) {
-      g.fillStyle = coat.patch;
-      g.beginPath();
-      g.ellipse(-s * 0.35, s * 0.05, s * 0.42, s * 0.55, 0.4, 0, 7);
-      g.fill();
-      g.beginPath();
-      g.ellipse(s * 0.38, s * 0.75, s * 0.34, s * 0.38, 0, 0, 7);
-      g.fill();
+  // colony:ui/cat-looks.js
+  function outline(half) {
+    const points = [
+      ...half,
+      ...half.slice(1, -1).reverse().map(([x, y]) => [100 - x, y])
+    ], at = (i) => points[(i + points.length) % points.length];
+    let path = `M${half[0].join(" ")}`;
+    for (let i = 0; i < points.length; i++) {
+      const [before, from, to, after] = [at(i - 1), at(i), at(i + 1), at(i + 2)], near2 = from.map((x, axis) => x + (to[axis] - before[axis]) / 6), far = to.map((x, axis) => x - (after[axis] - from[axis]) / 6);
+      path += `C${[...near2, ...far, ...to].map((x) => x.toFixed(1)).join(" ")}`;
     }
-    if (coat.stripe) {
-      g.strokeStyle = coat.stripe;
-      g.lineWidth = s * 0.17;
-      g.beginPath();
-      if (coat.mack)
-        for (let i = -1; i <= 3; i++) {
-          g.moveTo(-s * 1.2, i * s * 0.42 - s * 0.05);
-          g.lineTo(s * 1.2, i * s * 0.42 + s * 0.08);
+    return path + "z";
+  }
+  var FACE_INK = "#2b1d2e";
+  var WHITE_FUR = "#f7f2ea";
+  var EYE_COLORS = ["#a9bf4a", "#7fae5e", "#e0bb3f", "#d98b2b", "#c9a94a"];
+  var KITTEN_EYES = "#7fb0d0";
+  var BLUE_EYES = "#7fb6dc";
+  var HEAD_KINDS = [
+    { share: 4, top: 26, cheek: 36, jaw: 28, chin: 12, tall: 1 },
+    // usual
+    { share: 3, top: 28.5, cheek: 38, jaw: 32.5, chin: 16, tall: 0.94 },
+    // round
+    { share: 3, top: 27, cheek: 33.5, jaw: 20.5, chin: 8, tall: 1.03 },
+    // wedge
+    { share: 2, top: 29, cheek: 35, jaw: 33, chin: 19, tall: 1 },
+    // square
+    { share: 2, top: 26, cheek: 39.5, jaw: 32, chin: 14, tall: 0.88 },
+    // broad
+    { share: 2, top: 23.5, cheek: 30.5, jaw: 23.5, chin: 11, tall: 1.1 }
+    // long
+  ];
+  function makeCatLook(random, coat) {
+    const pick = (list) => list[Math.floor(random() * list.length)], between = (low, high) => low + random() * (high - low), head = pick(HEAD_KINDS.flatMap((kind) => Array(kind.share).fill(kind))), cheek = head.cheek + between(-1.5, 1.5), size = between(0.86, 1.2);
+    return {
+      head: {
+        top: head.top + between(-1.5, 1.5),
+        cheek,
+        jaw: head.jaw + between(-2, 2),
+        chin: head.chin + between(-2, 2),
+        tall: head.tall + between(-0.035, 0.035)
+      },
+      ears: {
+        height: between(11, 22),
+        // above the head
+        inner: between(6, 13),
+        // from the middle to where they start
+        out: between(23, 38),
+        // from the middle to the tip
+        round: between(1.5, 7)
+      },
+      eye: {
+        color: coat.white === 2 && random() < 0.2 ? BLUE_EYES : pick(EYE_COLORS),
+        size,
+        open: between(0.78, 1.18),
+        // from narrow to round
+        tilt: between(-1, 15),
+        pupil: between(1.7, 5),
+        sleepy: random() < 0.25,
+        apart: clamp(cheek * between(0.4, 0.5), size * 8.5 + 3.5, 19),
+        y: between(50.5, 57)
+      },
+      nose: {
+        color: pick(["#d9807a", "#c56a68", coat.white ? "#e79a94" : "#4a3338"]),
+        wide: between(0.75, 1.4),
+        y: between(64, 69.5),
+        muzzle: between(0.8, 1.35)
+      },
+      marks: Math.floor(random() * 12),
+      flip: random() < 0.5,
+      shift: {
+        x: between(-6, 6),
+        y: between(-4, 5),
+        size: between(0.82, 1.22),
+        turn: between(-0.24, 0.24)
+      },
+      fluffy: random() < 0.3 ? between(0.4, 1) : 0,
+      // The width varies less, since a narrow cat should mean a thin one.
+      body: {
+        long: between(0.88, 1.16),
+        wide: between(0.93, 1.1),
+        tail: random() < 0.03 ? 0.3 : between(0.75, 1.2),
+        // a few have a short stump
+        curl: between(0.3, 1.5)
+      }
+    };
+  }
+  var FOREHEADS = [
+    "M50 22v15M43 23l2 14M57 23l-2 14M36 26l3 10M64 26l-3 10",
+    "M50 22v10M36 38l3-8 5.5 9L50 33l5.5 6 5.5-9 3 8",
+    "M46 22v17M54 22v17M38 25l2.5 11M62 25l-2.5 11",
+    "M50 22v19M42 23c0 9 3 10 3 15M58 23c0 9-3 10-3 15M34 28l4 8M66 28l-4 8"
+  ];
+  var PATCHES = [
+    "M50-20H120V55C78 62 66 56 62 46 59 38 52 34 50-20zM-20 62C24 64 32 70 34 82L30 120H-20z",
+    "M50-20H-20V120H56C44 74 55 62 47 50 42 42 53 34 50-20z",
+    "M30 28C36 22 44 20 52 18 50 34 42 46 28 44zM120 58C80 74 72 82 62 120 58 76 70 62 120 58zM60-20C64 28 68 34 76 36L120 30V-20z",
+    "M50 50C62 40 78 42 120 46V120H60C52 76 46 62 50 50zM-20 48C20 40 28 34 34-20L-20-20z",
+    "M36 34C42 30 48 34 46 40 42 46 34 42 36 34zM60 24C68 26 72 34 66 38 58 38 54 28 60 24zM68 56C76 54 84 60 78 68 70 70 62 62 68 56zM24 60C32 58 36 66 30 74 22 76 18 66 24 60zM54 76C60 72 68 78 62 88 54 90 50 82 54 76zM16 36C24 38 28 46 20 50L8 46z",
+    "M-20-20H120V40C84 36 74 50 62 44 54 38 48 50 40 44 28 38 20 52-20 50zM40 80C50 76 58 84 56 120H30z"
+  ];
+  var SOME_WHITE = [
+    "M50 40C53 52 61 58 67 66 72 82 66 110 50 110 34 110 28 82 33 66 39 58 47 52 50 40z",
+    "M50 60C60 60 67 67 66 78 64 100 57 110 50 110 43 110 36 100 34 78 33 67 40 60 50 60z",
+    "M47-20C48 40 46 50 34 62 22 80 30 120 50 120 70 120 78 80 66 62 54 50 53 40 54-20z",
+    "M50 50C58 54 76 58 90 62V120H34C30 84 34 76 36 70 38 60 44 52 50 50z",
+    "M50 76C56 75 61 79 62 85L64 120H36L38 85C39 79 44 75 50 76z",
+    "M44 26C50 34 47 50 42 60 30 66 28 84 34 120H62C72 90 70 70 58 62 52 50 56 36 50 24z"
+  ];
+  var MOSTLY_WHITE = [
+    "M50 34C54 50 70 60 120 60V120H-20V60C30 60 46 50 50 34z",
+    "M-20-20H44C52 40 62 56 120 62V120H-20z",
+    "M36-20H64C60 44 74 56 120 54V120H-20V54C26 56 40 44 36-20z",
+    "M-20 34L22 38C32 44 60 46 120 48V120H-20z",
+    "M-20-20H120V120H-20zM58 22C70 20 82 30 78 42 68 46 56 36 58 22z",
+    "M-20-20H120V120H-20zM30 24C38 20 46 26 42 34 34 40 26 34 30 24zM66 28C74 28 78 38 72 42 64 40 62 32 66 28z"
+  ];
+  var UNWORN = { tail: 0, nicks: 0, broken: false, droop: 0 };
+  var nicked = (from, to, inside, nicks) => {
+    const along = (part, deep) => from.map((v, axis) => {
+      const edge = v + (to[axis] - v) * part;
+      return (edge + (inside[axis] - edge) * deep).toFixed(1);
+    }).join(" ");
+    return [0.52, 0.24].slice(0, nicks).reverse().map((at) => `L${along(at - 0.09, 0)}L${along(at + 0.02, 0.5)}L${along(at + 0.1, 0)}`).join("");
+  };
+  function headOf(coat, look2, { kitten, female, neutered, wear }) {
+    const isTom2 = !kitten && !female && !neutered, tall = 33 * look2.head.tall * (kitten ? 0.9 : 1), half = (width, tom = 1) => width * (kitten ? 0.88 : isTom2 ? tom : 1), cheek = half(look2.head.cheek, 1.07), crown = 56 - tall, n = (x2) => Number(x2.toFixed(1)), nicks = wear ? wear.nicks : 0, head = outline([
+      [50, crown],
+      [50 + half(look2.head.top) * 0.6, crown + tall * 0.1],
+      [50 + half(look2.head.top) * 1.08, crown + tall * 0.42],
+      [50 + cheek * 0.975, 51],
+      [50 + cheek * (look2.head.taper ?? 0.985), 61],
+      [50 + half(look2.head.jaw, 1.12), 56 + tall * 0.6],
+      [50 + half(look2.head.chin), 56 + tall * 0.95],
+      [50, 56 + tall]
+    ]), furColor = coat.white === 2 ? WHITE_FUR : coat.base, ears = [], ruff = [], marks = [];
+    for (const side of [-1, 1]) {
+      const { height, inner, out, round } = look2.ears, x2 = (v) => 50 + side * v, outer = [x2(half(look2.head.top) * 1.12), crown + tall * 0.6], tip = [x2(half(Math.min(out, look2.head.top + 9))), Math.max(3, crown - height)], start = [x2(half(inner)), crown + 5], toward = (from2, to, part) => from2.map((v, axis) => n(v + (to[axis] - v) * part)).join(" "), color = coat.patch && side < 0 === (look2.marks % 2 === 1 !== look2.flip) ? coat.patch : coat.base, isTipped = neutered && side > 0, cut = isTipped ? 0.17 : round / 30, top = `${toward(tip, outer, cut)}${isTipped ? "L" : `Q${toward(tip, tip, 0)} `}${toward(tip, start, cut * 1.2)}`, middle = [(outer[0] + start[0]) / 2, (outer[1] + start[1]) / 2 - 3], low = [outer, start].map((end) => end.map((v, axis) => v + (middle[axis] - v) * 0.42)), inside = tip.map((v, axis) => v + (middle[axis] - v) * (isTipped ? 0.32 : 0.24));
+      ears.push(
+        {
+          d: `M${outer.map(n).join(" ")}${side < 0 ? nicked(outer, tip, middle, nicks) : ""}L${top}L${start.map(n).join(" ")}z`,
+          fill: color
+        },
+        {
+          d: `M${low[0].map(n).join(" ")}L${inside.map(n).join(" ")}L${low[1].map(n).join(" ")}z`,
+          fill: "#e8a7a0"
         }
-      else {
-        g.ellipse(0, s * 0.4, s * 0.34, s * 0.42, 0, 0, 7);
-        g.moveTo(-s, -s * 0.05);
-        g.lineTo(s, -s * 0.05);
+      );
+      if (look2.fluffy > 0.5)
+        ears.push({
+          d: `M${n(start[0] + side * 2)} ${n(start[1])}L${toward(start, inside, 0.75)}M${n(start[0] + side * 5)} ${n(start[1])}L${toward(middle, inside, 0.55)}`,
+          stroke: coat.white ? WHITE_FUR : "#efe2d2",
+          width: 1.8
+        });
+    }
+    if (look2.fluffy) {
+      const tufts = [
+        [-5, 44],
+        [9, 67],
+        [1, 68],
+        [6, 79],
+        [-3, 78],
+        [-1, 89],
+        [-11, 84]
+      ].map(([out, y2], i) => [cheek + (i % 2 ? out * look2.fluffy : Math.min(out, 0) - 1), y2]);
+      for (const side of [-1, 1])
+        ruff.push({
+          d: `M50 40L${tufts.map(([x2, y2]) => `${n(50 + side * x2)} ${n(y2)}`).join("L")}L50 84z`,
+          fill: furColor
+        });
+    }
+    const wide = cheek / 36 * (look2.flip ? -1 : 1), high = tall / 33, fit = [wide, 0, 0, high, 50 - 50 * wide, 56 - 56 * high], { x, y, size, turn } = look2.shift, [cos, sin] = [Math.cos(turn) * size, Math.sin(turn) * size], moved = [
+      ...[cos * wide, sin * high, -sin * wide, cos * high],
+      50 + (x - 50 * cos + 56 * sin) * wide,
+      56 + (y - 50 * sin - 56 * cos) * high
+    ], from = (list) => list[look2.marks % list.length];
+    if (coat.patch) marks.push({ d: from(PATCHES), fill: coat.patch, matrix: moved });
+    if (coat.stripe) {
+      const stroke = coat.stripe;
+      if (coat.mack)
+        marks.push({
+          d: `${from(FOREHEADS)}M12 55l15 3.5M88 55l-15 3.5M12 64l16 .5M88 64l-16 .5M14 73l16-3M86 73l-16-3`,
+          ...{ stroke, width: 2.1 + look2.marks % 3 * 0.6, matrix: fit }
+        });
+      else
+        marks.push(
+          {
+            d: "M39 37C38 29 43 28 45 34L50 40 55 34C57 28 62 29 61 37",
+            ...{ stroke, width: 3.4 + look2.marks % 3 * 0.7, matrix: fit }
+          },
+          {
+            // on a face that narrows, the swirl sits at the edge like a shadow and
+            // makes the cheeks look hollow
+            d: look2.thinCheekStripes ? "M10 54.5L25 58M90 54.5L75 58M10 63.5L25 65M90 63.5L75 65" : "M12 58C23 57 27 62 24 71M88 58C77 57 73 62 76 71",
+            ...{
+              stroke,
+              width: look2.thinCheekStripes ? 2.2 : 4 + look2.marks % 2,
+              matrix: fit
+            }
+          }
+        );
+    }
+    if (coat.white)
+      marks.push({
+        d: from(coat.white === 2 ? MOSTLY_WHITE : SOME_WHITE),
+        fill: WHITE_FUR,
+        matrix: moved
+      });
+    return {
+      ears,
+      ruff,
+      head,
+      marks,
+      crown,
+      tall,
+      top: half(look2.head.top),
+      cheek,
+      jaw: half(look2.head.jaw, 1.12),
+      chin: half(look2.head.chin)
+    };
+  }
+  var portraitsMade = 0;
+  function portrait(coat, look2, state) {
+    const { eye, nose } = look2, { kitten } = state, { ears, ruff, head, marks } = headOf(coat, look2, state), n = (x) => Number(x.toFixed(2)), isDark = coat.base === "#2b2623", isMostlyWhite = coat.white === 2, drawn = ({ d, fill, stroke, width, opacity, matrix }) => `<path d="${d}" fill="${fill ?? "none"}"${fill ? ' fill-rule="evenodd"' : ""}${stroke ? ` stroke="${stroke}" stroke-width="${n(width ?? 1)}" stroke-linecap="round"` : ""}${opacity ? ` opacity="${opacity}"` : ""}${matrix ? ` transform="matrix(${matrix.map(n).join(" ")})"` : ""}/>`, line = (d, width, stroke, opacity = 1) => drawn({ d, width, stroke, opacity }), clip = `cat-head-${++portraitsMade}`, rim = isDark || coat.patch ? "#0f0b0d" : FACE_INK, grown = kitten ? 0.92 : 1, eyeAt = (side) => `<g transform="translate(${n(50 + side * eye.apart * grown)} ${n(eye.y + (kitten ? 2.5 : 0))}) rotate(${n(-side * eye.tilt)}) scale(${n(eye.size * (kitten ? 1.1 : 1))} ${n(eye.size * eye.open * (kitten ? 1.15 : 1))})"><path d="M-8.5 1C-5-7.5 5-7.5 8.5-.5 5 7.5-5 7.5-8.5 1z" fill="${state.blueEyes ? KITTEN_EYES : eye.color}" stroke="${rim}" stroke-width="1.8"/><path d="M-6 3.5C-3 6 3 6 6 3.2 3 4.6-3 4.6-6 3.5z" fill="#fff" opacity="0.3"/><ellipse rx="${n(eye.pupil + (kitten ? 0.6 : 0))}" ry="5.2" fill="#120c10"/><circle cx="2" cy="-2.4" r="1.6" fill="#fff"/>` + (eye.sleepy && !kitten ? `<path d="M-9 0C-5.5-8.5 5.5-8.5 9-.5 5-3.8-5-3.8-9 0z" fill="${rim}"/>` : "") + "</g>", isDarkMuzzle = isDark && !coat.white, y = nose.y, w = n(4.5 * nose.wide * grown), m = n(8.5 * nose.muzzle * grown), at = (x, down) => `${n(50 + x)} ${n(y + down)}`, { broken, droop } = state.wear ?? UNWORN, whiskers = [-1, 1].flatMap(
+      (side) => [
+        [4, 1, 20],
+        [7.5, 10, 19]
+      ].map(([from, to, long], i) => {
+        const part = broken && side < 0 ? [0.3, 0.55][i] : 1, start = side * m * 2, end = from + (to - from) * part;
+        return `M${at(start, from)}Q${at(start + side * long * part * 0.6, (from + end) / 2 - droop * 2)} ${at(start + side * long * part, end + droop * 7)}`;
+      })
+    ).join("");
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${clip}"><path d="${head}"/></clipPath>${[...ears, ...ruff].map(drawn).join("")}<path d="${head}" fill="${coat.base}"${isMostlyWhite ? ' transform="translate(.75 .84) scale(.985)"' : ""}/><g clip-path="url(#${clip})">${marks.map(drawn).join("")}</g>` + (coat.white ? "" : `<ellipse cx="50" cy="${n(y + 7)}" rx="${n(m * 1.65)}" ry="${n(8 + nose.muzzle * 1.5)}" fill="#fff" opacity="${isDarkMuzzle ? 0.08 : 0.2}"/>`) + `${eyeAt(-1)}${eyeAt(1)}<path d="M${at(-w, 0)}C${at(-w * 0.45, -1)} ${at(w * 0.45, -1)} ${at(w, 0)} ${at(w * 0.9, 3)} ${at(w * 0.3, 5)} ${at(0, 5)} ${at(-w * 0.3, 5)} ${at(-w * 0.9, 3)} ${at(-w, 0)}z" fill="${nose.color}"/>` + line(
+      `M${at(0, 5)}v2.5C${at(-1, 11.5)} ${at(-m * 0.7, 12)} ${at(-m, 9.5)}M${at(0, 7.5)}C${at(1, 11.5)} ${at(m * 0.7, 12)} ${at(m, 9.5)}`,
+      1.8,
+      isDarkMuzzle ? "#0f0b0d" : FACE_INK
+    ) + line(whiskers, 0.9, isDark && !isMostlyWhite ? "#d8d2cc" : "#fff", 0.8) + "</svg>";
+  }
+  var BODY_PATCHES = [
+    [[-0.4, -0.3, 0.45, 0.5], [0.4, 0.45, 0.4, 0.4]],
+    // prettier-ignore
+    [[0.55, 0, 0.6, 1.1]],
+    // prettier-ignore
+    [[-0.35, 0.5, 0.5, 0.4], [0.35, -0.35, 0.35, 0.3], [0.45, 0.75, 0.25, 0.25]],
+    // prettier-ignore
+    [[0, -0.6, 0.8, 0.4], [-0.3, 0.65, 0.35, 0.35]],
+    // prettier-ignore
+    [[-0.3, -0.5, 0.2, 0.2], [0.3, -0.15, 0.24, 0.2], [-0.25, 0.2, 0.22, 0.26], [0.25, 0.6, 0.2, 0.24], [-0.3, 0.8, 0.18, 0.15]],
+    // prettier-ignore
+    [[0, 0.65, 0.8, 0.5], [-0.4, -0.4, 0.3, 0.25]]
+    // prettier-ignore
+  ];
+  var BODY_WHITE = [
+    [[0, -0.85, 0.42, 0.3]],
+    [[0, -0.95, 0.3, 0.24]],
+    [[0, -0.75, 0.62, 0.42], [0.6, 0.5, 0.25, 0.4]],
+    // prettier-ignore
+    [[0.35, -0.7, 0.5, 0.42]],
+    [[0, -1, 0.22, 0.2]],
+    [[-0.3, -0.7, 0.45, 0.4], [-0.6, 0.3, 0.25, 0.4]]
+    // prettier-ignore
+  ];
+  var BODY_COLOR = [
+    [[0, 0.75, 0.5, 0.4]],
+    [[-0.45, 0.35, 0.4, 0.5]],
+    [[0.25, 0.6, 0.45, 0.4], [-0.4, -0.3, 0.25, 0.25]],
+    // prettier-ignore
+    [[0, 0.3, 0.42, 0.6]],
+    [[0, 1, 0.35, 0.2]],
+    [[0.4, 0.2, 0.28, 0.25], [-0.2, 0.95, 0.3, 0.25]]
+    // prettier-ignore
+  ];
+  var OUTLINE_COLOR = "#14110e";
+  var TAIL_RINGS = [0.3, 0.48, 0.66, 0.84];
+  var LEG_RINGS = [0.45, 0.7];
+  var HEAD_SCALE = 0.0178;
+  var headPaths = /* @__PURE__ */ new WeakMap();
+  function pathsOf(look2, coat, state) {
+    const nicks = state.wear?.nicks ?? 0, key = `${state.kitten}${state.female}${state.neutered}${nicks}`, before = headPaths.get(look2);
+    if (before?.key === key) return before;
+    const { ears, ruff, marks, crown, tall, top, cheek, jaw, chin } = headOf(coat, look2, state), withPath = (shape) => ({ ...shape, path: new Path2D(shape.d) }), above = outline([
+      [50, crown],
+      [50 + top * 0.7, crown + tall * 0.14],
+      [50 + cheek * 0.94, crown + tall * 0.62],
+      [50 + cheek * 0.92, 57],
+      [50 + jaw * 0.76, 56 + tall * 0.52],
+      [50 + 5 + chin * 0.5, 56 + tall * 0.98],
+      [50, 56 + tall * 1.14]
+    ]), earsAbove = [-1, 1].map((side) => {
+      const x = (v) => 50 + side * v, rear = [x(cheek * 0.5), crown + tall * 0.22], ahead = [x(cheek * 0.88), crown + tall * 1.08], tip = [x(cheek * 0.88 + look2.ears.height * 0.98), crown + tall * 0.92], between = (from, to, part) => from.map((v, axis) => v + (to[axis] - v) * part).join(" "), cut = state.neutered && side > 0 ? 0.24 : 0.06;
+      return {
+        color: ears.find(({ d }) => side * (parseFloat(d.slice(1)) - 50) > 0)?.fill ?? coat.base,
+        outer: new Path2D(
+          `M${rear.join(" ")}${side < 0 ? nicked(rear, tip, ahead, nicks) : ""}L${between(tip, rear, cut)}L${between(tip, ahead, cut)}L${ahead.join(" ")}z`
+        ),
+        inner: new Path2D(
+          `M${between(ahead, rear, 0.14)}L${between(tip, ahead, cut + 0.16)}L${between(ahead, rear, 0.5)}z`
+        )
+      };
+    }), paths = { key, head: new Path2D(above), ears: earsAbove, ruff: ruff.map(withPath), marks: marks.map(withPath) };
+    headPaths.set(look2, paths);
+    return paths;
+  }
+  function drawFromAbove(g, figure, coat, look2, state, collar) {
+    const { pose, size: s, thin } = figure, { long, wide } = look2.body, wear = state.wear ?? UNWORN, { curl } = look2.body, end = 1.2 + (long - 1) * 2, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, build = thin * wide * (0.88 + 0.12 * (look2.head.cheek / 36)) * (1 + 0.12 * look2.fluffy), tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, 7);
+    }, limb = ([x, y, bendX, bendY, toX, toY], width, fur, then = null) => {
+      g.lineCap = g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(x * s, y * s);
+      g.quadraticCurveTo(bendX * s, bendY * s, toX * s, toY * s);
+      if (then) g.lineTo(then[0] * s, then[1] * s);
+      g.strokeStyle = OUTLINE_COLOR;
+      g.lineWidth = width * s + 2;
+      g.stroke();
+      g.strokeStyle = fur;
+      g.lineWidth = width * s;
+      g.stroke();
+    }, rings = ([x, y, bendX, bendY, toX, toY], width, places) => {
+      if (!coat.stripe) return;
+      g.lineCap = "butt";
+      g.strokeStyle = coat.stripe;
+      g.lineWidth = 0.13 * s;
+      g.beginPath();
+      for (const t of places) {
+        const [px, py] = [
+          (1 - t) ** 2 * x + 2 * t * (1 - t) * bendX + t * t * toX,
+          (1 - t) ** 2 * y + 2 * t * (1 - t) * bendY + t * t * toY
+        ], [dx, dy] = [
+          (1 - t) * (bendX - x) + t * (toX - bendX),
+          (1 - t) * (bendY - y) + t * (toY - bendY)
+        ], half = width / 2 / Math.hypot(dx, dy);
+        g.moveTo((px - dy * half) * s, (py + dx * half) * s);
+        g.lineTo((px + dy * half) * s, (py - dx * half) * s);
       }
       g.stroke();
-    }
-    if (coat.white) {
-      g.fillStyle = "#f3efe6";
-      g.beginPath();
-      if (coat.white === 2) g.rect(-s * 2, -s * 0.45, s * 4, s * 4);
-      else g.ellipse(0, -s * 0.25, s * 0.42, s * 0.36, 0, 0, 7);
+    }, trunk = ([x, y, rx, ry]) => {
+      g.save();
+      g.translate(x * s, y * s);
+      g.scale(rx * s, ry * s);
+      ellipse([0, 0, 1, 1]);
+      g.fillStyle = coat.base;
       g.fill();
-    }
-    g.restore();
-  }
-  function collar(g, c, s, y) {
-    g.strokeStyle = TY[c.t].col;
-    g.lineWidth = Math.max(1.6, s * 0.26);
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(-s * 0.5, y);
-    g.quadraticCurveTo(0, y + s * 0.22, s * 0.5, y);
-    g.stroke();
-    g.lineCap = "butt";
-  }
-  function drawCat(g, c) {
-    const base = c.coat ? c.coat.base : TY[c.t].col, s = (c.mc ? 10 : c.age < ADULT && P.gens ? 5.5 : 8) * (!c.fem && c.age >= ADULT ? 1.08 : 1), thin = 0.6 + 0.4 * (c.bc ?? 1);
-    g.save();
-    g.translate(c.x, c.y);
-    if (c.perchOn && !c.moving) {
-      g.fillStyle = "rgba(0,0,0,.28)";
+      g.save();
+      g.clip();
+      g.scale(1.43 * side, 1);
+      const spots = (list, fur) => {
+        g.fillStyle = fur;
+        for (const spot of list) {
+          ellipse(spot);
+          g.fill();
+        }
+      };
+      if (coat.patch) spots(pattern(BODY_PATCHES), coat.patch);
+      if (coat.stripe) {
+        g.strokeStyle = coat.stripe;
+        g.lineWidth = 0.13 + look2.marks % 3 * 0.025;
+        g.beginPath();
+        if (coat.mack) {
+          const apart = 0.34 + look2.marks % 4 * 0.035;
+          for (let at = -0.7; at < 1; at += apart) {
+            g.moveTo(-0.8, at + 0.12);
+            g.quadraticCurveTo(0, at - 0.1, 0.8, at + 0.12);
+          }
+          g.moveTo(0, -1);
+          g.lineTo(0, 1);
+        } else {
+          g.ellipse(-0.36, 0.1, 0.17, 0.36, 0, 0, 7);
+          g.moveTo(0.53, 0.1);
+          g.ellipse(0.36, 0.1, 0.17, 0.36, 0, 0, 7);
+          g.moveTo(0, -1);
+          g.lineTo(0, 1);
+        }
+        g.stroke();
+      }
+      if (coat.white === 2) {
+        g.beginPath();
+        g.rect(-2, -2, 4, 4);
+        for (const [cx, cy, a, b] of pattern(BODY_COLOR)) {
+          g.moveTo(cx + a, cy);
+          g.ellipse(cx, cy, a, b, 0, 0, 2 * Math.PI);
+        }
+        g.fillStyle = WHITE_FUR;
+        g.fill("evenodd");
+      } else if (coat.white) spots(pattern(BODY_WHITE), WHITE_FUR);
+      g.restore();
+      ellipse([0, 0, 1, 1]);
+      g.restore();
+      g.strokeStyle = OUTLINE_COLOR;
+      g.lineWidth = 1.2;
+      g.stroke();
+    }, drawCollar = (x, y, turn) => {
+      const half = 0.5 * (look2.head.cheek / 36), width = Math.max(1.8, s * 0.27);
+      g.save();
+      g.translate(x * s, y * s);
+      g.rotate(turn);
+      g.lineCap = "round";
       g.beginPath();
-      g.ellipse(1.5, s * 0.55, s * 0.8, s * 0.28, 0, 0, 7);
-      g.fill();
-      g.translate(0, -s * 0.55);
-    }
-    g.strokeStyle = "#14110e";
-    g.lineWidth = 1.2;
-    if (c.sleep) {
-      const r = s * 0.88;
-      if (c.pose === "sprawl") {
-        g.rotate(c.head + Math.PI / 2);
-        g.fillStyle = "rgba(0,0,0,.3)";
-        g.beginPath();
-        g.ellipse(1.5, 2, r * 0.6, r * 1.6, 0, 0, 7);
-        g.fill();
-        g.lineCap = "round";
-        g.strokeStyle = base;
-        g.lineWidth = r * 0.32;
-        g.beginPath();
-        g.moveTo(-r * 0.3, -r * 0.6);
-        g.lineTo(-r * 1.05, -r * 1.15);
-        g.moveTo(r * 0.3, -r * 0.6);
-        g.lineTo(r * 0.95, -r * 1.3);
-        g.moveTo(-r * 0.3, r * 0.8);
-        g.lineTo(-r * 0.9, r * 1.55);
-        g.moveTo(r * 0.3, r * 0.8);
-        g.lineTo(r * 0.85, r * 1.6);
-        g.stroke();
-        g.lineWidth = r * 0.22;
-        g.beginPath();
-        g.moveTo(0, r * 1.3);
-        g.quadraticCurveTo(r * 0.2, r * 2.2, r * 0.9, r * 2.4);
-        g.stroke();
-        g.lineCap = "butt";
-        g.strokeStyle = "#14110e";
-        g.lineWidth = 1.2;
-        const body2 = () => {
-          g.beginPath();
-          g.ellipse(0, r * 0.25, r * 0.55 * thin, r * 1.2, 0, 0, 7);
-        };
-        g.fillStyle = base;
-        body2();
-        g.fill();
-        drawCoatMarkings(g, c, r, body2);
-        body2();
-        g.stroke();
-        g.fillStyle = base;
-        g.beginPath();
-        g.arc(0, -r * 1.1, r * 0.55, 0, 7);
-        g.fill();
-        g.stroke();
-        collar(g, c, r, -r * 0.62);
-      } else if (c.pose === "loaf") {
-        g.rotate(c.head + Math.PI / 2);
-        g.fillStyle = "rgba(0,0,0,.3)";
-        g.beginPath();
-        g.ellipse(1.5, 2, r * 0.95, r * 1.05, 0, 0, 7);
-        g.fill();
-        const body2 = () => {
-          g.beginPath();
-          g.ellipse(0, r * 0.15, r * 0.9 * thin, r * 0.95, 0, 0, 7);
-        };
-        g.fillStyle = base;
-        body2();
-        g.fill();
-        drawCoatMarkings(g, c, r, body2);
-        body2();
-        g.stroke();
-        g.fillStyle = base;
-        g.beginPath();
-        g.moveTo(-r * 0.55, -r * 0.6);
-        g.lineTo(-r * 0.42, -r * 1.05);
-        g.lineTo(-r * 0.1, -r * 0.75);
-        g.lineTo(r * 0.1, -r * 0.75);
-        g.lineTo(r * 0.42, -r * 1.05);
-        g.lineTo(r * 0.55, -r * 0.6);
-        g.arc(0, -r * 0.55, r * 0.55, 0, Math.PI);
-        g.closePath();
-        g.fill();
-        g.stroke();
-        g.beginPath();
-        g.moveTo(-r * 0.28, -r * 0.5);
-        g.lineTo(-r * 0.1, -r * 0.5);
-        g.moveTo(r * 0.1, -r * 0.5);
-        g.lineTo(r * 0.28, -r * 0.5);
-        g.stroke();
-        collar(g, c, r, -r * 0.05);
-      } else {
-        g.fillStyle = "rgba(0,0,0,.3)";
-        g.beginPath();
-        g.arc(1.5, 2, r, 0, 7);
-        g.fill();
-        const body2 = () => {
-          g.beginPath();
-          g.arc(0, 0, r, 0, 7);
-        };
-        g.fillStyle = base;
-        body2();
-        g.fill();
-        drawCoatMarkings(g, c, r, body2);
-        body2();
-        g.stroke();
-        g.beginPath();
-        g.arc(0, 0, r * 0.55, 0.6, 3.6);
-        g.stroke();
-        g.fillStyle = TY[c.t].col;
-        g.beginPath();
-        g.arc(r * 0.62, -r * 0.55, Math.max(1.5, r * 0.22), 0, 7);
-        g.fill();
+      g.moveTo(-half * s, 0.52 * s);
+      g.quadraticCurveTo(0, s, half * s, 0.52 * s);
+      g.strokeStyle = OUTLINE_COLOR;
+      g.lineWidth = width + 1.2;
+      g.stroke();
+      g.strokeStyle = collar;
+      g.lineWidth = width;
+      g.stroke();
+      g.restore();
+    }, head = (x, y, turn = 0) => {
+      if (collar) drawCollar(x, y, turn);
+      g.save();
+      g.translate(x * s, y * s);
+      g.rotate(turn + Math.PI);
+      g.scale(HEAD_SCALE * s, HEAD_SCALE * s * 0.96);
+      g.translate(-50, -56);
+      g.lineJoin = "round";
+      g.strokeStyle = OUTLINE_COLOR;
+      g.lineWidth = 2.4 / (HEAD_SCALE * s);
+      g.save();
+      g.transform(1, 0, 0, -1, 0, 108);
+      for (const { path } of paths.ruff) g.stroke(path);
+      for (const { path, fill } of paths.ruff) {
+        g.fillStyle = fill ?? coat.base;
+        g.fill(path);
       }
       g.restore();
-      return;
-    }
-    g.rotate(c.head + Math.PI / 2);
-    g.fillStyle = "rgba(0,0,0,.3)";
-    g.beginPath();
-    g.ellipse(1.5, 2, s * 0.85 * thin, s * 1.15, 0, 0, 7);
-    g.fill();
-    const body = () => {
+      g.stroke(paths.head);
+      g.fillStyle = coat.base;
+      g.fill(paths.head);
+      g.save();
+      g.clip(paths.head);
+      for (const { path, fill, stroke, width, matrix } of paths.marks) {
+        g.save();
+        if (matrix)
+          g.transform(...matrix);
+        if (fill) {
+          g.fillStyle = fill;
+          g.fill(path, "evenodd");
+        } else {
+          g.strokeStyle = stroke ?? OUTLINE_COLOR;
+          g.lineWidth = (width ?? 1) * 1.7;
+          g.stroke(path);
+        }
+        g.restore();
+      }
+      g.restore();
+      g.lineWidth = 1.1 / (HEAD_SCALE * s);
+      for (const { color: fur, outer, inner } of paths.ears) {
+        g.fillStyle = fur;
+        g.fill(outer);
+        g.stroke(outer);
+        g.fillStyle = "#e8a7a0";
+        g.fill(inner);
+      }
+      const front = 54 + 37 * look2.head.tall * (state.kitten ? 0.9 : 1);
+      g.strokeStyle = WHITE_FUR;
+      g.lineWidth = 1.8;
       g.beginPath();
-      g.ellipse(0, s * 0.35, s * 0.72 * thin, s * 1, 0, 0, 7);
-    };
-    g.fillStyle = base;
-    body();
-    g.fill();
-    drawCoatMarkings(g, c, s, body);
-    body();
-    g.stroke();
-    g.fillStyle = base;
-    g.beginPath();
-    g.moveTo(-s * 0.62, -s * 0.55);
-    g.lineTo(-s * 0.5, c.neut ? -s * 0.95 : -s * 1.35);
-    g.lineTo(-s * 0.08, -s * 0.85);
-    g.lineTo(s * 0.08, -s * 0.85);
-    g.lineTo(s * 0.5, -s * 1.35);
-    g.lineTo(s * 0.62, -s * 0.55);
-    g.arc(0, -s * 0.5, s * 0.64, 0, Math.PI);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    if (c.coat && c.coat.stripe && !c.mc) {
-      g.strokeStyle = c.coat.stripe;
-      g.lineWidth = s * 0.12;
-      g.beginPath();
-      g.moveTo(-s * 0.18, -s * 0.9);
-      g.lineTo(-s * 0.12, -s * 0.6);
-      g.moveTo(s * 0.18, -s * 0.9);
-      g.lineTo(s * 0.12, -s * 0.6);
+      for (const at of [-1, 1])
+        for (const lean of [2, 9]) {
+          const long2 = wear.broken && at < 0 ? 8 : 21;
+          g.moveTo(50 + at * 13, front - 9);
+          g.quadraticCurveTo(
+            ...[50 + at * (13 + long2 * 0.6), front - 9 + lean * long2 / 40],
+            50 + at * (13 + long2),
+            front - 9 + lean * long2 / 21 - wear.droop * 9
+          );
+        }
       g.stroke();
-      g.strokeStyle = "#14110e";
+      ellipse([50, front - 1.5, 5 * look2.nose.wide, 3.6]);
+      g.fillStyle = look2.nose.color;
+      g.fill();
+      g.restore();
+    }, tail = ([x, y, bendX, bendY, toX, toY]) => {
+      const length = look2.body.tail * (state.kitten ? 0.85 : 1), reach = (from, to) => from + (to - from) * length, [bx, by, tx, ty] = [reach(x, bendX), reach(y, bendY), reach(x, toX), reach(y, toY)], width = 0.24 + 0.24 * look2.fluffy;
+      if (!wear.tail) {
+        limb([x, y, bx, by, tx, ty], width, tailColor);
+        return rings([x, y, bx, by, tx, ty], width, TAIL_RINGS);
+      }
+      const [kx, ky] = [0.3 * x + 0.3 * bx + 0.4 * tx, 0.3 * y + 0.3 * by + 0.4 * ty], left = Math.max(0.45, Math.hypot(tx - kx, ty - ky)), turn = Math.atan2(ky - y, kx - x) + wear.tail;
+      limb([x, y, (x + kx) / 2, (y + ky) / 2, kx, ky], width, tailColor, [
+        kx + Math.cos(turn) * left,
+        ky + Math.sin(turn) * left
+      ]);
+      rings([x, y, (x + kx) / 2, (y + ky) / 2, kx, ky], width, TAIL_RINGS);
+    };
+    g.save();
+    g.fillStyle = "rgba(0,0,0,.28)";
+    ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
+    g.fill();
+    if (pose === "sprawl") {
+      const paw = coat.white ? WHITE_FUR : coat.base;
+      for (const leg of [
+        [-0.3, -0.5, -0.7, -0.7, -0.9, -1.05],
+        [0.3, -0.5, 0.6, -0.8, 0.8, -1.15],
+        [-0.3, 0.7, -0.6, 1, -0.8, 1.4],
+        [0.3, 0.7, 0.6, 1, 0.75, 1.45]
+      ]) {
+        limb(leg, 0.24, paw);
+        if (!coat.white) rings(leg, 0.24, LEG_RINGS);
+      }
+      tail([0, end - 0.1, side * 0.15, end + 0.7, side * 0.8 * curl, end + 0.9]);
+      trunk([0, 0.25 + (long - 1), 0.52 * build, 1.05 * long]);
+      head(0, -0.95);
+    } else if (pose === "loaf") {
+      tail([0, 0.9, side * 0.9, 1.1, side * 0.8, 0.3]);
+      trunk([0, 0.25, 0.74 * build, 0.82]);
+      head(0, -0.45);
+    } else if (pose === "curled") {
+      trunk([0, 0.05, 0.9, 0.86]);
+      tail([side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35]);
+      head(-side * 0.3, -0.3, -side * 0.7);
+    } else {
+      tail([0, end, side * 0.1, end + 0.7, side * 0.65 * curl, end + 0.85]);
+      trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
+      head(0, -0.72);
     }
-    collar(g, c, s, -s * 0.02);
     g.restore();
   }
+  var FAMOUS_LOOKS = {
+    Noki: {
+      head: { top: 29, cheek: 32, taper: 0.87, jaw: 17.5, chin: 7.5, tall: 1.03 },
+      ears: { height: 21, inner: 12, out: 39, round: 3 },
+      eye: {
+        color: "#a9a878",
+        size: 1.06,
+        open: 1.16,
+        tilt: 5,
+        pupil: 3.2,
+        sleepy: false,
+        apart: 15.4,
+        y: 54
+      },
+      nose: { color: "#d9807a", wide: 1.1, y: 69, muzzle: 0.75 },
+      marks: 1,
+      thinCheekStripes: true,
+      flip: false,
+      shift: { x: 0, y: 7, size: 0.82, turn: 0 },
+      fluffy: 0,
+      body: { long: 1.05, wide: 0.95, tail: 1.1, curl: 0.8 }
+    },
+    Meko: {
+      head: { top: 29, cheek: 31.3, taper: 0.87, jaw: 17.5, chin: 7.5, tall: 1.03 },
+      ears: { height: 22, inner: 12, out: 39, round: 2.5 },
+      eye: {
+        color: "#b98a3e",
+        size: 1,
+        open: 1.12,
+        tilt: 7,
+        pupil: 4.6,
+        sleepy: false,
+        apart: 15,
+        y: 54
+      },
+      nose: { color: "#d9807a", wide: 0.95, y: 69, muzzle: 0.75 },
+      marks: 0,
+      flip: false,
+      shift: { x: 0, y: 0, size: 0.82, turn: 0 },
+      fluffy: 0,
+      body: { long: 1.06, wide: 0.93, tail: 1.15, curl: 1 }
+    }
+  };
+  var catView = {
+    /**
+     * A new cat's look, asked for once for each cat: here by chance from the map's
+     * seed, the batch run, and the cat's number, so the same map always has the same
+     * cats. Large odd multipliers keep the numbers of neighboring cats and seeds apart.
+     * @type {(cat: LookOwner) => CatLook}
+     */
+    newLook: (cat) => makeCatLook(
+      mulberry(P.seed * 107 + (P.rix || 0) * 7777777 + cat.id * 2654435761 >>> 0),
+      cat.coat
+    ),
+    /** Marks of a cat's life, or null. @type {(cat: LookOwner) => CatWear | null} */
+    wearOf: () => null,
+    /** whether the map shows the collars, which give away each cat's personality type */
+    collars: true,
+    /** whether the map shows open wounds */
+    wounds: true,
+    /**
+     * The age in ticks until which a kitten's eyes are blue: weaning, about 8 weeks
+     * (notes/2026-12-31-cat-looks.md).
+     */
+    blueEyesUntil: () => WEAN_A
+  };
+  var looks = /* @__PURE__ */ new WeakMap();
+  function catLookOf(cat, name) {
+    let look2 = looks.get(cat);
+    if (!look2) {
+      look2 = cat.hero && name && FAMOUS_LOOKS[name] || catView.newLook(cat);
+      looks.set(cat, look2);
+    }
+    return look2;
+  }
+  var stateOf = (cat, now) => ({
+    kitten: now.age < ADULT && P.gens,
+    blueEyes: now.age < catView.blueEyesUntil() && P.gens,
+    female: now.fem,
+    neutered: !!now.neut,
+    wear: catView.wearOf(cat)
+  });
+  var portraitHtml = (cat, now, name) => `<span class="cat-portrait" style="border-color:${TY[now.t].col}">${portrait(cat.coat, catLookOf(cat, name), stateOf(cat, now))}</span>`;
+  var pictures = /* @__PURE__ */ new WeakMap();
+  var REACH = 3.4;
+  function drawCat(g, cat, pixels) {
+    const state = stateOf(cat, cat), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, key = JSON.stringify([pose, size, thin, collar, pixels, state]);
+    let picture = pictures.get(cat);
+    if (picture?.key !== key) {
+      const reach2 = size * REACH, canvas2 = document.createElement("canvas"), pen = canvas2.getContext("2d");
+      canvas2.width = canvas2.height = Math.ceil(2 * reach2 * pixels);
+      pen.scale(canvas2.width / (2 * reach2), canvas2.width / (2 * reach2));
+      pen.translate(reach2, reach2);
+      drawFromAbove(pen, { pose, size, thin }, cat.coat, catLookOf(cat, cat.mc?.name), state, collar);
+      picture = { key, canvas: canvas2, reach: reach2 };
+      pictures.set(cat, picture);
+    }
+    const { canvas, reach } = picture;
+    g.save();
+    g.translate(cat.x, cat.y);
+    if (cat.perchOn && !cat.moving) {
+      g.fillStyle = "rgba(0,0,0,.28)";
+      g.beginPath();
+      g.ellipse(1.5, size * 0.55, size * 0.8, size * 0.28, 0, 0, 7);
+      g.fill();
+      g.translate(0, -size * 0.55);
+    }
+    g.rotate(cat.head + Math.PI / 2);
+    g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
+    g.restore();
+  }
+
+  // colony:ui/draw.js
   function drawDots(g, list, color, radius) {
     g.fillStyle = color;
     g.beginPath();
@@ -14405,21 +14852,21 @@ canvas.line-chart {
           g.restore();
         }
     }
-    if (zoomedOut)
-      TY.forEach(
-        (t, i) => drawFadedDots(
+    if (zoomedOut) {
+      const colorOf = (cat) => catView.collars ? TY[cat.t].col : cat.coat.base, others = S.cats.filter((c) => !c.mc);
+      for (const color of new Set(others.map(colorOf)))
+        drawFadedDots(
           g,
-          S.cats.filter((c) => c.t === i && !c.mc),
-          t.col,
+          others.filter((cat) => colorOf(cat) === color),
+          color,
           markerSize(5),
           catOpacity
-        )
-      );
-    else
+        );
+    } else
       for (const c of S.cats)
         if (!c.mc) {
           g.globalAlpha = catOpacity(c);
-          drawCat(g, c);
+          drawCat(g, c, dpr * viewScale);
         }
     g.globalAlpha = 1;
     if (!zoomedOut) {
@@ -14442,7 +14889,7 @@ canvas.line-chart {
             g.fill();
           }
         }
-        if (c.wound > 0.15 && !c.sleep) {
+        if (c.wound > 0.15 && !c.sleep && catView.wounds) {
           g.fillStyle = c.abscess ? "#e0a23a" : "#d0342c";
           g.beginPath();
           g.arc(
@@ -14474,7 +14921,8 @@ canvas.line-chart {
       g.globalAlpha = 1;
     }
     for (const c of S.mcs)
-      if (!c.mc.end) zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c);
+      if (!c.mc.end)
+        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale);
     drawScuffles(g, zoomedOut, markerSize);
     drawVocs(g, zoomedOut);
     const labelSize = Math.max(14, 12 / viewScale);
@@ -14709,13 +15157,13 @@ canvas.line-chart {
           drawDog(g, a);
           continue;
         }
-        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline = 1.1 / z;
+        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline2 = 1.1 / z;
         g.save();
         g.translate(a.x, a.y);
         g.rotate((a.h || 0) + Math.PI / 2);
         g.scale(z, z);
         g.strokeStyle = "#1a1612";
-        g.lineWidth = outline;
+        g.lineWidth = outline2;
         g.lineCap = "round";
         g.strokeStyle = k === "opossum" ? "#d9a3a0" : k === "skunk" ? "#1c1c1e" : k === "fox" ? "#c8642a" : look2.col;
         g.lineWidth = k === "skunk" || k === "fox" ? 6 : k === "opossum" ? 2 : 4.5;
@@ -14741,7 +15189,7 @@ canvas.line-chart {
         }
         g.lineCap = "butt";
         g.strokeStyle = "#1a1612";
-        g.lineWidth = outline;
+        g.lineWidth = outline2;
         g.fillStyle = "rgba(0,0,0,.3)";
         g.beginPath();
         g.ellipse(1.5, 4, halfWidth + 0.5, 11, 0, 0, 7);
@@ -15055,7 +15503,7 @@ canvas.line-chart {
       const stay = S.held.find((held) => held.c === c && !held.done);
       status = stay && stay.why === "vet" ? "At the vet; back in a few days" : stay && stay.why === "hand" ? "Taken to be neutered; back soon" : "Trapped for neutering; back soon";
     } else status = "Not on the map";
-    let html = `<h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div><div class="status">${escapeHtml(status)}</div>`;
+    let html = `<div class="cat-heading">${portraitHtml(c, c, c.mc?.name)}<div><h4>${escapeHtml(catName(c))}${c.nick && !catName(c).includes(c.nick) ? " “" + escapeHtml(c.nick) + "”" : ""}</h4><div class="subtitle">${escapeHtml(TY[c.t].k)} · ${escapeHtml(c.coat ? c.coat.name : "")} ${c.fem ? "queen" : "tom"} · ${age < WEAN_A / DAY ? age + " days old (kitten)" : age + " days old"}</div></div></div><div class="status">${escapeHtml(status)}</div>`;
     if (onMap2) {
       html += meter("Energy", c.E / 100, "#ffd84d", Math.round(c.E)) + meter(
         "Body",
@@ -15361,8 +15809,8 @@ canvas.line-chart {
     const record2 = S.memo != null && S.arch ? S.arch.get(S.memo) : null;
     if (!record2 || record2.died == null || S.mcs.some((c) => c.id === record2.id)) return "";
     const day = (x) => Math.floor(x / DAY) + 1, last = record2.last || { tr: record2.tr }, archived = (id) => id == null ? null : S.arch.get(id), mom = archived(record2.momId), dad = archived(record2.dadId), stat = (k) => record2.st && record2.st[k] || 0;
-    const fate = fateText(record2.cause);
-    return `<div class="card"><header><i style="background:${record2.col}"></i><div><h3>${archiveName(record2)}</h3><div class="subtitle">${TY[record2.t].k} · ${record2.coat} ${record2.fem ? "queen" : "tom"}</div></div></header>
+    const fate = fateText(record2.cause), seen = archivedLook(record2), face = seen ? portraitHtml(seen, record2, record2.name) : `<i style="background:${record2.col}"></i>`;
+    return `<div class="card"><header>${face}<div><h3>${archiveName(record2)}</h3><div class="subtitle">${TY[record2.t].k} · ${record2.coat} ${record2.fem ? "queen" : "tom"}</div></div></header>
     <div class="status">${fate} on day ${day(record2.died)}, ${((n) => n < 1 ? "under a day" : n + (n === 1 ? " day" : " days"))(Math.floor((record2.age || 0) / DAY))} old · <button class="link-button" data-fam="${record2.id}">Family tree</button></div>
     <div class="subtitle">As it was at the end</div><div class="energy-bar"><b style="width:${Math.max(0, last.E || 0) | 0}%"></b></div>
     <div class="facts"><span>Arrived</span><span>${record2.origin === "born here" ? "born here on day " + day(record2.born) : record2.origin + ", day " + day(record2.seen)}</span>${mom || dad ? `<span>Parents</span><span>${mom ? archiveName(mom) : "unknown"} × ${dad ? archiveName(dad) : "a tom from outside"}</span>` : ""}
@@ -15603,6 +16051,7 @@ canvas.line-chart {
     drawRealityCheck();
     const countByType = TY.map(() => 0);
     for (const c of S.cats) countByType[c.t]++;
+    $("legend").hidden = !catView.collars;
     $("legend").innerHTML = '<span style="color:var(--mute)">Collar color = personality:</span>' + TY.map(
       (t, i) => `<span><i style="background:${t.col}"></i>${t.k} ${countByType[i]}</span>`
     ).join("");
@@ -15838,7 +16287,7 @@ canvas.line-chart {
     $("cards").innerHTML = S.mcs.length ? S.mcs.map((c) => {
       const story = c.mc, stat = (k) => story.st[k] || 0;
       const status = story.end ? fateText(story.end.why) + " on day " + story.end.d : "Rank " + (ranked.indexOf(c) + 1) + " of " + S.cats.length + (c.neut ? " · neutered" : "") + " · " + (c.age / DAY | 0) + " days old";
-      return `<div class="card" data-cid="${c.id}"><header><i style="background:${story.coat}"></i><div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="subtitle">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
+      return `<div class="card" data-cid="${c.id}"><header>${portraitHtml(c, c, story.name)}<div><h3>${story.name}${c.nick && !story.name.includes(c.nick) ? " “" + c.nick + "”" : ""}</h3><div class="subtitle">${TY[c.t].k} · ${c.coat ? c.coat.name : ""} ${c.fem ? "queen" : "tom"}</div></div></header>
       <div class="status">${status}${hasPlotArmor(c) ? " · plot armor" : ""} · <button class="link-button" data-fam="${c.id}">Family tree</button></div>${story.end ? "" : `<div class="subtitle">${c.sleep ? c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep" : FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Settling in"}</div><div class="energy-bar"><b style="width:${Math.max(0, c.E) | 0}%"></b></div>`}
       <div class="facts"><span>Fights won / lost</span><span>${stat("won")} / ${stat("lost")}</span><span>Meals taken / given up</span><span>${stat("took")} / ${stat("backed")}</span><span>Meals shared</span><span>${stat("shared")}</span><span>Alliance stands won / lost</span><span>${stat("allyWin")} / ${stat("allyLoss")}</span><span>Health</span><span>${[c.uri > 0 ? "cat flu" : "", c.felv ? "FeLV+" : "", c.fiv ? "FIV+" : "", c.vacc ? "vaccinated" : "", c.wound > 0.15 ? c.abscess ? "abscess" : "wounded" : "", c.old > 0 ? "elderly" : "", c.estrus > 0 ? "in heat" : "", c.preg > 0 ? "pregnant" : ""].filter(Boolean).join(", ") || "healthy"}</span><span>Body condition</span><span>${Math.round((c.bc ?? 1) * 100)}${c.starving && c.E < 20 ? " (starving)" : (c.bc ?? 1) < 0.6 ? " (underweight)" : (c.bc ?? 1) > 1.1 ? " (well padded)" : ""}</span><span>Tameness / aggression / caution</span><span>${Math.round(c.tr.tame * 100)} / ${Math.round(c.tr.esc * 100)} / ${Math.round(c.tr.cau * 100)}</span>${c.momName ? `<span>Parents</span><span>${c.momName} × ${c.dadName}</span>` : ""}<span>Hunting skill</span><span>${Math.round(c.sk * 100)}%</span><span>Mice caught / got away</span><span>${stat("caught")} / ${stat("missed")}</span><span>Play sessions</span><span>${stat("plays")}</span><span>Places known</span><span>${placesKnownText(c)}</span><span>Road fear</span><span>${Math.round((c.rf || 0) * 100)}%</span><span>Naps</span><span>${stat("naps")}</span><span>Groomed others / was groomed</span><span>${stat("groomed")} / ${c.mc.st.groomedBy || 0}</span><span>Treats</span><span>${stat("treats")}</span>${P.gens ? `<span>Kittens</span><span>${stat("kits")}</span>` : ""}</div>
       <ol>${story.log.map((entry) => `<li><span>Day ${entry.d}</span>${entry.text}</li>`).join("")}</ol></div>`;
@@ -17179,6 +17628,27 @@ canvas.line-chart {
     hudLabel();
   };
   hudLabel();
+  try {
+    catView.collars = localStorage.getItem("colonyCollars") !== "0";
+  } catch (e) {
+  }
+  var collarLabel = () => {
+    $("collars").textContent = catView.collars ? "Collars: on" : "Collars: off";
+    $("collars").classList.toggle("on", catView.collars);
+  };
+  $("collars").onclick = () => {
+    catView.collars = !catView.collars;
+    try {
+      localStorage.setItem("colonyCollars", catView.collars ? "1" : "0");
+    } catch (e) {
+    }
+    collarLabel();
+    if (S) {
+      draw();
+      ui();
+    }
+  };
+  collarLabel();
   $("eco").onclick = () => {
     setEco(!eco);
     try {
