@@ -25,7 +25,9 @@
 //    once with the page paused (as in batch runs) and once drawing the map,
 //    the panels, and the charts after every tick, and compares the full
 //    state hashes (tools/lib/fingerprint.js). They must be equal: drawing
-//    must never change the simulation.
+//    must never change the simulation. Also checks that a cat resting where a
+//    shed's front wall is drawn is moved up onto the roof while the map is
+//    drawn, and that shadows and lit windows change with the time of day.
 // 6. Dashboard sum, tick by tick: steps one map for 20 to 60 days with many
 //    abandoned pets and immigrants, and after every tick that changes who
 //    is on the map checks the sum from step 4 again. Fails too if the run
@@ -201,6 +203,44 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   }
   if (hashes[0] !== hashes[1]) errors.push(`drawing changed the simulation: ${land} seed ${seed} (paused ${hashes[0].slice(0, 12)}, drawing ${hashes[1].slice(0, 12)})`);
   console.error(`drawing check ${land}: ${hashes[0] === hashes[1] ? 'same state' : 'DIFFERENT'}`);
+}
+
+// 5, continued: a cat on a roof, shadows, and lit windows
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, canvas = document.getElementById('map');
+    colony.pauseUi();
+    Object.assign(colony.P, { land: 'Suburban edge', seed: 1002, rix: 0, k: 1 });
+    colony.reset(); colony.resize();
+    const shed = colony.map.LY[0].sheds.find((s) => s.k === 'shed'), cat = colony.S.cats[0],
+      foot = shed.y + shed.h - 2, heights = [];
+    let y = foot;
+    Object.assign(cat, { x: shed.x + shed.w / 2, moving: false });
+    Object.defineProperty(cat, 'y', { configurable: true, get: () => y, set: (value) => { y = value; heights.push(value); } });
+    colony.draw();
+    const seen = { onRoof: heights[0] < shed.y + shed.h - 9, putBack: y === foot && heights.length === 2 };
+    cat.moving = true; heights.length = 0;
+    colony.draw();
+    seen.walkersStay = heights.length === 0;
+    colony.S.cats.length = 0;
+    const at = (share) => { colony.S.tick = Math.round(colony.DAY * share); colony.draw(); },
+      house = colony.map.LY[0].house, scale = canvas.width / colony.map.W,
+      pixel = (x, y) => [...canvas.getContext('2d').getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3),
+      brightness = (x, y) => pixel(x, y).reduce((sum, value) => sum + value, 0);
+    // 6 px left and right of the caretaker's house, near its front
+    const sides = () => [brightness(house[0] - 76, house[1] + 36), brightness(house[0] + 76, house[1] + 36)];
+    at(0.02); const morning = sides();
+    at(0.36); const evening = sides();
+    seen.shadowMoves = morning[0] < evening[0] - 20 && evening[1] < morning[1] - 20;
+    at(0.8); // the leftmost window of the caretaker's house, which is always lit
+    const [red, , blue] = pixel(house[0] - 57, house[1] + 32);
+    seen.windowLit = red > 200 && red > blue + 60;
+    return seen;
+  });
+  console.error(`buildings: ${JSON.stringify(result)}`);
+  for (const [name, value] of Object.entries(result)) if (!value) errors.push(`buildings: ${name} is wrong`);
+  await testPage.close();
 }
 
 // 6: joined minus left is the number of cats after every tick
@@ -433,6 +473,40 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   console.error(`looks: ${JSON.stringify(result)}`);
   for (const [name, value] of Object.entries(result))
     if (Object.values(typeof value === 'object' ? value : [value]).includes(false)) errors.push(`looks: ${name} is wrong: ${JSON.stringify(value)}`);
+  await testPage.close();
+}
+// 12: cats walk, turn smoothly, and stand still while the colony is paused
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    canvas.width = canvas.height = 120;
+    colony.pauseUi();
+    Object.assign(colony.P, { land: 'Farmstead', seed: 1001, rix: 0, mc: true, k: 1 });
+    colony.reset(); colony.resize();
+    let now = performance.now(); performance.now = () => now;
+    const cat = { ...colony.S.cats.find((other) => !other.mc), sleep: 0, perchOn: null, x: 0, y: 0, head: 0 };
+    // the cat stays in the middle of the picture, so only its paws, tail, and turn can change it
+    const picture = () => {
+      pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 120, 120);
+      pen.setTransform(3, 0, 0, 3, 60 - 3 * cat.x, 60 - 3 * cat.y);
+      colony.drawCat(pen, cat, 3 * devicePixelRatio);
+      return canvas.toDataURL();
+    };
+    const frames = (count, px, ticks) => Array.from({ length: count }, () => { now += 33; cat.x += px; colony.S.tick += ticks; return picture(); });
+    const seen = {};
+    picture();
+    seen.walks = new Set(frames(12, 1.5, 1)).size > 8;
+    frames(10, 0, 0); // until the pause is noticed
+    seen.pauses = new Set(frames(6, 0, 0)).size === 1;
+    frames(60, 0, 1);
+    const before = picture(); cat.head = Math.PI / 2;
+    const [first] = frames(1, 0, 1), last = frames(60, 0, 1).at(-1);
+    seen.turns = first !== before && first !== last;
+    return seen;
+  });
+  console.error(`walking: ${JSON.stringify(result)}`);
+  for (const [name, value] of Object.entries(result)) if (!value) errors.push(`walking: ${name} is wrong`);
   await testPage.close();
 }
 

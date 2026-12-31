@@ -60,8 +60,10 @@ export const inRoad = (x, y) => roadIdx(x, y) > 0;
  * @param {number} y
  */
 export const inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
-// does a straight walk from a to b run into water? Checked every 8 px,
-// not counting the two ends.
+// does a straight walk from a to b run into water? Checked every 2 px, not
+// counting the two ends: at 8 px it missed corners of the water that a cat,
+// with its shorter steps, then walked into
+// (notes/2026-12-31-cats-stuck-at-water.md).
 /**
  * @param {number} x1
  * @param {number} y1
@@ -71,7 +73,7 @@ export const inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
 export function crossesWater(x1, y1, x2, y2) {
   if (!WM) return false;
   const dist = Math.hypot(x2 - x1, y2 - y1),
-    steps = Math.ceil(dist / 8);
+    steps = Math.ceil(dist / 2);
   for (let i = 1; i < steps; i++)
     if (gridAt(WM, x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps) === 1) return true;
   return false;

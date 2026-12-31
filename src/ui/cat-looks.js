@@ -1,4 +1,4 @@
-//# Drawing, part 3: how each cat looks: its portrait for the panels, and the same
+//# Drawing, part 4: how each cat looks: its portrait for the panels, and the same
 //# cat from above for the map.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
@@ -7,6 +7,7 @@
 // @ts-check
 import { P, TY, clamp, mulberry } from '../sim/constants.js';
 import { ADULT, WEAN_A } from '../sim/disease-and-life-cycle.js';
+import { S } from '../sim/shared-state.js';
 
 // Both drawings use the same head and markings, so that they match. The colors come
 // from the cat's coat genes (coatOf, sim/genetics.js). The rest is either chance,
@@ -58,6 +59,15 @@ import { ADULT, WEAN_A } from '../sim/disease-and-life-cycle.js';
  * @property {'awake' | 'sprawl' | 'loaf' | 'curled'} pose
  * @property {number} size half its width with the fur, in map px
  * @property {number} thin 1 when well fed, less when thin
+ * @property {CatMotion} [motion] how it moves, if awake; it stands still if left out
+ * @property {'still' | 'moving'} [part] only what a kept picture shows, or only what moves; all if left out
+ */
+/**
+ * Where an awake cat is in its walk.
+ * @typedef {object} CatMotion
+ * @property {number} step strides taken so far; the part after the point is where it is in this one
+ * @property {number} gait 0 when it stands, 1 when it walks
+ * @property {number} sway how far the tail is to one side, in half widths
  */
 /**
  * What is needed of a cat to know its look: a Cat, or what the archive keeps.
@@ -535,6 +545,25 @@ function pathsOf(look, coat, state) {
   return paths;
 }
 
+// How cats walk. The pace of the steps, how far the paws reach, and the sway of the
+// tail are guesses, set by eye in a moving sample that Cho approved
+// (notes/2026-12-31-cats-walk.md).
+const GROUND = 0.62, // the share of a stride for which a paw is on the ground
+  PAW_REACH = 0.52, // how far ahead and behind a paw goes, in half widths of the cat
+  STRIDE = (2 * PAW_REACH) / GROUND, // how far a stride takes it, so that paws do not slide
+  MOST_STRIDES = 3, // a second; quicker legs would only flicker, so then the paws slide
+  STANDING = { step: 0, gait: 0, sway: 0 },
+  // each paw's side, where its leg starts, how far out it is, and how much later in the
+  // stride it steps: left hind, left front, right hind, and right front
+  PAWS = [
+    { side: -1, front: false, late: 0 },
+    { side: -1, front: true, late: 0.25 },
+    { side: 1, front: false, late: 0.5 },
+    { side: 1, front: true, late: 0.75 },
+  ];
+/** How far the body leans to one side as it walks. @param {CatMotion} motion */
+const leanOf = ({ step, gait }) => 0.05 * gait * Math.sin(2 * Math.PI * step);
+
 /**
  * Draws a cat from above, in map px, around (0, 0) and with its head up.
  * @param {CanvasRenderingContext2D} g
@@ -545,7 +574,7 @@ function pathsOf(look, coat, state) {
  * @param {string | null} collar its color, or null for none
  */
 function drawFromAbove(g, figure, coat, look, state, collar) {
-  const { pose, size: s, thin } = figure,
+  const { pose, size: s, thin, motion = STANDING, part } = figure,
     { long, wide } = look.body,
     wear = state.wear ?? UNWORN,
     { curl } = look.body,
@@ -781,9 +810,11 @@ function drawFromAbove(g, figure, coat, look, state, collar) {
     };
 
   g.save();
-  g.fillStyle = 'rgba(0,0,0,.28)';
-  ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
-  g.fill();
+  if (part !== 'still') {
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
+    g.fill();
+  }
   if (pose === 'sprawl') {
     const paw = coat.white ? WHITE_FUR : coat.base;
     for (const leg of [
@@ -807,9 +838,39 @@ function drawFromAbove(g, figure, coat, look, state, collar) {
     tail([side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35]);
     head(-side * 0.3, -0.3, -side * 0.7);
   } else {
-    tail([0, end, side * 0.1, end + 0.7, side * 0.65 * curl, end + 0.85]);
-    trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
-    head(0, -0.72);
+    const { gait, sway } = motion;
+    if (part !== 'still') {
+      if (gait > 0)
+        for (const { side: at, front, late } of PAWS) {
+          // back at the pace of the body while on the ground, and then ahead again
+          const phase = (motion.step + 1 - late) % 1,
+            lift = Math.max(0, (phase - GROUND) / (1 - GROUND)),
+            along = lift ? Math.cos(Math.PI * lift) : (2 * phase) / GROUND - 1,
+            root = front ? -0.12 : 0.98 + (long - 1) * 2,
+            // a cat that stops draws its paws in under its body
+            out =
+              0.35 * (1 - gait) +
+              gait * (front ? 0.62 : 0.6) * (0.55 + 0.45 * build) -
+              0.06 * Math.sin(Math.PI * lift),
+            y = root + PAW_REACH * along * gait + (front ? -0.12 : 0.02);
+          limb(
+            [at * 0.3, root, at * out, root, at * out, y],
+            0.3,
+            coat.white ? WHITE_FUR : coat.base,
+          );
+        }
+      g.save();
+      g.rotate(leanOf(motion));
+      tail([
+        ...[0, end, side * 0.1 + sway * 0.35, end + 0.7],
+        ...[side * 0.65 * curl + sway * 0.75, end + 0.85],
+      ]);
+      g.restore();
+    }
+    if (part !== 'moving') {
+      trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
+      head(0, -0.72);
+    }
   }
   g.restore();
 }
@@ -879,6 +940,12 @@ export const catView = {
   wearOf: () => null,
   /** whether the map shows the collars, which give away each cat's personality type */
   collars: true,
+  /**
+   * Cats step and sway only if half the width of a grown one is more than this many px of the page.
+   * Smaller ones, on large maps, show little of it and are many, so they stay as they
+   * are to save time.
+   */
+  smallestWalker: 5,
   /** whether the map shows open wounds */
   wounds: true,
   /**
@@ -941,18 +1008,76 @@ export const portraitHtml = (cat, now, name) =>
  * @type {WeakMap<Cat, { key: string, canvas: HTMLCanvasElement, reach: number }>}
  */
 const pictures = new WeakMap();
+/**
+ * How each cat has moved on the screen lately. Like the looks, this is only for the
+ * drawing and is not kept on the cat.
+ * @typedef {CatMotion & { x: number, y: number, heading: number, pace: number, at: number, tick: number, ticked: number, clock: number }} Walk
+ *   where it was drawn last, which way, and at what time; its pace in map px a second; the
+ *   last step of the colony and when that was; and the seconds for which it has been watched
+ */
+/** @type {WeakMap<Cat, Walk>} */
+const lastWalks = new WeakMap();
+const TURN_SECONDS = 0.1, // most of a turn is done in this time,
+  TURN_PX = 12, // or over this distance, so that fast cats do not walk sideways
+  JUMP = 30, // px; a cat that is this far away at once did not walk there
+  PAUSED_MS = 150; // when the colony stands still for this long, its cats do too
+/**
+ * Works out from where a cat was drawn last how its legs, its tail, and its turn have
+ * moved on. It goes by the time that has passed on the screen and not by the colony's
+ * steps, so that legs do not flicker at high speeds.
+ * @param {Cat} cat
+ * @param {number} size half its width as it is shown, in map px
+ * @returns {Walk}
+ */
+function walkOf(cat, size) {
+  const now = performance.now(),
+    { x, y, head } = cat;
+  let walk = lastWalks.get(cat);
+  if (!walk || Math.hypot(x - walk.x, y - walk.y) > JUMP) {
+    walk = {
+      ...{ x, y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now, clock: cat.id },
+      ...{ step: (cat.id * 0.37) % 1, gait: 0, sway: 0 },
+    };
+    lastWalks.set(cat, walk);
+    return walk;
+  }
+  // after a while out of sight, go on as if no time had passed
+  const seconds = Math.min(0.1, (now - walk.at) / 1000);
+  walk.at = now;
+  if (walk.tick !== S.tick) [walk.tick, walk.ticked] = [S.tick, now];
+  if (!seconds || now - walk.ticked > PAUSED_MS) return walk;
+  const moved = Math.hypot(x - walk.x, y - walk.y),
+    toGo = Math.atan2(Math.sin(head - walk.heading), Math.cos(head - walk.heading));
+  walk.x = x;
+  walk.y = y;
+  walk.heading += toGo * (1 - Math.exp(-seconds / TURN_SECONDS - moved / TURN_PX));
+  walk.pace += (moved / seconds - walk.pace) * (1 - Math.exp(-seconds / 0.1));
+  walk.gait = Math.min(1, walk.pace / size);
+  if (walk.gait < 0.05) walk.gait = 0;
+  walk.step += Math.min(MOST_STRIDES, walk.pace / (STRIDE * size)) * seconds;
+  walk.clock += seconds;
+  // the tail swings with the steps, and slowly while the cat stands
+  walk.sway =
+    0.5 * walk.gait * Math.sin(2 * Math.PI * walk.step) +
+    0.35 * (1 - walk.gait) * Math.sin(1.7 * walk.clock);
+  return walk;
+}
+
 const REACH = 3.4; // from the middle of a cat to the edge of its picture, in half widths
 /**
  * Draws a cat on the map at its place, facing c.head: awake, or asleep (sprawled,
  * loaf, or curled). It is bigger when followed, smaller as a kitten, a little bigger
  * as a tom, and narrower when thin. A neutered cat has the tip of its left ear cut,
- * as TNR programs mark them. Up on a perch it is lifted, with a shadow below.
+ * as TNR programs mark them. An awake cat steps with its paws as it moves, its tail
+ * sways, and it turns smoothly. Up on a perch it is lifted, with a shadow below.
  * @param {CanvasRenderingContext2D} g in map px
  * @param {Cat} cat
  * @param {number} pixels canvas pixels for each map px
+ * @param {boolean} [walks] whether it steps and sways if awake
  */
-export function drawCat(g, cat, pixels) {
+export function drawCat(g, cat, pixels, walks = true) {
   const state = stateOf(cat, cat),
+    look = catLookOf(cat, cat.mc?.name),
     size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1),
     shown = catView.animalSize, // the whole picture is shrunk, so the outlines get thinner with the cat
     pose = !cat.sleep
@@ -963,7 +1088,10 @@ export function drawCat(g, cat, pixels) {
     // in steps of 4%, too small to see, so that eating does not make a new picture
     thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25,
     collar = catView.collars ? TY[cat.t].col : null,
-    key = JSON.stringify([pose, size, thin, collar, pixels * shown, state]);
+    walk = walks && pose === 'awake' ? walkOf(cat, size * shown) : null,
+    part = walk ? 'still' : undefined,
+    key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
+  if (!walk) lastWalks.delete(cat); // it starts afresh when it gets up
   let picture = pictures.get(cat);
   if (picture?.key !== key) {
     const reach = size * REACH,
@@ -972,7 +1100,7 @@ export function drawCat(g, cat, pixels) {
     canvas.width = canvas.height = Math.ceil(2 * reach * shown * pixels);
     pen.scale(canvas.width / (2 * reach), canvas.width / (2 * reach));
     pen.translate(reach, reach);
-    drawFromAbove(pen, { pose, size, thin }, cat.coat, catLookOf(cat, cat.mc?.name), state, collar);
+    drawFromAbove(pen, { pose, size, thin, part }, cat.coat, look, state, collar);
     picture = { key, canvas, reach };
     pictures.set(cat, picture);
   }
@@ -987,7 +1115,19 @@ export function drawCat(g, cat, pixels) {
     g.fill();
     g.translate(0, -size * 0.55);
   }
-  g.rotate(cat.head + Math.PI / 2);
+  g.rotate((walk ? walk.heading : cat.head) + Math.PI / 2);
+  if (walk) {
+    // the paws and the tail are drawn anew each time, under the kept picture of the rest
+    drawFromAbove(
+      g,
+      { pose, size, thin, part: 'moving', motion: walk },
+      cat.coat,
+      look,
+      state,
+      null,
+    );
+    g.rotate(leanOf(walk));
+  }
   g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
   g.restore();
 }

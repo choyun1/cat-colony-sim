@@ -29,6 +29,7 @@ sim/step.js
 sim/archive.js
 sim/overlays-and-records.js
 ui/looks.js
+ui/buildings.js
 ui/paint.js
 ui/cat-looks.js
 ui/draw.js
