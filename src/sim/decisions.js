@@ -158,6 +158,12 @@ const NURSE_ENERGY = 30;
 // (Tanaka et al. 2012). The value is a guess (docs/design/gradual-stress.md).
 const STRESSED_FULL = 50;
 
+// What a cat is doing when no other cat can draw it into play: playing, hunting,
+// going to eat, defending her kittens, or moving them to a new nest. Until
+// 2026-12-31 play could pull a mother away from defending
+// (notes/2026-12-31-smaller-bugs.md).
+const NOT_FREE_TO_PLAY = ['play', 'prey', 'stn', 'defend', 'fetch', 'den'];
+
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 // Sets the cat's next goal (cat.tgt). The checks run in order of
 // urgency, and the first that applies wins: stay in bed, nap, leave the
@@ -532,7 +538,8 @@ export function choose(cat, night) {
         o.E < 50 ||
         o.pcool > 0 ||
         o.sp > 0.8 ||
-        (o.tgt && (o.tgt.k === 'play' || o.tgt.k === 'prey' || o.tgt.k === 'stn'))
+        o.inTrap ||
+        (o.tgt && NOT_FREE_TO_PLAY.includes(o.tgt.k))
       )
         return;
       const liking =

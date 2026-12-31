@@ -882,6 +882,16 @@ export const catView = {
   /** whether the map shows open wounds */
   wounds: true,
   /**
+   * How large the map draws cats, other animals except mice, and the saucers and
+   * puddles they drink from, against their usual size here. Where animals go and how
+   * close they come to each other stay the same.
+   */
+  animalSize: 1,
+  /** how large the map draws mice, against their usual size here */
+  mouseSize: 1,
+  /** how large the map draws the food bowls and the water beside them */
+  bowlSize: 1,
+  /**
    * The age in ticks until which a kitten's eyes are blue: weaning, about 8 weeks
    * (notes/2026-12-31-cat-looks.md).
    */
@@ -944,6 +954,7 @@ const REACH = 3.4; // from the middle of a cat to the edge of its picture, in ha
 export function drawCat(g, cat, pixels) {
   const state = stateOf(cat, cat),
     size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1),
+    shown = catView.animalSize, // the whole picture is shrunk, so the outlines get thinner with the cat
     pose = !cat.sleep
       ? 'awake'
       : cat.pose === 'sprawl' || cat.pose === 'loaf'
@@ -952,13 +963,13 @@ export function drawCat(g, cat, pixels) {
     // in steps of 4%, too small to see, so that eating does not make a new picture
     thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25,
     collar = catView.collars ? TY[cat.t].col : null,
-    key = JSON.stringify([pose, size, thin, collar, pixels, state]);
+    key = JSON.stringify([pose, size, thin, collar, pixels * shown, state]);
   let picture = pictures.get(cat);
   if (picture?.key !== key) {
     const reach = size * REACH,
       canvas = document.createElement('canvas'),
       pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
-    canvas.width = canvas.height = Math.ceil(2 * reach * pixels);
+    canvas.width = canvas.height = Math.ceil(2 * reach * shown * pixels);
     pen.scale(canvas.width / (2 * reach), canvas.width / (2 * reach));
     pen.translate(reach, reach);
     drawFromAbove(pen, { pose, size, thin }, cat.coat, catLookOf(cat, cat.mc?.name), state, collar);
@@ -968,6 +979,7 @@ export function drawCat(g, cat, pixels) {
   const { canvas, reach } = picture;
   g.save();
   g.translate(cat.x, cat.y);
+  g.scale(shown, shown);
   if (cat.perchOn && !cat.moving) {
     g.fillStyle = 'rgba(0,0,0,.28)';
     g.beginPath();

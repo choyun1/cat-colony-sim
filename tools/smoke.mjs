@@ -26,7 +26,7 @@
 //    the panels, and the charts after every tick, and compares the full
 //    state hashes (tools/lib/fingerprint.js). They must be equal: drawing
 //    must never change the simulation.
-// 6. Dashboard sum, tick by tick: steps one map for 20 days with many
+// 6. Dashboard sum, tick by tick: steps one map for 20 to 60 days with many
 //    abandoned pets and immigrants, and after every tick that changes who
 //    is on the map checks the sum from step 4 again. Fails too if the run
 //    had no arrivals, litters, or cats picked up by a caretaker, because
@@ -49,6 +49,10 @@
 //    portraits share the name of their clipping outline; and the Collars
 //    switch changes the map with cats as figures and as dots, and hides the
 //    color key.
+// 12. Smaller bugs of 2026-12-31: a dog whose time is up lets the cat it was
+//    chasing go, a starving pregnant queen does not leave the area (starving
+//    toms do), play does not pull a mother away from defending her kittens,
+//    and a cat sent to sleep in the middle of a road sleeps beside it.
 //
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -211,7 +215,9 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     document.querySelector('#dashViews [data-days="0"]').click();
     const wrong = [], seen = { arrivals: 0, litters: 0, pickups: 0 };
     let before = '';
-    for (let t = 0; t < 20 * colony.DAY; t++) {
+    // 20 days, and up to 40 more until a caretaker has picked up a cat, which is rare
+    const pickups = () => (S().handTNR || 0) + (S().vetTrips || 0);
+    for (let t = 0; t < 20 * colony.DAY || (!pickups() && t < 60 * colony.DAY); t++) {
       colony.step();
       const now = [S().cats.map((cat) => cat.id), S().held.map((stay) => stay.c.id), S().arch.size].join('|');
       if (now === before) continue;
@@ -223,7 +229,7 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     }
     seen.arrivals = S().petsIn + S().arrived.reduce((a, b) => a + b, 0);
     seen.litters = S().litters || 0;
-    seen.pickups = (S().handTNR || 0) + (S().vetTrips || 0);
+    seen.pickups = pickups();
     return { wrong, seen };
   });
   console.error(`dashboard sum: ${JSON.stringify(seen)}, wrong after ${wrong.length} changes`);
@@ -427,6 +433,80 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   console.error(`looks: ${JSON.stringify(result)}`);
   for (const [name, value] of Object.entries(result))
     if (Object.values(typeof value === 'object' ? value : [value]).includes(false)) errors.push(`looks: ${name} is wrong: ${JSON.stringify(value)}`);
+  await testPage.close();
+}
+
+// 12: homebound dogs, pregnant queens, mothers on guard, and beds on roads
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony;
+    const seen = { dogs: 0, stillChasing: 0, pregnant: 0, pregnantLeft: 0, tomsLeft: 0, guards: 0, playing: 0, playedLater: 0, onRoad: 0, sleptOnRoad: 0, sleptBeside: 0 };
+    colony.pauseUi();
+    const start = (settings) => { Object.assign(colony.P, { land: 'Old city', seed: 1035, rix: 0, ...settings }); colony.reset(); };
+    const grown = (cat) => !cat.dead && !cat.nest && !cat.held && !cat.inTrap && !cat.hero && cat.age >= colony.adultAge;
+
+    // a dog in mid-chase whose time on the map runs out
+    start({});
+    for (let t = 0; t < 10 * colony.DAY && seen.dogs < 10; t++) {
+      colony.step();
+      const dog = colony.S.wild.find((animal) => animal.kind === 'dog' && !animal.timeUp), cat = colony.S.cats.find(grown);
+      if (!dog || !cat) continue;
+      dog.timeUp = true;
+      Object.assign(dog, { chase: cat, ct: 0, age: dog.life + 1, leave: null, x: cat.x + 60, y: cat.y });
+      colony.step();
+      seen.dogs++;
+      if (dog.chase) seen.stillChasing++;
+    }
+
+    // every bowl empty and every cat hungry for days: toms leave, pregnant queens stay
+    start({});
+    const queens = colony.S.cats.filter((cat) => grown(cat) && cat.fem), left = new Set();
+    seen.pregnant = queens.length;
+    for (let t = 0; t < 2 * colony.DAY; t++) {
+      for (const bowl of colony.S.stn) bowl.stock = 0;
+      for (const cat of colony.S.cats) if (grown(cat)) { cat.hungT = 2 * colony.DAY; cat.E = 10; cat.bc = 0.55; if (cat.fem) { cat.neut = false; cat.preg = 5000; } }
+      colony.step();
+      for (const cat of colony.S.cats) if (cat.leaving && !left.has(cat)) { left.add(cat); if (!cat.fem) seen.tomsLeft++; else if (cat.preg > 0) seen.pregnantLeft++; }
+    }
+
+    // a playful cat beside a mother on her way to drive off a threat, then beside one that is only wandering
+    start({ road: false, coyote: false, pred: false, raid: false });
+    const [mother, playmate, threat] = colony.S.cats.filter(grown);
+    for (const kind of ['defend', 'wander'])
+      for (let t = 0; t < 1500; t++) {
+        const S = colony.S, calm = { E: 95, bc: 1, sp: 0.05, sd: 0, pcool: 0, hyd: 1, gr: 0, sleep: false, leaving: false, dead: false, wound: 0, litter: null, nestPos: null };
+        Object.assign(mother, calm, { x: 500, y: 300, dec: 5, tgt: { k: kind, o: threat, x: 540, y: 300, kx: 500, ky: 300, t: 0 } });
+        Object.assign(playmate, calm, { x: 510, y: 300, dec: 0, tgt: null, age: colony.adultAge, funHunt: null, neut: true, court: null });
+        Object.assign(threat, { x: 560, y: 300, scared: 0, dead: false, sleep: false });
+        playmate.kn.clear();
+        playmate.fr.set(mother.id, 1);
+        S.cats.includes(mother) || S.cats.push(mother);
+        colony.step();
+        if (kind === 'defend') { seen.guards++; if (mother.tgt && mother.tgt.k === 'play') seen.playing++; }
+        else if (mother.tgt && mother.tgt.k === 'play') seen.playedLater++;
+      }
+
+    // sleepy cats whose bed is in the middle of a road
+    start({ road: true, traf: 0.01 });
+    const { W, H } = colony.map, spots = [];
+    for (let y = 60; y < H - 60; y += 20) for (let x = 60; x < W - 60; x += 20) if (colony.inRoad(x, y) && !colony.water(x, y)) spots.push([x, y]);
+    const sleepers = colony.S.cats.filter(grown).slice(0, 20);
+    sleepers.forEach((cat, i) => {
+      const [x, y] = spots[(i * 37) % spots.length];
+      Object.assign(cat, { x, y, E: 80, sp: 1, sd: 1, hyd: 1, sleep: false, gr: 0, neut: true, dec: 200, tgt: { k: 'bed', x, y, with: null, t0: colony.S.tick } });
+      seen.onRoad++;
+    });
+    const asleep = new Set();
+    for (let t = 0; t < 100; t++) {
+      colony.step();
+      for (const cat of sleepers) if (cat.sleep && !asleep.has(cat)) { asleep.add(cat); if (colony.inRoad(cat.x, cat.y)) seen.sleptOnRoad++; else seen.sleptBeside++; }
+    }
+    return seen;
+  });
+  console.error(`smaller bugs: ${JSON.stringify(result)}`);
+  if (!result.dogs || !result.pregnant || !result.tomsLeft || !result.playedLater || !result.sleptBeside) errors.push(`the check of the smaller bugs saw no case: ${JSON.stringify(result)}`);
+  if (result.stillChasing || result.pregnantLeft || result.playing || result.sleptOnRoad) errors.push(`a homebound dog, a pregnant queen, a mother on guard, or a sleeping cat did the wrong thing: ${JSON.stringify(result)}`);
   await testPage.close();
 }
 

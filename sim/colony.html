@@ -2052,7 +2052,7 @@ canvas.line-chart {
       <p>Besides its general tameness, each cat builds trust in the caretaker of its patch, a little every day it sees them at the bowls and more when it comes up close or takes a treat; it takes weeks. How far it can go depends on personality: a Hider learns to eat while the caretaker is about but never lets itself be touched, while a Mellow or Bold cat can end up being picked up. Trust shortens the distance a cat keeps from its caretaker, brings it in for hand-feeding, and makes it slightly less wary of other people too. A caretaker who can pick a cat up takes it to the vet when it's sick or hurt, has it neutered by hand when TNR is running, and now and then finds a friendly one a home. Being trapped, or handled for the vet or neutering, costs some trust that has to be rebuilt. Shy cats in busy places avoid water and bowls with people near them by day, and do more of their drinking at night, when it's quiet.</p>
     </details>
     <details><summary>Caretakers' lives</summary>
-      <p>Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
+      <p>Caretakers have lives of their own (switch it off with Caretaker life events). About one and a half times a year each one is away for a few days, on a trip or laid up sick. Before a trip a reliable caretaker usually asks a friend to feed the cats or leaves extra food out; a sudden illness rarely allows either, and then nobody fills the bowls. While a house stands empty after a caretaker leaves or dies, a neighbor who likes the cats may start putting some food out until someone new moves in. The friend and the neighbor go by the same number of cats, but put out a bit less than the caretaker did. Without anyone, a large colony hunts the local mice out within days and then starves; cats that go hungry for most of a day with empty bowls often give up and leave to look for food elsewhere. A queen that is pregnant or has kittens to raise stays. Over the years some move away (about 8% a year) and some stop for good through failing health or death, rarely before 60 and more often after 75. In two of three cases someone who already helped takes over the same day, and the bowls stay full. Otherwise the house stands empty until someone new moves in, after about six months on average. Either way the new caretaker has a personality of their own and has to get to know the cats.</p>
     </details>
     <details><summary>TNR program</summary>
       <p>TNR (trap, neuter, return) works with real traps. Each morning the program sets traps next to the feeding bowls and checks them in the evening; a hungry cat that sees one may walk in after the bait, cautious cats much less readily, and a cat that's been trapped once is trap-shy for life, which is why the last few cats are always the hardest to catch. A trapped cat is held overnight, then neutered, vaccinated, ear-tipped, and returned where it was caught. A mother still nursing kittens is let go unspayed so she can get back to them, and with Adopt out tame kittens on, young or tame kittens go to homes instead of back outside, as in many real programs. Steady sets the chosen number of traps a week; Campaign traps intensively (three traps per colony per day) until the target share of adults is neutered, then drops to light maintenance. The Adults neutered chart (Dashboard, People) shows how close the colony is to the target; one model suggests a colony shrinks only once roughly three quarters of its adults are neutered (later authors dispute it), because the intact remainder breeds faster when there's more food to go round.</p>
@@ -4839,7 +4839,7 @@ canvas.line-chart {
   var threatRange = (cat, night2) => Math.max(sightRange(cat, night2) * 0.6, hearingRange(cat)) * (0.5 + cat.tr.cau) * (hasPlotArmor(cat) ? 1.4 : 1) * (1 - 0.3 * tiredness(cat));
   var napLen = () => Math.round(rnd(0.04, 0.09) * DAY);
   function napTry(cat) {
-    if ((safeSpot(cat) || cat.perchOn || !night() && underCover(cat)) && roomAt(cat, cat.x, cat.y)) {
+    if (!inRoad(cat.x, cat.y) && (safeSpot(cat) || cat.perchOn || !night() && underCover(cat)) && roomAt(cat, cat.x, cat.y)) {
       cat.sleep = true;
       cat.napT = S.tick + napLen();
       cat.pose = poseFor(cat, false);
@@ -8471,6 +8471,7 @@ canvas.line-chart {
   }
   var NURSE_ENERGY = 30;
   var STRESSED_FULL = 50;
+  var NOT_FREE_TO_PLAY = ["play", "prey", "stn", "defend", "fetch", "den"];
   function choose(cat, night2) {
     if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= 0.3 && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
       return;
@@ -8690,7 +8691,7 @@ canvas.line-chart {
     if (cat.E > 40 && cat.bc > 0.85 && cat.sp < 0.92 && wetness < 0.2 && huntMood < 1.3 && cat.pcool <= 0 && SR() < 0.15 * cat.tr.play * playAge(cat) * (1 - stress) * TICK_SCALE) {
       let best2 = null, bestLiking = -1;
       near(catGrid, cat.x, cat.y, 110, (o) => {
-        if (o === cat || o.sleep || wantsToHide(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.tgt && (o.tgt.k === "play" || o.tgt.k === "prey" || o.tgt.k === "stn"))
+        if (o === cat || o.sleep || wantsToHide(o) || o.E < 50 || o.pcool > 0 || o.sp > 0.8 || o.inTrap || o.tgt && NOT_FREE_TO_PLAY.includes(o.tgt.k))
           return;
         const liking = friend(cat, o) + (o.mom === cat || cat.mom === o || o.mom && o.mom === cat.mom ? 0.5 : 0) + (o.age < ADULT * 2 && cat.age < ADULT * 2 ? 0.3 : 0) + 0.3 * o.tr.play;
         if (liking > 0.25 && liking > bestLiking && !crossesRoad(cat.x, cat.y, o.x, o.y) && !crossesWater(cat.x, cat.y, o.x, o.y)) {
@@ -9560,6 +9561,7 @@ canvas.line-chart {
         goalX = animal.hx;
         goalY = animal.hy;
         speed = species.sp * 1.3;
+        animal.chase = null;
         if (Math.hypot(animal.x - animal.hx, animal.y - animal.hy) < 14) {
           animal.gone = 1;
           if (raider && animal.full >= species.need * 0.6) S.wweek[animal.ti].fed++;
@@ -10636,6 +10638,11 @@ canvas.line-chart {
               person.wx = person.x;
               person.wy = person.y;
             }
+          } else if (person.av) {
+            person.wx = person.x;
+            person.wy = person.y;
+            person.av = 0;
+            person.avH = null;
           }
         } else {
           let weightTotal = 0;
@@ -10911,6 +10918,7 @@ canvas.line-chart {
       return true;
     }
   }
+  var staysForKittens = (c) => c.fem && (c.preg > 0 || S.cats.some((kitten) => kitten.mom === c && kitten.age < WEAN_A));
   function moveOrLeaveWhenHungry(c) {
     c.hungT = c.E < 15 ? (c.hungT || 0) + 1 : Math.max(0, (c.hungT || 0) - 2);
     if (c.pushedOut && (S.tick + c.id) % 60 === 0) {
@@ -10942,7 +10950,7 @@ canvas.line-chart {
             "pushed",
             "Kept getting chased off by " + catName(bully) + " and the others and moved to the edge of the colony"
           );
-        } else if (P.gens && c.age < 2 * ADULT && !c.neut && (!c.fem && SR() < (city ? 0.2 : 0.6) || c.fem && c.bc < 0.85 && SR() < 0.25)) {
+        } else if (P.gens && c.age < 2 * ADULT && !c.neut && !staysForKittens(c) && (!c.fem && SR() < (city ? 0.2 : 0.6) || c.fem && c.bc < 0.85 && SR() < 0.25)) {
           const edgeDists = [c.x, W - c.x, c.y, H - c.y], edge = edgeDists.indexOf(Math.min(...edgeDists));
           c.leaving = true;
           c.emi = 1;
@@ -10986,7 +10994,7 @@ canvas.line-chart {
         }
       }
     }
-    if (P.gens && c.hungT > 0.8 * DAY && c.age >= ADULT && !c.hero && !c.leaving && !(c.fem && S.cats.some((kitten) => kitten.mom === c && kitten.age < WEAN_A)) && SR() < 0.5 / DAY * (c.neut ? 0.5 : 1) * (c.age < 2 * ADULT ? 1.3 : 0.8) && !S.act.some((bowl) => bowl.ti === tileOf(c.hx, c.hy) && bowl.stock > 100 && c.kn.has(bowl))) {
+    if (P.gens && c.hungT > 0.8 * DAY && c.age >= ADULT && !c.hero && !c.leaving && !staysForKittens(c) && SR() < 0.5 / DAY * (c.neut ? 0.5 : 1) * (c.age < 2 * ADULT ? 1.3 : 0.8) && !S.act.some((bowl) => bowl.ti === tileOf(c.hx, c.hy) && bowl.stock > 100 && c.kn.has(bowl))) {
       const edgeDists = [c.x, W - c.x, c.y, H - c.y], edge = edgeDists.indexOf(Math.min(...edgeDists));
       c.leaving = true;
       c.emi = 1;
@@ -10996,7 +11004,7 @@ canvas.line-chart {
       c.dec = 0;
       S.famLeft = (S.famLeft || 0) + 1;
       logEvent(c, "disperse", "Went hungry too long with empty bowls and left to look for food");
-    } else if (P.gens && c.bc < 0.6 && c.age >= ADULT && !c.hero && !c.leaving && !c.neut && !(c.fem && S.cats.some((kitten) => kitten.mom === c && kitten.age < WEAN_A)) && SR() < 0.12 / DAY * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)) {
+    } else if (P.gens && c.bc < 0.6 && c.age >= ADULT && !c.hero && !c.leaving && !c.neut && !staysForKittens(c) && SR() < 0.12 / DAY * (c.age < 2 * ADULT ? 1.6 : 0.4) * (c.fem ? 0.5 : 1.5)) {
       const edgeDists = [c.x, W - c.x, c.y, H - c.y], edge = edgeDists.indexOf(Math.min(...edgeDists));
       c.leaving = true;
       c.emi = 1;
@@ -11285,7 +11293,12 @@ canvas.line-chart {
       c.dec = 0;
       S.spotsFull = (S.spotsFull || 0) + 1;
     }
-    if (c.tgt && c.tgt.k === "bed" && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < (c.tgt.room ? 2 : 6) && !(P.gens && !c.neut && c.E > 85 && c.age > ADULT && c.cool <= 0 && !(c.sd > 0.3))) {
+    if (c.tgt && c.tgt.k === "bed" && inRoad(c.x, c.y)) {
+      const dist = Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y);
+      if (dist < 1.5 || dist < 6 && inRoad(c.tgt.x, c.tgt.y))
+        [c.tgt.x, c.tgt.y] = nearestDry(c.x, c.y);
+    }
+    if (c.tgt && c.tgt.k === "bed" && !inRoad(c.x, c.y) && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) < (c.tgt.room ? 2 : 6) && !(P.gens && !c.neut && c.E > 85 && c.age > ADULT && c.cool <= 0 && !(c.sd > 0.3))) {
       c.sleep = true;
       c.napT = c.tgt.nap ? S.tick + napLen() : 0;
       if (c.tgt.nap) S.catnaps = (S.catnaps || 0) + 1;
@@ -11454,7 +11467,7 @@ canvas.line-chart {
         c.lastNurse = S.tick;
         c.tgt = null;
         c.dec = 0;
-        if (c.sp > 0.6 && c.E > 40) {
+        if (c.sp > 0.6 && c.E > 40 && !inRoad(c.x, c.y)) {
           c.sleep = true;
           c.pose = "curl";
           c.naps = (c.naps || 0) + 1;
@@ -14078,6 +14091,16 @@ canvas.line-chart {
     /** whether the map shows open wounds */
     wounds: true,
     /**
+     * How large the map draws cats, other animals except mice, and the saucers and
+     * puddles they drink from, against their usual size here. Where animals go and how
+     * close they come to each other stay the same.
+     */
+    animalSize: 1,
+    /** how large the map draws mice, against their usual size here */
+    mouseSize: 1,
+    /** how large the map draws the food bowls and the water beside them */
+    bowlSize: 1,
+    /**
      * The age in ticks until which a kitten's eyes are blue: weaning, about 8 weeks
      * (notes/2026-12-31-cat-looks.md).
      */
@@ -14103,11 +14126,11 @@ canvas.line-chart {
   var pictures = /* @__PURE__ */ new WeakMap();
   var REACH = 3.4;
   function drawCat(g, cat, pixels) {
-    const state = stateOf(cat, cat), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, key = JSON.stringify([pose, size, thin, collar, pixels, state]);
+    const state = stateOf(cat, cat), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, key = JSON.stringify([pose, size, thin, collar, pixels * shown, state]);
     let picture = pictures.get(cat);
     if (picture?.key !== key) {
       const reach2 = size * REACH, canvas2 = document.createElement("canvas"), pen = canvas2.getContext("2d");
-      canvas2.width = canvas2.height = Math.ceil(2 * reach2 * pixels);
+      canvas2.width = canvas2.height = Math.ceil(2 * reach2 * shown * pixels);
       pen.scale(canvas2.width / (2 * reach2), canvas2.width / (2 * reach2));
       pen.translate(reach2, reach2);
       drawFromAbove(pen, { pose, size, thin }, cat.coat, catLookOf(cat, cat.mc?.name), state, collar);
@@ -14117,6 +14140,7 @@ canvas.line-chart {
     const { canvas, reach } = picture;
     g.save();
     g.translate(cat.x, cat.y);
+    g.scale(shown, shown);
     if (cat.perchOn && !cat.moving) {
       g.fillStyle = "rgba(0,0,0,.28)";
       g.beginPath();
@@ -14406,6 +14430,12 @@ canvas.line-chart {
     dog: { body: 90 },
     coyote: { body: 90 }
   };
+  function shrinkAround(g, x, y, size) {
+    g.save();
+    g.translate(x, y);
+    g.scale(size, size);
+    g.translate(-x, -y);
+  }
   function drawLegs(g, col, width, legs) {
     g.strokeStyle = col;
     g.lineWidth = width;
@@ -14420,7 +14450,7 @@ canvas.line-chart {
     g.lineCap = "butt";
   }
   function drawDog(g, a) {
-    const z = VISITOR_SIZE.dog.body * PX_PER_CM / 31, coat = WILD.dog.col, dark = "#6b4230", line = "#1a1612";
+    const z = VISITOR_SIZE.dog.body * PX_PER_CM * catView.animalSize / 31, coat = WILD.dog.col, dark = "#6b4230", line = "#1a1612";
     g.save();
     g.translate(a.x, a.y);
     g.rotate((a.h || 0) + Math.PI / 2);
@@ -14506,7 +14536,7 @@ canvas.line-chart {
     g.restore();
   }
   function drawCoyote(g, k) {
-    const z = VISITOR_SIZE.coyote.body * PX_PER_CM / 32, coat = "#a08a6c", line = "#2a2016";
+    const z = VISITOR_SIZE.coyote.body * PX_PER_CM * catView.animalSize / 32, coat = "#a08a6c", line = "#2a2016";
     g.save();
     g.translate(k.x, k.y);
     g.rotate((k.h || 0) + Math.PI / 2);
@@ -14608,6 +14638,7 @@ canvas.line-chart {
     for (const s of S.stn) {
       const inUse = s.q < bowlsInUse(s.ti);
       g.globalAlpha = inUse ? 1 : 0.25;
+      shrinkAround(g, s.x, s.y, catView.bowlSize);
       g.fillStyle = "#3d7cc9";
       g.beginPath();
       g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
@@ -14623,22 +14654,27 @@ canvas.line-chart {
         g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
         g.fill();
       }
+      g.restore();
     }
     g.globalAlpha = 1;
     if (P.heat && !zoomedOut) {
       for (const s of S.stn)
         if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
+          shrinkAround(g, s.x, s.y, catView.bowlSize);
           g.fillStyle = "#8fd3ff";
           g.beginPath();
           g.arc(s.x + 24, s.y + 8, 2 + 5 * s.water, 0, 7);
           g.fill();
+          g.restore();
         }
       for (const d of S.drips || []) {
         g.fillStyle = d.water > 0.1 ? "#6ec1f0" : "#8a8174";
         g.strokeStyle = "rgba(0,0,0,.35)";
         g.lineWidth = 1;
         g.beginPath();
+        shrinkAround(g, d.x, d.y, catView.animalSize);
         d.kind === "trough" ? g.rect(d.x - 9, d.y - 4, 18, 8) : g.arc(d.x, d.y, 5, 0, 7);
+        g.restore();
         g.fill();
         g.stroke();
       }
@@ -14694,6 +14730,7 @@ canvas.line-chart {
         const isMouse = !p.bird && !p.rat && !p.rabbit;
         if (p.gone || p.rat && p.hid || isMouse && mouseOutOfSight(p)) continue;
         g.globalAlpha = isMouse ? mouseOpacity(p) : smallOpacity(p);
+        shrinkAround(g, p.x, p.y, isMouse ? catView.mouseSize : catView.animalSize);
         if (p.rat) {
           const z = p.big ? 1.5 : 1.1, cx2 = Math.cos(p.h), sx2 = Math.sin(p.h);
           g.fillStyle = p.run ? "#7d6a5c" : "#5b4a3f";
@@ -14711,6 +14748,7 @@ canvas.line-chart {
           );
           g.stroke();
           g.strokeStyle = "#5c5148";
+          g.restore();
           continue;
         }
         if (p.rabbit) {
@@ -14743,6 +14781,7 @@ canvas.line-chart {
           g.arc(-6, 0, 1.8, 0, 7);
           g.fill();
           g.restore();
+          g.restore();
           continue;
         }
         if (p.bird) {
@@ -14758,6 +14797,7 @@ canvas.line-chart {
           g.arc(4, 0, 2.4, 0, 7);
           g.fill();
           g.restore();
+          g.restore();
           continue;
         }
         const cx = Math.cos(p.h), sx = Math.sin(p.h);
@@ -14769,6 +14809,7 @@ canvas.line-chart {
         g.moveTo(p.x - cx * 4, p.y - sx * 4);
         g.quadraticCurveTo(p.x - cx * 7 + sx * 2, p.y - sx * 7 - cx * 2, p.x - cx * 9, p.y - sx * 9);
         g.stroke();
+        g.restore();
       }
       g.globalAlpha = 1;
     }
@@ -14792,7 +14833,9 @@ canvas.line-chart {
       for (const b of S.left) {
         g.fillStyle = b.prey === "bird" ? "#7a7466" : "#5b4a3c";
         g.beginPath();
+        shrinkAround(g, b.x, b.y, catView.animalSize);
         g.ellipse(b.x, b.y, b.prey === "rabbit" ? 5 : b.prey === "rat" ? 3.2 : 2.4, 1.5, 0.4, 0, 7);
+        g.restore();
         g.fill();
       }
     if (!zoomedOut && S.bodies)
@@ -14800,6 +14843,7 @@ canvas.line-chart {
         const foodLeft = clamp(b.food / (b.kit ? 6 : 22), 0.25, 1), z = b.kit ? 0.6 : 1;
         g.save();
         g.translate(b.x, b.y);
+        g.scale(catView.animalSize, catView.animalSize);
         g.globalAlpha = 0.55 + 0.35 * foodLeft;
         g.fillStyle = b.col;
         g.strokeStyle = "rgba(20,17,14,.8)";
@@ -14829,6 +14873,7 @@ canvas.line-chart {
       for (const c of S.cats)
         if (c.nestPos && !c.dead && litterOf(c).some((k) => k.nest)) {
           const [x, y] = c.nestPos;
+          shrinkAround(g, x, y, catView.animalSize);
           g.fillStyle = "rgba(196,168,110,.55)";
           g.beginPath();
           g.arc(x, y, 13, 0, 7);
@@ -14836,6 +14881,7 @@ canvas.line-chart {
           g.strokeStyle = "rgba(120,95,55,.7)";
           g.lineWidth = 2;
           g.stroke();
+          g.restore();
         }
     }
     if (!zoomedOut) {
@@ -14845,6 +14891,7 @@ canvas.line-chart {
           g.save();
           g.translate(c.tgt.x, c.tgt.y);
           g.rotate(c.id + S.tick * 0.03);
+          g.scale(catView.animalSize, catView.animalSize);
           g.fillStyle = leafColor;
           g.strokeStyle = "rgba(0,0,0,.4)";
           g.lineWidth = 0.8;
@@ -14876,6 +14923,7 @@ canvas.line-chart {
       for (const c of S.cats) {
         g.globalAlpha = catOpacity(c);
         const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8, hx = c.x + Math.cos(c.head) * s * 1.25, hy = c.y + Math.sin(c.head) * s * 1.25;
+        shrinkAround(g, c.x, c.y, catView.animalSize);
         if (c.gr > 0 && !c.sleep) {
           const a = c.head + Math.sin(S.tick * 0.6 + c.id) * 0.9;
           g.strokeStyle = "rgba(255,255,255,.85)";
@@ -14904,14 +14952,16 @@ canvas.line-chart {
           );
           g.fill();
         }
+        g.restore();
         if (c.estrus > 0) {
           g.fillStyle = "#ff7aa8";
           g.font = "bold 11px system-ui";
           g.textAlign = "center";
-          g.fillText("♥", c.x, c.y - s - 6);
+          g.fillText("♥", c.x, c.y - s * catView.animalSize - 6);
           g.textAlign = "left";
         }
         if (c.carryK) {
+          shrinkAround(g, c.x, c.y, catView.animalSize);
           g.fillStyle = "#8a6a4e";
           g.strokeStyle = "#2a1d14";
           g.lineWidth = 0.8;
@@ -14919,6 +14969,7 @@ canvas.line-chart {
           g.ellipse(hx, hy, 3.6, 2.2, c.head, 0, 7);
           g.fill();
           g.stroke();
+          g.restore();
         }
       }
       g.globalAlpha = 1;
@@ -15160,7 +15211,7 @@ canvas.line-chart {
           drawDog(g, a);
           continue;
         }
-        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, z = size.body * PX_PER_CM / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * PX_PER_CM / z, outline2 = 1.1 / z;
+        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, pxPerCm = PX_PER_CM * catView.animalSize, z = size.body * pxPerCm / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * pxPerCm / z, outline2 = 1.1 * catView.animalSize / z;
         g.save();
         g.translate(a.x, a.y);
         g.rotate((a.h || 0) + Math.PI / 2);
