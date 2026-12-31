@@ -438,7 +438,8 @@ corrections. Scripts: `results/design-note-reviews-2026-12-30/refactor-and-pages
    and 30 to 31, and every hash was the same.
 3. **The tests differ from the plan.** Traces are taken every 5 days, not every day, and there is no
    final snapshot. The planned fuzz check that cats add up was never written, and a death counted
-   twice was found only on 2026-12-30.
+   twice was found only on 2026-12-30. What came of it (2026-12-31): the check is written (#155,
+   `notes/2026-12-31-cat-count-and-batch-version.md`).
 4. **"Completes the citation audit" goes too far.** Every area was reviewed, but some constants were
    grouped with "see code" or not listed, such as the 8 days over which past contests fade.
 5. **The simulation touched the page in more places than one.** `reset()` resized the canvas,

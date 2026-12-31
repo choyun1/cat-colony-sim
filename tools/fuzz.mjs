@@ -15,7 +15,7 @@
 // The picks come from a generator seeded by the fuzz seed, so a failing
 // run can be repeated exactly; each run prints its settings.
 //
-// Checks, after every simulated day, on every living cat:
+// Checks, after every simulated day, on every living cat unless said otherwise:
 //   non-finite     any number in the state S that is NaN or infinite
 //                  (anywhere in S, not only on cats);
 //   off-map        position outside the map;
@@ -39,6 +39,14 @@
 //                  in the same bed at each check (17 of 20 flags on fuzz
 //                  seed 1; NOTES.md, 2026-12-20). Well-fed cats that doze
 //                  for days by a full bowl are not flagged.
+//   cats-do-not-add-up  living cats, on the map or away at the vet or for
+//                  neutering, are not the cats at the start plus those
+//                  born, arrived, and abandoned here, minus every death and
+//                  exit in the tallies by cause (S.adD and S.kD). A death
+//                  counted twice or not at all, or a cat that appears or
+//                  vanishes without a record, is flagged on the day it
+//                  happens. Later days are flagged only if the gap changes.
+//                  Two opposite errors on one day cancel out and are missed.
 //   adopter-after-dark  an adopter on the map at night, checked every tick;
 //                  they should be back at the road before nightfall.
 // Uncaught page errors are reported too.
@@ -132,6 +140,21 @@ for (let run = 0; run < runs; run++) {
       return null;
     };
     const lateAdopters = new Set(); // flagged once each
+    const total = (counts) => Object.values(counts).reduce((sum, count) => sum + count, 0);
+    const catsAtStart = colony.S.cats.length;
+    let lastGap = 0; // cats found minus cats expected, at the last daily check
+    const checkCatCount = () => {
+      const { cats, held, births, arrived, petsIn, adD, kD } = colony.S;
+      const onMap = new Set(cats.filter((cat) => !cat.dead));
+      // A cat stays on the map until the tick after it is taken away, so it can be in both lists.
+      const away = held.filter((stay) => !stay.c.dead && !onMap.has(stay.c)).length;
+      const joined = births + total(arrived) + petsIn;
+      const gone = total(adD) + total(kD);
+      const gap = onMap.size + away - (catsAtStart + joined - gone);
+      if (gap !== lastGap)
+        flag('cats-do-not-add-up', `${catsAtStart} at the start + ${joined} joined - ${gone} died or left = ${catsAtStart + joined - gone} cats, but there are ${onMap.size + away} (${onMap.size} on the map, ${away} away)`);
+      lastGap = gap;
+    };
     const lastSeen = new Map(); // cat id -> {wet}
     // cat id -> {x, y, since, flagged}: where a thin cat's current stay began, and the tick it began
     const stays = new Map();
@@ -159,6 +182,7 @@ for (let run = 0; run < runs; run++) {
         if (t % 10 === 0) for (const cat of colony.S.cats) if (!cat.dead) checkStay(cat);
       }
       const S = colony.S, { W, H } = colony.map;
+      checkCatCount();
       const bad = nonFinite(S);
       if (bad) flag('non-finite', bad);
       const ids = new Set();
