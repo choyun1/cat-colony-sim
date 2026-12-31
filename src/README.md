@@ -134,7 +134,7 @@ the page from top to bottom (the list is at the top of the file).
 | `sim/archive.js` | The archive of every cat that has lived, and bodies left behind. |
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`), and trees. |
-| `ui/buildings.js` | Drawing, part 2: buildings with front walls and sloped roofs, the shadows that move with the time of day, lit windows, and cats lying on roofs. |
+| `ui/buildings.js` | Drawing, part 2: buildings with front walls and sloped roofs, the shadows that move with the time of day, lit windows, cats lying on roofs, and the bowls of food and water. |
 | `ui/paint.js` | Drawing, part 3: painting the ground, streams, roads, and buildings into the background; fading from one picture of the land to the next; resizing. |
 | `ui/cat-looks.js` | Drawing, part 4: how each cat looks: its portrait for the panels, and the same cat from above for the map. A page that reuses these files can change how a look is chosen, and what shows, through `catView`. |
 | `ui/draw.js` | Drawing, part 5: markers, overlays, speech bubbles, fight clouds, and draw(). |

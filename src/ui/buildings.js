@@ -1,5 +1,5 @@
 //# Drawing, part 2: buildings with height. Front walls, sloped roofs, the
-//# shadows of buildings, trees, fences, and walls, and lit windows.
+//# shadows of buildings, trees, fences, and walls, lit windows, and bowls.
 //#
 //# A module; see src/README.md. Lines starting with "//#" are file
 //# notes and are left out of the built page.
@@ -565,10 +565,12 @@ function makeShadows(share) {
     shadowPath.addPath(path, new DOMMatrix([1, 0, 0, 1, originX, originY]));
   });
 }
-// Draws the shadows on the ground, under everything that moves. They are
-// weaker in rain and gone in the dark.
+// how dark shadows are now: weaker in rain and gone in the dark
+const shadowStrength = () =>
+  SHADOW_STRENGTH * (1 - darknessNow()) * (1 - 0.7 * Math.min(1, S.wet || 0));
+// Draws the shadows on the ground, under everything that moves.
 export function drawShadows(g) {
-  const strength = SHADOW_STRENGTH * (1 - darknessNow()) * (1 - 0.7 * Math.min(1, S.wet || 0));
+  const strength = shadowStrength();
   if (strength < 0.01) return;
   if (shadowMap !== LY) {
     makeGround();
@@ -585,6 +587,72 @@ export function drawShadows(g) {
   g.fillStyle = `rgba(10,16,32,${strength})`;
   g.fill(shadowPath);
   g.restore();
+}
+
+// ---------- bowls ----------
+// A feeding bowl seen like the buildings, from above and a little from the
+// front: a round rim, the outside of the bowl below it, and food that heaps up
+// above the rim when the bowl is full. It covers the same 42 by 26 px as a flat
+// bowl would. fullness: 0 to 1, or null for a bowl that is not in use.
+const RIM_Y = -3, // the middle of the rim, up from the middle of the bowl
+  BOWL_HEIGHT = 9;
+const fillOval = (g, x, y, halfWidth, halfHeight, color) => {
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(x, y, halfWidth, halfHeight, 0, 0, 7);
+  g.fill();
+};
+// the shadow of a round dish of this height, drawn from where it stands
+function drawDishShadow(g, x, y, halfWidth, halfHeight, height) {
+  const strength = shadowStrength();
+  if (strength < 0.01) return;
+  const [dx, dy] = shadowOf(height, sunShare());
+  fillOval(g, x + dx, y + dy, halfWidth, halfHeight, `rgba(10,16,32,${strength})`);
+}
+export function drawBowl(g, x, y, fullness) {
+  const oval = (dx, dy, halfWidth, halfHeight, color) =>
+    fillOval(g, x + dx, y + dy, halfWidth, halfHeight, color);
+  drawDishShadow(g, x, y + 5, 19, 9, BOWL_HEIGHT);
+  // the outside, narrower at the foot
+  const side = g.createLinearGradient(x - 21, 0, x + 21, 0);
+  side.addColorStop(0, '#2a5c9c');
+  side.addColorStop(0.35, '#4585d2');
+  side.addColorStop(1, '#234e86');
+  g.fillStyle = side;
+  g.beginPath();
+  g.moveTo(x - 21, y + RIM_Y);
+  g.quadraticCurveTo(x - 19, y + 8, x - 14, y + 9.5);
+  g.quadraticCurveTo(x, y + 16, x + 14, y + 9.5);
+  g.quadraticCurveTo(x + 19, y + 8, x + 21, y + RIM_Y);
+  g.closePath();
+  g.fill();
+  oval(0, RIM_Y, 21, 10.5, '#6ba3e6'); // the rim
+  oval(0, RIM_Y + 0.4, 17.5, 8, '#173a63'); // the far inside, in shade
+  oval(0, RIM_Y + 2.2, 15.5, 6, '#2b5f9e'); // the bottom
+  if (!fullness) return;
+  // Food covers more of the bowl and lies higher the more there is of it.
+  const width = 6 + 10.5 * fullness,
+    middle = RIM_Y + 2.4 * (1 - fullness);
+  oval(0, middle, width, width * 0.43, '#8f5f30');
+  oval(0, middle - 3.2 * fullness, width * 0.82, width * 0.34, '#b9824a');
+  oval(-width * 0.2, middle - 4 * fullness, width * 0.42, width * 0.15, '#d3a065');
+}
+
+// The dish of water beside a bowl, 14 px across. fullness: 0 to 1.
+export function drawWaterDish(g, x, y, fullness) {
+  drawDishShadow(g, x, y + 2, 6.5, 3.5, 4);
+  fillOval(g, x, y + 2, 5.5, 3.4, '#8f9ba3'); // the outside
+  g.fillStyle = '#8f9ba3';
+  g.beginPath();
+  g.moveTo(x - 7, y - 1);
+  g.lineTo(x - 5.5, y + 2);
+  g.lineTo(x + 5.5, y + 2);
+  g.lineTo(x + 7, y - 1);
+  g.fill();
+  fillOval(g, x, y - 1, 7, 4, '#dfe6ea'); // the rim
+  fillOval(g, x, y - 0.8, 5.6, 2.9, '#6f7d86');
+  const share = 0.4 + 0.6 * fullness;
+  fillOval(g, x, y - 0.6, 5.6 * share, 2.7 * share, '#8fd3ff');
 }
 
 // ---------- lit windows ----------

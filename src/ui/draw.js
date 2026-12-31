@@ -37,7 +37,14 @@ import {
 } from '../sim/overlays-and-records.js';
 import { map, mapContext, bg, scale, dpr } from './looks.js';
 import { drawBg } from './paint.js';
-import { darknessNow, drawShadows, drawWindowLight, roofLift } from './buildings.js';
+import {
+  darknessNow,
+  drawBowl,
+  drawShadows,
+  drawWaterDish,
+  drawWindowLight,
+  roofLift,
+} from './buildings.js';
 import { catView, drawCat } from './cat-looks.js';
 
 // plain dots of one color for a list of things, as on a zoomed-out map
@@ -644,34 +651,17 @@ function drawMap() {
     const inUse = s.q < bowlsInUse(s.ti);
     g.globalAlpha = inUse ? 1 : 0.25;
     shrinkAround(g, s.x, s.y, catView.bowlSize);
-    g.fillStyle = '#3d7cc9';
-    g.beginPath();
-    g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
-    g.fill();
-    g.fillStyle = '#204a7c';
-    g.beginPath();
-    g.ellipse(s.x, s.y, 15, 9, 0, 0, 7);
-    g.fill();
-    if (inUse) {
-      g.fillStyle = '#b9824a';
-      const fullness = Math.min(1, s.stock / (P.care ? 500 : 70));
-      g.beginPath();
-      g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
-      g.fill();
-    }
+    drawBowl(g, s.x, s.y, inUse ? Math.min(1, s.stock / (P.care ? 500 : 70)) : null);
     g.restore();
   }
   g.globalAlpha = 1;
-  // water: a puddle beside each bowl with water in it, and the drips,
+  // water: a dish beside each bowl with water in it, and the drips,
   // saucers, and troughs cats drink from
   if (P.heat && !zoomedOut) {
     for (const s of S.stn)
       if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
         shrinkAround(g, s.x, s.y, catView.bowlSize);
-        g.fillStyle = '#8fd3ff';
-        g.beginPath();
-        g.arc(s.x + 24, s.y + 8, 2 + 5 * s.water, 0, 7);
-        g.fill();
+        drawWaterDish(g, s.x + 24, s.y + 8, Math.min(1, s.water));
         g.restore();
       }
     for (const d of S.drips || []) {

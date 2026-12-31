@@ -13161,8 +13161,9 @@ canvas.line-chart {
       shadowPath.addPath(path, new DOMMatrix([1, 0, 0, 1, originX, originY]));
     });
   }
+  var shadowStrength = () => SHADOW_STRENGTH * (1 - darknessNow()) * (1 - 0.7 * Math.min(1, S.wet || 0));
   function drawShadows(g) {
-    const strength = SHADOW_STRENGTH * (1 - darknessNow()) * (1 - 0.7 * Math.min(1, S.wet || 0));
+    const strength = shadowStrength();
     if (strength < 0.01) return;
     if (shadowMap !== LY) {
       makeGround();
@@ -13178,6 +13179,59 @@ canvas.line-chart {
     g.fillStyle = `rgba(10,16,32,${strength})`;
     g.fill(shadowPath);
     g.restore();
+  }
+  var RIM_Y = -3;
+  var BOWL_HEIGHT = 9;
+  var fillOval = (g, x, y, halfWidth, halfHeight, color) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(x, y, halfWidth, halfHeight, 0, 0, 7);
+    g.fill();
+  };
+  function drawDishShadow(g, x, y, halfWidth, halfHeight, height) {
+    const strength = shadowStrength();
+    if (strength < 0.01) return;
+    const [dx, dy] = shadowOf(height, sunShare());
+    fillOval(g, x + dx, y + dy, halfWidth, halfHeight, `rgba(10,16,32,${strength})`);
+  }
+  function drawBowl(g, x, y, fullness) {
+    const oval = (dx, dy, halfWidth, halfHeight, color) => fillOval(g, x + dx, y + dy, halfWidth, halfHeight, color);
+    drawDishShadow(g, x, y + 5, 19, 9, BOWL_HEIGHT);
+    const side = g.createLinearGradient(x - 21, 0, x + 21, 0);
+    side.addColorStop(0, "#2a5c9c");
+    side.addColorStop(0.35, "#4585d2");
+    side.addColorStop(1, "#234e86");
+    g.fillStyle = side;
+    g.beginPath();
+    g.moveTo(x - 21, y + RIM_Y);
+    g.quadraticCurveTo(x - 19, y + 8, x - 14, y + 9.5);
+    g.quadraticCurveTo(x, y + 16, x + 14, y + 9.5);
+    g.quadraticCurveTo(x + 19, y + 8, x + 21, y + RIM_Y);
+    g.closePath();
+    g.fill();
+    oval(0, RIM_Y, 21, 10.5, "#6ba3e6");
+    oval(0, RIM_Y + 0.4, 17.5, 8, "#173a63");
+    oval(0, RIM_Y + 2.2, 15.5, 6, "#2b5f9e");
+    if (!fullness) return;
+    const width = 6 + 10.5 * fullness, middle = RIM_Y + 2.4 * (1 - fullness);
+    oval(0, middle, width, width * 0.43, "#8f5f30");
+    oval(0, middle - 3.2 * fullness, width * 0.82, width * 0.34, "#b9824a");
+    oval(-width * 0.2, middle - 4 * fullness, width * 0.42, width * 0.15, "#d3a065");
+  }
+  function drawWaterDish(g, x, y, fullness) {
+    drawDishShadow(g, x, y + 2, 6.5, 3.5, 4);
+    fillOval(g, x, y + 2, 5.5, 3.4, "#8f9ba3");
+    g.fillStyle = "#8f9ba3";
+    g.beginPath();
+    g.moveTo(x - 7, y - 1);
+    g.lineTo(x - 5.5, y + 2);
+    g.lineTo(x + 5.5, y + 2);
+    g.lineTo(x + 7, y - 1);
+    g.fill();
+    fillOval(g, x, y - 1, 7, 4, "#dfe6ea");
+    fillOval(g, x, y - 0.8, 5.6, 2.9, "#6f7d86");
+    const share = 0.4 + 0.6 * fullness;
+    fillOval(g, x, y - 0.6, 5.6 * share, 2.7 * share, "#8fd3ff");
   }
   var isLit = (b, i) => b.look.alwaysLit || Math.abs(Math.sin(b.x * 12.9898 + b.y * 78.233 + i * 37.7) * 43758.5) % 1 < 0.7;
   var GLOW = 30;
@@ -15146,21 +15200,7 @@ canvas.line-chart {
       const inUse = s.q < bowlsInUse(s.ti);
       g.globalAlpha = inUse ? 1 : 0.25;
       shrinkAround(g, s.x, s.y, catView.bowlSize);
-      g.fillStyle = "#3d7cc9";
-      g.beginPath();
-      g.ellipse(s.x, s.y, 21, 13, 0, 0, 7);
-      g.fill();
-      g.fillStyle = "#204a7c";
-      g.beginPath();
-      g.ellipse(s.x, s.y, 15, 9, 0, 0, 7);
-      g.fill();
-      if (inUse) {
-        g.fillStyle = "#b9824a";
-        const fullness = Math.min(1, s.stock / (P.care ? 500 : 70));
-        g.beginPath();
-        g.ellipse(s.x, s.y, 15 * fullness, 9 * fullness, 0, 0, 7);
-        g.fill();
-      }
+      drawBowl(g, s.x, s.y, inUse ? Math.min(1, s.stock / (P.care ? 500 : 70)) : null);
       g.restore();
     }
     g.globalAlpha = 1;
@@ -15168,10 +15208,7 @@ canvas.line-chart {
       for (const s of S.stn)
         if (s.q < bowlsInUse(s.ti) && (s.water || 0) > 0.03) {
           shrinkAround(g, s.x, s.y, catView.bowlSize);
-          g.fillStyle = "#8fd3ff";
-          g.beginPath();
-          g.arc(s.x + 24, s.y + 8, 2 + 5 * s.water, 0, 7);
-          g.fill();
+          drawWaterDish(g, s.x + 24, s.y + 8, Math.min(1, s.water));
           g.restore();
         }
       for (const d of S.drips || []) {

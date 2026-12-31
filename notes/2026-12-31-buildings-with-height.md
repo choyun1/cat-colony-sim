@@ -21,6 +21,9 @@ are three-dimensional, compared pictures of three styles, and chose this one
 - A cat resting where the front wall is drawn is shown up on the roof. Only
   the picture moves, by at most the height of the wall (7 to 19 px); the cat's
   place in the simulation, and where a click finds it, stay as they were.
+- Food bowls have a rim, a front side, and a shadow, and food heaps up above
+  the rim as they fill. Cho asked for this after seeing the buildings. The water
+  beside a bowl, which was a flat blue spot, is a small dish drawn the same way.
 
 All sizes and colors are choices by eye. The code is in `src/ui/buildings.js`.
 
