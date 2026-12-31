@@ -2353,7 +2353,7 @@ canvas.line-chart {
   var inMeadow = (x, y) => gridAt(MM, x, y) === 1 && !inRoad(x, y);
   function crossesWater(x1, y1, x2, y2) {
     if (!WM) return false;
-    const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 8);
+    const dist = Math.hypot(x2 - x1, y2 - y1), steps = Math.ceil(dist / 2);
     for (let i = 1; i < steps; i++)
       if (gridAt(WM, x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps) === 1) return true;
     return false;
@@ -11862,8 +11862,11 @@ canvas.line-chart {
     }
     if (c.rt && !c.fl) {
       const points = c.rt.p;
-      while (c.rt.i < points.length && Math.hypot(points[c.rt.i][0] - c.x, points[c.rt.i][1] - c.y) < 12)
+      while (c.rt.i < points.length) {
+        const [turnX, turnY] = points[c.rt.i], next = points[c.rt.i + 1], away = Math.hypot(turnX - c.x, turnY - c.y);
+        if (away >= 12 || next && away >= 2 && crossesWater(c.x, c.y, next[0], next[1])) break;
         c.rt.i++;
+      }
       if (c.rt.i >= points.length - 1) c.rt = null;
       else {
         move.x = points[c.rt.i][0];
