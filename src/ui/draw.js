@@ -944,7 +944,8 @@ function drawMap() {
         hx = c.x + Math.cos(c.head) * s * 1.25,
         hy = c.y + Math.sin(c.head) * s * 1.25;
       shrinkAround(g, c.x, c.y, catView.animalSize);
-      if (c.gr > 0 && !c.sleep) {
+      // where cats are too small to be seen washing
+      if (c.gr > 0 && !c.sleep && !catsWalk) {
         const a = c.head + Math.sin(S.tick * 0.6 + c.id) * 0.9;
         g.strokeStyle = 'rgba(255,255,255,.85)';
         g.lineWidth = 1.3;

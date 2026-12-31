@@ -4186,7 +4186,7 @@ canvas.line-chart {
   function updateStress(cat) {
     if ((S.tick + cat.id) % UPDATE_EVERY !== 0 || cat.age < WEAN_A) return;
     if ((S.tick + cat.id) % NERVE_LASTS === 0) cat.stress.nerve = SR();
-    const { stress } = cat, { from, ease } = stress, resting = (cat.sleep || !cat.moving) && !cat.inTrap, outOfSight = resting && outOfSightAt(cat.x, cat.y);
+    const { stress } = cat, { from, ease: ease2 } = stress, resting = (cat.sleep || !cat.moving) && !cat.inTrap, outOfSight = resting && outOfSightAt(cat.x, cat.y);
     let friends = 0, others = 0;
     if (resting)
       near(catGrid, cat.x, cat.y, CROWD_RADIUS, (other) => {
@@ -4196,10 +4196,10 @@ canvas.line-chart {
       });
     const bother = clamp((1 - cat.tr.soc) / 2, 0, 1) * Math.min(1, others / 2);
     const easeHidden = outOfSight ? EASE_HIDDEN * (1 - bother) : 0, easeFriend = friends ? EASE_FRIEND * (1 - bother) : 0;
-    ease.hidden = easeHidden + (ease.hidden - easeHidden) * EASE_LEFT;
-    ease.friend = easeFriend + (ease.friend - easeFriend) * EASE_LEFT;
+    ease2.hidden = easeHidden + (ease2.hidden - easeHidden) * EASE_LEFT;
+    ease2.friend = easeFriend + (ease2.friend - easeFriend) * EASE_LEFT;
     const left = outOfSight ? LEFT_HIDDEN : LEFT;
-    let level = RESTING_STRESS - ease.hidden - ease.friend;
+    let level = RESTING_STRESS - ease2.hidden - ease2.friend;
     for (const cause of Object.keys(from))
       level += from[cause] *= left;
     stress.level = level;
@@ -14612,6 +14612,8 @@ canvas.line-chart {
   var WHITE_FUR = "#f7f2ea";
   var EYE_COLORS = ["#a9bf4a", "#7fae5e", "#e0bb3f", "#d98b2b", "#c9a94a"];
   var KITTEN_EYES = "#7fb0d0";
+  var PUPIL = "#17120f";
+  var LID_ON_DARK = "#b9b2a4";
   var BLUE_EYES = "#7fb6dc";
   var HEAD_KINDS = [
     { share: 4, top: 26, cheek: 36, jaw: 28, chin: 12, tall: 1 },
@@ -14904,14 +14906,185 @@ canvas.line-chart {
   var MOST_STRIDES = 3;
   var STANDING = { step: 0, gait: 0, sway: 0 };
   var PAWS = [
-    { side: -1, front: false, late: 0 },
     { side: -1, front: true, late: 0.25 },
-    { side: 1, front: false, late: 0.5 },
-    { side: 1, front: true, late: 0.75 }
+    { side: 1, front: true, late: 0.75 },
+    { side: -1, front: false, late: 0 },
+    { side: 1, front: false, late: 0.5 }
   ];
   var leanOf = ({ step: step2, gait }) => 0.05 * gait * Math.sin(2 * Math.PI * step2);
+  var buildOf = (look2, thin) => ({
+    long: look2.body.long,
+    // heavier heads sit on broader bodies
+    build: thin * look2.body.wide * (0.88 + 0.12 * (look2.head.cheek / 36)) * (1 + 0.12 * look2.fluffy),
+    curl: look2.body.curl,
+    side: look2.flip ? -1 : 1,
+    end: 1.2 + (look2.body.long - 1) * 2
+    // where the tail starts
+  });
+  var ease = (x) => {
+    const part = clamp(x, 0, 1);
+    return part * part * (3 - 2 * part);
+  };
+  var mix = (from, to, part) => from + (to - from) * part;
+  var mixAll = (from, to, part) => from.map((v, i) => mix(v, to[i], part));
+  function mixShapes(from, to, part) {
+    if (part <= 0) return from;
+    if (part >= 1) return to;
+    const { tailOver, pawOver, banded } = part > 0.5 ? to : from;
+    return {
+      trunk: mixAll(from.trunk, to.trunk, part),
+      head: mixAll(from.head, to.head, part),
+      tail: mixAll(from.tail, to.tail, part),
+      legs: from.legs.map((leg, i) => mixAll(leg, to.legs[i], part)),
+      legWidth: mix(from.legWidth, to.legWidth, part),
+      closed: mix(from.closed, to.closed, part),
+      lift: mix(from.lift, to.lift, part),
+      ...{ tailOver, pawOver, banded }
+    };
+  }
+  var TUCKED = [
+    [-0.3, -0.2, -0.35, -0.2, -0.35, -0.25],
+    [0.3, -0.2, 0.35, -0.2, 0.35, -0.25],
+    [-0.3, 0.8, -0.35, 0.8, -0.35, 0.8],
+    [0.3, 0.8, 0.35, 0.8, 0.35, 0.8]
+  ];
+  var AWAKE = { legWidth: 0.3, closed: 0, lift: 0 };
+  var ASLEEP = { legWidth: 0.24, closed: 1, lift: 0 };
+  var walking = ({ long, build, curl, side, end }, { step: step2, gait, sway }) => ({
+    ...AWAKE,
+    trunk: [0, 0.35 + (long - 1), 0.66 * build, long],
+    head: [0, -0.72, 0],
+    tail: [
+      ...[0, end, side * 0.1 + sway * 0.35, end + 0.7],
+      ...[side * 0.65 * curl + sway * 0.75, end + 0.85]
+    ],
+    legs: PAWS.map(({ side: at, front, late }) => {
+      const phase = (step2 + 1 - late) % 1, lift = Math.max(0, (phase - GROUND) / (1 - GROUND)), along = lift ? Math.cos(Math.PI * lift) : 2 * phase / GROUND - 1, root = front ? -0.12 : 0.98 + (long - 1) * 2, out = 0.35 * (1 - gait) + gait * (front ? 0.62 : 0.6) * (0.55 + 0.45 * build) - 0.06 * Math.sin(Math.PI * lift);
+      return [
+        ...[at * 0.3, root, at * out, root],
+        ...[at * out, root + PAW_REACH * along * gait + (front ? -0.12 : 0.02)]
+      ];
+    })
+  });
+  var SHAPES = {
+    sprawl: ({ long, build, curl, side, end }) => ({
+      ...ASLEEP,
+      banded: true,
+      trunk: [0, 0.25 + (long - 1), 0.52 * build, 1.05 * long],
+      head: [0, -0.95, 0],
+      tail: [0, end - 0.1, side * 0.15, end + 0.7, side * 0.8 * curl, end + 0.9],
+      legs: [
+        [-0.3, -0.5, -0.7, -0.7, -0.9, -1.05],
+        [0.3, -0.5, 0.6, -0.8, 0.8, -1.15],
+        [-0.3, 0.7, -0.6, 1, -0.8, 1.4],
+        [0.3, 0.7, 0.6, 1, 0.75, 1.45]
+      ]
+    }),
+    loaf: ({ build, side }) => ({
+      ...ASLEEP,
+      trunk: [0, 0.25, 0.74 * build, 0.82],
+      head: [0, -0.45, 0],
+      tail: [0, 0.9, side * 0.9, 1.1, side * 0.8, 0.3],
+      legs: TUCKED
+    }),
+    curled: ({ side }) => ({
+      ...ASLEEP,
+      tailOver: true,
+      trunk: [0, 0.05, 0.9, 0.86],
+      head: [-side * 0.3, -0.3, -side * 0.7],
+      tail: [side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35],
+      legs: TUCKED.map((leg) => leg.map((v) => v * 0.6))
+    }),
+    // front down, rump up, and paws ahead
+    stretch: ({ long, build, side, end }) => ({
+      ...AWAKE,
+      trunk: [0, 0.3 + (long - 1), 0.6 * build, 1.12 * long],
+      head: [0, -0.8, 0],
+      tail: [0, end + 0.1, side * 0.1, end + 0.8, -side * 0.1, end + 1.2],
+      legs: [
+        [-0.3, -0.4, -0.4, -0.9, -0.42, -1.55],
+        [0.3, -0.4, 0.4, -0.9, 0.42, -1.55],
+        ...TUCKED.slice(2)
+      ]
+    }),
+    sit: ({ build, side }) => ({
+      ...AWAKE,
+      trunk: [0, 0.22, 0.74 * build, 0.84],
+      head: [0, -0.52, 0],
+      tail: [0, 0.95, side * 0.9, 1.2, side * 0.95, 0.35],
+      legs: [
+        [-0.25, -0.3, -0.3, -0.6, -0.28, -0.8],
+        [0.25, -0.3, 0.3, -0.6, 0.28, -0.8],
+        ...TUCKED.slice(2)
+      ]
+    }),
+    crouch: ({ build, side, end }) => ({
+      ...AWAKE,
+      trunk: [0, 0.3, 0.72 * build, 0.88],
+      head: [0, -0.62, 0],
+      tail: [0, end - 0.15, side * 0.1, end + 0.6, 0, end + 1],
+      legs: [
+        [-0.35, -0.4, -0.5, -0.6, -0.42, -0.85],
+        [0.35, -0.4, 0.5, -0.6, 0.42, -0.85],
+        [-0.4, 0.7, -0.75, 0.75, -0.7, 0.5],
+        [0.4, 0.7, 0.75, 0.75, 0.7, 0.5]
+      ]
+    }),
+    leap: ({ long, build, side, end }) => ({
+      ...AWAKE,
+      lift: 0.75,
+      trunk: [0, 0.3 + (long - 1), 0.56 * build, 1.14 * long],
+      head: [0, -0.9, 0],
+      tail: [0, end + 0.1, 0, end + 0.7, side * 0.15, end + 1.3],
+      legs: [
+        [-0.3, -0.5, -0.4, -1.1, -0.35, -1.75],
+        [0.3, -0.5, 0.4, -1.1, 0.35, -1.75],
+        [-0.3, 1, -0.45, 1.3, -0.4, 1.8],
+        [0.3, 1, 0.45, 1.3, 0.4, 1.8]
+      ]
+    })
+  };
+  var during = (time, from, to, takes = 0.25) => ease((time - from) / takes) * (1 - ease((time - to + takes) / takes));
+  var WASH_SECONDS = 5.6;
+  function washing(cat, time) {
+    const shape = SHAPES.sit(cat), at = time % WASH_SECONDS, paw = during(at, 0, 3), wiping = ease((at - 1.4) / 0.2), flank = during(at, 3.1, WASH_SECONDS, 0.35), lick = Math.sin(at * 13), wipe = wiping * Math.sin((at - 1.4) * 8), to = mixAll([0.12, -1.12 + 0.05 * lick], [0.42, -0.72 + 0.22 * wipe], wiping);
+    shape.legs[1] = mixAll(shape.legs[1], [0.36, -0.2, 0.75, -0.75, ...to], paw);
+    shape.pawOver = paw > 0.3;
+    shape.head[2] += paw * mix(0.12 + 0.1 * lick, 0.35 + 0.18 * wipe, wiping);
+    shape.head = mixAll(shape.head, [-0.5, -0.22 + 0.09 * lick, -2.15 + 0.12 * lick], flank);
+    shape.closed = Math.max(0.6 * paw * wiping, 0.9 * flank);
+    return shape;
+  }
+  function washingAnother(cat, time, gives) {
+    const shape = SHAPES.sit(cat), lick = Math.sin(time * (gives ? 13 : 2));
+    shape.head = gives ? [0, -0.68 + 0.09 * lick, 0.15 * Math.sin(time * 1.3)] : [0, -0.5, 0.3 + 0.06 * lick];
+    shape.closed = gives ? 0.4 : 1;
+    return shape;
+  }
+  function eating(cat, motion, time) {
+    const shape = walking(cat, motion), chew = Math.sin(time * 21);
+    shape.head = [0.05 * chew, -1.08 - 0.07 * chew, 0.06 * Math.sin(time * 7.5)];
+    shape.trunk[1] -= 0.08;
+    return shape;
+  }
+  function playing(cat, motion, time, leap) {
+    const still = 1 - ease(motion.gait / 0.4), at = time % 3.4, wiggle = still * during(at, 0.1, 1, 0.15) * Math.sin(time * 24), beat = Math.max(0, at - 1.1) * 2.6, front = Math.floor(beat) % 2, out = front ? 1 : -1, hit = still * Math.sin(Math.PI * (beat % 1)), shape = structuredClone(
+      mixShapes(mixShapes(walking(cat, motion), SHAPES.crouch(cat), still), SHAPES.leap(cat), leap)
+    );
+    shape.trunk[0] += 0.09 * wiggle;
+    shape.tail[0] += 0.14 * wiggle;
+    shape.tail[2] += 0.25 * wiggle;
+    shape.tail[4] += 0.5 * wiggle + 0.4 * still * Math.sin(time * 7);
+    shape.legs[front] = mixAll(
+      shape.legs[front],
+      [out * 0.35, -0.45, out * 0.6, -1.1, out * 0.12, -1.65],
+      hit
+    );
+    shape.head[2] += 0.18 * out * hit;
+    return shape;
+  }
   function drawFromAbove(g, figure, coat, look2, state, collar) {
-    const { pose, size: s, thin, motion = STANDING, part } = figure, { long, wide } = look2.body, wear = state.wear ?? UNWORN, { curl } = look2.body, end = 1.2 + (long - 1) * 2, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, build = thin * wide * (0.88 + 0.12 * (look2.head.cheek / 36)) * (1 + 0.12 * look2.fluffy), tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
+    const { shape, size: s, thin, lean = 0, eyeSize = 1, part } = figure, wear = state.wear ?? UNWORN, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
       g.beginPath();
       g.ellipse(x, y, rx, ry, 0, 0, 7);
     }, limb = ([x, y, bendX, bendY, toX, toY], width, fur, then = null) => {
@@ -15015,6 +15188,44 @@ canvas.line-chart {
       g.lineWidth = width;
       g.stroke();
       g.restore();
+    }, eyes = (nose) => {
+      const { eye } = look2, { kitten } = state, open = 1 - shape.closed, shut = open < 0.3, small = clamp((eyeSize - 1) / 0.4, 0, 1), size = 0.8 * eye.size * (kitten ? 1.1 : 1) * eyeSize, y = nose - 1.25 * (look2.nose.y - eye.y - (kitten ? 2.5 : 0));
+      for (const at of [-1, 1]) {
+        g.save();
+        g.translate(50 + at * eye.apart * (kitten ? 0.92 : 1), y);
+        g.rotate(-at * eye.tilt * Math.PI / 180);
+        g.scale(size, size * eye.open * (shut ? 1 : open));
+        g.lineCap = "round";
+        g.beginPath();
+        if (shut) {
+          g.moveTo(-8, 0);
+          g.quadraticCurveTo(0, 4, 8, 0);
+          g.strokeStyle = coat.base < "#555555" ? LID_ON_DARK : OUTLINE_COLOR;
+          g.lineWidth = 3;
+          g.stroke();
+        } else {
+          g.moveTo(-8.5, 1);
+          g.bezierCurveTo(-5, -7.5, 5, -7.5, 8.5, -0.5);
+          g.bezierCurveTo(5, 7.5, -5, 7.5, -8.5, 1);
+          g.closePath();
+          g.strokeStyle = g.fillStyle = PUPIL;
+          g.lineWidth = 2.8 - 1.2 * small;
+          g.stroke();
+          g.fillStyle = state.blueEyes ? KITTEN_EYES : eye.color;
+          g.fill();
+          g.fillStyle = PUPIL;
+          ellipse([0, 0, eye.pupil * (0.85 - 0.15 * small), 5.2]);
+          g.fill();
+          if (eye.sleepy && !kitten) {
+            g.beginPath();
+            g.moveTo(-9, 0);
+            g.bezierCurveTo(-5.5, -8.5, 5.5, -8.5, 9, -0.5);
+            g.bezierCurveTo(5, -3.8, -5, -3.8, -9, 0);
+            g.fill();
+          }
+        }
+        g.restore();
+      }
     }, head = (x, y, turn = 0) => {
       if (collar) drawCollar(x, y, turn);
       g.save();
@@ -15062,17 +15273,18 @@ canvas.line-chart {
         g.fill(inner);
       }
       const front = 54 + 37 * look2.head.tall * (state.kitten ? 0.9 : 1);
+      eyes(front - 1.5);
       g.strokeStyle = WHITE_FUR;
       g.lineWidth = 1.8;
       g.beginPath();
       for (const at of [-1, 1])
-        for (const lean of [2, 9]) {
-          const long2 = wear.broken && at < 0 ? 8 : 21;
+        for (const lean2 of [2, 9]) {
+          const long = wear.broken && at < 0 ? 8 : 21;
           g.moveTo(50 + at * 13, front - 9);
           g.quadraticCurveTo(
-            ...[50 + at * (13 + long2 * 0.6), front - 9 + lean * long2 / 40],
-            50 + at * (13 + long2),
-            front - 9 + lean * long2 / 21 - wear.droop * 9
+            ...[50 + at * (13 + long * 0.6), front - 9 + lean2 * long / 40],
+            50 + at * (13 + long),
+            front - 9 + lean2 * long / 21 - wear.droop * 9
           );
         }
       g.stroke();
@@ -15093,58 +15305,25 @@ canvas.line-chart {
       ]);
       rings([x, y, (x + kx) / 2, (y + ky) / 2, kx, ky], width, TAIL_RINGS);
     };
+    const leg = (line) => {
+      limb(line, shape.legWidth, coat.white ? WHITE_FUR : coat.base);
+      if (shape.banded && !coat.white) rings(line, shape.legWidth, LEG_RINGS);
+    };
     g.save();
-    if (part !== "still") {
+    if (!part || part === "moving" || part === "body") {
       g.fillStyle = "rgba(0,0,0,.28)";
       ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
       g.fill();
+      shape.legs.forEach((line, i) => i === 1 && shape.pawOver || leg(line));
     }
-    if (pose === "sprawl") {
-      const paw = coat.white ? WHITE_FUR : coat.base;
-      for (const leg of [
-        [-0.3, -0.5, -0.7, -0.7, -0.9, -1.05],
-        [0.3, -0.5, 0.6, -0.8, 0.8, -1.15],
-        [-0.3, 0.7, -0.6, 1, -0.8, 1.4],
-        [0.3, 0.7, 0.6, 1, 0.75, 1.45]
-      ]) {
-        limb(leg, 0.24, paw);
-        if (!coat.white) rings(leg, 0.24, LEG_RINGS);
-      }
-      tail([0, end - 0.1, side * 0.15, end + 0.7, side * 0.8 * curl, end + 0.9]);
-      trunk([0, 0.25 + (long - 1), 0.52 * build, 1.05 * long]);
-      head(0, -0.95);
-    } else if (pose === "loaf") {
-      tail([0, 0.9, side * 0.9, 1.1, side * 0.8, 0.3]);
-      trunk([0, 0.25, 0.74 * build, 0.82]);
-      head(0, -0.45);
-    } else if (pose === "curled") {
-      trunk([0, 0.05, 0.9, 0.86]);
-      tail([side * 0.8, 0.35, side * 0.1, 1.15, -side * 0.6, 0.35]);
-      head(-side * 0.3, -0.3, -side * 0.7);
-    } else {
-      const { gait, sway } = motion;
-      if (part !== "still") {
-        if (gait > 0)
-          for (const { side: at, front, late } of PAWS) {
-            const phase = (motion.step + 1 - late) % 1, lift = Math.max(0, (phase - GROUND) / (1 - GROUND)), along = lift ? Math.cos(Math.PI * lift) : 2 * phase / GROUND - 1, root = front ? -0.12 : 0.98 + (long - 1) * 2, out = 0.35 * (1 - gait) + gait * (front ? 0.62 : 0.6) * (0.55 + 0.45 * build) - 0.06 * Math.sin(Math.PI * lift), y = root + PAW_REACH * along * gait + (front ? -0.12 : 0.02);
-            limb(
-              [at * 0.3, root, at * out, root, at * out, y],
-              0.3,
-              coat.white ? WHITE_FUR : coat.base
-            );
-          }
-        g.save();
-        g.rotate(leanOf(motion));
-        tail([
-          ...[0, end, side * 0.1 + sway * 0.35, end + 0.7],
-          ...[side * 0.65 * curl + sway * 0.75, end + 0.85]
-        ]);
-        g.restore();
-      }
-      if (part !== "moving") {
-        trunk([0, 0.35 + (long - 1), 0.66 * build, long]);
-        head(0, -0.72);
-      }
+    g.rotate(lean);
+    if (part !== "still" && part !== "head" && !shape.tailOver) tail(shape.tail);
+    if (part !== "moving" && part !== "head") trunk(shape.trunk);
+    if (part !== "still" && part !== "head" && shape.tailOver) tail(shape.tail);
+    if (part !== "moving" && part !== "body") {
+      const [x, y, turn] = shape.head;
+      head(x, y, turn);
+      if (shape.pawOver) leg(shape.legs[1]);
     }
     g.restore();
   }
@@ -15253,13 +15432,48 @@ canvas.line-chart {
   var TURN_PX = 12;
   var JUMP = 30;
   var PAUSED_MS = 150;
-  function walkOf(cat, size) {
+  var CIRCLING = 1.1;
+  var STRETCHING = 1.15;
+  var SETTLING = {
+    ...{ awake: 0.4, circling: 0.2, curled: 0.6, loaf: 0.6, sprawl: 0.75, stretch: 0.55 },
+    ...{ wash: 0.45, washOther: 0.45, washed: 0.45, play: 0.25, eat: 0.15 }
+  };
+  var isAsleep = (doing) => doing === "curled" || doing === "loaf" || doing === "sprawl";
+  var sleepShape = (cat) => cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled";
+  function doingOf(cat, walk) {
+    const { tgt } = cat, { doing, clock } = walk;
+    if (cat.sleep) {
+      const pose = sleepShape(cat);
+      if (doing === "circling")
+        return clock - walk.since < CIRCLING && pose === "curled" ? doing : pose;
+      const circles = pose === "curled" && !isAsleep(doing) && clock - walk.woke > 2 && !cat.perchOn;
+      return circles ? "circling" : pose;
+    }
+    if (isAsleep(doing)) walk.woke = clock;
+    if (clock - walk.woke < STRETCHING && walk.gait < 0.3 && !cat.fl && !cat.inTrap) return "stretch";
+    if (cat.gr > 0) return !cat.grO ? "wash" : cat.grRole === "give" ? "washOther" : "washed";
+    if (tgt?.k === "play") return "play";
+    if (tgt?.s && tgt.k === "stn" && S.tick - (tgt.s.mealT ?? -9) <= 6 && Math.hypot(tgt.s.x - cat.x, tgt.s.y - cat.y) < 32) return "eat";
+    return "awake";
+  }
+  function shapeOf(cat, walk, build) {
+    const { doing, from, settled } = walk, time = walk.clock - walk.since, to = doing === "awake" ? walking(build, walk) : doing === "circling" ? walking(build, { step: time * 3, gait: during(time, 0, CIRCLING, 0.2), sway: 0.3 * Math.sin(time * 6) }) : doing === "wash" ? washing(build, time + (cat.id % 2 ? 3.1 : 0)) : doing === "washOther" || doing === "washed" ? washingAnother(build, time, doing === "washOther") : doing === "eat" ? eating(build, walk, time) : doing === "play" ? playing(build, walk, time, walk.leap) : SHAPES[doing](build);
+    if (!from || settled >= 1) return to;
+    if (doing === "sprawl") {
+      const crouch = SHAPES.crouch(build);
+      return settled < 0.5 ? mixShapes(from, crouch, ease(settled * 2)) : mixShapes(crouch, to, ease(settled * 2 - 1));
+    }
+    return mixShapes(from, to, ease(settled));
+  }
+  function walkOf(cat, size, build) {
     const now = performance.now(), { x, y, head } = cat;
     let walk = lastWalks.get(cat);
     if (!walk || Math.hypot(x - walk.x, y - walk.y) > JUMP) {
       walk = {
         ...{ x, y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now, clock: cat.id },
-        ...{ step: cat.id * 0.37 % 1, gait: 0, sway: 0 }
+        ...{ step: cat.id * 0.37 % 1, gait: 0, sway: 0, leap: 0 },
+        ...{ doing: cat.sleep ? sleepShape(cat) : "awake", since: cat.id, settled: 1, from: null },
+        woke: -9
       };
       lastWalks.set(cat, walk);
       return walk;
@@ -15268,7 +15482,7 @@ canvas.line-chart {
     walk.at = now;
     if (walk.tick !== S.tick) [walk.tick, walk.ticked] = [S.tick, now];
     if (!seconds || now - walk.ticked > PAUSED_MS) return walk;
-    const moved = Math.hypot(x - walk.x, y - walk.y), toGo = Math.atan2(Math.sin(head - walk.heading), Math.cos(head - walk.heading));
+    const lay = isAsleep(walk.doing) || walk.doing === "circling", moved = lay || cat.sleep ? 0 : Math.hypot(x - walk.x, y - walk.y), toGo = Math.atan2(Math.sin(head - walk.heading), Math.cos(head - walk.heading));
     walk.x = x;
     walk.y = y;
     walk.heading += toGo * (1 - Math.exp(-seconds / TURN_SECONDS - moved / TURN_PX));
@@ -15278,23 +15492,33 @@ canvas.line-chart {
     walk.step += Math.min(MOST_STRIDES, walk.pace / (STRIDE * size)) * seconds;
     walk.clock += seconds;
     walk.sway = 0.5 * walk.gait * Math.sin(2 * Math.PI * walk.step) + 0.35 * (1 - walk.gait) * Math.sin(1.7 * walk.clock);
+    const { tgt } = cat;
+    let leap = 0;
+    if (tgt?.k === "play" && !(tgt.o && !tgt.chase)) {
+      const { x: toX, y: toY } = tgt.o ?? tgt, caught = tgt.o ? 9 : 6, left = (Math.hypot(toX - x, toY - y) - caught) / (3 * size);
+      leap = walk.gait * Math.sin(Math.PI * clamp(1 - left, 0, 1));
+    }
+    walk.leap += (leap - walk.leap) * (1 - Math.exp(-seconds / 0.06));
+    walk.settled = Math.min(
+      1,
+      // a cat that walks off is on its feet at once
+      walk.settled + seconds / (walk.doing === "awake" && walk.gait > 0.3 ? 0.15 : SETTLING[walk.doing])
+      // prettier-ignore
+    );
+    const doing = doingOf(cat, walk);
+    if (doing !== walk.doing) {
+      walk.from = shapeOf(cat, walk, build);
+      walk.doing = doing;
+      walk.since = walk.clock;
+      walk.settled = 0;
+    }
     return walk;
   }
   var REACH = 3.4;
-  function drawCat(g, cat, pixels, walks = true) {
-    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, pose = !cat.sleep ? "awake" : cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled", thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, walk = walks && pose === "awake" ? walkOf(cat, size * shown) : null, part = walk ? "still" : void 0, key = JSON.stringify([pose, part, size, thin, collar, pixels * shown, state]);
+  var SLEEPER_REACH = { curled: 1.8, loaf: 1.8, sprawl: 3, head: 2.2 };
+  function drawCat(g, cat, pixels, moves = true) {
+    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, build = buildOf(look2, thin), walk = moves ? walkOf(cat, size * shown, build) : null, doing = walk ? walk.doing : cat.sleep ? sleepShape(cat) : "awake", asleep = isAsleep(doing), onPage = size * shown * pixels / devicePixelRatio, eyeSize = 1.4 - 0.4 * clamp((onPage - 6) / 12, 0, 1), kept = !walk || walk.settled >= 1 && (asleep || doing === "awake");
     if (!walk) lastWalks.delete(cat);
-    let picture = pictures.get(cat);
-    if (picture?.key !== key) {
-      const reach2 = size * REACH, canvas2 = document.createElement("canvas"), pen = canvas2.getContext("2d");
-      canvas2.width = canvas2.height = Math.ceil(2 * reach2 * shown * pixels);
-      pen.scale(canvas2.width / (2 * reach2), canvas2.width / (2 * reach2));
-      pen.translate(reach2, reach2);
-      drawFromAbove(pen, { pose, size, thin, part }, cat.coat, look2, state, collar);
-      picture = { key, canvas: canvas2, reach: reach2 };
-      pictures.set(cat, picture);
-    }
-    const { canvas, reach } = picture;
     g.save();
     g.translate(cat.x, cat.y);
     g.scale(shown, shown);
@@ -15305,19 +15529,59 @@ canvas.line-chart {
       g.fill();
       g.translate(0, -size * 0.55);
     }
+    const figure = { size, thin, eyeSize };
+    if (walk && !kept) {
+      const shape = shapeOf(cat, walk, build);
+      g.translate(0, -shape.lift * size);
+      if (doing === "circling") {
+        const turned = 2 * Math.PI * ease((walk.clock - walk.since) / CIRCLING);
+        g.rotate(walk.heading + Math.PI / 2);
+        g.translate(0.5 * size * (1 - Math.cos(turned)), -0.5 * size * Math.sin(turned));
+        g.rotate(turned);
+      } else g.rotate(walk.heading + Math.PI / 2);
+      drawFromAbove(g, { ...figure, shape, lean: leanOf(walk) }, cat.coat, look2, state, collar);
+      g.restore();
+      return;
+    }
+    const parts = !walk ? [void 0] : asleep ? ["body", "head"] : ["still"], key = JSON.stringify([doing, parts, size, thin, collar, pixels * shown, state]);
+    let picture = pictures.get(cat);
+    if (picture?.key !== key) {
+      const shape = asleep ? SHAPES[doing](build) : walking(build, STANDING), canvases2 = parts.map((part) => {
+        const reach = size * (part === "head" ? SLEEPER_REACH.head : part === "body" ? SLEEPER_REACH[doing] : REACH), canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
+        canvas.width = canvas.height = Math.ceil(2 * reach * shown * pixels);
+        pen.scale(canvas.width / (2 * reach), canvas.width / (2 * reach));
+        pen.translate(reach, reach);
+        drawFromAbove(pen, { ...figure, shape, part }, cat.coat, look2, state, collar);
+        return { canvas, reach };
+      });
+      picture = { key, canvases: canvases2 };
+      pictures.set(cat, picture);
+    }
+    const { canvases } = picture, copy = ({ canvas, reach }) => g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
     g.rotate((walk ? walk.heading : cat.head) + Math.PI / 2);
-    if (walk) {
+    if (walk && asleep) {
+      const time = walk.clock - walk.since - SETTLING[doing], breath = Math.sin(time * 2.1), twitch = Math.max(0, Math.sin(time * 0.5 + cat.id)) ** 40;
+      g.save();
+      g.scale(1 + 0.045 * breath, 1 + 0.02 * breath);
+      if (twitch > 0.05) {
+        const shape = SHAPES[doing](build);
+        shape.tail[4] += 0.18 * (twitch - 0.05) * Math.sin(time * 14);
+        drawFromAbove(g, { ...figure, shape, part: "body" }, cat.coat, look2, state, null);
+      } else copy(canvases[0]);
+      g.restore();
+      copy(canvases[1]);
+    } else if (walk) {
       drawFromAbove(
         g,
-        { pose, size, thin, part: "moving", motion: walk },
+        { ...figure, shape: walking(build, walk), lean: leanOf(walk), part: "moving" },
         cat.coat,
         look2,
         state,
         null
       );
       g.rotate(leanOf(walk));
-    }
-    g.drawImage(canvas, -reach, -reach, 2 * reach, 2 * reach);
+      copy(canvases[0]);
+    } else copy(canvases[0]);
     g.restore();
   }
 
@@ -16077,7 +16341,7 @@ canvas.line-chart {
         g.globalAlpha = catOpacity(c);
         const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8, hx = c.x + Math.cos(c.head) * s * 1.25, hy = c.y + Math.sin(c.head) * s * 1.25;
         shrinkAround(g, c.x, c.y, catView.animalSize);
-        if (c.gr > 0 && !c.sleep) {
+        if (c.gr > 0 && !c.sleep && !catsWalk) {
           const a = c.head + Math.sin(S.tick * 0.6 + c.id) * 0.9;
           g.strokeStyle = "rgba(255,255,255,.85)";
           g.lineWidth = 1.3;
@@ -16683,9 +16947,9 @@ canvas.line-chart {
   };
   function stressText(c) {
     const cause = mainStressCause(c);
-    const { level, ease } = c.stress;
+    const { level, ease: ease2 } = c.stress;
     if (level < RESTING_STRESS - 5)
-      return "calmer than usual: rests " + (ease.friend > ease.hidden ? "beside a friend" : "out of sight");
+      return "calmer than usual: rests " + (ease2.friend > ease2.hidden ? "beside a friend" : "out of sight");
     if (!cause || level < RESTING_STRESS + 5) return "about its resting level";
     const last = c.stress.last[cause], days = last == null ? null : Math.floor(S.tick / DAY) - Math.floor(last / DAY), when = days == null ? "" : days < 1 ? ", today" : days < 2 ? ", yesterday" : `, ${days} days ago`;
     return "mostly: " + STRESS_TEXT[cause] + when;
