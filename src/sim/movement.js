@@ -10,7 +10,7 @@ import { S } from './shared-state.js';
 import { MRES } from './map/terrain.js';
 import { W, H } from './map/tiles.js';
 import { tileOf, tileOrigin, inRoad, patchAt, inWoods, water } from './routing.js';
-import { inShed, atTree, refuge } from './weather.js';
+import { inShed, atTree, refuge, wetNow } from './weather.js';
 import { catGrid, near } from './spatial-grid.js';
 import { friend } from './cats.js';
 import { perchNear } from './knowledge.js';
@@ -60,7 +60,7 @@ export function findBed(cat) {
   });
   // a perch, tree, or building with room within 250 px: 0.2 + 0.9 * caution
   // (no perch for a cat that wants to hide, as it is in plain sight there)
-  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, hiding ? 'cover' : 'any');
+  const refugeSpot = freeSpot(cat, cat.x, cat.y, 250, hiding || wetNow() > 0.25 ? 'cover' : 'any');
   if (refugeSpot) {
     const score =
       0.2 +
@@ -140,7 +140,7 @@ export function shelterFor(cat, squeeze, kind = 'any') {
     const shareOfWay = Math.max(0, 1 - (woods.rx * 0.6) / distance);
     return [cat.x + (woodsX - cat.x) * shareOfWay, cat.y + (woodsY - cat.y) * shareOfWay];
   }
-  return squeeze ? refuge(cat, 300) : null;
+  return squeeze ? refuge(cat, 300, kind === 'any') : null;
 }
 // last-resort rescue: nearest dry, road-free spot (spiral search on the 10 px grid)
 // Checks rings of radius 1 to 39 grid steps, 8 points per step of

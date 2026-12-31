@@ -423,16 +423,17 @@ export const safeSpot = animal => {
 /**
  * @param {Cat} cat
  * @param {number} maxDist
+ * @param {boolean} [perches] whether a perch will do
  * @returns {Point | null}
  */
-export function refuge(cat, maxDist) {
+export function refuge(cat, maxDist, perches = true) {
   const tileIndex = tileOf(cat.x, cat.y),
     [originX, originY] = tileOrigin(tileIndex),
     layout = LY[tileIndex];
   /** @type {Point | null} */
   let best = null,
     bestDist = maxDist;
-  if (cat.age >= WEAN_A) {
+  if (perches && cat.age >= WEAN_A) {
     const perch = perchNear(cat.x, cat.y, maxDist);
     if (perch) {
       bestDist = Math.hypot(perch.x - cat.x, perch.y - cat.y);
