@@ -1,5 +1,6 @@
 # Checks that sim/colony.html is exactly what src/ builds, so the page the
-# tools, Pages, and the artifact use never drifts from the source files.
+# tools, Pages, and the artifact use never drifts from the source files. Also
+# runs the quick tests in tests/.
 name: Check the built page
 
 on:
@@ -28,3 +29,5 @@ jobs:
       # Files that start with "// @ts-check" must have no type errors, such
       # as a misspelled cat field or a possible null used as a cat.
       - run: npm run types:check
+      # Tests of the scripts in tools/ that need no browser (seconds).
+      - run: npm test
