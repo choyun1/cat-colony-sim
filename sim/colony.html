@@ -2001,7 +2001,7 @@ canvas.line-chart {
       <p>The dashboard counts every mouse, rat, rabbit, and bird caught. Because a simulated day is a real day of behavior (only the year is compressed), the reality check turns kills per cat per day into a real yearly rate and compares it with Loss et al. 2013: 139 to 329 mammals and 23 to 46 birds a year for un-owned cats.</p>
     </details>
     <details><summary>Heat and water</summary>
-      <p>Cats get thirsty over a day or two, faster on hot afternoons, on the move, and while nursing. Mice, rats, rabbits, and birds carry water, and young kittens get it from milk. To drink, a cat goes to the edge of a pond or stream, a patch's small water spot (a trough on a farm that is always full, a birdbath in a suburban yard that dries up in a heatwave and refills with rain, plus a dog's water bowl on a back porch that is topped up most days and a garden sprinkler that leaves puddles on hot or dry days, dripping taps and drains in town that run most days, and in the old city also an air-conditioner drip that runs on hot days and plant saucers that fill with rain), or the water bowl a caretaker fills on rounds (a stand-in who feeds while the caretaker is away refills it too), which evaporates faster in the heat. Rain leaves puddles everywhere. A cat with no water weakens and dies within a couple of days. Summer afternoons are hot, and heatwaves come a few times a summer for several days each. In the heat, cats hunt less in the middle of the day, nap more, and get into the shade; one caught out in the sun loses energy.</p>
+      <p>Cats get thirsty over a day or two, faster on hot afternoons, on the move, and while nursing. Mice, rats, rabbits, and birds give a little water, and young kittens get it from milk. Cats mostly drink when they happen to be near water, turning farther aside the drier they are and the hotter it is; only a badly thirsty cat goes any distance for it. They drink at the edge of a pond or stream, at a patch's small water spot (a trough on a farm that is always full, a birdbath in a suburban yard that dries up in a heatwave and refills with rain, plus a dog's water bowl on a back porch that is topped up most days and a garden sprinkler that leaves puddles on hot or dry days, dripping taps and drains in town that run most days, and in the old city also an air-conditioner drip that runs on hot days and plant saucers that fill with rain), or at the water bowl a caretaker fills on rounds (a stand-in who feeds while the caretaker is away refills it too), which evaporates faster in the heat. Rain leaves puddles everywhere. A cat with no water weakens and dies within a couple of days. Summer afternoons are hot, and heatwaves come a few times a summer for several days each. In the heat, cats hunt less in the middle of the day, nap more, and get into the shade; one caught out in the sun loses energy.</p>
     </details>
   </div>
   <div class="topics" data-chapter-of="fights-and-rank" hidden>
@@ -2172,6 +2172,8 @@ canvas.line-chart {
   var RW = 40;
   var DAY = 1200;
   var PREY_V = 4;
+  var PREY_WATER = 0.01;
+  var BADLY_THIRSTY = 0.15;
   var RUSH_SPEED = 2.4;
   var BIRD_VALUE = 1.4;
   var RAT_VALUE = 1.5;
@@ -4627,7 +4629,7 @@ canvas.line-chart {
       }
       if (cost < bestCost) {
         bestCost = cost;
-        best = [x, y, bowl];
+        best = [x, y, bowl, cost];
       }
     };
     for (const edge of S.wpts[tileIndex] || [])
@@ -8505,10 +8507,22 @@ canvas.line-chart {
   var NURSE_ENERGY = 30;
   var STRESSED_FULL = 50;
   var NOT_FREE_TO_PLAY = ["play", "prey", "stn", "defend", "fetch", "den"];
+  var DRINK_BELOW = 0.8;
+  var NEAR_DETOUR = 60;
+  var FAR_DETOUR = 200;
+  var DETOUR_GROWS_BELOW = 0.5;
+  function drinkDetour(cat) {
+    const dryness = clamp(
+      (DETOUR_GROWS_BELOW - (cat.hyd ?? 1)) / (DETOUR_GROWS_BELOW - BADLY_THIRSTY),
+      0,
+      1
+    );
+    return (NEAR_DETOUR + (FAR_DETOUR - NEAR_DETOUR) * dryness) * (1 + heatNow());
+  }
   function choose(cat, night2) {
-    if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= 0.3 && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
+    if (cat.tgt && cat.tgt.k === "bed" && S.tick - (cat.tgt.t0 || 0) < 240 && (cat.hyd ?? 1) >= BADLY_THIRSTY && cat.E > 25 && !(cat.tgt.with && !cat.tgt.with.sleep) && !cat.inTrap)
       return;
-    if (cat.sd > 0.08 && cat.E > 15 && cat.age >= WEAN_A && !cat.nestPos && !cat.inTrap && (cat.hyd ?? 1) >= 0.3 && SR() < 0.2 + 0.8 * sleepDebt(cat) && napTry(cat))
+    if (cat.sd > 0.08 && cat.E > 15 && cat.age >= WEAN_A && !cat.nestPos && !cat.inTrap && (cat.hyd ?? 1) >= BADLY_THIRSTY && SR() < 0.2 + 0.8 * sleepDebt(cat) && napTry(cat))
       return;
     const traits = cat.tr, stress = stressEffect(cat);
     const huntMood = huntTimeFactor() * (1 - 0.4 * wetNow()) * (1 - 0.6 * heatNow()), wetness = wetNow();
@@ -8516,7 +8530,7 @@ canvas.line-chart {
       cat.tgt = { k: "leave", x: cat.leaveX, y: cat.leaveY };
       return;
     }
-    if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < 0.3) {
+    if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < BADLY_THIRSTY) {
       const waterPlace = findWater(cat);
       if (waterPlace) {
         cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2], urgent: 1 };
@@ -8638,6 +8652,13 @@ canvas.line-chart {
         return;
       }
     }
+    if (P.heat && cat.age >= WEAN_A && cat.hyd != null && cat.hyd < DRINK_BELOW && !(cat.tgt && cat.tgt.k === "prey")) {
+      const waterPlace = findWater(cat);
+      if (waterPlace && waterPlace[3] <= drinkDetour(cat)) {
+        cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
+        return;
+      }
+    }
     if (!night2 && cat.age >= WEAN_A && cat.E > 55 && cat.sp < 0.6 && (cat.hyd ?? 1) > 0.5 && !cat.nestPos && SR() < 0.12 * (1 - stress) * TICK_SCALE) {
       const perch = freePerch(cat, cat.x, cat.y, 150);
       if (perch) {
@@ -8675,21 +8696,6 @@ canvas.line-chart {
     }
     if (P.heat && cat.age >= WEAN_A) {
       const heat = heatNow();
-      const shy = tameTo(cat, null) < 0.5;
-      if (cat.hyd != null && cat.hyd < (shy ? night2 ? 0.7 : heat > 0.4 ? 0.45 : 0.3 : heat > 0.4 ? 0.55 : 0.4)) {
-        const waterPlace = findWater(cat);
-        if (waterPlace) {
-          cat.tgt = { k: "drink", x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
-          return;
-        }
-        if (cat.hyd < 0.4) {
-          const trip = exploreTo(cat);
-          if (trip) {
-            cat.tgt = trip;
-            return;
-          }
-        }
-      }
       if (heat > 0.5 && cat.E > 40 && !underCover(cat)) {
         const shelter = shelterFor(cat);
         if (shelter) {
@@ -8706,7 +8712,7 @@ canvas.line-chart {
         return;
       }
     }
-    if (sleepDebt(cat) > 0.5 && cat.E > 25 && cat.age >= WEAN_A && !cat.nestPos && (cat.hyd ?? 1) >= 0.3 && napTry(cat))
+    if (sleepDebt(cat) > 0.5 && cat.E > 25 && cat.age >= WEAN_A && !cat.nestPos && (cat.hyd ?? 1) >= BADLY_THIRSTY && napTry(cat))
       return;
     if (cat.funHunt && S.tick < cat.funHunt.until && !cat.funHunt.prey.gone) {
       if (cat.tgt && cat.tgt.k === "prey" && cat.tgt.p === cat.funHunt.prey) return;
@@ -8932,7 +8938,7 @@ canvas.line-chart {
     }
     if (cat.huntSpot && Math.hypot(cat.huntSpot[0] - cat.x, cat.huntSpot[1] - cat.y) < 35 && !best)
       cat.huntSpot[2] *= 0.6;
-    if (!best && cat.sp > 0.9 && cat.E > 15 && cat.age >= WEAN_A && !nursing && (cat.hyd ?? 1) >= 0.3 && SR() < 0.5 + 0.5 * sleepDebt(cat) && napTry(cat))
+    if (!best && cat.sp > 0.9 && cat.E > 15 && cat.age >= WEAN_A && !nursing && (cat.hyd ?? 1) >= BADLY_THIRSTY && SR() < 0.5 + 0.5 * sleepDebt(cat) && napTry(cat))
       return;
     if (!best && cat.E >= 15 && cat.E < 50 && cat.age >= WEAN_A * 1.5 && !nursing && !cat.nestPos && (isExploring(cat) || SR() < 0.5)) {
       const trip = exploreTo(cat);
@@ -11426,7 +11432,7 @@ canvas.line-chart {
     }
   }
   function chooseWhenDue(c, isNight) {
-    const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= 0.3 && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((kitten) => kitten.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
+    const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= BADLY_THIRSTY && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((kitten) => kitten.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
     if (!commit) {
       if (c.commitT >= 600 || c.drinkT >= 500)
         c.dec = 0;
@@ -11434,7 +11440,7 @@ canvas.line-chart {
       c.drinkT = 0;
     }
     if (c.perchOn && !(c.tgt && c.tgt.k === "perch")) c.perchOn = 0;
-    const onTask = c.tgt && ((c.tgt.k === "defend" || c.tgt.k === "fetch" || c.tgt.k === "den") && (c.carryKit || !((c.hyd ?? 1) < 0.3 || c.E < 12)) || c.tgt.k === "perch" && c.perchT > 0 && (c.tgt.wait ? c.E > 8 : c.E > 35) && (c.hyd ?? 1) > 0.3);
+    const onTask = c.tgt && ((c.tgt.k === "defend" || c.tgt.k === "fetch" || c.tgt.k === "den") && (c.carryKit || !((c.hyd ?? 1) < BADLY_THIRSTY || c.E < 12)) || c.tgt.k === "perch" && c.perchT > 0 && (c.tgt.wait ? c.E > 8 : c.E > 35) && (c.hyd ?? 1) > BADLY_THIRSTY);
     if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === "play") && !c.gr && !c.nurseT) {
       if ((commit || onTask) && c.tgt) c.dec = 15;
       else {
@@ -11750,7 +11756,7 @@ canvas.line-chart {
     if (S.hum.length && !chasedByDog)
       for (const person of nearList(peopleGrid, c.x, c.y, 260)) {
         const dist = Math.hypot(c.x - person.x, c.y - person.y) || 1, tameness = tameTo(c, person);
-        if (tameness < 0.5 && dist < (40 + (1 - tameness) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < 0.3 ? 0.4 : 1)) {
+        if (tameness < 0.5 && dist < (40 + (1 - tameness) * 110) * (1 - 0.6 * desperation(c)) * ((c.hyd ?? 1) < BADLY_THIRSTY ? 0.4 : 1)) {
           c.fl = "hum";
           stressEvent(c, "person");
           move.x = c.x + (c.x - person.x) / dist * 60;
@@ -11758,7 +11764,7 @@ canvas.line-chart {
           move.speed = traits.spd * 1.2;
           break;
         }
-        if (person.kind === "care" && person.wait > 0 && tameness >= 0.5 && c.E < 85 && dist < 170 && (c.hyd ?? 1) >= 0.3) {
+        if (person.kind === "care" && person.wait > 0 && tameness >= 0.5 && c.E < 85 && dist < 170 && (c.hyd ?? 1) >= BADLY_THIRSTY) {
           c.fl = "care";
           if (SR() < 0.01) view.say(c, "meow");
           move.x = person.x + Math.cos(c.id) * 14;
@@ -11777,7 +11783,7 @@ canvas.line-chart {
           move.y = c.y + (c.y - walker.y) / dist * 40;
           break;
         }
-        if (tameness >= 0.5 && c.E < 75 && walker.food > 0 && (c.hyd ?? 1) >= 0.3) {
+        if (tameness >= 0.5 && c.E < 75 && walker.food > 0 && (c.hyd ?? 1) >= BADLY_THIRSTY) {
           c.fl = "walk";
           move.x = walker.x + Math.cos(c.id) * 10;
           move.y = walker.y + Math.sin(c.id) * 10;
@@ -12089,11 +12095,7 @@ canvas.line-chart {
         const kind = preyKind(prey), mealValue = prey.rabbit ? rabbitMeal(prey) : PREY_V * (prey.bird ? BIRD_VALUE : prey.rat ? prey.big ? BIG_RAT_VALUE : RAT_VALUE : 1), remains = prey.rabbit ? rabbitRemains(prey) : 0;
         S.kills[kind]++;
         if (prey.rabbit) loseRabbit(prey, "cat");
-        if (P.heat)
-          c.hyd = Math.min(
-            1,
-            (c.hyd ?? 1) + (prey.bird ? 0.2 : prey.rat ? 0.3 : prey.rabbit ? 0.4 : 0.15)
-          );
+        if (P.heat) c.hyd = Math.min(1, (c.hyd ?? 1) + PREY_WATER * mealValue);
         DG[dangerGridIndex(prey.x, prey.y)] += 1;
         if (!prey.bird)
           c.huntSpot = [

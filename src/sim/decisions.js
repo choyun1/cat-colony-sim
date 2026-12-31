@@ -7,6 +7,7 @@
 import {
   DAY,
   PREY_V,
+  BADLY_THIRSTY,
   BIRD_VALUE,
   BIG_RAT_VALUE,
   BOUT,
@@ -164,12 +165,34 @@ const STRESSED_FULL = 50;
 // (notes/2026-12-31-smaller-bugs.md).
 const NOT_FREE_TO_PLAY = ['play', 'prey', 'stn', 'defend', 'fetch', 'den'];
 
+// Drinking in passing. Cats drink little and get most of their water from
+// moist food when they have it: on food that was 82% water they drank under
+// 1 ml a day, on dry food about 100 ml (Thomas et al. 2017,
+// doi 10.1017/jns.2017.9). So a cat turns aside for water that is close,
+// farther the drier it is, and goes any distance only when badly thirsty. All
+// four numbers are tuning guesses
+// (notes/2026-12-31-drinking-in-passing.md).
+const DRINK_BELOW = 0.8, // share of its water left at which it will drink
+  NEAR_DETOUR = 60, // px it turns aside with half its water or more
+  FAR_DETOUR = 200, // px when almost badly thirsty
+  DETOUR_GROWS_BELOW = 0.5; // share of its water left
+// How far out of its way, in px, a cat goes for a drink: farther the drier it
+// is, and up to twice as far in full heat.
+/** @param {Cat} cat */
+function drinkDetour(cat) {
+  const dryness = clamp(
+    (DETOUR_GROWS_BELOW - (cat.hyd ?? 1)) / (DETOUR_GROWS_BELOW - BADLY_THIRSTY),
+    0,
+    1,
+  );
+  return (NEAR_DETOUR + (FAR_DETOUR - NEAR_DETOUR) * dryness) * (1 + heatNow());
+}
 // ---------- decisions: only what the cat can sense, plus its memory ----------
 // Sets the cat's next goal (cat.tgt). The checks run in order of
 // urgency, and the first that applies wins: stay in bed, nap, leave the
 // map, drink when badly thirsty, carry a kitten, court, look after a
-// nest, nurse, perch, top up at a full bowl, shelter from rain, drink and
-// shade in the heat, go to bed, catnap, hunt for fun, play, follow mother, go home when
+// nest, nurse, drink in passing, perch, top up at a full bowl, shelter from
+// rain, shade in the heat, go to bed, catnap, hunt for fun, play, follow mother, go home when
 // full, meet the caretaker at breakfast; otherwise it scores every known
 // bowl, trap and prey in reach, and takes the best (or patrols, naps,
 // explores, rests, or wanders). step() calls this every 15 ticks or so.
@@ -184,7 +207,7 @@ export function choose(cat, night) {
     cat.tgt &&
     cat.tgt.k === 'bed' &&
     S.tick - (cat.tgt.t0 || 0) < 240 &&
-    (cat.hyd ?? 1) >= 0.3 &&
+    (cat.hyd ?? 1) >= BADLY_THIRSTY &&
     cat.E > 25 &&
     !(cat.tgt.with && !cat.tgt.with.sleep) &&
     !cat.inTrap
@@ -197,7 +220,7 @@ export function choose(cat, night) {
     cat.age >= WEAN_A &&
     !cat.nestPos &&
     !cat.inTrap &&
-    (cat.hyd ?? 1) >= 0.3 &&
+    (cat.hyd ?? 1) >= BADLY_THIRSTY &&
     SR() < 0.2 + 0.8 * sleepDebt(cat) &&
     napTry(cat)
   )
@@ -212,10 +235,10 @@ export function choose(cat, night) {
     cat.tgt = { k: 'leave', x: cat.leaveX, y: cat.leaveY };
     return;
   }
-  // Badly thirsty (water under 0.3): go to the nearest known water; if it
+  // Badly thirsty (water under BADLY_THIRSTY): go to the nearest known water; if it
   // knows none, listen and sniff for water (at most every 120 ticks);
   // failing that, explore.
-  if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < 0.3) {
+  if (P.heat && cat.age >= WEAN_A && !cat.carryKit && cat.hyd != null && cat.hyd < BADLY_THIRSTY) {
     const waterPlace = findWater(cat);
     if (waterPlace) {
       cat.tgt = { k: 'drink', x: waterPlace[0], y: waterPlace[1], s: waterPlace[2], urgent: 1 };
@@ -387,6 +410,21 @@ export function choose(cat, night) {
       return;
     }
   }
+  // Drink in passing: a cat turns aside for water it knows of nearby, and
+  // otherwise gets on with what it is doing. Not while after prey.
+  if (
+    P.heat &&
+    cat.age >= WEAN_A &&
+    cat.hyd != null &&
+    cat.hyd < DRINK_BELOW &&
+    !(cat.tgt && cat.tgt.k === 'prey')
+  ) {
+    const waterPlace = findWater(cat);
+    if (waterPlace && waterPlace[3] <= drinkDetour(cat)) {
+      cat.tgt = { k: 'drink', x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
+      return;
+    }
+  }
   // How often a cat takes up a perch, a snack or play follows the
   // clock: in a longer day it makes more choices, so each chance is
   // multiplied by TICK_SCALE (1/2 at 1,200 ticks a day).
@@ -440,27 +478,9 @@ export function choose(cat, night) {
       return;
     }
   }
-  // thirst and heat: go and drink when it's been a while (sooner on a hot day); in the afternoon heat, get into the shade
+  // in the afternoon heat, get into the shade
   if (P.heat && cat.age >= WEAN_A) {
     const heat = heatNow();
-    const shy = tameTo(cat, null) < 0.5;
-    if (
-      cat.hyd != null &&
-      cat.hyd < (shy ? (night ? 0.7 : heat > 0.4 ? 0.45 : 0.3) : heat > 0.4 ? 0.55 : 0.4)
-    ) {
-      const waterPlace = findWater(cat);
-      if (waterPlace) {
-        cat.tgt = { k: 'drink', x: waterPlace[0], y: waterPlace[1], s: waterPlace[2] };
-        return;
-      }
-      if (cat.hyd < 0.4) {
-        const trip = exploreTo(cat);
-        if (trip) {
-          cat.tgt = trip;
-          return;
-        }
-      }
-    }
     if (heat > 0.5 && cat.E > 40 && !underCover(cat)) {
       const shelter = shelterFor(cat);
       if (shelter) {
@@ -493,7 +513,7 @@ export function choose(cat, night) {
     cat.E > 25 &&
     cat.age >= WEAN_A &&
     !cat.nestPos &&
-    (cat.hyd ?? 1) >= 0.3 &&
+    (cat.hyd ?? 1) >= BADLY_THIRSTY &&
     napTry(cat)
   )
     return;
@@ -929,7 +949,7 @@ export function choose(cat, night) {
     cat.E > 15 &&
     cat.age >= WEAN_A &&
     !nursing &&
-    (cat.hyd ?? 1) >= 0.3 &&
+    (cat.hyd ?? 1) >= BADLY_THIRSTY &&
     SR() < 0.5 + 0.5 * sleepDebt(cat) &&
     napTry(cat)
   )

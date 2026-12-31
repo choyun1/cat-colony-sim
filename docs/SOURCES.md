@@ -478,7 +478,9 @@ ticks), not per YEAR. The caretakers' bowls are area 5.
 | Mothers eat before nursing | `NURSE_ENERGY` (`sim/decisions.js`) | with 30 energy or less a mother eats before she nurses again (until 2026-12-27 she nursed at any energy while reserves were above 60%) | | direction cited: mothers eat about twice their normal food while nursing (same chapter). Value: tuning guess. |
 | Fat from overeating | `gain`, `FAT_CONVERSION` | 0.6 of what is eaten past full, x appetite | | uncited: tuning guess. |
 | Palatability | `PALATABILITY` | kibble 0.7, treats 0.8, mouse 0.15, bird 0.2, rat 0.3, rabbit 0.3 | how readily a full cat keeps eating | uncited: tuning guess. |
-| Thirst | `step` | water lasts about 1.6 DAY, faster in heat, moving, or nursing; death after 2.5 DAY without water | | uncited: tuning guess. |
+| Thirst | `updateHealth` (`sim/step.js`) | water lasts about 2.7 DAY at rest with no heat, less in heat, moving, or nursing; death after 2.5 DAY without water | | uncited: tuning guess. |
+| Drinking in passing | `drinkDetour`, `DRINK_BELOW` (`sim/decisions.js`), `BADLY_THIRSTY` (`sim/constants.js`) | a cat under 80% water turns aside for known water within 60 px, up to 200 px as it dries out, and up to twice that in heat; under 15% it goes however far | | direction cited: 8 cats drank 0.7 ml a day on canned food that was 82% water and 101 ml on dry food (Thomas et al. 2017, doi 10.1017/jns.2017.9; read through a summarizing tool). All the numbers are tuning guesses. Changed 2026-12-31. |
+| Water in prey | `PREY_WATER` (`sim/constants.js`) | 0.01 of a full cat's water per point of energy: 0.04 for a mouse, about a tenth of a resting day's use (a mouse gave 0.15 until 2026-12-31) | | derived: prey is about 70% water and a cat needs about 50 ml per kg a day ([Royal Canin Academy](https://academy.royalcanin.com/en/veterinary/the-water-requirements-and-drinking-habits-of-cats); read through a summarizing tool), so a 20 g mouse holds about 7% of a 4 kg cat's day; water made in digestion is a rough allowance. |
 
 ### Differences to decide
 
