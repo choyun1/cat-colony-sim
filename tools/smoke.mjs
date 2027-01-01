@@ -231,8 +231,10 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
       house = colony.map.LY[0].house, scale = canvas.width / colony.map.W,
       pixel = (x, y) => [...canvas.getContext('2d').getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3),
       brightness = (x, y) => pixel(x, y).reduce((sum, value) => sum + value, 0);
-    // 6 px left and right of the caretaker's house, near its front
-    const sides = () => [brightness(house[0] - 76, house[1] + 36), brightness(house[0] + 76, house[1] + 36)];
+    // 6 px left and right of the caretaker's house. The left point is halfway up the side, clear of the word "Scraps":
+    // where the page's own font is missing, as on GitHub's machines, a wider one takes its place and the word reaches
+    // the house. The right point is near the front, because farther up the next house shades it in the morning
+    const sides = () => [brightness(house[0] - 76, house[1] + 10), brightness(house[0] + 76, house[1] + 36)];
     // (in summer, when every tree has leaves) the crown of each single tree: no shadow may fall on it, its own least of all
     const crowns = () => colony.map.LY[0].trees.map(([x, y]) => brightness(x, y - 12));
     at(0.02); const morning = sides(), crownsMorning = crowns();
