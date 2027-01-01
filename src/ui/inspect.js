@@ -36,7 +36,9 @@ function activityText(c) {
   if (c.nest) return 'In the nest';
   if (c.sleep) return c.pile ? 'Asleep in a pile of ' + (c.pile + 1) : 'Asleep';
   if (c.perchOn && !c.moving) return 'Up on a perch';
-  return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || 'Looking around';
+  // a thin, starving cat lies still too (choose() in sim/decisions.js)
+  const weak = c.tgt && c.tgt.k === 'rest' && c.bc < 0.9 && c.E < 15;
+  return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[weak ? 'weak' : c.tgt && c.tgt.k] || 'Looking around';
 }
 // Where most of a cat's stress comes from, in words, with the day it last
 // happened.
