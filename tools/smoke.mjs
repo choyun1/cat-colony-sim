@@ -236,16 +236,19 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     // (in summer, when every tree has leaves) the crown of each single tree: no shadow may fall on it, its own least of all
     const crowns = () => colony.map.LY[0].trees.map(([x, y]) => brightness(x, y - 12));
     at(0.02); const morning = sides(), crownsMorning = crowns();
-    at(0.36); const evening = sides(), crownsEvening = crowns();
+    // late enough for a long shadow (about 28 px past the wall), early enough for full light. At 0.36 it reached
+    // only about 8 px, so the point 6 px out was at its blurred edge, and the check failed on some map widths
+    at(0.5); const evening = sides(), crownsEvening = crowns();
     seen.crownsInTheSun = crownsMorning.every((value, i) => Math.abs(value - crownsEvening[i]) < 12);
     seen.shadowMoves = morning[0] < evening[0] - 20 && evening[1] < morning[1] - 20;
+    const measured = { mapWidth: canvas.width, morning, evening };
     at(0.8); // the leftmost window of the caretaker's house, which is always lit
     const [red, , blue] = pixel(house[0] - 57, house[1] + 32);
     seen.windowLit = red > 200 && red > blue + 60;
-    return seen;
+    return { seen, measured };
   });
-  console.error(`buildings: ${JSON.stringify(result)}`);
-  for (const [name, value] of Object.entries(result)) if (!value) errors.push(`buildings: ${name} is wrong`);
+  console.error(`buildings: ${JSON.stringify(result.seen)}, brightness left and right of the house: ${JSON.stringify(result.measured)}`);
+  for (const [name, value] of Object.entries(result.seen)) if (!value) errors.push(`buildings: ${name} is wrong`);
   await testPage.close();
 }
 
