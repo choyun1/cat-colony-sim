@@ -602,12 +602,15 @@ const buildOf = (look, thin) => ({
   end: 1.2 + (look.body.long - 1) * 2, // where the tail starts
 });
 /** from 0 to 1, slow at both ends @param {number} x */
-const ease = x => {
+export const ease = x => {
   const part = clamp(x, 0, 1);
   return part * part * (3 - 2 * part);
 };
-const mix = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ part) =>
-  from + (to - from) * part;
+export const mix = (
+  /** @type {number} */ from,
+  /** @type {number} */ to,
+  /** @type {number} */ part,
+) => from + (to - from) * part;
 const mixAll = (
   /** @type {number[]} */ from,
   /** @type {number[]} */ to,

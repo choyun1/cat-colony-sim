@@ -34,6 +34,7 @@ ui/buildings.js
 ui/land.js
 ui/paint.js
 ui/cat-looks.js
+ui/animal-looks.js
 ui/draw.js
 ui/tabs.js
 ui/reality-check.js
