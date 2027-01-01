@@ -57,6 +57,8 @@
 //    toms do), play does not pull a mother away from defending her kittens,
 //    and a cat sent to sleep in the middle of a road sleeps beside it.
 //
+// 13. Meals: with P.mealTicks set, cats stay at the bowl for that long.
+//
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -529,6 +531,39 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   });
   console.error(`walking: ${JSON.stringify(result)}`);
   for (const [name, value] of Object.entries(result)) if (!value) errors.push(`walking: ${name} is wrong`);
+  await testPage.close();
+}
+
+// 13: with P.mealTicks set, cats stay at the bowl to eat; without it they do not
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony;
+    colony.pauseUi();
+    const meals = (mealTicks) => {
+      Object.assign(colony.P, { land: 'Suburban edge', seed: 1001, rix: 0, k: 1, mealTicks });
+      colony.reset();
+      const seen = { eating: 0, moved: 0, longest: 0 }, runs = new Map();
+      for (let i = 0; i < 1200; i++) {
+        const before = new Map(colony.S.cats.map((cat) => [cat, cat.meal && cat.meal.left < mealTicks ? cat.meal : null]));
+        colony.step();
+        for (const cat of colony.S.cats) {
+          const eats = cat.meal && cat.meal.left < mealTicks;
+          runs.set(cat, eats ? (runs.get(cat) ?? 0) + 1 : 0);
+          if (!eats) continue;
+          seen.eating++;
+          if (before.get(cat) === cat.meal && cat.moving) seen.moved++;
+          seen.longest = Math.max(seen.longest, runs.get(cat));
+        }
+      }
+      return seen;
+    };
+    const result = { off: meals(0), on: meals(16) };
+    delete colony.P.mealTicks;
+    return result;
+  });
+  console.error(`meals: ${JSON.stringify(result)}`);
+  if (result.off.eating || !result.on.eating || result.on.longest !== 15) errors.push('meals: cats do not eat for as long as they should');
   await testPage.close();
 }
 

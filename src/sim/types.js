@@ -257,6 +257,9 @@
  * @property {string} climate a name in CLIMS, or 'Match landscape'
  * @property {number} [rix] batch runs: run number, so that runs on one map
  *   differ
+ * @property {number} [mealTicks] how long a cat stays at a bowl or scrap pile to eat, in ticks; left out or
+ *   0: it eats in passing. Clowder City sets 16, so that eating can be seen (docs/design/longer-meals.md).
+ *   It is not among the defaults, so that the golden traces, which hold all settings, stay the same
  * @property {number} [crQuit] test runs: the year in which caretakers quit
  * @property {number} [crRel] test runs: caretakers' reliability, times theirs
  */
@@ -678,6 +681,9 @@
  * @property {number | undefined} dryT ticks with hyd at 0
  * @property {number} wc how wet its coat is, 0 to 1
  * @property {number} wetT ticks spent out in the rain; written but never read
+ * @property {{ s: FoodSpot, left: number, walk: number, last: boolean } | null} [meal] its meal
+ *   at a bowl or scrap pile (P.mealTicks): where, the ticks left of it, the ticks it may still
+ *   take to get there, and whether it has had its last share
  * @property {number} ateT tick of its last meal
  * @property {number[] | undefined} eh its energy every 25 ticks, last 72
  *   values, for the chart in the inspector

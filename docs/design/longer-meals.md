@@ -1,7 +1,8 @@
 # Meals that last
 
-Status: proposed 2026-12-31, waiting for Cho's answers. Written with AI help
-and under review. No behavior has changed yet. Part of
+Status: accepted by Cho on 2026-12-31 and built. Cho chose 2B, in the game only (3B), on
+a card that offered 2A, 2B, and no change. The other recommendations were taken along. Written with AI help
+and under review. Part of
 [clowder-city ticket 44](https://github.com/choyun1/clowder-city/issues/44).
 
 ## In short
@@ -188,6 +189,12 @@ should give the game's results above.
 
 The patches, the raw results, and the script that compares the games are in
 `results/longer-meals-2026-12-31/`.
+
+## What came of it (2026-12-31)
+
+Built as `P.mealTicks`, which is left out by default (`notes/2026-12-31-meals-that-last.md`). A meal also ends at an empty
+bowl, as decision 4 says. The trials above did not have that. Clowder City will turn the setting on, and its own pull request
+will say what the 24 streets show with the finished version.
 
 ## The review
 

@@ -11396,13 +11396,13 @@ canvas.line-chart {
         return true;
       }
     }
-    if (!c.gr && !c.nurseT && !(c.tgt && (c.tgt.k === "play" || c.tgt.k === "prey" || c.tgt.k === "carry" || c.tgt.k === "nurse")) && c.E > (c.bc < 1 ? 60 : 20)) {
+    if (!c.gr && !c.meal && !c.nurseT && !(c.tgt && (c.tgt.k === "play" || c.tgt.k === "prey" || c.tgt.k === "carry" || c.tgt.k === "nurse")) && c.E > (c.bc < 1 ? 60 : 20)) {
       const why = c.grq || (S.tick - c.ateT === 12 && SR() < 0.6 ? "meal" : null) || (c.wc > 0.35 && (underCover(c) || S.wet < 0.25) && SR() < 0.02 * TICK_SCALE ? "dry" : null);
       if (why === "allo") {
         c.grq = null;
         let pick2 = null, bestFriendship = -1;
         near(catGrid, c.x, c.y, 20, (other) => {
-          if (other === c || other.gr || other.nest) return;
+          if (other === c || other.gr || other.meal || other.nest) return;
           const friendship = friend(c, other);
           if (friendship > bestFriendship) {
             bestFriendship = friendship;
@@ -11432,10 +11432,10 @@ canvas.line-chart {
         }
       }
     }
-    if (!c.gr && !c.nurseT && (S.tick + c.id) % clockTicks(40) === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
+    if (!c.gr && !c.meal && !c.nurseT && (S.tick + c.id) % clockTicks(40) === 0 && c.E > 50 && (isIdle(c) || c.tgt.k === "bed") && SR() < 0.5) {
       let pick2 = null, bestFriendship = 0.2;
       near(catGrid, c.x, c.y, 35, (other) => {
-        if (other === c || other.sleep || other.gr || other.nest || other.sprayed > S.tick || c.sprayed > S.tick || !isIdle(other) && !(other.tgt && (other.tgt.k === "follow" || other.tgt.k === "bed")))
+        if (other === c || other.sleep || other.gr || other.meal || other.nest || other.sprayed > S.tick || c.sprayed > S.tick || !isIdle(other) && !(other.tgt && (other.tgt.k === "follow" || other.tgt.k === "bed")))
           return;
         const friendship = friend(c, other) + (other.mom === c || c.mom === other ? 0.6 : 0);
         if (friendship > bestFriendship) {
@@ -11457,6 +11457,9 @@ canvas.line-chart {
     }
   }
   function chooseWhenDue(c, isNight) {
+    if (c.meal && (!c.tgt || c.tgt.s !== c.meal.s)) {
+      c.meal = null;
+    }
     const commit = c.tgt && c.tgt.k === "drink" && c.tgt.urgent && (c.drinkT = (c.drinkT || 0) + 1) < 500 || c.tgt && c.tgt.k === "stn" && c.tgt.s && (c.hyd ?? 1) >= BADLY_THIRSTY && Math.hypot(c.tgt.s.x - c.x, c.tgt.s.y - c.y) > 32 && c.E < (c.fem && c.litter && litterOf(c).some((kitten) => kitten.age < WEAN_A) ? 60 : 40) && c.tgt.s.stock > 3 * BOUT && (S.act.includes(c.tgt.s) || P.scraps && S.dumps.includes(c.tgt.s)) && !(c.tgt.s.raid && S.tick - c.tgt.s.raid < 12) && (c.commitT = (c.commitT || 0) + 1) < 600;
     if (!commit) {
       if (c.commitT >= 600 || c.drinkT >= 500)
@@ -11466,7 +11469,7 @@ canvas.line-chart {
     }
     if (c.perchOn && !(c.tgt && c.tgt.k === "perch")) c.perchOn = 0;
     const onTask = c.tgt && ((c.tgt.k === "defend" || c.tgt.k === "fetch" || c.tgt.k === "den") && (c.carryKit || !((c.hyd ?? 1) < BADLY_THIRSTY || c.E < 12)) || c.tgt.k === "perch" && c.perchT > 0 && (c.tgt.wait ? c.E > 8 : c.E > 35) && (c.hyd ?? 1) > BADLY_THIRSTY);
-    if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === "play") && !c.gr && !c.nurseT) {
+    if ((--c.dec <= 0 || !c.tgt) && !(c.tgt && c.tgt.k === "play") && !c.gr && !c.nurseT && !c.meal) {
       if ((commit || onTask) && c.tgt) c.dec = 15;
       else {
         choose(c, isNight);
@@ -11486,6 +11489,32 @@ canvas.line-chart {
       y: c.tgt.y,
       speed: (c.E < 88 ? traits.spd : traits.spd * 0.5) * c.pace * (1 - 0.3 * S.snow) * (1 - 0.4 * thinOf(c)) * (1 - 0.3 * fatOf(c)) * (1 - 0.35 * c.wound) * (1 - 0.35 * c.old)
     };
+  }
+  var MEAL_WALK = 12;
+  var MEAL_REACH = 14;
+  function startMeal(c, bowl) {
+    if (c.meal || !P.mealTicks) return;
+    c.meal = { s: bowl, left: P.mealTicks, walk: MEAL_WALK, last: false };
+  }
+  function eatOn(c, move) {
+    const meal = c.meal, { s } = meal, dist = Math.hypot(s.x - c.x, s.y - c.y);
+    move.x = s.x;
+    move.y = s.y;
+    if (dist > MEAL_REACH && meal.walk > 0) {
+      meal.walk--;
+      return;
+    }
+    move.x = c.x;
+    move.y = c.y;
+    move.speed = 0;
+    c.head = Math.atan2(s.y - c.y, s.x - c.x);
+    const gone = s.stock < 1 || !(S.act.includes(s) || S.dumps.includes(s));
+    if (--meal.left <= 0 || gone) {
+      c.meal = null;
+      c.ateT = S.tick;
+      c.tgt = null;
+      c.dec = 0;
+    }
   }
   function actOnTarget(c, move) {
     const traits = c.tr;
@@ -11512,6 +11541,8 @@ canvas.line-chart {
         }
         if (!c.gr) c.grO = null;
       }
+    } else if (c.meal) {
+      eatOn(c, move);
     } else if (c.nurseT > 0) {
       c.nurseT--;
       move.x = c.x;
@@ -11793,7 +11824,7 @@ canvas.line-chart {
           move.speed = traits.spd * 1.2;
           break;
         }
-        if (person.kind === "care" && person.wait > 0 && tameness >= 0.5 && c.E < 85 && dist < 170 && (c.hyd ?? 1) >= BADLY_THIRSTY) {
+        if (person.kind === "care" && person.wait > 0 && tameness >= 0.5 && !c.meal && c.E < 85 && dist < 170 && (c.hyd ?? 1) >= BADLY_THIRSTY) {
           c.fl = "care";
           if (SR() < 0.01) view.say(c, "meow");
           move.x = person.x + Math.cos(c.id) * 14;
@@ -11903,6 +11934,11 @@ canvas.line-chart {
       move.speed = 0;
     }
     if (c.fl !== "wild") c.ref2 = 0;
+    if (c.fl && c.meal) {
+      c.meal = null;
+      c.tgt = null;
+      c.dec = 0;
+    }
     if (c.fl && (c.gr || c.nurseT)) {
       if (c.grO) {
         c.grO.gr = 0;
@@ -12322,13 +12358,18 @@ canvas.line-chart {
       const eaters = [];
       near(catGrid, bowl.x, bowl.y, 32, (cat) => {
         if (cat.tgt && cat.tgt.s === bowl) {
+          if (cat.meal && cat.meal.last) return;
           if (cat.E < 95) eaters.push(cat);
           else if (bowl.stock > 40 && !bowl.dump) {
             const amount = Math.min(bowl.stock - 40, 6 * appetite(cat, PALATABILITY.kibble));
             bowl.stock -= amount;
             gain(cat, amount, 1);
-            cat.tgt = null;
-            cat.dec = 0;
+            startMeal(cat, bowl);
+            if (cat.meal) cat.meal.last = true;
+            else {
+              cat.tgt = null;
+              cat.dec = 0;
+            }
           }
         }
       });
@@ -12349,6 +12390,7 @@ canvas.line-chart {
             );
             bowl.stock -= share;
             gain(kitten, share);
+            startMeal(kitten, bowl);
           }
           for (const kitten of kittens) eaters.splice(eaters.indexOf(kitten), 1);
         }
@@ -12366,6 +12408,7 @@ canvas.line-chart {
           eaters.push(...hungry);
         }
       }
+      for (const eater of eaters) startMeal(eater, bowl);
       if (eaters.length === 1) gain(eaters[0], prize);
       else {
         resolveContest(eaters, prize);
@@ -15485,6 +15528,7 @@ canvas.line-chart {
     if (clock - walk.woke < STRETCHING && walk.gait < 0.3 && !cat.fl && !cat.inTrap) return "stretch";
     if (cat.gr > 0) return !cat.grO ? "wash" : cat.grRole === "give" ? "washOther" : "washed";
     if (tgt?.k === "play") return "play";
+    if (P.mealTicks) return cat.meal && cat.meal.left < P.mealTicks ? "eat" : "awake";
     if (tgt?.s && tgt.k === "stn" && S.tick - (tgt.s.mealT ?? -9) <= 6 && Math.hypot(tgt.s.x - cat.x, tgt.s.y - cat.y) < 32) return "eat";
     return "awake";
   }

@@ -83,6 +83,7 @@ Each cat's traits `c.tr` are drawn from its genes `c.G` (heritability 0.45,
 | `traf` | Traffic, x the default | |
 | `rain` | Wetness | 0 to 1 |
 | `slen` | Season length | days |
+| `mealTicks` | how long a cat stays at a bowl or scrap pile to eat; left out or 0, it eats in passing (not on the page; for Clowder City) | ticks |
 | `rate` | Adoptions, visits per week | |
 | `tnr`, `tnrMode` | TNR program: traps set per week per colony; Off, Steady, or Campaign | traps per week |
 | `tgt` | Campaign target, share of adults neutered | 0 to 1 |

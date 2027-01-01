@@ -1354,6 +1354,8 @@ function doingOf(cat, walk) {
   if (clock - walk.woke < STRETCHING && walk.gait < 0.3 && !cat.fl && !cat.inTrap) return 'stretch';
   if (cat.gr > 0) return !cat.grO ? 'wash' : cat.grRole === 'give' ? 'washOther' : 'washed';
   if (tgt?.k === 'play') return 'play';
+  // where meals last, only at the bowl and not on the way there
+  if (P.mealTicks) return cat.meal && cat.meal.left < P.mealTicks ? 'eat' : 'awake';
   // cats eat from up to 32 px away, at most 6 steps apart (serveMeals in src/sim/step.js)
   if (tgt?.s && tgt.k === 'stn' && S.tick - (tgt.s.mealT ?? -9) <= 6 && Math.hypot(tgt.s.x - cat.x, tgt.s.y - cat.y) < 32) return 'eat'; // prettier-ignore
   return 'awake';
