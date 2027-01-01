@@ -543,20 +543,20 @@ function paintPawSign(g, x, y) {
     g.arc(x + dx, y + dy, radius, 0, 7);
     g.fill();
   };
-  disc(0.7, 1, 6.8, 'rgba(0,0,0,.3)');
-  disc(0, 0, 6.8, '#153f70');
-  disc(0, 0, 5.8, '#ffd45e');
+  disc(0.5, 0.7, 4.6, 'rgba(0,0,0,.3)');
+  disc(0, 0, 4.6, '#153f70');
+  disc(0, 0, 3.9, '#ffd45e');
   g.fillStyle = '#153f70';
   g.beginPath();
-  g.ellipse(x, y + 1.7, 2.6, 2.1, 0, 0, 7);
+  g.ellipse(x, y + 1.1, 1.75, 1.4, 0, 0, 7);
   g.fill();
   for (const [dx, dy] of [
-    [-3.2, -0.4],
-    [-1.2, -2.5],
-    [1.2, -2.5],
-    [3.2, -0.4],
+    [-2.15, -0.3],
+    [-0.8, -1.7],
+    [0.8, -1.7],
+    [2.15, -0.3],
   ])
-    disc(dx, dy, 1.05, '#153f70');
+    disc(dx, dy, 0.7, '#153f70');
 }
 // small windows that stand on the front slope, each under a roof of its own
 function paintDormers(g, b) {
