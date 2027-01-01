@@ -6516,9 +6516,9 @@ canvas.line-chart {
             { ...cell, y: cell.y + cell.h * 0.4, h: cell.h * 0.6 }
           ];
           let best = null;
-          for (const shape of shapes)
-            if (shape.w >= 120 && shape.h >= 90 && (!best || shape.w * shape.h > best.w * best.h) && rectOK(shape, 6))
-              best = shape;
+          for (const shape2 of shapes)
+            if (shape2.w >= 120 && shape2.h >= 90 && (!best || shape2.w * shape2.h > best.w * best.h) && rectOK(shape2, 6))
+              best = shape2;
           if (best) fields.push(best);
         }
       let cropIndex = -1;
@@ -13389,9 +13389,9 @@ canvas.line-chart {
           }
         }
       for (const [x, y] of layout.trees) {
-        const { u, v } = treeNumbers(x, y), shape = singleTreeShape(x, y, treeLook(look2, u, v), v);
-        addTreeShadow(path, x, shape, tree);
-        if (shape.addShape) crowns.push({ x, y, originX, originY, addShape: shape.addShape });
+        const { u, v } = treeNumbers(x, y), shape2 = singleTreeShape(x, y, treeLook(look2, u, v), v);
+        addTreeShadow(path, x, shape2, tree);
+        if (shape2.addShape) crowns.push({ x, y, originX, originY, addShape: shape2.addShape });
       }
       shadowPath.addPath(path, new DOMMatrix([1, 0, 0, 1, originX, originY]));
     });
@@ -13409,9 +13409,9 @@ canvas.line-chart {
       const path = new Path2D();
       path.rect(0, 0, W, H);
       for (const [, , { originX, originY, addShape }] of group) {
-        const shape = new Path2D();
-        addShape(shape);
-        path.addPath(shape, new DOMMatrix([1, 0, 0, 1, originX, originY]));
+        const shape2 = new Path2D();
+        addShape(shape2);
+        path.addPath(shape2, new DOMMatrix([1, 0, 0, 1, originX, originY]));
       }
       return path;
     });
@@ -13451,7 +13451,7 @@ canvas.line-chart {
     fillOval(g, x + dx, y + dy, halfWidth, halfHeight, `rgba(10,16,32,${strength})`);
   }
   function drawBowl(g, x, y, fullness) {
-    const oval = (dx, dy, halfWidth, halfHeight, color) => fillOval(g, x + dx, y + dy, halfWidth, halfHeight, color);
+    const oval2 = (dx, dy, halfWidth, halfHeight, color) => fillOval(g, x + dx, y + dy, halfWidth, halfHeight, color);
     drawDishShadow(g, x, y + 5, 19, 9, BOWL_HEIGHT);
     const side = g.createLinearGradient(x - 21, 0, x + 21, 0);
     side.addColorStop(0, "#2a5c9c");
@@ -13465,14 +13465,14 @@ canvas.line-chart {
     g.quadraticCurveTo(x + 19, y + 8, x + 21, y + RIM_Y);
     g.closePath();
     g.fill();
-    oval(0, RIM_Y, 21, 10.5, "#6ba3e6");
-    oval(0, RIM_Y + 0.4, 17.5, 8, "#173a63");
-    oval(0, RIM_Y + 2.2, 15.5, 6, "#2b5f9e");
+    oval2(0, RIM_Y, 21, 10.5, "#6ba3e6");
+    oval2(0, RIM_Y + 0.4, 17.5, 8, "#173a63");
+    oval2(0, RIM_Y + 2.2, 15.5, 6, "#2b5f9e");
     if (!fullness) return;
     const width = 6 + 10.5 * fullness, middle = RIM_Y + 2.4 * (1 - fullness);
-    oval(0, middle, width, width * 0.43, "#8f5f30");
-    oval(0, middle - 3.2 * fullness, width * 0.82, width * 0.34, "#b9824a");
-    oval(-width * 0.2, middle - 4 * fullness, width * 0.42, width * 0.15, "#d3a065");
+    oval2(0, middle, width, width * 0.43, "#8f5f30");
+    oval2(0, middle - 3.2 * fullness, width * 0.82, width * 0.34, "#b9824a");
+    oval2(-width * 0.2, middle - 4 * fullness, width * 0.42, width * 0.15, "#d3a065");
   }
   function drawWaterDish(g, x, y, fullness) {
     drawDishShadow(g, x, y + 2, 6.5, 3.5, 4);
@@ -14046,18 +14046,18 @@ canvas.line-chart {
     g.restore();
   }
   function paintPond(g, tileIndex, pond, look2, fewDetails) {
-    const random = partRandom(tileIndex, 9), mud = mixC(mixC("#7c6b48", look2.g0, 0.3), SNOW, 0.5 * look2.snow), oval = (grow, down, color) => {
+    const random = partRandom(tileIndex, 9), mud = mixC(mixC("#7c6b48", look2.g0, 0.3), SNOW, 0.5 * look2.snow), oval2 = (grow, down, color) => {
       g.fillStyle = color;
       g.beginPath();
       g.ellipse(pond.cx, pond.cy + down, pond.rx + grow, pond.ry + grow, 0, 0, 7);
       g.fill();
     };
-    oval(8, 0, cssColor(mixC(mud, look2.g1, 0.55), 0.75));
-    oval(4.5, 0, cssColor(mud));
-    oval(0, 0, DEEP_WATER);
+    oval2(8, 0, cssColor(mixC(mud, look2.g1, 0.55), 0.75));
+    oval2(4.5, 0, cssColor(mud));
+    oval2(0, 0, DEEP_WATER);
     g.save();
     g.clip();
-    oval(0, 4, WATER);
+    oval2(0, 4, WATER);
     g.fillStyle = SHALLOW_WATER;
     g.beginPath();
     g.ellipse(pond.cx, pond.cy + 3, pond.rx * 0.6, pond.ry * 0.55, 0, 0, 7);
@@ -14895,7 +14895,7 @@ canvas.line-chart {
   }
   var portraitsMade = 0;
   function portrait(coat, look2, state) {
-    const { eye, nose } = look2, { kitten } = state, { ears, ruff, head, marks } = headOf(coat, look2, state), n = (x) => Number(x.toFixed(2)), isDark = coat.base === "#2b2623", isMostlyWhite = coat.white === 2, drawn = ({ d, fill, stroke, width, opacity, matrix }) => `<path d="${d}" fill="${fill ?? "none"}"${fill ? ' fill-rule="evenodd"' : ""}${stroke ? ` stroke="${stroke}" stroke-width="${n(width ?? 1)}" stroke-linecap="round"` : ""}${opacity ? ` opacity="${opacity}"` : ""}${matrix ? ` transform="matrix(${matrix.map(n).join(" ")})"` : ""}/>`, line = (d, width, stroke, opacity = 1) => drawn({ d, width, stroke, opacity }), clip = `cat-head-${++portraitsMade}`, rim = isDark || coat.patch ? "#0f0b0d" : FACE_INK, grown = kitten ? 0.92 : 1, eyeAt = (side) => `<g transform="translate(${n(50 + side * eye.apart * grown)} ${n(eye.y + (kitten ? 2.5 : 0))}) rotate(${n(-side * eye.tilt)}) scale(${n(eye.size * (kitten ? 1.1 : 1))} ${n(eye.size * eye.open * (kitten ? 1.15 : 1))})"><path d="M-8.5 1C-5-7.5 5-7.5 8.5-.5 5 7.5-5 7.5-8.5 1z" fill="${state.blueEyes ? KITTEN_EYES : eye.color}" stroke="${rim}" stroke-width="1.8"/><path d="M-6 3.5C-3 6 3 6 6 3.2 3 4.6-3 4.6-6 3.5z" fill="#fff" opacity="0.3"/><ellipse rx="${n(eye.pupil + (kitten ? 0.6 : 0))}" ry="5.2" fill="#120c10"/><circle cx="2" cy="-2.4" r="1.6" fill="#fff"/>` + (eye.sleepy && !kitten ? `<path d="M-9 0C-5.5-8.5 5.5-8.5 9-.5 5-3.8-5-3.8-9 0z" fill="${rim}"/>` : "") + "</g>", isDarkMuzzle = isDark && !coat.white, y = nose.y, w = n(4.5 * nose.wide * grown), m = n(8.5 * nose.muzzle * grown), at = (x, down) => `${n(50 + x)} ${n(y + down)}`, { broken, droop } = state.wear ?? UNWORN, whiskers = [-1, 1].flatMap(
+    const { eye, nose } = look2, { kitten } = state, { ears, ruff, head, marks } = headOf(coat, look2, state), n = (x) => Number(x.toFixed(2)), isDark = coat.base === "#2b2623", isMostlyWhite = coat.white === 2, drawn = ({ d, fill: fill2, stroke, width, opacity, matrix }) => `<path d="${d}" fill="${fill2 ?? "none"}"${fill2 ? ' fill-rule="evenodd"' : ""}${stroke ? ` stroke="${stroke}" stroke-width="${n(width ?? 1)}" stroke-linecap="round"` : ""}${opacity ? ` opacity="${opacity}"` : ""}${matrix ? ` transform="matrix(${matrix.map(n).join(" ")})"` : ""}/>`, line = (d, width, stroke, opacity = 1) => drawn({ d, width, stroke, opacity }), clip = `cat-head-${++portraitsMade}`, rim = isDark || coat.patch ? "#0f0b0d" : FACE_INK, grown = kitten ? 0.92 : 1, eyeAt = (side) => `<g transform="translate(${n(50 + side * eye.apart * grown)} ${n(eye.y + (kitten ? 2.5 : 0))}) rotate(${n(-side * eye.tilt)}) scale(${n(eye.size * (kitten ? 1.1 : 1))} ${n(eye.size * eye.open * (kitten ? 1.15 : 1))})"><path d="M-8.5 1C-5-7.5 5-7.5 8.5-.5 5 7.5-5 7.5-8.5 1z" fill="${state.blueEyes ? KITTEN_EYES : eye.color}" stroke="${rim}" stroke-width="1.8"/><path d="M-6 3.5C-3 6 3 6 6 3.2 3 4.6-3 4.6-6 3.5z" fill="#fff" opacity="0.3"/><ellipse rx="${n(eye.pupil + (kitten ? 0.6 : 0))}" ry="5.2" fill="#120c10"/><circle cx="2" cy="-2.4" r="1.6" fill="#fff"/>` + (eye.sleepy && !kitten ? `<path d="M-9 0C-5.5-8.5 5.5-8.5 9-.5 5-3.8-5-3.8-9 0z" fill="${rim}"/>` : "") + "</g>", isDarkMuzzle = isDark && !coat.white, y = nose.y, w = n(4.5 * nose.wide * grown), m = n(8.5 * nose.muzzle * grown), at = (x, down) => `${n(50 + x)} ${n(y + down)}`, { broken, droop } = state.wear ?? UNWORN, whiskers = [-1, 1].flatMap(
       (side) => [
         [4, 1, 20],
         [7.5, 10, 19]
@@ -14952,7 +14952,7 @@ canvas.line-chart {
   function pathsOf(look2, coat, state) {
     const nicks = state.wear?.nicks ?? 0, key = `${state.kitten}${state.female}${state.neutered}${nicks}`, before = headPaths.get(look2);
     if (before?.key === key) return before;
-    const { ears, ruff, marks, crown, tall, top, cheek, jaw, chin } = headOf(coat, look2, state), withPath = (shape) => ({ ...shape, path: new Path2D(shape.d) }), above = outline([
+    const { ears, ruff, marks, crown, tall, top, cheek, jaw, chin } = headOf(coat, look2, state), withPath = (shape2) => ({ ...shape2, path: new Path2D(shape2.d) }), above = outline([
       [50, crown],
       [50 + top * 0.7, crown + tall * 0.14],
       [50 + cheek * 0.94, crown + tall * 0.62],
@@ -15122,44 +15122,44 @@ canvas.line-chart {
   var during = (time, from, to, takes = 0.25) => ease((time - from) / takes) * (1 - ease((time - to + takes) / takes));
   var WASH_SECONDS = 5.6;
   function washing(cat, time) {
-    const shape = SHAPES.sit(cat), at = time % WASH_SECONDS, paw = during(at, 0, 3), wiping = ease((at - 1.4) / 0.2), flank = during(at, 3.1, WASH_SECONDS, 0.35), lick = Math.sin(at * 13), wipe = wiping * Math.sin((at - 1.4) * 8), to = mixAll([0.12, -1.12 + 0.05 * lick], [0.42, -0.72 + 0.22 * wipe], wiping);
-    shape.legs[1] = mixAll(shape.legs[1], [0.36, -0.2, 0.75, -0.75, ...to], paw);
-    shape.pawOver = paw > 0.3;
-    shape.head[2] += paw * mix(0.12 + 0.1 * lick, 0.35 + 0.18 * wipe, wiping);
-    shape.head = mixAll(shape.head, [-0.5, -0.22 + 0.09 * lick, -2.15 + 0.12 * lick], flank);
-    shape.closed = Math.max(0.6 * paw * wiping, 0.9 * flank);
-    return shape;
+    const shape2 = SHAPES.sit(cat), at = time % WASH_SECONDS, paw = during(at, 0, 3), wiping = ease((at - 1.4) / 0.2), flank = during(at, 3.1, WASH_SECONDS, 0.35), lick = Math.sin(at * 13), wipe = wiping * Math.sin((at - 1.4) * 8), to = mixAll([0.12, -1.12 + 0.05 * lick], [0.42, -0.72 + 0.22 * wipe], wiping);
+    shape2.legs[1] = mixAll(shape2.legs[1], [0.36, -0.2, 0.75, -0.75, ...to], paw);
+    shape2.pawOver = paw > 0.3;
+    shape2.head[2] += paw * mix(0.12 + 0.1 * lick, 0.35 + 0.18 * wipe, wiping);
+    shape2.head = mixAll(shape2.head, [-0.5, -0.22 + 0.09 * lick, -2.15 + 0.12 * lick], flank);
+    shape2.closed = Math.max(0.6 * paw * wiping, 0.9 * flank);
+    return shape2;
   }
   function washingAnother(cat, time, gives) {
-    const shape = SHAPES.sit(cat), lick = Math.sin(time * (gives ? 13 : 2));
-    shape.head = gives ? [0, -0.68 + 0.09 * lick, 0.15 * Math.sin(time * 1.3)] : [0, -0.5, 0.3 + 0.06 * lick];
-    shape.closed = gives ? 0.4 : 1;
-    return shape;
+    const shape2 = SHAPES.sit(cat), lick = Math.sin(time * (gives ? 13 : 2));
+    shape2.head = gives ? [0, -0.68 + 0.09 * lick, 0.15 * Math.sin(time * 1.3)] : [0, -0.5, 0.3 + 0.06 * lick];
+    shape2.closed = gives ? 0.4 : 1;
+    return shape2;
   }
   function eating(cat, motion, time) {
-    const shape = walking(cat, motion), chew = Math.sin(time * 21);
-    shape.head = [0.05 * chew, -1.08 - 0.07 * chew, 0.06 * Math.sin(time * 7.5)];
-    shape.trunk[1] -= 0.08;
-    return shape;
+    const shape2 = walking(cat, motion), chew = Math.sin(time * 21);
+    shape2.head = [0.05 * chew, -1.08 - 0.07 * chew, 0.06 * Math.sin(time * 7.5)];
+    shape2.trunk[1] -= 0.08;
+    return shape2;
   }
   function playing(cat, motion, time, leap) {
-    const still = 1 - ease(motion.gait / 0.4), at = time % 3.4, wiggle = still * during(at, 0.1, 1, 0.15) * Math.sin(time * 24), beat = Math.max(0, at - 1.1) * 2.6, front = Math.floor(beat) % 2, out = front ? 1 : -1, hit = still * Math.sin(Math.PI * (beat % 1)), shape = structuredClone(
+    const still = 1 - ease(motion.gait / 0.4), at = time % 3.4, wiggle = still * during(at, 0.1, 1, 0.15) * Math.sin(time * 24), beat = Math.max(0, at - 1.1) * 2.6, front = Math.floor(beat) % 2, out = front ? 1 : -1, hit = still * Math.sin(Math.PI * (beat % 1)), shape2 = structuredClone(
       mixShapes(mixShapes(walking(cat, motion), SHAPES.crouch(cat), still), SHAPES.leap(cat), leap)
     );
-    shape.trunk[0] += 0.09 * wiggle;
-    shape.tail[0] += 0.14 * wiggle;
-    shape.tail[2] += 0.25 * wiggle;
-    shape.tail[4] += 0.5 * wiggle + 0.4 * still * Math.sin(time * 7);
-    shape.legs[front] = mixAll(
-      shape.legs[front],
+    shape2.trunk[0] += 0.09 * wiggle;
+    shape2.tail[0] += 0.14 * wiggle;
+    shape2.tail[2] += 0.25 * wiggle;
+    shape2.tail[4] += 0.5 * wiggle + 0.4 * still * Math.sin(time * 7);
+    shape2.legs[front] = mixAll(
+      shape2.legs[front],
       [out * 0.35, -0.45, out * 0.6, -1.1, out * 0.12, -1.65],
       hit
     );
-    shape.head[2] += 0.18 * out * hit;
-    return shape;
+    shape2.head[2] += 0.18 * out * hit;
+    return shape2;
   }
   function drawFromAbove(g, figure, coat, look2, state, collar) {
-    const { shape, size: s, thin, lean = 0, eyeSize = 1, part } = figure, wear = state.wear ?? UNWORN, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
+    const { shape: shape2, size: s, thin, lean = 0, eyeSize: eyeSize2 = 1, part } = figure, wear = state.wear ?? UNWORN, paths = pathsOf(look2, coat, state), pattern = (list) => list[look2.marks % list.length], side = look2.flip ? -1 : 1, tailColor = coat.patch && look2.marks % 2 ? coat.patch : coat.base, ellipse = ([x, y, rx, ry]) => {
       g.beginPath();
       g.ellipse(x, y, rx, ry, 0, 0, 7);
     }, limb = ([x, y, bendX, bendY, toX, toY], width, fur, then = null) => {
@@ -15263,8 +15263,8 @@ canvas.line-chart {
       g.lineWidth = width;
       g.stroke();
       g.restore();
-    }, eyes = (nose) => {
-      const { eye } = look2, { kitten } = state, open = 1 - shape.closed, shut = open < 0.3, small = clamp((eyeSize - 1) / 0.4, 0, 1), size = 0.8 * eye.size * (kitten ? 1.1 : 1) * eyeSize, y = nose - 1.25 * (look2.nose.y - eye.y - (kitten ? 2.5 : 0));
+    }, eyes2 = (nose) => {
+      const { eye } = look2, { kitten } = state, open = 1 - shape2.closed, shut = open < 0.3, small = clamp((eyeSize2 - 1) / 0.4, 0, 1), size = 0.8 * eye.size * (kitten ? 1.1 : 1) * eyeSize2, y = nose - 1.25 * (look2.nose.y - eye.y - (kitten ? 2.5 : 0));
       for (const at of [-1, 1]) {
         g.save();
         g.translate(50 + at * eye.apart * (kitten ? 0.92 : 1), y);
@@ -15314,8 +15314,8 @@ canvas.line-chart {
       g.save();
       g.transform(1, 0, 0, -1, 0, 108);
       for (const { path } of paths.ruff) g.stroke(path);
-      for (const { path, fill } of paths.ruff) {
-        g.fillStyle = fill ?? coat.base;
+      for (const { path, fill: fill2 } of paths.ruff) {
+        g.fillStyle = fill2 ?? coat.base;
         g.fill(path);
       }
       g.restore();
@@ -15324,12 +15324,12 @@ canvas.line-chart {
       g.fill(paths.head);
       g.save();
       g.clip(paths.head);
-      for (const { path, fill, stroke, width, matrix } of paths.marks) {
+      for (const { path, fill: fill2, stroke, width, matrix } of paths.marks) {
         g.save();
         if (matrix)
           g.transform(...matrix);
-        if (fill) {
-          g.fillStyle = fill;
+        if (fill2) {
+          g.fillStyle = fill2;
           g.fill(path, "evenodd");
         } else {
           g.strokeStyle = stroke ?? OUTLINE_COLOR;
@@ -15348,7 +15348,7 @@ canvas.line-chart {
         g.fill(inner);
       }
       const front = 54 + 37 * look2.head.tall * (state.kitten ? 0.9 : 1);
-      eyes(front - 1.5);
+      eyes2(front - 1.5);
       g.strokeStyle = WHITE_FUR;
       g.lineWidth = 1.8;
       g.beginPath();
@@ -15381,24 +15381,24 @@ canvas.line-chart {
       rings([x, y, (x + kx) / 2, (y + ky) / 2, kx, ky], width, TAIL_RINGS);
     };
     const leg = (line) => {
-      limb(line, shape.legWidth, coat.white ? WHITE_FUR : coat.base);
-      if (shape.banded && !coat.white) rings(line, shape.legWidth, LEG_RINGS);
+      limb(line, shape2.legWidth, coat.white ? WHITE_FUR : coat.base);
+      if (shape2.banded && !coat.white) rings(line, shape2.legWidth, LEG_RINGS);
     };
     g.save();
     if (!part || part === "moving" || part === "body") {
       g.fillStyle = "rgba(0,0,0,.28)";
       ellipse([1.5, 2, s * 0.85 * thin, s * 1.15]);
       g.fill();
-      shape.legs.forEach((line, i) => i === 1 && shape.pawOver || leg(line));
+      shape2.legs.forEach((line, i) => i === 1 && shape2.pawOver || leg(line));
     }
     g.rotate(lean);
-    if (part !== "still" && part !== "head" && !shape.tailOver) tail(shape.tail);
-    if (part !== "moving" && part !== "head") trunk(shape.trunk);
-    if (part !== "still" && part !== "head" && shape.tailOver) tail(shape.tail);
+    if (part !== "still" && part !== "head" && !shape2.tailOver) tail(shape2.tail);
+    if (part !== "moving" && part !== "head") trunk(shape2.trunk);
+    if (part !== "still" && part !== "head" && shape2.tailOver) tail(shape2.tail);
     if (part !== "moving" && part !== "body") {
-      const [x, y, turn] = shape.head;
+      const [x, y, turn] = shape2.head;
       head(x, y, turn);
-      if (shape.pawOver) leg(shape.legs[1]);
+      if (shape2.pawOver) leg(shape2.legs[1]);
     }
     g.restore();
   }
@@ -15516,16 +15516,16 @@ canvas.line-chart {
   var isAsleep = (doing) => doing === "curled" || doing === "loaf" || doing === "sprawl";
   var sleepShape = (cat) => cat.pose === "sprawl" || cat.pose === "loaf" ? cat.pose : "curled";
   function doingOf(cat, walk) {
-    const { tgt } = cat, { doing, clock } = walk;
+    const { tgt } = cat, { doing, clock: clock2 } = walk;
     if (cat.sleep) {
       const pose = sleepShape(cat);
       if (doing === "circling")
-        return clock - walk.since < CIRCLING && pose === "curled" ? doing : pose;
-      const circles = pose === "curled" && !isAsleep(doing) && clock - walk.woke > 2 && !cat.perchOn;
+        return clock2 - walk.since < CIRCLING && pose === "curled" ? doing : pose;
+      const circles = pose === "curled" && !isAsleep(doing) && clock2 - walk.woke > 2 && !cat.perchOn;
       return circles ? "circling" : pose;
     }
-    if (isAsleep(doing)) walk.woke = clock;
-    if (clock - walk.woke < STRETCHING && walk.gait < 0.3 && !cat.fl && !cat.inTrap) return "stretch";
+    if (isAsleep(doing)) walk.woke = clock2;
+    if (clock2 - walk.woke < STRETCHING && walk.gait < 0.3 && !cat.fl && !cat.inTrap) return "stretch";
     if (cat.gr > 0) return !cat.grO ? "wash" : cat.grRole === "give" ? "washOther" : "washed";
     if (tgt?.k === "play") return "play";
     if (P.mealTicks) return cat.meal && cat.meal.left < P.mealTicks ? "eat" : "awake";
@@ -15593,7 +15593,7 @@ canvas.line-chart {
   var REACH = 3.4;
   var SLEEPER_REACH = { curled: 1.8, loaf: 1.8, sprawl: 3, head: 2.2 };
   function drawCat(g, cat, pixels, moves = true) {
-    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, build = buildOf(look2, thin), walk = moves ? walkOf(cat, size * shown, build) : null, doing = walk ? walk.doing : cat.sleep ? sleepShape(cat) : "awake", asleep = isAsleep(doing), onPage = size * shown * pixels / devicePixelRatio, eyeSize = 1.4 - 0.4 * clamp((onPage - 6) / 12, 0, 1), kept = !walk || walk.settled >= 1 && (asleep || doing === "awake");
+    const state = stateOf(cat, cat), look2 = catLookOf(cat, cat.mc?.name), size = (cat.mc ? 10 : state.kitten ? 5.5 : 8) * (!cat.fem && cat.age >= ADULT ? 1.08 : 1), shown = catView.animalSize, thin = Math.round((0.6 + 0.4 * (cat.bc ?? 1)) * 25) / 25, collar = catView.collars ? TY[cat.t].col : null, build = buildOf(look2, thin), walk = moves ? walkOf(cat, size * shown, build) : null, doing = walk ? walk.doing : cat.sleep ? sleepShape(cat) : "awake", asleep = isAsleep(doing), onPage = size * shown * pixels / devicePixelRatio, eyeSize2 = 1.4 - 0.4 * clamp((onPage - 6) / 12, 0, 1), kept = !walk || walk.settled >= 1 && (asleep || doing === "awake");
     if (!walk) lastWalks.delete(cat);
     g.save();
     g.translate(cat.x, cat.y);
@@ -15605,29 +15605,29 @@ canvas.line-chart {
       g.fill();
       g.translate(0, -size * 0.55);
     }
-    const figure = { size, thin, eyeSize };
+    const figure = { size, thin, eyeSize: eyeSize2 };
     if (walk && !kept) {
-      const shape = shapeOf(cat, walk, build);
-      g.translate(0, -shape.lift * size);
+      const shape2 = shapeOf(cat, walk, build);
+      g.translate(0, -shape2.lift * size);
       if (doing === "circling") {
         const turned = 2 * Math.PI * ease((walk.clock - walk.since) / CIRCLING);
         g.rotate(walk.heading + Math.PI / 2);
         g.translate(0.5 * size * (1 - Math.cos(turned)), -0.5 * size * Math.sin(turned));
         g.rotate(turned);
       } else g.rotate(walk.heading + Math.PI / 2);
-      drawFromAbove(g, { ...figure, shape, lean: leanOf(walk) }, cat.coat, look2, state, collar);
+      drawFromAbove(g, { ...figure, shape: shape2, lean: leanOf(walk) }, cat.coat, look2, state, collar);
       g.restore();
       return;
     }
     const parts = !walk ? [void 0] : asleep ? ["body", "head"] : ["still"], key = JSON.stringify([doing, parts, size, thin, collar, pixels * shown, state]);
     let picture = pictures.get(cat);
     if (picture?.key !== key) {
-      const shape = asleep ? SHAPES[doing](build) : walking(build, STANDING), canvases2 = parts.map((part) => {
+      const shape2 = asleep ? SHAPES[doing](build) : walking(build, STANDING), canvases2 = parts.map((part) => {
         const reach = size * (part === "head" ? SLEEPER_REACH.head : part === "body" ? SLEEPER_REACH[doing] : REACH), canvas = document.createElement("canvas"), pen = canvas.getContext("2d");
         canvas.width = canvas.height = Math.ceil(2 * reach * shown * pixels);
         pen.scale(canvas.width / (2 * reach), canvas.width / (2 * reach));
         pen.translate(reach, reach);
-        drawFromAbove(pen, { ...figure, shape, part }, cat.coat, look2, state, collar);
+        drawFromAbove(pen, { ...figure, shape: shape2, part }, cat.coat, look2, state, collar);
         return { canvas, reach };
       });
       picture = { key, canvases: canvases2 };
@@ -15640,9 +15640,9 @@ canvas.line-chart {
       g.save();
       g.scale(1 + 0.045 * breath, 1 + 0.02 * breath);
       if (twitch > 0.05) {
-        const shape = SHAPES[doing](build);
-        shape.tail[4] += 0.18 * (twitch - 0.05) * Math.sin(time * 14);
-        drawFromAbove(g, { ...figure, shape, part: "body" }, cat.coat, look2, state, null);
+        const shape2 = SHAPES[doing](build);
+        shape2.tail[4] += 0.18 * (twitch - 0.05) * Math.sin(time * 14);
+        drawFromAbove(g, { ...figure, shape: shape2, part: "body" }, cat.coat, look2, state, null);
       } else copy(canvases[0]);
       g.restore();
       copy(canvases[1]);
@@ -15658,6 +15658,922 @@ canvas.line-chart {
       g.rotate(leanOf(walk));
       copy(canvases[0]);
     } else copy(canvases[0]);
+    g.restore();
+  }
+
+  // colony:ui/animal-looks.js
+  var STILL = {
+    ...{ step: 0, gait: 0, sway: 0, run: 0, eat: 0, lie: 0 },
+    ...{ low: 0, air: 0, pant: 0, tailUp: 0, look: 0, time: 0 }
+  };
+  var TURN = 2 * Math.PI;
+  var LINE = "#1a1612";
+  var SHADE = "rgba(0,0,0,.3)";
+  var upAndDown = (time, from, to, up, down = up) => ease((time - from) / up) * (1 - ease((time - to) / down));
+  function fill(g, color, line = 0) {
+    g.fillStyle = color;
+    g.fill();
+    if (!line) return;
+    g.lineWidth = line;
+    g.strokeStyle = LINE;
+    g.stroke();
+  }
+  function oval(g, color, x, y, rx, ry, line = 0, turned = 0) {
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, turned, 0, 7);
+    fill(g, color, line);
+  }
+  function shape(g, color, points, line = 0) {
+    g.beginPath();
+    for (const [x, y] of points) g.lineTo(x, y);
+    g.closePath();
+    fill(g, color, line);
+  }
+  function turnedAround(g, x, y, turned, draw2) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(turned);
+    g.translate(-x, -y);
+    draw2();
+    g.restore();
+  }
+  var EYES = {
+    dog: { iris: "#6a3d1c", pupil: [0.62, 0.62], tall: 0.95, slant: 0.1, rim: "#2a1a10" },
+    coyote: { iris: "#e0a92e", pupil: [0.42, 0.42], tall: 0.68, slant: 0.35, rim: "#1c1814" },
+    fox: { iris: "#f0b429", pupil: [0.2, 0.6], tall: 0.72, slant: 0.22, rim: "#1c1814" },
+    raccoon: {
+      ...{ iris: "#4a3020", pupil: [0.6, 0.6], tall: 1, slant: 0, rim: "#6b665f" },
+      shine: "#f4e58a"
+    },
+    opossum: { iris: "#0d0b0a", pupil: [0.5, 0.5], tall: 1, slant: 0, rim: "#8d837b" },
+    skunk: {
+      ...{ iris: "#2c1c14", pupil: [0.5, 0.5], tall: 1, slant: 0, rim: "#77706a" },
+      shine: "#e9c46a"
+    }
+  };
+  var eyeSize = 1;
+  var setEyeSize = (half) => eyeSize = 1.4 - 0.4 * clamp((half - 4) / 8, 0, 1);
+  function eyes(g, kind, x, y, r, closed = false) {
+    const eye = EYES[kind], big = r * eyeSize;
+    for (const side of [-1, 1]) {
+      g.save();
+      g.translate(side * x, y);
+      g.rotate(side * eye.slant);
+      if (closed) {
+        g.strokeStyle = LINE;
+        g.lineWidth = r * 0.5;
+        g.beginPath();
+        g.moveTo(-big, 0);
+        g.lineTo(big, 0);
+        g.stroke();
+      } else {
+        g.scale(1, eye.tall);
+        oval(g, eye.rim, 0, 0, big * 1.22, big * 1.22);
+        oval(g, night() && eye.shine || eye.iris, 0, 0, big, big);
+        oval(g, "#0d0b0a", 0, 0, big * eye.pupil[0], big * eye.pupil[1], 0, -side * eye.slant);
+        oval(g, "#fff", big * 0.3 - side * 0.05, -big * 0.35, big * 0.26, big * 0.26);
+      }
+      g.restore();
+    }
+  }
+  function dotEyes(g, x, y, r) {
+    const big = r * (1 + (eyeSize - 1) * 0.6);
+    for (const side of [-1, 1]) oval(g, "#14100d", x, side * y, big, big);
+  }
+  function drawLegs(g, { front, hind, reach, wide, color, feet = color }, m, change) {
+    const legs = [];
+    for (const side of [-1, 1])
+      for (const [x1, y1, x2, y2] of [front, hind]) {
+        const isHind = y1 === hind[1], walk = Math.cos(TURN * (m.step + (side > 0 ? 0.5 : 0) + (isHind ? 0.5 : 0))), gallop = Math.cos(TURN * (m.step + (isHind ? 0.45 : 0) + side * 0.04)), swing = m.gait * reach * mix(walk, gallop * 1.5, m.run), x = mix(x2, isHind ? x2 * 0.95 : x1 * 0.95, m.lie), y = mix(y2 - swing, isHind ? y1 + 1 : y1 - (y1 - y2) * 1.1 - 12.5, m.lie), stretch = m.air * (isHind ? 4.5 : -5);
+        legs.push([side * x1, y1, side * x, y + stretch]);
+      }
+    change?.(legs);
+    g.lineCap = "round";
+    for (const [paint, width] of [
+      [LINE, wide + 1.7],
+      [color, wide]
+    ]) {
+      g.strokeStyle = paint;
+      g.lineWidth = width;
+      g.beginPath();
+      for (const [x1, y1, x2, y2] of legs) {
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+      }
+      g.stroke();
+    }
+    g.lineCap = "butt";
+    if (feet !== color) for (const [, , x, y] of legs) oval(g, feet, x, y, wide * 0.5, wide * 0.5);
+  }
+  var waddle = (m, much) => much * m.gait * Math.sin(TURN * m.step) * (1 - m.run);
+  var nod = (m, deep) => -deep * m.eat - 0.8 * m.eat * Math.sin(m.time * 18) - 0.6 * m.gait * Math.cos(2 * TURN * m.step);
+  function drawDog(g, m) {
+    const coat = WILD.dog.col, breath = 1 + 0.035 * m.lie * Math.sin(m.time * 2.4) + 0.03 * m.pant * Math.sin(m.time * 15), long = 1 + 0.07 * m.run * m.gait * Math.cos(TURN * m.step);
+    oval(g, SHADE, 1.5, 4, 7.5 + m.lie, 12);
+    turnedAround(g, 0, 3, waddle(m, 0.05), () => {
+      drawLegs(
+        g,
+        { front: [4, -1, 6.3, -4.5], hind: [3.5, 11, 5.6, 14.5], reach: 4.6, wide: 2.8, color: coat },
+        m
+      );
+      g.lineCap = "round";
+      for (const [color, width] of [
+        [LINE, 4.4],
+        [coat, 2.6]
+      ]) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        g.moveTo(0, 12);
+        g.bezierCurveTo(
+          ...[m.sway * 0.4, 20, mix(8, m.sway * 0.5, m.run) + m.sway, mix(22, 23, m.run)],
+          ...[mix(8, m.sway, m.run) + m.sway * 1.3, mix(16, 27, m.run)]
+        );
+        g.stroke();
+      }
+      g.lineCap = "butt";
+      g.save();
+      g.scale(breath, long);
+      const hips = 6.5 + 1.6 * m.lie;
+      g.beginPath();
+      g.moveTo(0, -7);
+      g.bezierCurveTo(8.5, -7, 7.5, 2, 4.8, 6);
+      g.bezierCurveTo(hips, 13, 3, 14, 0, 14);
+      g.bezierCurveTo(-3, 14, -hips, 13, -4.8, 6);
+      g.bezierCurveTo(-7.5, 2, -8.5, -7, 0, -7);
+      g.closePath();
+      fill(g, coat, 1.2);
+      g.restore();
+    });
+    turnedAround(g, 0, -5, m.look, () => {
+      g.translate(0, nod(m, 3.2) - 1.5 * m.run);
+      oval(g, coat, 0, -8, 6, 5.6, 1.2);
+      if (m.pant > 0.05)
+        oval(g, "#e58a92", 0.5, -17.6 - 0.9 * Math.sin(m.time * 15), 1.3, 2.2 * m.pant, 0.7);
+      oval(g, "#e8d6b8", 0, -14.3, 2.5, 3.1, 1.2);
+      oval(g, "#14110e", 0, -16, 1.7, 1.2);
+      g.lineJoin = "round";
+      const back = 4.6 * m.run * (0.8 + 0.7 * Math.sin(TURN * m.step));
+      for (const side of [-1, 1]) {
+        shape(g, "#3d2618", [
+          [side * 3.6, -3.4],
+          [side * 2.1, -5.8],
+          [side * 4.6, -7.4]
+        ]);
+        g.beginPath();
+        g.moveTo(side * 3.6, -3.4);
+        g.lineTo(side * 8.6, -5.2 + back * 0.4);
+        g.quadraticCurveTo(side * 10.8, -6.2 + back, side * 10.6, -8.6 + back);
+        g.quadraticCurveTo(side * 10.2, -13 + back, side * 7.8, -13.4 + back);
+        g.quadraticCurveTo(side * 5.8, -13.4 + back * 0.6, side * 4.9, -9);
+        g.closePath();
+        fill(g, "#6b4230", 1.2);
+      }
+      g.lineJoin = "miter";
+      eyes(g, "dog", 2.1, -10.7, 1.15, m.lie > 0.9 && m.time % 19 > 6);
+    });
+  }
+  function drawCoyote(g, m) {
+    const coat = "#a08a6c", line = 1.1;
+    oval(g, SHADE, 1.5, 4, 4.5, 12);
+    turnedAround(g, 0, 3, waddle(m, 0.04), () => {
+      drawLegs(
+        g,
+        {
+          ...{ front: [2.4, -1, 4.6, -4.5], hind: [2, 10, 4.4, 14.5] },
+          ...{ reach: 5, wide: 1.7, color: "#b8946a" }
+        },
+        m
+      );
+      turnedAround(g, 0, 12, -m.sway * 0.06, () => {
+        oval(g, coat, 0, 18, 2.5, 6.5, line);
+        oval(g, "#1c1814", 0, 22.6, 1.7, 2.2);
+      });
+      oval(g, coat, 0, 2.5, 3.9, 10.5 * (1 + 0.06 * m.run * Math.cos(TURN * m.step)), line);
+      g.strokeStyle = "#5a4a38";
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.moveTo(0, -4);
+      g.lineTo(0, 11);
+      g.stroke();
+    });
+    turnedAround(g, 0, -6, m.look, () => {
+      g.translate(0, nod(m, 2.6));
+      for (const side of [-1, 1])
+        shape(
+          g,
+          "#b8794a",
+          [
+            [side * 1.2, -11],
+            [side * 5, -15],
+            [side * 4, -7]
+          ],
+          line
+        );
+      shape(
+        g,
+        coat,
+        [
+          [-3.2, -7],
+          [-2.9, -11],
+          [-1.1, -18.4],
+          [1.1, -18.4],
+          [2.9, -11],
+          [3.2, -7]
+        ],
+        line
+      );
+      oval(g, "#14110e", 0, -18.4, 1.1, 1.1);
+      eyes(g, "coyote", 1.65, -11.4, 1.05);
+    });
+  }
+  var VISITORS = {
+    raccoon: {
+      ...{ half: 7.8, nose: -14, leg: "#4a4744", feet: "#24211f", wide: 2.6, reach: 3.2 },
+      ...{ waddle: 0.11, tail: WILD.raccoon.col, tailWide: 4.5, eyes: [1.95, -9.8, 0.9] }
+    },
+    opossum: {
+      ...{ half: 7, nose: -16, leg: "#57504b", feet: "#e5a9a5", wide: 2, reach: 3 },
+      ...{ waddle: 0.13, tail: "#d9a3a0", tailWide: 2, eyes: [1.95, -9.8, 1.1] }
+    },
+    skunk: {
+      ...{ half: 7.5, nose: -14, leg: "#1c1c1e", feet: "#3a3a3e", wide: 2.6, reach: 2.8 },
+      ...{ waddle: 0.14, tail: WILD.skunk.col, tailWide: 6, eyes: [1.75, -10.9, 1.1] }
+    },
+    fox: {
+      ...{ half: 5.6, nose: -16, leg: "#3a2a22", feet: "#1c1814", wide: 1.8, reach: 4.6 },
+      ...{ waddle: 0.03, tail: WILD.fox.col, tailWide: 6, eyes: [2, -9.5, 1.05] }
+    }
+  };
+  function drawVisitor(g, kind, m) {
+    const look2 = VISITORS[kind], coat = WILD[kind].col, { half } = look2, perCm = (13 - look2.nose) / SIZES[kind].body, line = 3.14 * perCm, tailEnd = 13 + SIZES[kind].tail * perCm, bend2 = 4 * (1 - m.gait) + m.sway * 1.6, tip = m.sway * 2.4;
+    const tail = (from, color, width) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(0, from);
+      g.quadraticCurveTo(bend2, (13 + tailEnd) / 2, tip, tailEnd);
+      g.stroke();
+    };
+    oval(g, SHADE, 1.5, 4, half + 0.5, 11);
+    turnedAround(g, 0, -2, waddle(m, look2.waddle), () => {
+      drawLegs(
+        g,
+        {
+          front: [half * 0.55, -3, half * 0.92, -7],
+          hind: [half * 0.6, 8, half * 1.08, 11.5],
+          ...{ reach: look2.reach, wide: look2.wide, color: look2.leg, feet: look2.feet }
+        },
+        m,
+        (legs) => {
+          if (kind !== "raccoon" || !m.eat) return;
+          const beat = m.time * 1.5;
+          for (const [i, side] of [
+            [0, -1],
+            [2, 1]
+          ]) {
+            const itsTurn = Math.floor(beat) % 2 === (side > 0 ? 1 : 0), out = itsTurn ? Math.sin(Math.PI * (beat % 1)) : 0, to = [side * 3.6, -6, side * mix(1.6, 3, out), mix(-14.5, -20, out)];
+            legs[i] = legs[i].map((from, n) => mix(from, to[n], m.eat));
+          }
+        }
+      );
+      g.lineCap = "round";
+      if (m.tailUp < 0.5) {
+        tail(10, LINE, look2.tailWide + 2 * line);
+        tail(10, look2.tail, look2.tailWide);
+        if (kind === "raccoon") {
+          g.setLineDash([2.5, 2.5]);
+          g.lineCap = "butt";
+          tail(12, "#2a2826", 4.6);
+          g.setLineDash([]);
+        }
+        if (kind === "skunk") tail(11, "#f4f1ea", 1.8);
+        if (kind === "fox") oval(g, "#f4efe6", tip, tailEnd, 3, 3);
+      }
+      g.lineCap = "butt";
+      const long = 10 * (1 - 0.1 * m.low + 0.05 * m.run * Math.cos(TURN * m.step));
+      oval(g, coat, 0, 3, half * (1 + 0.02 * Math.sin(m.time * 2.5) * (1 - m.gait)), long, line);
+      if (kind === "skunk") {
+        g.fillStyle = "#f4f1ea";
+        g.fillRect(-1.5, -6, 3, 18);
+      }
+      if (m.tailUp >= 0.5) {
+        const r = 4 + 7.2 * (m.tailUp - 0.5);
+        g.beginPath();
+        for (let i = 0; i < 22; i++) {
+          const angle = i / 22 * TURN, far = r * (i % 2 ? 1.14 : 0.9) * (1 + 0.03 * Math.sin(m.time * 20 + i));
+          g.lineTo(far * Math.cos(angle), 12 + far * Math.sin(angle));
+        }
+        g.closePath();
+        fill(g, coat, line);
+        oval(g, "#f4f1ea", 0, 12, r * 0.5, r * 0.62);
+      }
+    });
+    turnedAround(g, 0, -5, m.look, () => {
+      g.translate(0, nod(m, kind === "raccoon" ? 0.9 : 2.6) + 1.5 * m.low);
+      if (kind === "fox")
+        for (const side of [-1, 1])
+          shape(
+            g,
+            "#1c1814",
+            [
+              [side * 1.4, -10.5],
+              [side * 7.6, -14],
+              [side * 5.2, -6.5]
+            ],
+            line
+          );
+      shape(
+        g,
+        coat,
+        [
+          [-4.5, -5],
+          [-4, -11],
+          [0, look2.nose],
+          [4, -11],
+          [4.5, -5]
+        ],
+        line
+      );
+      if (kind === "raccoon") {
+        g.fillStyle = "#24211f";
+        g.fillRect(-4.2, -11, 8.4, 2.6);
+      }
+      if (kind === "fox")
+        shape(g, "#f4efe6", [
+          [-3, -9],
+          [0, -15],
+          [3, -9]
+        ]);
+      if (kind === "opossum") oval(g, "#f0b8b8", 0, -15.5, 1.4, 1.4);
+      else oval(g, kind === "skunk" ? "#4a4648" : "#14110e", 0, look2.nose + 0.9, 1.15, 0.95);
+      const [x, y, r] = look2.eyes;
+      eyes(g, kind, x, y, r);
+    });
+  }
+  var PX_PER_CM = 0.35;
+  var SIZES = {
+    raccoon: { body: 57, tail: 26 },
+    opossum: { body: 41, tail: 29 },
+    skunk: { body: 37, tail: 22 },
+    fox: { body: 60, tail: 37 },
+    dog: { body: 90, tail: 0 },
+    coyote: { body: 90, tail: 0 }
+  };
+  var STRIDES = { dog: 24, coyote: 24, fox: 18, raccoon: 14, opossum: 10, skunk: 10 };
+  var unitsLong = (kind) => kind === "dog" ? 31 : kind === "coyote" ? 32 : 13 - VISITORS[kind].nose;
+  var lastMoves = /* @__PURE__ */ new WeakMap();
+  var TOO_FAR = 60;
+  var STOPPED_MS = 150;
+  var FASTEST = 4;
+  function moveOn(animal, long, stride, faces = null) {
+    const now = performance.now(), head = faces ?? animal.h ?? 0;
+    let moves = lastMoves.get(animal);
+    if (!moves) {
+      moves = {
+        ...STILL,
+        ...{ x: animal.x, y: animal.y, heading: head, pace: 0, at: now, tick: S.tick, ticked: now },
+        ...{ ran: -9, lift: 0, hop: 0, hops: false, sprayed: -9, flight: null },
+        ...{ step: (animal.id ?? 0) * 0.37 % 1, time: (animal.id ?? 0) % 50 }
+      };
+      lastMoves.set(animal, moves);
+      return { moves, seconds: 0, moved: 0 };
+    }
+    const passed = Math.min(0.1, (now - moves.at) / 1e3);
+    moves.at = now;
+    if (moves.tick !== S.tick) [moves.tick, moves.ticked] = [S.tick, now];
+    if (!passed || now - moves.ticked > STOPPED_MS) return { moves, seconds: 0, moved: 0 };
+    const far = Math.hypot(animal.x - moves.x, animal.y - moves.y), moved = far > TOO_FAR ? 0 : far, toGo = Math.atan2(Math.sin(head - moves.heading), Math.cos(head - moves.heading));
+    moves.x = animal.x;
+    moves.y = animal.y;
+    moves.heading += toGo * (1 - Math.exp(-passed / 0.1 - moved / (1.5 * long)));
+    moves.pace += (moved / passed - moves.pace) * (1 - Math.exp(-passed / 0.1));
+    moves.gait = Math.min(1, moves.pace / (0.6 * long));
+    if (moves.gait < 0.05) moves.gait = 0;
+    moves.step += Math.min(FASTEST, moves.pace / stride) * passed;
+    moves.time += passed;
+    moves.sway = moves.gait * Math.sin(TURN * moves.step) + 0.5 * (1 - moves.gait) * Math.sin(1.9 * moves.time);
+    return { moves, seconds: passed, moved };
+  }
+  function settle(moves, seconds, to, takes = 0.15) {
+    for (const key of Object.keys(to)) {
+      const goal = to[key] ?? moves[key];
+      moves[key] += (goal - moves[key]) * (1 - Math.exp(-seconds / takes));
+    }
+  }
+  var isAt = (tick) => tick !== void 0 && S.tick - tick <= 1;
+  var towards = (from, to) => Math.atan2(to.y - from.y, to.x - from.x);
+  var SPRAY = { lasts: 1.9, turns: 0.3 };
+  function moveLarge(animal, kind, long) {
+    const isRaider = kind !== "dog" && kind !== "fox" && kind !== "coyote", eatsHere = isRaider && (isAt(animal.ate) || isAt(animal.scav)), spot = isRaider && isAt(animal.ate) ? animal.spot : null, before = lastMoves.get(animal);
+    let faces = spot ? towards(animal, spot) : null;
+    if (kind === "skunk" && before) {
+      const cat = S.cats.find(
+        (other) => other.sprayed > S.tick + 2.5 * DAY - 6 && Math.hypot(other.x - animal.x, other.y - animal.y) < 40
+      );
+      if (cat && before.time - before.sprayed > SPRAY.lasts) before.sprayed = before.time;
+      const since = before.time - before.sprayed;
+      if (since === 0 && cat) sprayedFrom.set(animal, towards(cat, animal));
+      if (since < SPRAY.lasts) faces = sprayedFrom.get(animal) ?? faces;
+    }
+    const { moves, seconds } = moveOn(animal, long, STRIDES[kind] * catView.animalSize, faces), stands = moves.gait < 0.15;
+    if (kind === "dog") {
+      const rests = animal.rest > 0 && !animal.chase, runs = !!animal.chase;
+      if (runs) moves.ran = moves.time;
+      const since = moves.time - moves.ran, eats = rests && stands && !!animal.food;
+      settle(moves, seconds, {
+        run: runs ? 1 : 0,
+        eat: eats ? 1 : 0,
+        // out of breath after a chase, and only then lying down
+        pant: rests && stands && since < 4 ? 1 : 0,
+        lie: rests && stands && !eats && since >= 4 ? 1 : 0,
+        // it looks around now and then while it stands or lies
+        look: rests && stands && !eats ? 0.3 * Math.sin(moves.time * 0.9) ** 5 : 0
+      });
+    } else if (kind === "coyote") {
+      const runs = !!animal.chase;
+      settle(moves, seconds, { run: runs ? 1 : 0, eat: stands && seconds ? 1 : 0 });
+    } else if (kind === "fox") {
+      const hunts = /^(Hunting|Stalking)/.test(animal.doing ?? ""), near2 = hunts ? nearestVictim(animal, 24) : Infinity;
+      settle(moves, seconds, {
+        eat: stands && /^(Eating|Scavenging)/.test(animal.doing ?? "") ? 1 : 0,
+        low: hunts ? 1 : 0
+      });
+      const air = near2 < 24 ? Math.sin(Math.PI * clamp(1 - (near2 - 7) / 17, 0, 1)) : 0;
+      settle(moves, seconds, { air }, 0.06);
+      moves.lift = 7 * moves.air;
+    } else {
+      const since = moves.time - moves.sprayed;
+      settle(moves, seconds, {
+        eat: eatsHere && stands ? 1 : 0,
+        tailUp: since < SPRAY.lasts ? 1 : 0,
+        look: eatsHere && kind === "raccoon" ? 0.09 * Math.sin(moves.time * 4) : 0
+      });
+    }
+    return moves;
+  }
+  var sprayedFrom = /* @__PURE__ */ new WeakMap();
+  function nearestVictim(fox, within) {
+    let nearest = Infinity;
+    const look2 = (other) => {
+      if (Math.abs(other.x - fox.x) < within && Math.abs(other.y - fox.y) < within)
+        nearest = Math.min(nearest, Math.hypot(other.x - fox.x, other.y - fox.y));
+    };
+    if (/kitten/.test(fox.doing)) {
+      for (const cat of S.cats) if (cat.age < ADULT) look2(cat);
+    } else for (const prey of S.prey) if (!prey.gone && !prey.bird && !prey.hid) look2(prey);
+    return nearest;
+  }
+  function drawLargeAnimal(g, animal, kind, pixels, moves = true) {
+    const long = SIZES[kind].body * PX_PER_CM * catView.animalSize, z = long / unitsLong(kind), motion = moves ? moveLarge(animal, kind, long) : STILL, heading = moves ? motion.heading : animal.h ?? 0, lift = moves ? motion.lift * 2 * catView.animalSize : 0;
+    setEyeSize(6 * z * pixels / devicePixelRatio);
+    g.save();
+    g.translate(animal.x, animal.y);
+    if (lift > 0.2) {
+      g.save();
+      g.rotate(heading + Math.PI / 2);
+      oval(g, "rgba(0,0,0,.25)", 0, 0, 4 * z, 9 * z);
+      g.restore();
+    }
+    g.translate(0, -lift);
+    g.rotate(heading + Math.PI / 2);
+    g.scale(z, z);
+    if (kind === "dog") drawDog(g, motion);
+    else if (kind === "coyote") drawCoyote(g, motion);
+    else drawVisitor(g, kind, motion);
+    if (moves && kind === "skunk") drawSpray(g, motion);
+    g.restore();
+  }
+  function drawSpray(g, moves) {
+    const part = (moves.time - moves.sprayed - SPRAY.turns) / (SPRAY.lasts - SPRAY.turns);
+    if (part <= 0 || part >= 1) return;
+    const out = ease(part * 1.8), opacity = g.globalAlpha;
+    g.globalAlpha = opacity * 0.2 * (1 - part);
+    for (let i = 0; i < 40; i++) {
+      const aside = i * 0.754877 % 1 - 0.5, far = (0.25 + 0.75 * (i * 0.56984 % 1)) * out;
+      oval(g, "#ced670", 65 * aside * far, 17 + 90 * far, 5 + 11 * part, 5 + 12 * part);
+    }
+    g.globalAlpha = opacity;
+  }
+  var HOP = { walk: 9, run: 16 };
+  var SCURRY = 7;
+  function drawRabbit(g, m, runs, plain) {
+    const air = m.hops ? Math.sin(Math.PI * Math.min(1, m.hop / 0.65)) : 0, lands = m.hops ? Math.max(0, Math.sin(Math.PI * Math.max(0, (m.hop - 0.6) / 0.4))) : 0, long = 1 + 0.26 * air - 0.12 * lands, wide = 1 - 0.12 * air + 0.08 * lands, twitch = 0.16 * Math.sin(m.time * 1.3) ** 9 - 0.25 * air, nibble = m.hops ? 0 : 0.6 + 0.4 * Math.sin(m.time * 1.2), coat = runs ? "#c29560" : "#a07a50";
+    if (!plain)
+      for (const side of [-1, 1]) {
+        const back = -2.6 - 5.2 * air + 2.4 * lands;
+        oval(g, "#8a6640", back, side * (3.5 - 0.9 * air), 3, 1.25, 0, -side * 0.15);
+        oval(g, "#8a6640", 4.6 + 3.2 * air, side * 1.9, 1.7, 0.9);
+      }
+    oval(g, coat, 0, 0, 6 * long, 4 * wide);
+    const at = 6 * long + nibble + 0.5 * nibble * Math.sin(m.time * 24);
+    oval(g, coat, at, 0, 3, 2.5);
+    for (const side of [-1, 1]) {
+      g.save();
+      g.translate(at - 0.5, side * 1.4);
+      g.rotate(side * (2.65 - twitch));
+      oval(g, "#6b4a2c", 5, 0, 5.8, 1.8);
+      oval(g, "#eab5a4", 5.2, 0, 4.5, 1);
+      g.restore();
+    }
+    if (!plain) dotEyes(g, at + 0.6, 1.65, 0.5);
+    oval(g, "#f4efe6", -6 * long, 0, 1.8, 1.8);
+  }
+  function drawRodent(g, isRat, m, runs, plain) {
+    const [half, wide, tail] = isRat ? [4.5, 2.6, 13] : [4, 2.4, 9], coat = isRat ? runs ? "#7d6a5c" : "#5b4a3f" : runs ? "#efe3cf" : "#b9a58c", wave = 2.2 * m.gait * Math.sin(TURN * m.step) + 0.9 * (1 - m.gait) * Math.sin(m.time * 1.4);
+    g.strokeStyle = isRat ? "#8a6f66" : "#5c5148";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-half, 0);
+    if (plain) g.quadraticCurveTo(-tail + 2, -2, -tail, 0);
+    else g.bezierCurveTo(-half - 2, -wave, -tail + 2, wave * 1.2, -tail, -wave * 0.8);
+    g.stroke();
+    if (plain) return oval(g, coat, 0, 0, half, wide);
+    g.rotate(0.14 * m.gait * Math.sin(TURN * m.step));
+    for (const side of [-1, 1])
+      for (const hind of [0, 0.5]) {
+        const swing = 1.5 * m.gait * Math.cos(TURN * (m.step + (side > 0 ? 0.5 : 0) + hind));
+        oval(
+          g,
+          isRat ? "#c9a298" : "#d9b8a8",
+          (hind ? -2.2 : 2.2) + swing,
+          side * (wide + 0.1),
+          ...[0.95, 0.6]
+        );
+      }
+    oval(g, coat, 0, 0, half, wide);
+    const nose = half * 0.72 + 0.25 * (1 - m.gait) * Math.sin(m.time * 26);
+    oval(g, coat, nose, 0, half * 0.42, wide * 0.62);
+    for (const side of [-1, 1])
+      oval(
+        g,
+        isRat ? "#8d756a" : "#d8a99a",
+        half * 0.5,
+        side * wide * 0.62,
+        ...[wide * 0.36, wide * 0.36]
+      );
+    dotEyes(g, nose + half * 0.14, wide * 0.36, 0.27);
+  }
+  function drawBird(g, peck, flies, time) {
+    if (flies > 0) {
+      const beat = Math.sin(time * 42);
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(2, side * 1.5);
+        g.quadraticCurveTo(
+          ...[3 + beat, side * 8 * flies, -1 - 2 * beat, side * (6.5 + 4.5 * beat) * flies]
+        );
+        g.quadraticCurveTo(-3, side * 4, -3, side * 1.5);
+        g.closePath();
+        fill(g, "#5f4535");
+      }
+    }
+    shape(g, "#5f4535", [
+      [-4, -1],
+      [-8.5, -1.9],
+      [-8.5, 1.9],
+      [-4, 1]
+    ]);
+    oval(g, "#7a5a44", 0, 0, 5, 3 - 0.5 * flies);
+    const at = 4 + 1.8 * peck;
+    shape(g, "#e0a93a", [
+      [at + 1.8, -0.9],
+      [at + 4.2, 0],
+      [at + 1.8, 0.9]
+    ]);
+    oval(g, "#c4462f", at, 0, 2.4, 2.4);
+    dotEyes(g, at + 0.7, 1.3, 0.36);
+  }
+  var FLIGHT = { seconds: 0.7, high: 32, leaves: 130 };
+  function drawSmallAnimal(g, prey, pixels, moves = true) {
+    const isMouse = !prey.bird && !prey.rat && !prey.rabbit, shown = isMouse ? catView.mouseSize : catView.animalSize, z = shown * (prey.rat ? prey.big ? 1.5 : 1.1 : prey.rabbit ? prey.grown ? 1.1 : 0.51 + 0.22 * prey.weight / 220 : 1), runs = !!prey.run, onPage = 4 * z * pixels / devicePixelRatio, plain = onPage < 2.2;
+    setEyeSize(onPage);
+    g.save();
+    if (!moves || isMouse && plain) {
+      g.translate(prey.x, prey.y);
+      g.rotate(prey.h);
+      g.scale(z, z);
+      if (prey.bird) drawBird(g, 0, 0, 0);
+      else if (prey.rabbit) drawRabbit(g, { ...RESTING }, runs, plain);
+      else drawRodent(g, !!prey.rat, STILL, runs, true);
+      g.restore();
+      return;
+    }
+    const hop = (prey.rabbit ? HOP[runs ? "run" : "walk"] : SCURRY) * z, before = lastMoves.get(prey), from = before && { x: before.x, y: before.y, h: before.heading }, { moves: m, seconds, moved } = moveOn(prey, 8 * z, prey.bird ? 5 * z : hop);
+    if (prey.bird) {
+      const far = from ? Math.hypot(prey.x - from.x, prey.y - from.y) : 0;
+      if (from && seconds && far > 8) m.flight = { ...from, since: m.time };
+      if (m.flight && m.time - m.flight.since >= FLIGHT.seconds) m.flight = null;
+      const { flight } = m;
+      if (flight) {
+        const part = (m.time - flight.since) / FLIGHT.seconds;
+        flyingBird(g, flight, prey, ease(part), Math.sin(Math.PI * part), m.time, z);
+      } else {
+        const beat = m.time / 0.9 % 2, up = m.gait ? Math.abs(Math.sin(Math.PI * m.step)) : 0, peck = m.gait > 0.5 || beat > 1 ? 0 : Math.max(0, Math.sin(2 * TURN * beat));
+        g.translate(prey.x, prey.y - 2.4 * up * z);
+        g.rotate(m.heading);
+        g.scale(z, z);
+        drawBird(g, peck, 0, m.time);
+      }
+    } else if (prey.rabbit) {
+      if (moved > 0) m.hops = true;
+      if (m.hops) m.hop += seconds * clamp(m.pace / hop, 2.2, FASTEST);
+      if (m.hop >= 1) {
+        m.hop %= 1;
+        if (!moved) [m.hops, m.hop] = [false, 0];
+      }
+      const air = m.hops ? Math.sin(Math.PI * Math.min(1, m.hop / 0.65)) : 0, ahead = m.hops && moved ? (ease(m.hop / 0.65) - m.hop) * hop : 0;
+      g.translate(prey.x + Math.cos(m.heading) * ahead, prey.y + Math.sin(m.heading) * ahead);
+      g.save();
+      g.rotate(m.heading);
+      oval(g, "rgba(0,0,0,.25)", 0, 0, 6.3 * z, 4.2 * z);
+      g.restore();
+      g.translate(0, -3.6 * air * z);
+      g.rotate(m.heading);
+      g.scale(z * (1 + 0.08 * air), z * (1 + 0.08 * air));
+      drawRabbit(g, m, runs, plain);
+    } else {
+      g.translate(prey.x, prey.y);
+      g.rotate(m.heading);
+      g.scale(z, z);
+      drawRodent(g, !!prey.rat, m, runs, plain);
+    }
+    g.restore();
+  }
+  var RESTING = {
+    ...STILL,
+    ...{ x: 0, y: 0, heading: 0, pace: 0, at: 0, tick: 0, ticked: 0, ran: -9, lift: 0 },
+    ...{ hop: 0, hops: false, sprayed: -9, flight: null }
+  };
+  function flyingBird(g, from, to, part, up, time, z) {
+    const x = mix(from.x, to.x, part), y = mix(from.y, to.y, part), way = towards(from, to), lift = FLIGHT.high * up * z;
+    oval(g, "rgba(0,0,0,.2)", x, y, 4.4 * z, 2.6 * z, 0, way);
+    g.translate(x, y - lift);
+    g.rotate(way);
+    g.scale(z * (1 + 0.5 * up), z * (1 + 0.5 * up));
+    drawBird(g, 0, Math.min(1, up * 5), time);
+  }
+  var HAWK = {
+    // a red-tailed hawk: long fingered wings and a rusty tail
+    ...{ back: "#6d4f35", wing: "#5f442d", bar: "#8a6a4a", tip: "#33251a" },
+    ...{ tail: "#b4602f", head: "#5a4130", band: "#3a2418", isOwl: false }
+  };
+  var OWL = {
+    // a barn owl: golden and gray, with broad round wings, a short tail, and a large round head
+    ...{ back: "#c79d5f", wing: "#bd9156", bar: "#8f7a62", tip: "#a88252" },
+    ...{ tail: "#d3b07a", head: "#d9b67c", band: "#9a7c50", isOwl: true }
+  };
+  function wing(path, isOwl, side, span, sweep) {
+    const far = side * (isOwl ? 11.9 : 12.5) * span, wrist = side * (5.2 * span + 0.6), back = 5.5 * sweep;
+    path.moveTo(side, -3.2);
+    path.quadraticCurveTo(wrist * 0.7, -5.2, wrist, -4.6 + back * 0.15);
+    if (isOwl) {
+      path.bezierCurveTo(
+        far * 0.85,
+        -5 + back * 0.6,
+        far * 1.06,
+        -1.5 + back,
+        far * 0.93,
+        1.1 + back
+      );
+      path.quadraticCurveTo(far * 0.7, 3.9 + back * 0.6, wrist * 0.9, 3.4 + back * 0.3);
+    } else {
+      path.quadraticCurveTo(far * 0.75, -4.8 + back * 0.6, far, -2.4 + back);
+      for (const [x, y] of [
+        [0.9, -1.1],
+        [0.97, -0.5],
+        [0.85, 0.4],
+        [0.9, 1.1],
+        [0.76, 1.7]
+      ])
+        path.lineTo(far * x, y + back);
+      path.quadraticCurveTo(far * 0.6, 3.1 + back * 0.6, wrist * 0.9, 3 + back * 0.3);
+    }
+    path.quadraticCurveTo(side * 2.4, 3.2, side * 1.1, 2.6);
+    path.closePath();
+  }
+  function drawRaptor(g, look2, { span, sweep, fan, feet }) {
+    const { isOwl } = look2, line = 0.7;
+    if (feet > 0) {
+      const reach = -3 - 5.2 * feet;
+      g.lineCap = "round";
+      for (const [color, width] of [
+        [LINE, 1.15],
+        ["#e2b23c", 0.6]
+      ]) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        for (const side of [-1, 1]) {
+          g.moveTo(side, -1);
+          g.lineTo(side * 1.5, reach);
+          for (const toe of [-0.9, 0, 0.9]) {
+            g.moveTo(side * 1.5, reach);
+            g.lineTo(side * 1.5 + 1.5 * Math.sin(toe), reach - 1.5 * Math.cos(toe));
+          }
+        }
+        g.stroke();
+      }
+      g.lineCap = "butt";
+    }
+    const open = (isOwl ? 1.5 : 1.7) + 2.3 * fan, end = isOwl ? 8 : 10.2;
+    g.beginPath();
+    g.moveTo(-1.1, 3);
+    g.lineTo(-open, end - 0.6);
+    g.quadraticCurveTo(0, end + 1, open, end - 0.6);
+    g.lineTo(1.1, 3);
+    g.closePath();
+    fill(g, look2.tail, line);
+    g.strokeStyle = look2.band;
+    g.lineWidth = 0.6;
+    g.beginPath();
+    for (const part of isOwl ? [0.55, 0.8] : [0.82]) {
+      const half = 1.1 + (open - 1.1) * part - 0.2, y = 3 + (end - 3.6) * part;
+      g.moveTo(-half, y);
+      g.quadraticCurveTo(0, y + 1, half, y);
+    }
+    g.stroke();
+    for (const side of [-1, 1]) {
+      const far = 12.5 * span, back = 5.5 * sweep;
+      g.beginPath();
+      wing(g, isOwl, side, span, sweep);
+      fill(g, look2.wing, line);
+      g.save();
+      g.clip();
+      const opacity = g.globalAlpha;
+      g.globalAlpha = opacity * (isOwl ? 0.45 : 0.85);
+      oval(g, look2.tip, side * far, 0.5 + back, far * 0.24, 6);
+      g.globalAlpha = opacity;
+      g.strokeStyle = look2.bar;
+      g.lineWidth = 0.75;
+      g.beginPath();
+      for (const y of [0.9, 2.1]) {
+        g.moveTo(side * 1.5, y);
+        g.quadraticCurveTo(
+          ...[side * far * 0.5, y - 0.6 + back * 0.3, side * far * 0.9, y - 1.6 + back]
+        );
+      }
+      g.stroke();
+      g.restore();
+    }
+    oval(g, look2.back, 0, 0.3, 2.2, 4.6, line);
+    const big = 1 + (eyeSize - 1) * 0.6;
+    if (isOwl) {
+      oval(g, look2.head, 0, -4.6, 2.75, 2.5, line);
+      g.beginPath();
+      g.moveTo(0, -4.9);
+      g.bezierCurveTo(-1, -6.2, -2.7, -5.9, -2.5, -5.2);
+      g.quadraticCurveTo(-2, -7.2, 0, -7.3);
+      g.quadraticCurveTo(2, -7.2, 2.5, -5.2);
+      g.bezierCurveTo(2.7, -5.9, 1, -6.2, 0, -4.9);
+      fill(g, "#f6ecdc", 0.35);
+      for (const side of [-1, 1]) {
+        oval(g, "#120d0a", side * 1.15, -6.2, 0.58 * big, 0.5 * big);
+        oval(g, "#fff", side * 1.15 + 0.18, -6.4, 0.16 * big, 0.16 * big);
+      }
+      shape(
+        g,
+        "#e3cdb0",
+        [
+          [-0.3, -6.7],
+          [0, -7.9],
+          [0.3, -6.7]
+        ],
+        0.25
+      );
+    } else {
+      shape(
+        g,
+        "#2b2622",
+        [
+          [-0.75, -6.5],
+          [0, -8.5],
+          [0.75, -6.5]
+        ],
+        0.3
+      );
+      oval(g, "#e8bd3f", 0, -6.6, 0.75, 0.5);
+      oval(g, look2.head, 0, -4.9, 1.85, 2, line);
+      for (const side of [-1, 1]) {
+        oval(g, "#e9b93a", side * 1.15, -5.8, 0.55 * big, 0.5 * big, 0.25, side * 0.5);
+        oval(g, "#120d0a", side * 1.18, -5.88, 0.27 * big, 0.27 * big);
+      }
+    }
+  }
+  var STRIKE = 22;
+  var TICKS_A_SECOND = 13.2;
+  var clock = { tick: -1, at: 0, takes: 50 };
+  function ticksNow() {
+    const now = performance.now();
+    if (S.tick !== clock.tick) {
+      const ticks = S.tick - clock.tick;
+      if (ticks > 0 && ticks < 60)
+        clock.takes += (clamp((now - clock.at) / ticks, 1, 200) - clock.takes) * 0.2;
+      clock.tick = S.tick;
+      clock.at = now;
+    }
+    return S.tick - 1 + Math.min(1, (now - clock.at) / clock.takes);
+  }
+  function swoopPlace(swoop, tick = ticksNow()) {
+    const since = (tick - swoop.t - STRIKE) / TICKS_A_SECOND, size = 2 * catView.animalSize, heading = (swoop.x * 12.9898 + swoop.y * 78.233) % TURN - Math.PI, along = since < 0 ? 34 * since * (1 - 0.35 * ease(1 + since / 0.5)) : 9 * since + 15 * since ** 2, lift = since < 0 ? 1.5 + 34 * ease((-since - 0.05) / (swoop.owl ? 1.05 : 0.8)) : 1.5 + 34 * ease((since - 0.12) / 1.8);
+    return {
+      ...{ since, heading, size, lift: lift * size },
+      x: swoop.x + Math.cos(heading) * along * size,
+      y: swoop.y + Math.sin(heading) * along * size
+    };
+  }
+  var taken = /* @__PURE__ */ new WeakMap();
+  var lastPrey = [];
+  var lastKittens = [];
+  var leaving = [];
+  var TAKEN = "Taken by a hawk or owl";
+  function watchSmallAnimals() {
+    const isSpot = (swoop) => (other) => Math.hypot(other.x - swoop.x, other.y - swoop.y) < 4;
+    for (const swoop of S.swoops) {
+      if (taken.has(swoop)) continue;
+      const isHere = isSpot(swoop), prey = [...lastPrey, ...S.prey].find((other) => other.gone && isHere(other)), cat = [...lastKittens, ...S.cats].find((other) => other.dead === TAKEN && isHere(other));
+      taken.set(swoop, cat ? { cat } : prey ? { prey } : null);
+    }
+    const caught = new Set(S.swoops.map((swoop) => taken.get(swoop)?.prey));
+    for (const bird of lastPrey) {
+      if (!bird.bird || !bird.gone || caught.has(bird)) continue;
+      const moves = lastMoves.get(bird), cat = S.cats.find((other) => Math.hypot(other.x - bird.x, other.y - bird.y) < 12);
+      if (!moves || cat) continue;
+      const away = moves.heading + 0.6 * Math.sin(bird.id), far = FLIGHT.leaves * catView.animalSize;
+      leaving.push({
+        bird,
+        from: { x: bird.x, y: bird.y, h: moves.heading },
+        to: { x: bird.x + Math.cos(away) * far, y: bird.y + Math.sin(away) * far },
+        ...{ since: performance.now(), time: moves.time }
+      });
+    }
+    lastPrey = S.prey.filter((prey) => !prey.gone);
+    lastKittens = S.cats.filter((cat) => cat.age < ADULT && !cat.dead);
+    const now = performance.now();
+    leaving = leaving.filter(({ since }) => now - since < FLIGHT.seconds * 1e3);
+  }
+  function drawLastSeen(g, pixels) {
+    for (const swoop of S.swoops) {
+      const victim = taken.get(swoop);
+      if (!victim || swoopPlace(swoop).since >= 0) continue;
+      if (victim.prey) drawSmallAnimal(g, victim.prey, pixels);
+      if (victim.cat) drawCat(g, victim.cat, pixels);
+    }
+    const opacity = g.globalAlpha;
+    for (const { bird, from, to, since, time } of leaving) {
+      const part = (performance.now() - since) / (FLIGHT.seconds * 1e3);
+      g.save();
+      g.globalAlpha = opacity * (1 - ease((part - 0.6) / 0.4));
+      flyingBird(g, from, to, part * part, ease(part), time + part, catView.animalSize);
+      g.restore();
+    }
+  }
+  function drawSwoop(g, swoop, pixels) {
+    const { x, y, lift, since, heading, size } = swoopPlace(swoop), { owl: isOwl } = swoop, look2 = isOwl ? OWL : HAWK, dives = upAndDown(since, isOwl ? -0.95 : -0.85, -0.22, 0.25, 0.15), brakes = upAndDown(since, -0.2, 0.12, 0.14, 0.2), climbs = ease((since - 0.1) / 0.15), beats = Math.max(
+      climbs * (1 - 0.5 * ease((since - 1.7) / 0.5)),
+      isOwl ? 0 : 0.55 * (1 - ease((since + 1.5) / 0.3))
+    ), flap = beats * Math.sin(performance.now() / 1e3 * (isOwl ? 15 : 17)), span = (1 - (isOwl ? 0.28 : 0.5) * dives) * (1 - 0.3 * Math.max(0, flap) - 0.12 * Math.max(0, -flap)), sweep = (isOwl ? 0.35 : 0.95) * dives - 0.25 * brakes + 0.25 * flap, opacity = g.globalAlpha * ease((since + 1.67) / 0.25) * (1 - ease((since - 1.45) / 0.25)), z = size * (isOwl ? 0.92 : 1) * (1 + 0.018 * lift / size);
+    setEyeSize(2 * z * pixels / devicePixelRatio);
+    const shadow = new Path2D();
+    for (let i = 0; i < 2; i++) {
+      shadow.moveTo(2.3, 0.5);
+      shadow.ellipse(0, 0.5, 2.3, 5.5, 0, 0, TURN);
+      shadow.closePath();
+    }
+    for (const side of [-1, 1]) wing(shadow, isOwl, side, span, sweep);
+    g.save();
+    g.translate(x, y);
+    g.rotate(heading + Math.PI / 2);
+    g.scale(size, size);
+    g.globalAlpha = opacity * (0.34 - 5e-3 * lift / size);
+    g.fillStyle = "#14110e";
+    g.fill(shadow);
+    g.restore();
+    g.save();
+    g.globalAlpha = opacity;
+    g.translate(x, y - lift);
+    g.rotate(heading + Math.PI / 2);
+    g.scale(z, z);
+    const victim = since >= 0 ? taken.get(swoop) : null;
+    if (victim) {
+      g.save();
+      g.translate(0.6, victim.cat ? 0 : isOwl ? -7.8 : -6);
+      g.rotate(1 + 0.2 * Math.sin(performance.now() / 120));
+      const { prey } = victim, small = (prey && !prey.bird && !prey.rat && !prey.rabbit ? catView.mouseSize : 0.5 * size) / size;
+      if (prey) {
+        g.scale(small, small);
+        if (prey.bird) drawBird(g, 0, 0, 0);
+        else if (prey.rabbit) {
+          g.scale(0.6, 0.6);
+          drawRabbit(g, RESTING, false, false);
+        } else drawRodent(g, !!prey.rat, STILL, false, false);
+      }
+      g.restore();
+    }
+    drawRaptor(g, look2, {
+      ...{ span, sweep, fan: Math.max(brakes, 0.3 * climbs) },
+      feet: upAndDown(since, -0.3, 0.15, 0.15, 0.25)
+    });
     g.restore();
   }
 
@@ -15929,194 +16845,14 @@ canvas.line-chart {
     g.globalAlpha = 1;
     g.textAlign = "left";
   }
-  var PX_PER_CM = 0.35;
-  var VISITOR_SIZE = {
-    raccoon: { body: 57, tail: 26, halfWidth: 7.8 },
-    opossum: { body: 41, tail: 29, halfWidth: 7 },
-    skunk: { body: 37, tail: 22, halfWidth: 7.5 },
-    fox: { body: 60, tail: 37, halfWidth: 5.6 },
-    dog: { body: 90 },
-    coyote: { body: 90 }
-  };
   function shrinkAround(g, x, y, size) {
     g.save();
     g.translate(x, y);
     g.scale(size, size);
     g.translate(-x, -y);
   }
-  function drawLegs(g, col, width, legs) {
-    g.strokeStyle = col;
-    g.lineWidth = width;
-    g.lineCap = "round";
-    g.beginPath();
-    for (const [x1, y1, x2, y2] of legs)
-      for (const side of [-1, 1]) {
-        g.moveTo(side * x1, y1);
-        g.lineTo(side * x2, y2);
-      }
-    g.stroke();
-    g.lineCap = "butt";
-  }
-  function drawDog(g, a) {
-    const z = VISITOR_SIZE.dog.body * PX_PER_CM * catView.animalSize / 31, coat = WILD.dog.col, dark = "#6b4230", line = "#1a1612";
-    g.save();
-    g.translate(a.x, a.y);
-    g.rotate((a.h || 0) + Math.PI / 2);
-    g.scale(z, z);
-    g.fillStyle = "rgba(0,0,0,.3)";
-    g.beginPath();
-    g.ellipse(1.5, 4, 7.5, 12, 0, 0, 7);
-    g.fill();
-    const legs = [
-      [4, -1, 6.6, -4.5],
-      [3.5, 11, 5.6, 15.5]
-    ];
-    drawLegs(g, line, 4.6, legs);
-    drawLegs(g, coat, 2.8, legs);
-    for (const [col, width] of [
-      [line, 4.4],
-      [coat, 2.6]
-    ]) {
-      g.strokeStyle = col;
-      g.lineWidth = width;
-      g.lineCap = "round";
-      g.beginPath();
-      g.moveTo(0, 12);
-      g.bezierCurveTo(0, 20, 8, 22, 8, 16);
-      g.stroke();
-    }
-    g.lineCap = "butt";
-    g.strokeStyle = line;
-    g.lineWidth = 1.2;
-    const body = () => {
-      g.beginPath();
-      g.moveTo(0, -7);
-      g.bezierCurveTo(8.5, -7, 7.5, 2, 4.8, 6);
-      g.bezierCurveTo(6.5, 13, 3, 14, 0, 14);
-      g.bezierCurveTo(-3, 14, -6.5, 13, -4.8, 6);
-      g.bezierCurveTo(-7.5, 2, -8.5, -7, 0, -7);
-      g.closePath();
-    };
-    body();
-    g.fillStyle = coat;
-    g.fill();
-    g.stroke();
-    g.fillStyle = coat;
-    g.beginPath();
-    g.ellipse(0, -8, 6, 5.6, 0, 0, 7);
-    g.fill();
-    g.stroke();
-    g.fillStyle = "#e8d6b8";
-    g.beginPath();
-    g.ellipse(0, -14.3, 2.5, 3.1, 0, 0, 7);
-    g.fill();
-    g.stroke();
-    g.fillStyle = "#14110e";
-    g.beginPath();
-    g.ellipse(0, -16, 1.7, 1.2, 0, 0, 7);
-    g.fill();
-    g.lineJoin = "round";
-    for (const side of [-1, 1]) {
-      g.fillStyle = "#3d2618";
-      g.beginPath();
-      g.moveTo(side * 3.6, -3.4);
-      g.lineTo(side * 2.1, -5.8);
-      g.lineTo(side * 4.6, -7.4);
-      g.closePath();
-      g.fill();
-      g.fillStyle = dark;
-      g.beginPath();
-      g.moveTo(side * 3.6, -3.4);
-      g.lineTo(side * 8.6, -5.2);
-      g.quadraticCurveTo(side * 10.8, -6.2, side * 10.6, -8.6);
-      g.quadraticCurveTo(side * 10.2, -13, side * 7.8, -13.4);
-      g.quadraticCurveTo(side * 5.8, -13.4, side * 4.9, -9);
-      g.closePath();
-      g.fill();
-      g.stroke();
-    }
-    g.lineJoin = "miter";
-    g.fillStyle = night() ? "#ffe08a" : "#14110e";
-    g.beginPath();
-    g.arc(-1.9, -10.6, 0.8, 0, 7);
-    g.arc(1.9, -10.6, 0.8, 0, 7);
-    g.fill();
-    g.restore();
-  }
-  function drawCoyote(g, k) {
-    const z = VISITOR_SIZE.coyote.body * PX_PER_CM * catView.animalSize / 32, coat = "#a08a6c", line = "#2a2016";
-    g.save();
-    g.translate(k.x, k.y);
-    g.rotate((k.h || 0) + Math.PI / 2);
-    g.scale(z, z);
-    g.fillStyle = "rgba(0,0,0,.3)";
-    g.beginPath();
-    g.ellipse(1.5, 4, 4.5, 12, 0, 0, 7);
-    g.fill();
-    const legs = [
-      [2.4, -1, 4.6, -4.5],
-      [2, 10, 4.4, 15]
-    ];
-    drawLegs(g, line, 3.2, legs);
-    drawLegs(g, "#b8946a", 1.7, legs);
-    g.strokeStyle = line;
-    g.lineWidth = 1.1;
-    g.fillStyle = coat;
-    g.beginPath();
-    g.ellipse(0, 18, 2.5, 6.5, 0, 0, 7);
-    g.fill();
-    g.stroke();
-    g.fillStyle = "#1c1814";
-    g.beginPath();
-    g.ellipse(0, 22.6, 1.7, 2.2, 0, 0, 7);
-    g.fill();
-    g.fillStyle = coat;
-    g.beginPath();
-    g.ellipse(0, 2.5, 3.9, 10.5, 0, 0, 7);
-    g.fill();
-    g.stroke();
-    g.strokeStyle = "#5a4a38";
-    g.lineWidth = 1.8;
-    g.beginPath();
-    g.moveTo(0, -4);
-    g.lineTo(0, 11);
-    g.stroke();
-    g.strokeStyle = line;
-    g.lineWidth = 1.1;
-    g.fillStyle = "#b8794a";
-    for (const side of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(side * 1.2, -11);
-      g.lineTo(side * 5, -15);
-      g.lineTo(side * 4, -7);
-      g.closePath();
-      g.fill();
-      g.stroke();
-    }
-    g.fillStyle = coat;
-    g.beginPath();
-    g.moveTo(-3.2, -7);
-    g.lineTo(-2.9, -11);
-    g.lineTo(-1.1, -18.4);
-    g.lineTo(1.1, -18.4);
-    g.lineTo(2.9, -11);
-    g.lineTo(3.2, -7);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.fillStyle = "#14110e";
-    g.beginPath();
-    g.arc(0, -18.4, 1.1, 0, 7);
-    g.fill();
-    g.fillStyle = "#ffe08a";
-    g.beginPath();
-    g.arc(-1.6, -11.2, 0.9, 0, 7);
-    g.arc(1.6, -11.2, 0.9, 0, 7);
-    g.fill();
-    g.restore();
-  }
   function drawMap() {
-    const g = mapContext, viewScale = scale, zoomedOut = viewScale < 0.3, markerSize = (v) => Math.max(v, v * 0.45 / viewScale);
+    const g = mapContext, viewScale = scale, zoomedOut = viewScale < 0.3, markerSize = (v) => Math.max(v, v * 0.45 / viewScale), bodiesMove = 8 * catView.animalSize * viewScale > catView.smallestWalker;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (bg) drawBg(g);
     else {
@@ -16216,93 +16952,15 @@ canvas.line-chart {
         smallOpacity
       );
     } else {
-      g.strokeStyle = "#5c5148";
-      g.lineWidth = 1;
+      watchSmallAnimals();
       for (const p of S.prey) {
         const isMouse = !p.bird && !p.rat && !p.rabbit;
         if (p.gone || p.rat && p.hid || isMouse && mouseOutOfSight(p)) continue;
         g.globalAlpha = isMouse ? mouseOpacity(p) : smallOpacity(p);
-        shrinkAround(g, p.x, p.y, isMouse ? catView.mouseSize : catView.animalSize);
-        if (p.rat) {
-          const z = p.big ? 1.5 : 1.1, cx2 = Math.cos(p.h), sx2 = Math.sin(p.h);
-          g.fillStyle = p.run ? "#7d6a5c" : "#5b4a3f";
-          g.beginPath();
-          g.ellipse(p.x, p.y, 4.5 * z, 2.6 * z, p.h, 0, 7);
-          g.fill();
-          g.strokeStyle = "#8a6f66";
-          g.beginPath();
-          g.moveTo(p.x - cx2 * 4.5 * z, p.y - sx2 * 4.5 * z);
-          g.quadraticCurveTo(
-            p.x - cx2 * 9 * z + sx2 * 3,
-            p.y - sx2 * 9 * z - cx2 * 3,
-            p.x - cx2 * 13 * z,
-            p.y - sx2 * 13 * z
-          );
-          g.stroke();
-          g.strokeStyle = "#5c5148";
-          g.restore();
-          continue;
-        }
-        if (p.rabbit) {
-          const z = p.grown ? 1.5 : 0.7 + 0.3 * p.weight / 220;
-          g.save();
-          g.translate(p.x, p.y);
-          g.rotate(p.h);
-          g.scale(z, z);
-          g.fillStyle = p.run ? "#c29560" : "#a07a50";
-          g.beginPath();
-          g.ellipse(0, 0, 6, 4, 0, 0, 7);
-          g.ellipse(6, 0, 3, 2.5, 0, 0, 7);
-          g.fill();
-          for (const side of [-1, 1]) {
-            g.save();
-            g.translate(5.5, side * 1.4);
-            g.rotate(side * 2.65);
-            g.fillStyle = "#6b4a2c";
-            g.beginPath();
-            g.ellipse(5, 0, 5.8, 1.8, 0, 0, 7);
-            g.fill();
-            g.fillStyle = "#eab5a4";
-            g.beginPath();
-            g.ellipse(5.2, 0, 4.5, 1, 0, 0, 7);
-            g.fill();
-            g.restore();
-          }
-          g.fillStyle = "#f4efe6";
-          g.beginPath();
-          g.arc(-6, 0, 1.8, 0, 7);
-          g.fill();
-          g.restore();
-          g.restore();
-          continue;
-        }
-        if (p.bird) {
-          g.save();
-          g.translate(p.x, p.y);
-          g.rotate(p.h);
-          g.fillStyle = "#7a5a44";
-          g.beginPath();
-          g.ellipse(0, 0, 5, 3, 0, 0, 7);
-          g.fill();
-          g.fillStyle = "#c4462f";
-          g.beginPath();
-          g.arc(4, 0, 2.4, 0, 7);
-          g.fill();
-          g.restore();
-          g.restore();
-          continue;
-        }
-        const cx = Math.cos(p.h), sx = Math.sin(p.h);
-        g.fillStyle = p.run ? "#efe3cf" : "#b9a58c";
-        g.beginPath();
-        g.ellipse(p.x, p.y, 4, 2.4, p.h, 0, 7);
-        g.fill();
-        g.beginPath();
-        g.moveTo(p.x - cx * 4, p.y - sx * 4);
-        g.quadraticCurveTo(p.x - cx * 7 + sx * 2, p.y - sx * 7 - cx * 2, p.x - cx * 9, p.y - sx * 9);
-        g.stroke();
-        g.restore();
+        drawSmallAnimal(g, p, dpr * viewScale, bodiesMove);
       }
+      g.globalAlpha = 1;
+      drawLastSeen(g, dpr * viewScale);
       g.globalAlpha = 1;
     }
     if (!zoomedOut && !ovMode && P.ac && S.nbrs)
@@ -16394,7 +17052,6 @@ canvas.line-chart {
           g.restore();
         }
     }
-    const catsWalk = 8 * catView.animalSize * viewScale > catView.smallestWalker;
     if (zoomedOut) {
       const colorOf = (cat) => catView.collars ? TY[cat.t].col : cat.coat.base, others = S.cats.filter((c) => !c.mc);
       for (const color of new Set(others.map(colorOf)))
@@ -16409,7 +17066,7 @@ canvas.line-chart {
       for (const c of S.cats)
         if (!c.mc) {
           g.globalAlpha = catOpacity(c);
-          drawCat(g, c, dpr * viewScale, catsWalk);
+          drawCat(g, c, dpr * viewScale, bodiesMove);
         }
     g.globalAlpha = 1;
     if (!zoomedOut) {
@@ -16417,7 +17074,7 @@ canvas.line-chart {
         g.globalAlpha = catOpacity(c);
         const s = c.mc ? 10 : c.age < ADULT ? 5.5 : 8, hx = c.x + Math.cos(c.head) * s * 1.25, hy = c.y + Math.sin(c.head) * s * 1.25;
         shrinkAround(g, c.x, c.y, catView.animalSize);
-        if (c.gr > 0 && !c.sleep && !catsWalk) {
+        if (c.gr > 0 && !c.sleep && !bodiesMove) {
           const a = c.head + Math.sin(S.tick * 0.6 + c.id) * 0.9;
           g.strokeStyle = "rgba(255,255,255,.85)";
           g.lineWidth = 1.3;
@@ -16469,7 +17126,7 @@ canvas.line-chart {
     }
     for (const c of S.mcs)
       if (!c.mc.end)
-        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale, catsWalk);
+        zoomedOut ? drawDots(g, [c], c.mc.coat, markerSize(6)) : drawCat(g, c, dpr * viewScale, bodiesMove);
     drawScuffles(g, zoomedOut, markerSize);
     drawVocs(g, zoomedOut);
     const labelSize = Math.max(14, 12 / viewScale);
@@ -16674,137 +17331,21 @@ canvas.line-chart {
           g.restore();
         }
     }
-    if (zoomedOut) drawFadedDots(g, S.coys, "#c9a57a", markerSize(7), largeOpacity);
-    else
+    if (zoomedOut) {
+      drawFadedDots(g, S.coys, "#c9a57a", markerSize(7), largeOpacity);
+      for (const a of S.wild) drawFadedDots(g, [a], WILD[a.kind].col, markerSize(6), largeOpacity);
+    } else {
       for (const k of S.coys) {
         g.globalAlpha = largeOpacity(k);
-        drawCoyote(g, k);
+        drawLargeAnimal(g, k, "coyote", dpr * viewScale, bodiesMove);
       }
-    if (zoomedOut) {
-      for (const a of S.wild) drawFadedDots(g, [a], WILD[a.kind].col, markerSize(6), largeOpacity);
-    } else
       for (const a of S.wild) {
         g.globalAlpha = largeOpacity(a);
-        if (a.kind === "dog") {
-          drawDog(g, a);
-          continue;
-        }
-        const look2 = WILD[a.kind], k = a.kind, size = VISITOR_SIZE[k], noseY = k === "fox" || k === "opossum" ? -16 : -14, pxPerCm = PX_PER_CM * catView.animalSize, z = size.body * pxPerCm / (13 - noseY), halfWidth = size.halfWidth, tailEnd = 13 + size.tail * pxPerCm / z, outline2 = 1.1 * catView.animalSize / z;
-        g.save();
-        g.translate(a.x, a.y);
-        g.rotate((a.h || 0) + Math.PI / 2);
-        g.scale(z, z);
-        g.strokeStyle = "#1a1612";
-        g.lineWidth = outline2;
-        g.lineCap = "round";
-        g.strokeStyle = k === "opossum" ? "#d9a3a0" : k === "skunk" ? "#1c1c1e" : k === "fox" ? "#c8642a" : look2.col;
-        g.lineWidth = k === "skunk" || k === "fox" ? 6 : k === "opossum" ? 2 : 4.5;
-        g.beginPath();
-        g.moveTo(0, 10);
-        g.quadraticCurveTo(4, (13 + tailEnd) / 2, 0, tailEnd);
-        g.stroke();
-        if (k === "raccoon") {
-          g.strokeStyle = "#2a2826";
-          g.lineWidth = 4.6;
-          g.setLineDash([2.5, 2.5]);
-          g.beginPath();
-          g.moveTo(0, 12);
-          g.quadraticCurveTo(4, (13 + tailEnd) / 2, 0, tailEnd);
-          g.stroke();
-          g.setLineDash([]);
-        }
-        if (k === "fox") {
-          g.fillStyle = "#f4efe6";
-          g.beginPath();
-          g.arc(0, tailEnd, 3, 0, 7);
-          g.fill();
-        }
-        g.lineCap = "butt";
-        g.strokeStyle = "#1a1612";
-        g.lineWidth = outline2;
-        g.fillStyle = "rgba(0,0,0,.3)";
-        g.beginPath();
-        g.ellipse(1.5, 4, halfWidth + 0.5, 11, 0, 0, 7);
-        g.fill();
-        g.fillStyle = look2.col;
-        g.beginPath();
-        g.ellipse(0, 3, halfWidth, 10, 0, 0, 7);
-        g.fill();
-        g.stroke();
-        if (k === "skunk") {
-          g.fillStyle = "#f4f1ea";
-          g.fillRect(-1.5, -6, 3, 18);
-        }
-        if (k === "fox") {
-          g.fillStyle = "#1c1814";
-          for (const side of [-1, 1]) {
-            g.beginPath();
-            g.moveTo(side * 1.4, -10.5);
-            g.lineTo(side * 7.6, -14);
-            g.lineTo(side * 5.2, -6.5);
-            g.closePath();
-            g.fill();
-            g.stroke();
-          }
-        }
-        g.fillStyle = look2.col;
-        g.beginPath();
-        g.moveTo(-4.5, -5);
-        g.lineTo(-4, -11);
-        g.lineTo(0, k === "fox" || k === "opossum" ? -16 : -14);
-        g.lineTo(4, -11);
-        g.lineTo(4.5, -5);
-        g.closePath();
-        g.fill();
-        g.stroke();
-        if (k === "raccoon") {
-          g.fillStyle = "#24211f";
-          g.fillRect(-4.2, -11, 8.4, 2.6);
-        }
-        if (k === "opossum") {
-          g.fillStyle = "#f0b8b8";
-          g.beginPath();
-          g.arc(0, -15.5, 1.4, 0, 7);
-          g.fill();
-        }
-        if (k === "fox") {
-          g.fillStyle = "#f4efe6";
-          g.beginPath();
-          g.moveTo(-3, -9);
-          g.lineTo(0, -15);
-          g.lineTo(3, -9);
-          g.closePath();
-          g.fill();
-        }
-        if (night()) {
-          g.fillStyle = "#ffe08a";
-          g.beginPath();
-          g.arc(-1.8, -10, 1, 0, 7);
-          g.arc(1.8, -10, 1, 0, 7);
-          g.fill();
-        }
-        g.restore();
+        drawLargeAnimal(g, a, a.kind, dpr * viewScale, bodiesMove);
       }
-    g.globalAlpha = 1;
-    for (const w of S.swoops) {
-      const t = (S.tick - w.t) / 45, x = w.x - 60 + 120 * t, y = w.y - 30 + 60 * t;
-      g.save();
-      g.translate(x, y);
-      g.rotate(0.46);
-      g.globalAlpha = 0.45 * (1 - Math.abs(t - 0.5) * 2) + 0.15;
-      g.fillStyle = w.owl ? "#3b3228" : "#2a2420";
-      g.beginPath();
-      g.moveTo(0, -6);
-      g.quadraticCurveTo(-12, -10, -24, -2);
-      g.quadraticCurveTo(-10, 0, 0, 4);
-      g.quadraticCurveTo(10, 0, 24, -2);
-      g.quadraticCurveTo(12, -10, 0, -6);
-      g.fill();
-      g.beginPath();
-      g.ellipse(0, 0, 3.5, 9, 0, 0, 7);
-      g.fill();
-      g.restore();
     }
+    g.globalAlpha = 1;
+    for (const swoop of S.swoops) drawSwoop(g, swoop, dpr * viewScale);
   }
   view.say = say;
   view.scuffle = scuffle;

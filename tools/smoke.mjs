@@ -59,6 +59,11 @@
 //
 // 13. Meals: with P.mealTicks set, cats stay at the bowl for that long.
 //
+// 14. The other animals: each kind walks, hops, or flies, and stands still
+//    while the colony is paused; a dog gallops after a cat, a raccoon eats,
+//    and a skunk sprays; and what a hawk or owl takes stays in view until
+//    the strike.
+//
 // Any uncaught page error, console error, or unequal hash is reported.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -569,6 +574,72 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
   });
   console.error(`meals: ${JSON.stringify(result)}`);
   if (result.off.eating || !result.on.eating || result.on.longest !== 15) errors.push('meals: cats do not eat for as long as they should');
+  await testPage.close();
+}
+
+// 14: the other animals move, and stand still while the colony is paused; prey is seen until the strike
+{
+  const testPage = await openPage();
+  const result = await testPage.evaluate(() => {
+    const colony = window.__colony, canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    canvas.width = canvas.height = 240;
+    colony.pauseUi();
+    Object.assign(colony.P, { land: 'Farmstead', seed: 1001, rix: 0, mc: true, k: 1 });
+    colony.reset(); colony.resize();
+    let now = performance.now(); performance.now = () => now;
+    const { S } = colony, seen = {};
+    Object.assign(S, { cats: S.cats.slice(0, 1), prey: [], wild: [], coys: [], swoops: [] });
+    Object.assign(S.cats[0], { x: 500, y: 500 });
+    // the pictures of so many frames, with the animal in the middle of each
+    const frames = (animal, draw, count, px, ticks) => Array.from({ length: count }, () => {
+      now += 33; animal.x += px; S.tick += ticks;
+      pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 240, 240);
+      pen.setTransform(3, 0, 0, 3, 120 - 3 * animal.x, 120 - 3 * animal.y);
+      draw(animal);
+      return canvas.toDataURL();
+    });
+    const different = (pictures) => new Set(pictures).size;
+    const still = (animal, draw) => { frames(animal, draw, 10, 0, 0); return different(frames(animal, draw, 6, 0, 0)) === 1; };
+    const large = (kind) => (animal) => colony.drawLargeAnimal(pen, animal, kind, 3 * devicePixelRatio);
+    const small = (animal) => colony.drawSmallAnimal(pen, animal, 3 * devicePixelRatio);
+    const animal = (more) => ({ id: 9001, x: 100, y: 100, wx: 900, wy: 100, h: 0, age: 0, life: 1e9, full: 0, ...more });
+    for (const kind of ['dog', 'coyote', 'fox', 'raccoon', 'opossum', 'skunk']) {
+      const one = animal({ kind });
+      frames(one, large(kind), 2, 1, 1);
+      seen[kind] = different(frames(one, large(kind), 12, 1, 1)) > 8 && still(one, large(kind));
+    }
+    for (const [kind, more] of Object.entries({ mouse: {}, rat: { rat: true, big: true }, rabbit: { rabbit: true, grown: true }, bird: { bird: true } })) {
+      const one = animal(more);
+      frames(one, small, 2, 0.5, 1);
+      seen[kind] = different(frames(one, small, 12, 0.5, 1)) > 6 && still(one, small);
+    }
+    const dog = animal({ kind: 'dog' });
+    const walking = frames(dog, large('dog'), 40, 1, 1).at(-1);
+    dog.chase = S.cats[0];
+    seen.dogGallops = frames(dog, large('dog'), 40, 1, 1).at(-1) !== walking;
+    const raccoon = animal({ kind: 'raccoon' });
+    frames(raccoon, large('raccoon'), 40, 0, 1);
+    seen.raccoonEats = different(Array.from({ length: 30 }, () => { raccoon.ate = S.tick + 1; return frames(raccoon, large('raccoon'), 1, 0, 1)[0]; })) > 15;
+    const skunk = animal({ kind: 'skunk' });
+    const calm = frames(skunk, large('skunk'), 20, 0, 1).at(-1);
+    Object.assign(S.cats[0], { x: skunk.x + 15, y: skunk.y, sprayed: S.tick + 3001 });
+    seen.skunkSprays = frames(skunk, large('skunk'), 20, 0, 1).at(-1) !== calm;
+    // a hawk takes a mouse at its first tick, and strikes at the 22nd
+    const mouse = animal({});
+    S.prey = [mouse]; colony.watchSmallAnimals();
+    mouse.gone = 1;
+    const swoop = { x: mouse.x, y: mouse.y, t: S.tick, owl: false };
+    S.swoops = [swoop]; colony.watchSmallAnimals();
+    const empty = frames(swoop, () => {}, 1, 0, 0)[0];
+    const lastSeen = () => frames(swoop, () => colony.drawLastSeen(pen, 3), 1, 0, 1)[0] !== empty;
+    const views = Array.from({ length: 30 }, lastSeen);
+    seen.preyStaysUntilTheStrike = views.slice(0, 20).every(Boolean) && !views.slice(24).some(Boolean);
+    S.tick = swoop.t;
+    seen.hawkSwoops = different(frames(swoop, () => colony.drawSwoop(pen, swoop, 3), 40, 0, 1)) > 30;
+    return seen;
+  });
+  console.error(`other animals: ${JSON.stringify(result)}`);
+  for (const [name, value] of Object.entries(result)) if (!value) errors.push(`other animals: ${name} is wrong`);
   await testPage.close();
 }
 
