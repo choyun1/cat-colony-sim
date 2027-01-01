@@ -238,8 +238,8 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
       brightness = (x, y) => pixel(x, y).reduce((sum, value) => sum + value, 0);
     // 6 px left and right of the caretaker's house. The left point is halfway up the side, clear of the word "Scraps":
     // where the page's own font is missing, as on GitHub's machines, a wider one takes its place and the word reaches
-    // the house. The right point is near the front, because farther up the next house shades it in the morning
-    const sides = () => [brightness(house[0] - 76, house[1] + 10), brightness(house[0] + 76, house[1] + 36)];
+    // the house. The right point is beside the main house and above the patio, which casts no shadow
+    const sides = () => [brightness(house[0] - 54, house[1] + 10), brightness(house[0] + 54, house[1] + 14)];
     // (in summer, when every tree has leaves) the crown of each single tree: no shadow may fall on it, its own least of all
     const crowns = () => colony.map.LY[0].trees.map(([x, y]) => brightness(x, y - 12));
     at(0.02); const morning = sides(), crownsMorning = crowns();
@@ -250,7 +250,7 @@ for (const [land, seed] of [['Suburban edge', 3001], ['Old city', 3002]]) {
     seen.shadowMoves = morning[0] < evening[0] - 20 && evening[1] < morning[1] - 20;
     const measured = { mapWidth: canvas.width, morning, evening };
     at(0.8); // the leftmost window of the caretaker's house, which is always lit
-    const [red, , blue] = pixel(house[0] - 57, house[1] + 32);
+    const [red, , blue] = pixel(house[0] - 41, house[1] + 25);
     seen.windowLit = red > 200 && red > blue + 60;
     return { seen, measured };
   });

@@ -11,7 +11,7 @@
 import { TW, TH, RW, P, clamp, mulberry } from '../sim/constants.js';
 import { view } from '../sim/view-hooks.js';
 import { S, busy } from '../sim/shared-state.js';
-import { LY, ROADS, STREAMS, W, K } from '../sim/map/tiles.js';
+import { LY, ROADS, STREAMS, W, K, caretakersBox } from '../sim/map/tiles.js';
 import { tileOf, tileOrigin } from '../sim/routing.js';
 import { climName, yearPhase } from '../sim/weather.js';
 import { mixC } from '../sim/season-looks.js';
@@ -334,15 +334,17 @@ function paintStructures(g, tileIndex, fewDetails) {
   g.save();
   g.translate(originX, originY);
   // the caretaker's path to the first feeding station, under the buildings
-  const [houseX, houseY] = layout.house;
+  const [houseX, houseY] = layout.house,
+    caretakers = caretakersBox(layout),
+    caretakersFront = caretakers.y + caretakers.h;
   g.strokeStyle = 'rgba(200,180,130,.35)';
   g.lineWidth = 10;
   g.lineCap = 'round';
   g.beginPath();
-  g.moveTo(houseX + 33, houseY + 50);
+  g.moveTo(houseX + 33, caretakersFront + 8);
   g.quadraticCurveTo(
     (houseX + layout.stn[0][0]) / 2,
-    houseY + 60,
+    caretakersFront + 18,
     layout.stn[0][0],
     layout.stn[0][1],
   );
@@ -405,8 +407,10 @@ function paintStructures(g, tileIndex, fewDetails) {
       fewDetails,
     });
   }
-  g.fillStyle = '#c9b48d'; // the doormat
-  g.fillRect(houseX + 20, houseY + 42, 26, 8);
+  if (!buildings.at(-1).parts) {
+    g.fillStyle = '#c9b48d'; // the doormat; a house with a patio has it there
+    g.fillRect(houseX + 20, houseY + 42, 26, 8);
+  }
   paintBuilding(g, buildings.at(-1), fewDetails);
   // labels, one per kind of place (only the first house and the first cat
   // house are labeled; `labeled` remembers which)
@@ -415,7 +419,7 @@ function paintStructures(g, tileIndex, fewDetails) {
     g.fillStyle = 'rgba(255,255,255,.75)';
     g.textAlign = 'center';
     const w = layout.woods;
-    g.fillText('Caretaker', houseX, houseY + 70);
+    g.fillText('Caretaker', houseX, caretakersFront + 28);
     g.fillText(
       layout.kind === 'city'
         ? 'Park'

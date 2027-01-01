@@ -6,33 +6,25 @@
 
 import { DAY, clamp } from '../sim/constants.js';
 import { S } from '../sim/shared-state.js';
-import { LY, K, W, H } from '../sim/map/tiles.js';
+import { LY, K, W, H, caretakersBox } from '../sim/map/tiles.js';
 import { inEllipse, tileOf, tileOrigin } from '../sim/routing.js';
 import { nightStart } from '../sim/weather.js';
 import { landLook, treeLook, treeNumbers } from './looks.js';
 import { singleTreeShape } from './trees.js';
+import { homeParts, caretakerParts } from './home-shapes.js';
 
 // The map is seen from above and a little from the front. A building covers
 // the same ground as in the simulation: the front wall takes its space from
 // the lower edge of that rectangle and the roof gets the rest, so that
 // nothing behind a building is ever hidden. All sizes here are map px and
 // choices by eye; none of them moves the simulation.
-const CARETAKER = { w: 140, h: 86, left: 70, top: 44 }, // the drawn house around layout.house
-  EAVE = 2.5, // how far a sloped roof sticks out past the walls
+const EAVE = 2.5, // how far a sloped roof sticks out past the walls
   SUNRISE = 0.92, // the darkness lifts from this point of the day (nightfall, below)
   SHADOW_STRENGTH = 0.36,
   FENCE_HEIGHT = 8,
   TREE_HEIGHT = 24;
 
-const HOUSE_ROOFS = [
-    ['#5b6a7a', '#6f7f90', '#3d4855'],
-    ['#7a5d48', '#8f6d55', '#4d3a2c'],
-    ['#4f5a4a', '#636f5d', '#333b30'],
-    ['#6d6a66', '#84807b', '#47443f'],
-    ['#7b4b45', '#925a52', '#4f2f2b'],
-  ],
-  HOUSE_WALLS = ['#d9d3c4', '#e3d3b4', '#d8d6c6', '#cfc6ba', '#e0cfc0'],
-  BLOCK_ROOFS = [
+const BLOCK_ROOFS = [
     ['#b5583a', '#c56a45', '#7d3a26'],
     ['#a64e34', '#bd6244', '#6e3322'],
     ['#c27a52', '#d38b63', '#7f4b31'],
@@ -43,19 +35,9 @@ const HOUSE_ROOFS = [
   BLOCK_WALLS = ['#dcc9a6', '#d9c3a8', '#e2d2b5', '#b3a88f', '#a0957f', '#85796b'];
 
 // What a building looks like. roof: 'hip' (four slopes), 'gable' (two), or
-// 'flat'. colors: the roof's back, front, and outline. wall: how much of the
+// 'flat'; homes have more kinds (home-shapes.js). colors: the roof's back, front, and outline. wall: how much of the
 // ground rectangle the front wall takes. height: what the shadow is cast from.
 const lookOfShed = {
-  house: s => ({
-    roof: 'hip',
-    colors: HOUSE_ROOFS[s.col || 0],
-    wallColor: HOUSE_WALLS[s.col || 0],
-    wall: 15,
-    height: 26,
-    windows: [0.16, 0.84],
-    door: 0.5,
-    chimney: true,
-  }),
   barn: () => ({
     roof: 'gable',
     colors: ['#8e2f25', '#a8392d', '#5e1d17'],
@@ -93,39 +75,40 @@ const lookOfShed = {
 const HOUSE_OF = {
   city: { roof: 'flat', colors: ['#d6c7a6', '#e2d5b8', '#8f8166'], wallColor: '#c9b48d' },
   ind: { roof: 'flat', colors: ['#9ba2a8', '#9ba2a8', '#6a7177'], wallColor: '#c3c9cd' },
-  suburb: { roof: 'hip', colors: ['#4f6378', '#627890', '#33414f'], wallColor: '#d5dbe0' },
-  farm: { roof: 'hip', colors: ['#8a4b3a', '#a65a44', '#5e3126'], wallColor: '#e6ddca' },
+  // brighter than any neighbor's home, so that it stands out without being larger
+  suburb: { roof: 'hip', colors: ['#1f5fa8', '#2f7ccb', '#153f70'], wallColor: '#f7f5ee' },
+  farm: { roof: 'hip', colors: ['#1f5fa8', '#2f7ccb', '#153f70'], wallColor: '#f7f5ee' },
 };
 
 // the caretaker's house, as a rectangle with its look
 function caretakerHouse(layout) {
-  const [x, y] = layout.house,
-    colors = HOUSE_OF[layout.kind] || HOUSE_OF.farm;
-  return {
-    x: x - CARETAKER.left,
-    y: y - CARETAKER.top,
-    w: CARETAKER.w,
-    h: CARETAKER.h,
-    look: {
-      ...colors,
-      wall: 19,
-      height: 32,
-      windows: [0.1, 0.24, 0.46, 0.88],
-      door: 0.74, // at the doormat
-      doorColor: '#2f5d50',
-      chimney: colors.roof === 'hip',
-      vents: colors.roof === 'flat',
-      alwaysLit: true,
-    },
-  };
+  const colors = HOUSE_OF[layout.kind] || HOUSE_OF.farm,
+    house = {
+      ...caretakersBox(layout),
+      look: {
+        ...colors,
+        wall: 19,
+        height: 32,
+        windows: [0.1, 0.24, 0.46, 0.88],
+        door: 0.74, // at the doormat
+        doorColor: '#2f5d50',
+        chimney: colors.roof === 'hip',
+        vents: colors.roof === 'flat',
+        alwaysLit: true,
+      },
+    };
+  return colors.roof === 'hip' ? { ...house, parts: caretakerParts(house) } : house;
 }
-const shedBuilding = s => ({
-  x: s.x,
-  y: s.y,
-  w: s.w,
-  h: s.h,
-  look: (lookOfShed[s.k] || lookOfShed.shed)(s),
-});
+const shedBuildings = sheds => {
+  let shapeBefore = ''; // of the last home; homes are listed along their road
+  return sheds.map(s => {
+    const ground = { x: s.x, y: s.y, w: s.w, h: s.h };
+    if (s.k !== 'house') return { ...ground, look: (lookOfShed[s.k] || lookOfShed.shed)() };
+    const { shape, parts } = homeParts(s, shapeBefore);
+    shapeBefore = shape;
+    return { ...ground, parts };
+  });
+};
 // an old-city block: q.c picks one of six palettes, the first three with sloped roofs
 function blockBuilding(q) {
   const windowCount = Math.max(1, Math.round(q.w / 22));
@@ -145,25 +128,45 @@ function blockBuilding(q) {
     },
   };
 }
-// every building of a patch, in the order they are painted; kept, because this
-// is asked for every frame and a patch never changes once the map is built
-const buildingsByLayout = new WeakMap();
-export function buildingsOn(layout) {
-  let buildings = buildingsByLayout.get(layout);
-  if (!buildings) {
-    buildings = [
+// Every building of a patch, in the order they are painted, and the parts of
+// them all: homes have several parts, which never overlap, and any other
+// building is its own only part. Both are kept, because they are asked for in
+// every frame, and made again only when a shed is added or taken away, as a
+// player of Clowder City does with cat houses.
+const keptByLayout = new WeakMap();
+function buildingsAndParts(layout) {
+  let kept = keptByLayout.get(layout);
+  if (!kept || kept.sheds !== layout.sheds || kept.shedCount !== layout.sheds.length) {
+    const buildings = [
       ...(layout.blocks || []).map(blockBuilding),
-      ...layout.sheds.map(shedBuilding),
+      ...shedBuildings(layout.sheds),
       caretakerHouse(layout),
     ];
-    buildingsByLayout.set(layout, buildings);
+    kept = {
+      sheds: layout.sheds,
+      shedCount: layout.sheds.length,
+      buildings,
+      parts: buildings.flatMap(b => b.parts || [b]),
+    };
+    keptByLayout.set(layout, kept);
   }
-  return buildings;
+  return kept;
 }
+export const buildingsOn = layout => buildingsAndParts(layout).buildings;
+const partsOn = layout => buildingsAndParts(layout).parts;
 
 const wallTop = b => b.y + b.h - b.look.wall;
 // the panes of a building's front windows
 function windowsOf(b) {
+  if (b.look.floors === 2)
+    return b.look.windows.flatMap(share =>
+      [4, 15.5].map(down => ({
+        x: b.x + 2 + (b.w - 4) * share - 4,
+        y: wallTop(b) + down,
+        w: 8,
+        h: 7,
+      })),
+    );
   const height = Math.min(b.look.wall * 0.5, 10),
     top = wallTop(b) + b.look.wall * 0.27,
     width = 10;
@@ -232,6 +235,17 @@ function paintWall(g, b, fewDetails) {
         doorWidth = h < 12 ? 8 : 10;
       g.fillStyle = look.doorColor || '#5d3b2c';
       g.fillRect(b.x + b.w * look.door - doorWidth / 2, y + h - doorHeight, doorWidth, doorHeight);
+    }
+    if (look.garageDoor) {
+      const doorWidth = Math.min(b.w - 10, 26),
+        doorX = b.x + (b.w - doorWidth) / 2;
+      g.fillStyle = '#eceae2';
+      g.fillRect(doorX, y + 3, doorWidth, h - 3);
+      g.fillStyle = 'rgba(0,0,0,.2)';
+      for (let line = y + 5.5; line < y + h; line += 2.6) g.fillRect(doorX, line, doorWidth, 0.7);
+      g.strokeStyle = 'rgba(0,0,0,.4)';
+      g.lineWidth = 0.8;
+      g.strokeRect(doorX, y + 3, doorWidth, h - 3);
     }
     if (look.barnDoor) {
       const doorX = b.x + b.w / 2 - 13;
@@ -429,10 +443,199 @@ function paintFlatRoof(g, b, fewDetails) {
   }
 }
 
+// Where a roof whose ridge runs toward the viewer begins and ends, px down the
+// map. It ends above the wall, which rises to a point under it, and `reach`
+// carries it back over the slope of the house behind it. backCorner: where its
+// long edges begin; over another slope it narrows to a point there.
+function frontRoofOf(b) {
+  const bottom = wallTop(b),
+    rise = Math.min(b.w * 0.3, 15),
+    peak = bottom - rise,
+    back = Math.min(b.y - (b.look.reach || 0), peak - 3);
+  return { bottom, rise, peak, back, backCorner: b.look.reach ? back + rise : back };
+}
+function paintFrontRoof(g, b, fewDetails) {
+  const { look } = b,
+    left = b.x - EAVE,
+    right = b.x + b.w + EAVE,
+    middle = (left + right) / 2,
+    { bottom, rise, peak, back, backCorner } = frontRoofOf(b),
+    [backColor, frontColor, outline] = look.colors,
+    slopeFrom = (edge, color, tint) => {
+      const points = [
+        [edge, backCorner],
+        [middle, back],
+        [middle, peak],
+        [edge, bottom],
+      ];
+      fillShape(g, points, color, tint);
+      if (!fewDetails) {
+        // lines of roofing, along the ridge
+        g.strokeStyle = 'rgba(0,0,0,.14)';
+        g.lineWidth = 0.7;
+        g.beginPath();
+        for (let share = 1 / 8; share < 1; share += 1 / 8) {
+          const x = middle + (edge - middle) * share;
+          g.moveTo(x, back + (backCorner - back) * share);
+          g.lineTo(x, peak + rise * share);
+        }
+        g.stroke();
+      }
+      g.strokeStyle = outline;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+    };
+  g.lineJoin = 'round';
+  fillShape(
+    g,
+    [
+      [left + EAVE, bottom],
+      [middle, peak],
+      [right - EAVE, bottom],
+    ],
+    look.wallColor,
+    'rgba(0,0,0,.06)',
+  );
+  slopeFrom(left, frontColor, 'rgba(255,255,255,.05)');
+  slopeFrom(right, backColor, 'rgba(0,0,0,.16)');
+  g.strokeStyle = 'rgba(255,255,255,.4)'; // the ridge
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(middle, back);
+  g.lineTo(middle, peak);
+  g.stroke();
+  g.strokeStyle = 'rgba(240,235,225,.9)'; // the boards along the front edges
+  g.lineWidth = 1.7;
+  g.beginPath();
+  g.moveTo(left, bottom);
+  g.lineTo(middle, peak);
+  g.lineTo(right, bottom);
+  g.stroke();
+  if (fewDetails) return;
+  // as far from the foot of the gable as from its two sloping edges
+  if (look.pawSign) paintPawSign(g, middle, bottom - 5.7);
+  else if (rise > 9) {
+    g.fillStyle = '#4b6474'; // a round window
+    g.strokeStyle = '#f4f1e8';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.arc(middle, bottom - rise * 0.36, 2.3, 0, 7);
+    g.fill();
+    g.stroke();
+  }
+  if (look.chimney) {
+    const x = b.x + b.w * 0.7,
+      foot = b.y + (b.h - look.wall) * 0.35;
+    g.fillStyle = '#86503f';
+    g.fillRect(x, foot - 8, 8, 11);
+    g.fillStyle = '#b07a6a';
+    g.fillRect(x - 1, foot - 11, 10, 4);
+    g.fillStyle = '#2a1c18';
+    g.fillRect(x + 1.5, foot - 10, 5, 1.8);
+  }
+}
+// a round sign with a paw print
+function paintPawSign(g, x, y) {
+  const disc = (dx, dy, radius, color) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x + dx, y + dy, radius, 0, 7);
+    g.fill();
+  };
+  disc(0, 0, 4.3, '#153f70');
+  disc(0, 0, 3.6, '#ffd45e');
+  g.fillStyle = '#153f70';
+  g.beginPath();
+  g.ellipse(x, y + 1.1, 1.75, 1.4, 0, 0, 7);
+  g.fill();
+  for (const [dx, dy] of [
+    [-2.15, -0.3],
+    [-0.8, -1.7],
+    [0.8, -1.7],
+    [2.15, -0.3],
+  ])
+    disc(dx, dy, 0.7, '#153f70');
+}
+// small windows that stand on the front slope, each under a roof of its own
+function paintDormers(g, b) {
+  const width = 15,
+    height = 9,
+    top = wallTop(b) - 5 - height;
+  for (const share of b.look.dormers) {
+    const x = b.x + b.w * share - width / 2;
+    g.fillStyle = b.look.wallColor;
+    g.fillRect(x, top, width, height);
+    g.fillStyle = '#f4f1e8';
+    g.fillRect(x + 3.5, top + 1.5, 8, 6.5);
+    g.fillStyle = '#4b6474';
+    g.fillRect(x + 4.5, top + 2.5, 6, 4.5);
+    const look = { ...b.look, wall: height, reach: 7 };
+    paintFrontRoof(g, { x, y: top, w: width, h: height, look }, true);
+  }
+}
+// a low roof on white posts, along the front of a house
+function paintPorch(g, { x, y, w, h, look }) {
+  const top = y - 4,
+    edge = y + 3;
+  g.fillStyle = 'rgba(30,25,25,.55)'; // the shade under it
+  g.fillRect(x, edge, w, h - 5);
+  g.fillStyle = '#a08a6c'; // the floor
+  g.fillRect(x, y + h - 3, w, 3);
+  fillShape(
+    g,
+    [
+      [x + 2, top],
+      [x + w - 2, top],
+      [x + w + 2, edge],
+      [x - 2, edge],
+    ],
+    look.colors[1],
+    'rgba(255,255,255,.1)',
+  );
+  g.fillStyle = look.colors[2];
+  g.fillRect(x - 2, edge - 1.5, w + 4, 1.5);
+  g.fillStyle = '#f0ece0';
+  g.fillRect(x - 2, edge - 0.5, w + 4, 1.5);
+  for (const share of [0.01, 0.33, 0.66, 0.98]) g.fillRect(x + (w - 2.2) * share, edge, 2.2, h - 4);
+}
+function paintPatio(g, { x, y, w, h, look }, fewDetails) {
+  g.fillStyle = '#b9ad98';
+  g.fillRect(x, y, w, h);
+  const drawMat = () => {
+    g.fillStyle = '#d8c49c';
+    g.fillRect(look.mat, y + 1, 18, 6);
+  };
+  if (fewDetails) return look.mat && drawMat();
+  g.strokeStyle = 'rgba(70,55,40,.35)';
+  g.lineWidth = 0.7;
+  g.beginPath();
+  for (let line = x + 7; line < x + w; line += 7) {
+    g.moveTo(line, y);
+    g.lineTo(line, y + h);
+  }
+  for (let line = y + 6; line < y + h; line += 6) {
+    g.moveTo(x, line);
+    g.lineTo(x + w, line);
+  }
+  g.stroke();
+  g.strokeRect(x, y, w, h);
+  if (look.mat) drawMat();
+}
+
+function paintPart(g, part, fewDetails) {
+  const { roof, patio, dormers } = part.look;
+  if (patio) return paintPatio(g, part, fewDetails);
+  if (roof === 'porch') return paintPorch(g, part);
+  paintWall(g, part, fewDetails);
+  if (roof === 'flat') paintFlatRoof(g, part, fewDetails);
+  else if (roof === 'front') paintFrontRoof(g, part, fewDetails);
+  else paintSlopedRoof(g, part, fewDetails);
+  if (dormers && !fewDetails) paintDormers(g, part);
+}
 export function paintBuilding(g, b, fewDetails) {
-  paintWall(g, b, fewDetails);
-  if (b.look.roof === 'flat') paintFlatRoof(g, b, fewDetails);
-  else paintSlopedRoof(g, b, fewDetails);
+  for (const part of b.parts || [b]) paintPart(g, part, fewDetails);
 }
 
 // ---------- the time of day ----------
@@ -527,7 +730,8 @@ function makeGround() {
   groundPath.rect(0, 0, W, H);
   LY.forEach((layout, tileIndex) => {
     const [originX, originY] = tileOrigin(tileIndex);
-    for (const b of buildingsOn(layout)) groundPath.rect(originX + b.x, originY + b.y, b.w, b.h);
+    for (const b of partsOn(layout))
+      if (!b.look.patio) groundPath.rect(originX + b.x, originY + b.y, b.w, b.h);
   });
   shadowMap = LY;
 }
@@ -540,7 +744,8 @@ function makeShadows(share) {
   LY.forEach((layout, tileIndex) => {
     const [originX, originY] = tileOrigin(tileIndex),
       path = new Path2D();
-    for (const b of buildingsOn(layout)) addBoxShadow(path, b, shadowOf(b.look.height, share));
+    for (const b of partsOn(layout))
+      if (!b.look.patio) addBoxShadow(path, b, shadowOf(b.look.height, share));
     for (const wall of layout.walls)
       for (let i = 1; i < wall.length; i++) {
         const [from, to] = [wall[i - 1], wall[i]],
@@ -700,7 +905,7 @@ export function drawWindowLight(g, darkness) {
     const [originX, originY] = tileOrigin(tileIndex);
     g.save();
     g.translate(originX, originY);
-    for (const b of buildingsOn(LY[tileIndex])) {
+    for (const b of partsOn(LY[tileIndex])) {
       const lit = windowsOf(b).filter((_, i) => isLit(b, i));
       if (!lit.length) continue;
       const foot = b.y + b.h,
@@ -731,10 +936,25 @@ export function drawWindowLight(g, darkness) {
 }
 
 // ---------- cats on roofs ----------
+// The same as in roofLift, for a roof that ends in a gable: it ends higher up in
+// the middle than at its sides, and a wing's or a garage's is longer than the
+// ground under it. A cat is moved up no more than it has to be.
+const CAT_ROOM = 14; // px of a wing's roof, from its front edge back, where cats lie
+function frontRoofLift(b, x, y) {
+  const { rise, peak, back, backCorner } = frontRoofOf(b),
+    toSide = Math.abs(x - b.x - b.w / 2) / (b.w / 2), // 0 at the ridge, 1 at an edge
+    end = peak + rise * toSide,
+    start = Math.max(
+      back + (backCorner - back) * toSide,
+      end - Math.max(CAT_ROOM, b.h - b.look.wall),
+    );
+  return y - (start + ((y - b.y) / b.h) * (end - start));
+}
 // How far up a cat that rests inside a building's rectangle is drawn, in px,
 // so that it lies on the roof and not across the front wall. A place from the
 // back edge to the front edge of the rectangle becomes the same share of the
-// way down the roof. A cat on the move stays where it is.
+// way down the roof. A cat on the move, on a patio, or on a porch stays where
+// it is.
 export function roofLift(cat) {
   if (cat.moving) return 0;
   const tile = tileOf(cat.x, cat.y),
@@ -742,8 +962,8 @@ export function roofLift(cat) {
     [originX, originY] = tileOrigin(tile),
     x = cat.x - originX,
     y = cat.y - originY;
-  for (const b of buildingsOn(layout))
+  for (const b of partsOn(layout))
     if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
-      return ((y - b.y) / b.h) * b.look.wall;
+      return b.look.roof === 'front' ? frontRoofLift(b, x, y) : ((y - b.y) / b.h) * b.look.wall;
   return 0;
 }
