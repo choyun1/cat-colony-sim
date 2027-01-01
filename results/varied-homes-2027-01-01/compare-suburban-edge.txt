@@ -1,0 +1,33 @@
+A: /tmp/before-sub.jsonl (page d46b9b80a5e11d17, commit 8544c59)
+B: /tmp/after-sub.jsonl (page 0f9fe96af772ed61, commit e8e59ed)
+8 pairs (by landscape and seed); B minus A, mean ± standard error of the paired differences
+
+measure                                   A      B           B - A 
+Cats at the end                        84.8    108    +23.1 ± 23.1 
+Cats, average over the run             93.8   89.0   -4.719 ± 10.5 
+Cats, lowest                           27.1   27.5  +0.375 ± 3.099 
+Cats, highest                           161    157   -4.000 ± 16.9 
+Kittens born                            478    426    -51.5 ± 66.2 
+Kittens surviving to adulthood        0.369  0.388  +0.019 ± 0.031 
+Adults neutered at the end            0.593  0.586  -0.007 ± 0.064 
+Adopted                                49.0   50.8  +1.750 ± 3.331 
+Taken by animal control                21.1   19.5  -1.625 ± 2.563 
+Food eaten by bowl raiders            19236  18805     -431 ± 1504 
+Litters per breeding queen per year   1.369  1.348  -0.021 ± 0.026 
+Average age at death, adults (years)  2.807  2.514  -0.294 ± 0.153 
+Average tameness                      0.504  0.504  -0.000 ± 0.030 
+Average aggression                    0.451  0.402  -0.049 ± 0.041 
+Deaths: illness (all kinds)           0.489  0.512  +0.022 ± 0.019 
+Deaths: predators                     0.291  0.262  -0.029 ± 0.034 
+Deaths: starvation                    0.166  0.183  +0.017 ± 0.036 
+Deaths: cars                          0.035  0.025  -0.010 ± 0.008 
+Deaths: fights and toms               0.015  0.015  +0.000 ± 0.003 
+Deaths: old age                       0.001  0.001  -0.000 ± 0.001 
+Share that are Bullys                 0.194  0.146  -0.048 ± 0.036 
+Share that are Gremlins               0.103  0.085  -0.019 ± 0.027 
+Share that are Bolds                  0.183  0.257  +0.074 ± 0.034 *
+Share that are Mellows                0.101  0.120  +0.019 ± 0.036 
+Share that are Loners                 0.188  0.187  -0.001 ± 0.035 
+Share that are Hiders                 0.231  0.205  -0.025 ± 0.058 
+
+* |B - A| is at least 2 standard errors from zero

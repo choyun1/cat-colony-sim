@@ -30,6 +30,7 @@ sim/archive.js
 sim/overlays-and-records.js
 ui/looks.js
 ui/trees.js
+ui/home-shapes.js
 ui/buildings.js
 ui/land.js
 ui/paint.js

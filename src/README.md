@@ -135,6 +135,7 @@ the page from top to bottom (the list is at the top of the file).
 | `sim/overlays-and-records.js` | Map overlay counts and the per-day records (record, recordArchive). |
 | `ui/looks.js` | Drawing, part 1: the season's colors for painting the land (from `sim/season-looks.js`). |
 | `ui/trees.js` | Drawing, part 2: trees with trunks, crowns, and bare branches, through the year. |
+| `ui/home-shapes.js` | Drawing, part 3b: the shapes of homes, as parts that share the home's rectangle on the ground: a main house, a wing, a garage, a porch, or a patio; and their colors. |
 | `ui/buildings.js` | Drawing, part 3: buildings with front walls and sloped roofs, the shadows that move with the time of day, lit windows, cats lying on roofs, and the bowls of food and water. |
 | `ui/land.js` | Drawing, part 4: grass, lawns, overgrown ground, fields, the woods, streams, ditches, ponds, and roads. |
 | `ui/paint.js` | Drawing, part 5: putting the land, hedges, fences, and buildings together in the background; fading from one picture of the land to the next; resizing. |

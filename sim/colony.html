@@ -6130,6 +6130,9 @@ canvas.line-chart {
   var W = TW;
   var H = TH;
   var K = 1;
+  function caretakersBox({ kind, house: [x, y] }) {
+    return kind === "city" || kind === "ind" ? { x: x - 70, y: y - 44, w: 140, h: 86 } : { x: x - 48, y: y - 33, w: 96, h: 66 };
+  }
   function genTile(random, tileIndex, kind) {
     const [originX, originY] = tileOrigin(tileIndex), between2 = (low, high) => low + random() * (high - low), obstacles = [];
     const layout = {
@@ -6623,6 +6626,16 @@ canvas.line-chart {
       setHouse(houseByRoad(125, 150, 260));
       const [houseX2, houseY2] = layout.house;
       const lots = [];
+      const HOUSE_GAP = 12, SMALLEST_SIDE = 44;
+      const roomFor = (x, y, w, h) => {
+        for (const other of [caretakersBox(layout), ...layout.sheds]) {
+          const widest = 2 * (Math.abs(other.x + other.w / 2 - x) - other.w / 2 - HOUSE_GAP), deepest = 2 * (Math.abs(other.y + other.h / 2 - y) - other.h / 2 - HOUSE_GAP);
+          if (w <= widest || h <= deepest) continue;
+          if (w - widest < h - deepest) w = Math.max(SMALLEST_SIDE, widest);
+          else h = Math.max(SMALLEST_SIDE, deepest);
+        }
+        return { x: x - w / 2, y: y - h / 2, w, h };
+      };
       const pointsByRoad = {};
       for (const point of roadPoints)
         (pointsByRoad[point.ri] = pointsByRoad[point.ri] || []).push(point);
@@ -6632,12 +6645,12 @@ canvas.line-chart {
           let lastAlong = -1e9, gap = between2(125, 150);
           for (const point of points) {
             if (point.s - lastAlong < gap) continue;
-            const horiz = Math.abs(Math.cos(point.a)) > 0.7, setback = roadWidth(point) / 2 + between2(62, 74), [x, y] = besideRoad(point, side, setback), w = horiz ? between2(80, 96) : between2(54, 62), h = horiz ? between2(54, 62) : between2(80, 96), rect = { x: x - w / 2, y: y - h / 2, w, h };
-            if (rect.x < 8 || rect.y < 8 || rect.x + w > TW - 8 || rect.y + h > TH - 8 || !free(x, y, 44) || random() < 0.12)
+            const horiz = Math.abs(Math.cos(point.a)) > 0.7, setback = roadWidth(point) / 2 + between2(62, 74), [x, y] = besideRoad(point, side, setback), w = horiz ? between2(60, 106) : between2(48, 70), h = horiz ? between2(48, 70) : between2(60, 106), rect = roomFor(x, y, w, h);
+            if (rect.x < 8 || rect.y < 8 || rect.x + rect.w > TW - 8 || rect.y + rect.h > TH - 8 || !free(x, y, 44) || random() < 0.12)
               continue;
             lastAlong = point.s;
             gap = between2(125, 150);
-            layout.sheds.push({ ...rect, k: "house", col: Math.floor(between2(0, 5)) });
+            layout.sheds.push({ ...rect, k: "house", col: Math.floor(between2(0, 8)) });
             obstacles.push([x, y, 52]);
             lots.push({ p: point, side, sb: setback, x, y });
             drive(x, y, point);
@@ -12936,21 +12949,242 @@ canvas.line-chart {
     }
   }
 
+  // colony:ui/home-shapes.js
+  var ROOFS = [
+    ["#5b6a7a", "#6f7f90", "#3d4855"],
+    ["#7a5d48", "#8f6d55", "#4d3a2c"],
+    ["#4f5a4a", "#636f5d", "#333b30"],
+    ["#6d6a66", "#84807b", "#47443f"],
+    ["#7b4b45", "#925a52", "#4f2f2b"],
+    ["#3f4650", "#525a66", "#2a2f37"],
+    ["#8a6a4a", "#a07e5b", "#5a4430"],
+    ["#5d7068", "#71867d", "#3c4a44"]
+  ];
+  var WALLS = [
+    "#d9d3c4",
+    "#e3d3b4",
+    "#a9bccb",
+    "#b8c4a4",
+    "#efece2",
+    "#d8b7a0",
+    "#c98f72",
+    "#e6d793",
+    "#9fa8ad"
+  ];
+  var DOORS = ["#5d3b2c", "#8c2f2a", "#2f5d50", "#31517a", "#d2a63c"];
+  var SMALL = 72;
+  var LARGE = 90;
+  var PORCH = 11;
+  var shareFor = ({ x, y }, which) => {
+    const wave = Math.sin(x * 12.9898 + y * 78.233 + which * 37.719) * 43758.5453;
+    return wave - Math.floor(wave);
+  };
+  var pickBy = (list, share) => list[Math.floor(share * list.length)];
+  var HOME_SHAPES = {
+    cottage: (box, base) => [
+      { ...box, look: { ...base, roof: "gable", door: 0.34, windows: [0.72], chimney: true } }
+    ],
+    twoFloors: (box, base) => [
+      {
+        ...box,
+        look: {
+          ...base,
+          roof: box.h > box.w || shareFor(box, 6) < 0.5 ? "hip" : "gable",
+          wall: 25,
+          height: 40,
+          floors: 2,
+          door: 0.5,
+          windows: box.w < SMALL ? [0.2, 0.8] : [0.14, 0.32, 0.68, 0.86],
+          chimney: true
+        }
+      }
+    ],
+    attic: (box, base) => [
+      {
+        ...box,
+        look: { ...base, roof: "gable", door: 0.5, windows: [0.18, 0.82], dormers: [0.27, 0.73] }
+      }
+    ],
+    long: (box, base) => [
+      {
+        ...box,
+        look: {
+          ...base,
+          roof: "hip",
+          door: 0.42,
+          windows: [0.1, 0.26, 0.6, 0.76, 0.9],
+          chimney: true
+        }
+      }
+    ],
+    porch: ({ x, y, w, h }, base) => [
+      {
+        x,
+        y,
+        w,
+        h: h - PORCH,
+        look: { ...base, roof: "hip", door: 0.5, windows: [0.2, 0.8], chimney: true }
+      },
+      {
+        x: x + 3,
+        y: y + h - PORCH,
+        w: w - 6,
+        h: PORCH,
+        look: { ...base, roof: "porch", wall: 0, height: PORCH }
+      }
+    ],
+    // a main house across the back, a wing that comes forward, and a patio beside it
+    wing: ({ x, y, w, h }, base) => {
+      const depth = h * 0.72, wing2 = w * 0.42;
+      return [
+        {
+          x,
+          y,
+          w,
+          h: depth,
+          look: { ...base, roof: "gable", door: 0.6, windows: [0.82], chimney: true }
+        },
+        patio(x + wing2, y + depth, w - wing2, h - depth),
+        {
+          x,
+          y: y + depth,
+          w: wing2,
+          h: h - depth,
+          look: { ...base, roof: "front", reach: depth * 0.62, windows: [0.5] }
+        }
+      ];
+    },
+    garage: (box, base) => {
+      const { x, y, w, h } = box, garage = Math.max(32, w * 0.34);
+      return [
+        {
+          x,
+          y,
+          w: w - garage,
+          h,
+          look: {
+            ...base,
+            roof: shareFor(box, 6) < 0.5 ? "hip" : "gable",
+            door: 0.62,
+            windows: [0.2, 0.42, 0.86],
+            chimney: true
+          }
+        },
+        {
+          x: x + w - garage,
+          y: y + h * 0.2,
+          w: garage,
+          h: h * 0.8,
+          look: { ...base, ...GARAGE }
+        }
+      ];
+    },
+    // The rest are for houses that are deeper than they are wide.
+    gableFront: (box, base) => [
+      { ...box, look: { ...base, roof: "front", door: 0.3, windows: [0.7], chimney: true } }
+    ],
+    sideWing: ({ x, y, w, h }, base) => {
+      const main = w * 0.62;
+      return [
+        {
+          x,
+          y,
+          w: main,
+          h,
+          look: { ...base, roof: "front", door: 0.3, windows: [0.72], chimney: true }
+        },
+        {
+          x: x + main,
+          y: y + h * 0.18,
+          w: w - main,
+          h: h * 0.5,
+          look: { ...base, roof: "hip", wall: 12, height: 18, windows: [0.5] }
+        },
+        patio(x + main, y + h * 0.68, w - main, h * 0.32)
+      ];
+    },
+    garageInFront: ({ x, y, w, h }, base) => {
+      const depth = h * 0.6, garage = w * 0.58;
+      return [
+        { x, y, w, h: depth, look: { ...base, roof: "hip", door: 0.78, chimney: true } },
+        patio(x + garage, y + depth, w - garage, h - depth),
+        {
+          x,
+          y: y + depth,
+          w: garage,
+          h: h - depth,
+          look: { ...base, ...GARAGE, reach: depth * 0.45 }
+        }
+      ];
+    }
+  };
+  var GARAGE = { roof: "front", wall: 13, height: 19, garageDoor: true };
+  var patio = (x, y, w, h) => ({ x, y, w, h, look: { patio: true, wall: 0, height: 0 } });
+  function shapesFor({ w, h }) {
+    if (h > w)
+      return h < SMALL ? ["gableFront", "twoFloors"] : ["sideWing", "gableFront", "garageInFront", "twoFloors"];
+    if (w < SMALL) return ["cottage", "twoFloors"];
+    return w < LARGE ? ["wing", "porch", "twoFloors", "attic"] : ["garage", "wing", "attic", "long"];
+  }
+  var mirrored = (part, house) => ({
+    ...part,
+    x: 2 * house.x + house.w - part.x - part.w,
+    look: {
+      ...part.look,
+      door: part.look.door && 1 - part.look.door,
+      windows: part.look.windows?.map((share) => 1 - share)
+    }
+  });
+  function homeParts(house, shapeBefore) {
+    const box = { x: house.x, y: house.y, w: house.w, h: house.h }, shape2 = pickBy(
+      shapesFor(box).filter((name) => name !== shapeBefore),
+      shareFor(box, 5)
+    ), parts = HOME_SHAPES[shape2](box, {
+      colors: ROOFS[house.col || 0],
+      wallColor: pickBy(WALLS, shareFor(box, 2)),
+      doorColor: pickBy(DOORS, shareFor(box, 3)),
+      wall: 15,
+      height: 26
+    });
+    return {
+      shape: shape2,
+      parts: shareFor(box, 4) < 0.5 ? parts.map((part) => mirrored(part, box)) : parts
+    };
+  }
+  function caretakerParts({ x, y, w, h, look: look2 }) {
+    const depth = h * 0.76, wing2 = w * 0.44;
+    return [
+      { x, y, w, h: depth, look: { ...look2, wall: 16, height: 28, windows: [0.6], door: 0.82 } },
+      {
+        ...patio(x + wing2, y + depth, w - wing2, h - depth),
+        look: { patio: true, mat: x + w * 0.82 - 9, wall: 0, height: 0 }
+      },
+      {
+        x,
+        y: y + depth,
+        w: wing2,
+        h: h - depth,
+        look: {
+          ...look2,
+          roof: "front",
+          reach: depth * 0.62,
+          wall: 16,
+          height: 28,
+          windows: [0.2, 0.8],
+          door: 0,
+          chimney: false,
+          pawSign: true
+        }
+      }
+    ];
+  }
+
   // colony:ui/buildings.js
-  var CARETAKER = { w: 140, h: 86, left: 70, top: 44 };
   var EAVE = 2.5;
   var SUNRISE = 0.92;
   var SHADOW_STRENGTH = 0.36;
   var FENCE_HEIGHT = 8;
   var TREE_HEIGHT = 24;
-  var HOUSE_ROOFS = [
-    ["#5b6a7a", "#6f7f90", "#3d4855"],
-    ["#7a5d48", "#8f6d55", "#4d3a2c"],
-    ["#4f5a4a", "#636f5d", "#333b30"],
-    ["#6d6a66", "#84807b", "#47443f"],
-    ["#7b4b45", "#925a52", "#4f2f2b"]
-  ];
-  var HOUSE_WALLS = ["#d9d3c4", "#e3d3b4", "#d8d6c6", "#cfc6ba", "#e0cfc0"];
   var BLOCK_ROOFS = [
     ["#b5583a", "#c56a45", "#7d3a26"],
     ["#a64e34", "#bd6244", "#6e3322"],
@@ -12961,16 +13195,6 @@ canvas.line-chart {
   ];
   var BLOCK_WALLS = ["#dcc9a6", "#d9c3a8", "#e2d2b5", "#b3a88f", "#a0957f", "#85796b"];
   var lookOfShed = {
-    house: (s) => ({
-      roof: "hip",
-      colors: HOUSE_ROOFS[s.col || 0],
-      wallColor: HOUSE_WALLS[s.col || 0],
-      wall: 15,
-      height: 26,
-      windows: [0.16, 0.84],
-      door: 0.5,
-      chimney: true
-    }),
     barn: () => ({
       roof: "gable",
       colors: ["#8e2f25", "#a8392d", "#5e1d17"],
@@ -13008,16 +13232,13 @@ canvas.line-chart {
   var HOUSE_OF = {
     city: { roof: "flat", colors: ["#d6c7a6", "#e2d5b8", "#8f8166"], wallColor: "#c9b48d" },
     ind: { roof: "flat", colors: ["#9ba2a8", "#9ba2a8", "#6a7177"], wallColor: "#c3c9cd" },
-    suburb: { roof: "hip", colors: ["#4f6378", "#627890", "#33414f"], wallColor: "#d5dbe0" },
-    farm: { roof: "hip", colors: ["#8a4b3a", "#a65a44", "#5e3126"], wallColor: "#e6ddca" }
+    // brighter than any neighbor's home, so that it stands out without being larger
+    suburb: { roof: "hip", colors: ["#1f5fa8", "#2f7ccb", "#153f70"], wallColor: "#f7f5ee" },
+    farm: { roof: "hip", colors: ["#1f5fa8", "#2f7ccb", "#153f70"], wallColor: "#f7f5ee" }
   };
   function caretakerHouse(layout) {
-    const [x, y] = layout.house, colors = HOUSE_OF[layout.kind] || HOUSE_OF.farm;
-    return {
-      x: x - CARETAKER.left,
-      y: y - CARETAKER.top,
-      w: CARETAKER.w,
-      h: CARETAKER.h,
+    const colors = HOUSE_OF[layout.kind] || HOUSE_OF.farm, house = {
+      ...caretakersBox(layout),
       look: {
         ...colors,
         wall: 19,
@@ -13031,14 +13252,18 @@ canvas.line-chart {
         alwaysLit: true
       }
     };
+    return colors.roof === "hip" ? { ...house, parts: caretakerParts(house) } : house;
   }
-  var shedBuilding = (s) => ({
-    x: s.x,
-    y: s.y,
-    w: s.w,
-    h: s.h,
-    look: (lookOfShed[s.k] || lookOfShed.shed)(s)
-  });
+  var shedBuildings = (sheds) => {
+    let shapeBefore = "";
+    return sheds.map((s) => {
+      const ground = { x: s.x, y: s.y, w: s.w, h: s.h };
+      if (s.k !== "house") return { ...ground, look: (lookOfShed[s.k] || lookOfShed.shed)() };
+      const { shape: shape2, parts } = homeParts(s, shapeBefore);
+      shapeBefore = shape2;
+      return { ...ground, parts };
+    });
+  };
   function blockBuilding(q) {
     const windowCount = Math.max(1, Math.round(q.w / 22));
     return {
@@ -13058,21 +13283,38 @@ canvas.line-chart {
       }
     };
   }
-  var buildingsByLayout = /* @__PURE__ */ new WeakMap();
-  function buildingsOn(layout) {
-    let buildings = buildingsByLayout.get(layout);
-    if (!buildings) {
-      buildings = [
+  var keptByLayout = /* @__PURE__ */ new WeakMap();
+  function buildingsAndParts(layout) {
+    let kept = keptByLayout.get(layout);
+    if (!kept || kept.sheds !== layout.sheds || kept.shedCount !== layout.sheds.length) {
+      const buildings = [
         ...(layout.blocks || []).map(blockBuilding),
-        ...layout.sheds.map(shedBuilding),
+        ...shedBuildings(layout.sheds),
         caretakerHouse(layout)
       ];
-      buildingsByLayout.set(layout, buildings);
+      kept = {
+        sheds: layout.sheds,
+        shedCount: layout.sheds.length,
+        buildings,
+        parts: buildings.flatMap((b) => b.parts || [b])
+      };
+      keptByLayout.set(layout, kept);
     }
-    return buildings;
+    return kept;
   }
+  var buildingsOn = (layout) => buildingsAndParts(layout).buildings;
+  var partsOn = (layout) => buildingsAndParts(layout).parts;
   var wallTop = (b) => b.y + b.h - b.look.wall;
   function windowsOf(b) {
+    if (b.look.floors === 2)
+      return b.look.windows.flatMap(
+        (share) => [4, 15.5].map((down) => ({
+          x: b.x + 2 + (b.w - 4) * share - 4,
+          y: wallTop(b) + down,
+          w: 8,
+          h: 7
+        }))
+      );
     const height = Math.min(b.look.wall * 0.5, 10), top = wallTop(b) + b.look.wall * 0.27, width = 10;
     return (b.look.windows || []).map((share) => ({
       x: b.x + 2 + (b.w - 4) * share - width / 2,
@@ -13129,6 +13371,16 @@ canvas.line-chart {
         const doorHeight = Math.min(h - 2, 17), doorWidth = h < 12 ? 8 : 10;
         g.fillStyle = look2.doorColor || "#5d3b2c";
         g.fillRect(b.x + b.w * look2.door - doorWidth / 2, y + h - doorHeight, doorWidth, doorHeight);
+      }
+      if (look2.garageDoor) {
+        const doorWidth = Math.min(b.w - 10, 26), doorX = b.x + (b.w - doorWidth) / 2;
+        g.fillStyle = "#eceae2";
+        g.fillRect(doorX, y + 3, doorWidth, h - 3);
+        g.fillStyle = "rgba(0,0,0,.2)";
+        for (let line = y + 5.5; line < y + h; line += 2.6) g.fillRect(doorX, line, doorWidth, 0.7);
+        g.strokeStyle = "rgba(0,0,0,.4)";
+        g.lineWidth = 0.8;
+        g.strokeRect(doorX, y + 3, doorWidth, h - 3);
       }
       if (look2.barnDoor) {
         const doorX = b.x + b.w / 2 - 13;
@@ -13291,10 +13543,177 @@ canvas.line-chart {
       if (b.w > 110) box(b.x + b.w * 0.6, b.y + depth * 0.5, 18, 11);
     }
   }
+  function frontRoofOf(b) {
+    const bottom = wallTop(b), rise = Math.min(b.w * 0.3, 15), peak = bottom - rise, back = Math.min(b.y - (b.look.reach || 0), peak - 3);
+    return { bottom, rise, peak, back, backCorner: b.look.reach ? back + rise : back };
+  }
+  function paintFrontRoof(g, b, fewDetails) {
+    const { look: look2 } = b, left = b.x - EAVE, right = b.x + b.w + EAVE, middle = (left + right) / 2, { bottom, rise, peak, back, backCorner } = frontRoofOf(b), [backColor, frontColor, outline2] = look2.colors, slopeFrom = (edge, color, tint) => {
+      const points = [
+        [edge, backCorner],
+        [middle, back],
+        [middle, peak],
+        [edge, bottom]
+      ];
+      fillShape(g, points, color, tint);
+      if (!fewDetails) {
+        g.strokeStyle = "rgba(0,0,0,.14)";
+        g.lineWidth = 0.7;
+        g.beginPath();
+        for (let share = 1 / 8; share < 1; share += 1 / 8) {
+          const x = middle + (edge - middle) * share;
+          g.moveTo(x, back + (backCorner - back) * share);
+          g.lineTo(x, peak + rise * share);
+        }
+        g.stroke();
+      }
+      g.strokeStyle = outline2;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      g.stroke();
+    };
+    g.lineJoin = "round";
+    fillShape(
+      g,
+      [
+        [left + EAVE, bottom],
+        [middle, peak],
+        [right - EAVE, bottom]
+      ],
+      look2.wallColor,
+      "rgba(0,0,0,.06)"
+    );
+    slopeFrom(left, frontColor, "rgba(255,255,255,.05)");
+    slopeFrom(right, backColor, "rgba(0,0,0,.16)");
+    g.strokeStyle = "rgba(255,255,255,.4)";
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(middle, back);
+    g.lineTo(middle, peak);
+    g.stroke();
+    g.strokeStyle = "rgba(240,235,225,.9)";
+    g.lineWidth = 1.7;
+    g.beginPath();
+    g.moveTo(left, bottom);
+    g.lineTo(middle, peak);
+    g.lineTo(right, bottom);
+    g.stroke();
+    if (fewDetails) return;
+    if (look2.pawSign) paintPawSign(g, middle, bottom - 4);
+    else if (rise > 9) {
+      g.fillStyle = "#4b6474";
+      g.strokeStyle = "#f4f1e8";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(middle, bottom - rise * 0.36, 2.3, 0, 7);
+      g.fill();
+      g.stroke();
+    }
+    if (look2.chimney) {
+      const x = b.x + b.w * 0.7, foot = b.y + (b.h - look2.wall) * 0.35;
+      g.fillStyle = "#86503f";
+      g.fillRect(x, foot - 8, 8, 11);
+      g.fillStyle = "#b07a6a";
+      g.fillRect(x - 1, foot - 11, 10, 4);
+      g.fillStyle = "#2a1c18";
+      g.fillRect(x + 1.5, foot - 10, 5, 1.8);
+    }
+  }
+  function paintPawSign(g, x, y) {
+    const disc = (dx, dy, radius, color) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(x + dx, y + dy, radius, 0, 7);
+      g.fill();
+    };
+    disc(0.7, 1, 6.8, "rgba(0,0,0,.3)");
+    disc(0, 0, 6.8, "#153f70");
+    disc(0, 0, 5.8, "#ffd45e");
+    g.fillStyle = "#153f70";
+    g.beginPath();
+    g.ellipse(x, y + 1.7, 2.6, 2.1, 0, 0, 7);
+    g.fill();
+    for (const [dx, dy] of [
+      [-3.2, -0.4],
+      [-1.2, -2.5],
+      [1.2, -2.5],
+      [3.2, -0.4]
+    ])
+      disc(dx, dy, 1.05, "#153f70");
+  }
+  function paintDormers(g, b) {
+    const width = 15, height = 9, top = wallTop(b) - 5 - height;
+    for (const share of b.look.dormers) {
+      const x = b.x + b.w * share - width / 2;
+      g.fillStyle = b.look.wallColor;
+      g.fillRect(x, top, width, height);
+      g.fillStyle = "#f4f1e8";
+      g.fillRect(x + 3.5, top + 1.5, 8, 6.5);
+      g.fillStyle = "#4b6474";
+      g.fillRect(x + 4.5, top + 2.5, 6, 4.5);
+      const look2 = { ...b.look, wall: height, reach: 7 };
+      paintFrontRoof(g, { x, y: top, w: width, h: height, look: look2 }, true);
+    }
+  }
+  function paintPorch(g, { x, y, w, h, look: look2 }) {
+    const top = y - 4, edge = y + 3;
+    g.fillStyle = "rgba(30,25,25,.55)";
+    g.fillRect(x, edge, w, h - 5);
+    g.fillStyle = "#a08a6c";
+    g.fillRect(x, y + h - 3, w, 3);
+    fillShape(
+      g,
+      [
+        [x + 2, top],
+        [x + w - 2, top],
+        [x + w + 2, edge],
+        [x - 2, edge]
+      ],
+      look2.colors[1],
+      "rgba(255,255,255,.1)"
+    );
+    g.fillStyle = look2.colors[2];
+    g.fillRect(x - 2, edge - 1.5, w + 4, 1.5);
+    g.fillStyle = "#f0ece0";
+    g.fillRect(x - 2, edge - 0.5, w + 4, 1.5);
+    for (const share of [0.01, 0.33, 0.66, 0.98]) g.fillRect(x + (w - 2.2) * share, edge, 2.2, h - 4);
+  }
+  function paintPatio(g, { x, y, w, h, look: look2 }, fewDetails) {
+    g.fillStyle = "#b9ad98";
+    g.fillRect(x, y, w, h);
+    const drawMat = () => {
+      g.fillStyle = "#d8c49c";
+      g.fillRect(look2.mat, y + 1, 18, 6);
+    };
+    if (fewDetails) return look2.mat && drawMat();
+    g.strokeStyle = "rgba(70,55,40,.35)";
+    g.lineWidth = 0.7;
+    g.beginPath();
+    for (let line = x + 7; line < x + w; line += 7) {
+      g.moveTo(line, y);
+      g.lineTo(line, y + h);
+    }
+    for (let line = y + 6; line < y + h; line += 6) {
+      g.moveTo(x, line);
+      g.lineTo(x + w, line);
+    }
+    g.stroke();
+    g.strokeRect(x, y, w, h);
+    if (look2.mat) drawMat();
+  }
+  function paintPart(g, part, fewDetails) {
+    const { roof, patio: patio2, dormers } = part.look;
+    if (patio2) return paintPatio(g, part, fewDetails);
+    if (roof === "porch") return paintPorch(g, part);
+    paintWall(g, part, fewDetails);
+    if (roof === "flat") paintFlatRoof(g, part, fewDetails);
+    else if (roof === "front") paintFrontRoof(g, part, fewDetails);
+    else paintSlopedRoof(g, part, fewDetails);
+    if (dormers && !fewDetails) paintDormers(g, part);
+  }
   function paintBuilding(g, b, fewDetails) {
-    paintWall(g, b, fewDetails);
-    if (b.look.roof === "flat") paintFlatRoof(g, b, fewDetails);
-    else paintSlopedRoof(g, b, fewDetails);
+    for (const part of b.parts || [b]) paintPart(g, part, fewDetails);
   }
   function darknessNow() {
     const share = S.tick % DAY / DAY, dusk = nightStart() - 0.07;
@@ -13363,7 +13782,8 @@ canvas.line-chart {
     groundPath.rect(0, 0, W, H);
     LY.forEach((layout, tileIndex) => {
       const [originX, originY] = tileOrigin(tileIndex);
-      for (const b of buildingsOn(layout)) groundPath.rect(originX + b.x, originY + b.y, b.w, b.h);
+      for (const b of partsOn(layout))
+        if (!b.look.patio) groundPath.rect(originX + b.x, originY + b.y, b.w, b.h);
     });
     shadowMap = LY;
   }
@@ -13372,7 +13792,8 @@ canvas.line-chart {
     const look2 = landLook(), crowns = [], tree = shadowOf(TREE_HEIGHT, share), fence = shadowOf(FENCE_HEIGHT, share);
     LY.forEach((layout, tileIndex) => {
       const [originX, originY] = tileOrigin(tileIndex), path = new Path2D();
-      for (const b of buildingsOn(layout)) addBoxShadow(path, b, shadowOf(b.look.height, share));
+      for (const b of partsOn(layout))
+        if (!b.look.patio) addBoxShadow(path, b, shadowOf(b.look.height, share));
       for (const wall of layout.walls)
         for (let i = 1; i < wall.length; i++) {
           const [from, to] = [wall[i - 1], wall[i]], pieces = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 12), at = (share2) => [from[0] + (to[0] - from[0]) * share2, from[1] + (to[1] - from[1]) * share2];
@@ -13499,7 +13920,7 @@ canvas.line-chart {
       const [originX, originY] = tileOrigin(tileIndex);
       g.save();
       g.translate(originX, originY);
-      for (const b of buildingsOn(LY[tileIndex])) {
+      for (const b of partsOn(LY[tileIndex])) {
         const lit = windowsOf(b).filter((_, i) => isLit(b, i));
         if (!lit.length) continue;
         const foot = b.y + b.h, light = g.createLinearGradient(0, foot, 0, foot + GLOW);
@@ -13527,12 +13948,20 @@ canvas.line-chart {
     }
     g.restore();
   }
+  var CAT_ROOM = 14;
+  function frontRoofLift(b, x, y) {
+    const { rise, peak, back, backCorner } = frontRoofOf(b), toSide = Math.abs(x - b.x - b.w / 2) / (b.w / 2), end = peak + rise * toSide, start = Math.max(
+      back + (backCorner - back) * toSide,
+      end - Math.max(CAT_ROOM, b.h - b.look.wall)
+    );
+    return y - (start + (y - b.y) / b.h * (end - start));
+  }
   function roofLift(cat) {
     if (cat.moving) return 0;
     const tile2 = tileOf(cat.x, cat.y), layout = LY[tile2], [originX, originY] = tileOrigin(tile2), x = cat.x - originX, y = cat.y - originY;
-    for (const b of buildingsOn(layout))
+    for (const b of partsOn(layout))
       if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)
-        return (y - b.y) / b.h * b.look.wall;
+        return b.look.roof === "front" ? frontRoofLift(b, x, y) : (y - b.y) / b.h * b.look.wall;
     return 0;
   }
 
@@ -14427,15 +14856,15 @@ canvas.line-chart {
     const [originX, originY] = tileOrigin(tileIndex), layout = LY[tileIndex];
     g.save();
     g.translate(originX, originY);
-    const [houseX, houseY] = layout.house;
+    const [houseX, houseY] = layout.house, caretakers = caretakersBox(layout), caretakersFront = caretakers.y + caretakers.h;
     g.strokeStyle = "rgba(200,180,130,.35)";
     g.lineWidth = 10;
     g.lineCap = "round";
     g.beginPath();
-    g.moveTo(houseX + 33, houseY + 50);
+    g.moveTo(houseX + 33, caretakersFront + 8);
     g.quadraticCurveTo(
       (houseX + layout.stn[0][0]) / 2,
-      houseY + 60,
+      caretakersFront + 18,
       layout.stn[0][0],
       layout.stn[0][1]
     );
@@ -14496,15 +14925,17 @@ canvas.line-chart {
         fewDetails
       });
     }
-    g.fillStyle = "#c9b48d";
-    g.fillRect(houseX + 20, houseY + 42, 26, 8);
+    if (!buildings.at(-1).parts) {
+      g.fillStyle = "#c9b48d";
+      g.fillRect(houseX + 20, houseY + 42, 26, 8);
+    }
     paintBuilding(g, buildings.at(-1), fewDetails);
     if (!fewDetails) {
       g.font = "600 15px Inter,system-ui,sans-serif";
       g.fillStyle = "rgba(255,255,255,.75)";
       g.textAlign = "center";
       const w = layout.woods;
-      g.fillText("Caretaker", houseX, houseY + 70);
+      g.fillText("Caretaker", houseX, caretakersFront + 28);
       g.fillText(
         layout.kind === "city" ? "Park" : layout.kind === "ind" ? "Scrub woods" : layout.kind === "suburb" ? "Wooded strip" : "Woods",
         clamp(w.cx, 60, 940),

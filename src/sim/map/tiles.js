@@ -56,6 +56,19 @@ export let LY = [],
   H = TH,
   K = 1;
 
+// The ground that the caretaker's house covers, around layout.house. On farms
+// and suburban edges it is about the size of a neighbor's home; in the old city
+// and on industrial lots, among larger buildings, it is larger.
+/**
+ * @param {{ kind: string, house: number[] }} layout
+ * @returns {Box}
+ */
+export function caretakersBox({ kind, house: [x, y] }) {
+  return kind === 'city' || kind === 'ind'
+    ? { x: x - 70, y: y - 44, w: 140, h: 86 }
+    : { x: x - 48, y: y - 33, w: 96, h: 66 };
+}
+
 // ---------- one patch, built in layers: house by the road, its yard, water, woods, feeding stations, then fields or lots and their edges ----------
 // Builds the layout of one patch of the given kind (farm, suburb, ind or
 // city), drawing from its own random stream. All positions in a layout
@@ -949,8 +962,25 @@ function genTile(random, tileIndex, kind) {
     const [houseX, houseY] = layout.house;
     // Neighbors' houses along both sides of each road, one every 125 to
     // 150 px of road (12% of spots left empty), set back 62 to 74 px
-    // past the road's edge; 80-96 by 54-62 px, long side along the road.
+    // past the road's edge; 60-106 by 48-70 px, the first side along the
+    // road, or a little less where another building is close.
     const lots = [];
+    // A house of w by h px around (x, y), made narrower or less deep where it
+    // would come within HOUSE_GAP px of the caretaker's house or a neighbor's.
+    const HOUSE_GAP = 12,
+      SMALLEST_SIDE = 44;
+    /** @type {(x: number, y: number, w: number, h: number) => Box} */
+    const roomFor = (x, y, w, h) => {
+      for (const other of [caretakersBox(layout), ...layout.sheds]) {
+        // how wide and how deep the house may be to stay clear on that side
+        const widest = 2 * (Math.abs(other.x + other.w / 2 - x) - other.w / 2 - HOUSE_GAP),
+          deepest = 2 * (Math.abs(other.y + other.h / 2 - y) - other.h / 2 - HOUSE_GAP);
+        if (w <= widest || h <= deepest) continue;
+        if (w - widest < h - deepest) w = Math.max(SMALLEST_SIDE, widest);
+        else h = Math.max(SMALLEST_SIDE, deepest);
+      }
+      return { x: x - w / 2, y: y - h / 2, w, h };
+    };
     /** @type {Record<number, RoadPoint[]>} */
     const pointsByRoad = {};
     for (const point of roadPoints)
@@ -965,21 +995,21 @@ function genTile(random, tileIndex, kind) {
           const horiz = Math.abs(Math.cos(point.a)) > 0.7,
             setback = roadWidth(point) / 2 + between(62, 74),
             [x, y] = besideRoad(point, side, setback),
-            w = horiz ? between(80, 96) : between(54, 62),
-            h = horiz ? between(54, 62) : between(80, 96),
-            rect = { x: x - w / 2, y: y - h / 2, w, h };
+            w = horiz ? between(60, 106) : between(48, 70),
+            h = horiz ? between(48, 70) : between(60, 106),
+            rect = roomFor(x, y, w, h);
           if (
             rect.x < 8 ||
             rect.y < 8 ||
-            rect.x + w > TW - 8 ||
-            rect.y + h > TH - 8 ||
+            rect.x + rect.w > TW - 8 ||
+            rect.y + rect.h > TH - 8 ||
             !free(x, y, 44) ||
             random() < 0.12
           )
             continue;
           lastAlong = point.s;
           gap = between(125, 150);
-          layout.sheds.push({ ...rect, k: 'house', col: Math.floor(between(0, 5)) });
+          layout.sheds.push({ ...rect, k: 'house', col: Math.floor(between(0, 8)) });
           obstacles.push([x, y, 52]);
           lots.push({ p: point, side, sb: setback, x, y });
           drive(x, y, point);

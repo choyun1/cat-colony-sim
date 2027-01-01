@@ -287,7 +287,7 @@
 
 /**
  * A building: barn, garden shed, neighbor's house, warehouse, or cat house.
- * col is a neighbor's house's color, 0 to 4.
+ * col is the color of a neighbor's house's roof, 0 to 7.
  * @typedef {Box & { k: 'barn' | 'shed' | 'house' | 'wh' | 'cathouse',
  *   col?: number }} Shed
  */
