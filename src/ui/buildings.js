@@ -514,7 +514,8 @@ function paintFrontRoof(g, b, fewDetails) {
   g.lineTo(right, bottom);
   g.stroke();
   if (fewDetails) return;
-  if (look.pawSign) paintPawSign(g, middle, bottom - 4);
+  // as far from the foot of the gable as from its two sloping edges
+  if (look.pawSign) paintPawSign(g, middle, bottom - 5.7);
   else if (rise > 9) {
     g.fillStyle = '#4b6474'; // a round window
     g.strokeStyle = '#f4f1e8';
@@ -543,9 +544,8 @@ function paintPawSign(g, x, y) {
     g.arc(x + dx, y + dy, radius, 0, 7);
     g.fill();
   };
-  disc(0.5, 0.7, 4.6, 'rgba(0,0,0,.3)');
-  disc(0, 0, 4.6, '#153f70');
-  disc(0, 0, 3.9, '#ffd45e');
+  disc(0, 0, 4.3, '#153f70');
+  disc(0, 0, 3.6, '#ffd45e');
   g.fillStyle = '#153f70';
   g.beginPath();
   g.ellipse(x, y + 1.1, 1.75, 1.4, 0, 0, 7);
