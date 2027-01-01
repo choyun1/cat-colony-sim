@@ -1164,9 +1164,13 @@ function dogLooksForCat(animal, range) {
         return;
       const dist = Math.sqrt(d2),
         // running from something, not going to a person for food ('care', 'walk')
-        // or waiting at a road
+        // or waiting at a road, nor on its quicker way to food, water, or bed
+        // (c.pace; startMove)
         running =
-          cat.fl === 'hum' || cat.fl === 'coy' || cat.fl === 'wild' || cat.v > cat.tr.spd * 1.2,
+          cat.fl === 'hum' ||
+          cat.fl === 'coy' ||
+          cat.fl === 'wild' ||
+          cat.v > cat.tr.spd * (cat.pace ?? 1) * 1.2,
         trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? (dist < 50 ? 0.5 : 0.12) : 0.05;
       let chaseChance =
         drive * trigger * (1 - 0.85 * (animal.known?.get(cat.id) || 0)) * (pack ? 1.4 : 1);
@@ -2985,8 +2989,8 @@ function beginCatTick(c) {
     c.dec = 0;
   }
   // Energy cost: 30 a day (0.05 a tick of a 600-tick day), plus 0.018 x speed
-  // trait for each tick it moves. Moving is paid for by the distance, so it is
-  // not scaled by TICK_SCALE. It was 0.012 until 2026-12-22; at 1,200 ticks a
+  // trait x pace (startMove) for each tick it moves. Moving is paid for by the
+  // distance, so it is not scaled by TICK_SCALE. It was 0.012 until 2026-12-22; at 1,200 ticks a
   // day cats spend less of the day getting to food, almost none starved, and
   // the colony grew by 40%. 0.018 brings starvation back (a tuning guess;
   // NOTES.md, 2026-12-22). All of it x0.7
@@ -2996,7 +3000,7 @@ function beginCatTick(c) {
   // a pile) and soaks its coat (c.wc); a wet coat costs 0.012 x wetness as
   // it dries.
   c.E -=
-    (0.05 * TICK_SCALE + (c.moving ? 0.018 * traits.spd : 0)) *
+    (0.05 * TICK_SCALE + (c.moving ? 0.018 * traits.spd * (c.pace ?? 1) : 0)) *
     (hasPlotArmor(c) ? 0.7 : 1) *
     (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) *
     (c.neut ? 0.8 : 1) *
@@ -4079,18 +4083,30 @@ function chooseWhenDue(c, isNight) {
   }
   if (!c.tgt) c.tgt = { k: 'wander', x: c.x, y: c.y };
 }
+// How fast a cat goes on a trip to food, water, or bed, times its walking speed.
+// Cats walk at about 0.6 m/s and change to a trot near 1 m/s (Verdugo et al. 2013; Bishop et al. 2008), 1.6 times as
+// fast. Until 2026-12-31 they strolled there, and a trip took over an hour of the day (docs/design/pace-of-needs.md).
+const TRIP_PACE = 1.6,
+  TRIP_SLOWS_AT = 40, // px from the goal; a guess
+  TRIP_GOALS = new Set(['stn', 'drink', 'bed', 'breakfast']);
 // Where the cat heads this tick and how fast: its target, at its speed
 // trait (half when well fed, energy 88 or more), slowed by snow (up to
 // 30%), thinness (40%), fatness (30%), wounds (35%) and old age (35%).
 // Later phases can change all three.
+// On its way to food, water, or bed it goes at TRIP_PACE until it is close.
 /** @param {CatWithGoal} c */
 function startMove(c) {
   const traits = c.tr;
+  c.pace =
+    TRIP_GOALS.has(c.tgt.k) && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) > TRIP_SLOWS_AT
+      ? TRIP_PACE
+      : 1;
   return {
     x: c.tgt.x,
     y: c.tgt.y,
     speed:
       (c.E < 88 ? traits.spd : traits.spd * 0.5) *
+      c.pace *
       (1 - 0.3 * S.snow) *
       (1 - 0.4 * thinOf(c)) *
       (1 - 0.3 * fatOf(c)) *
@@ -4829,6 +4845,8 @@ function takeStep(c, move, isNight) {
   } else c.froze = 0;
   if (c.inH && c.tgt && c.tgt.k === 'prey' && move.speed < 1.5) move.speed *= 0.85;
   if (/** @type {number} */ (c.sd) > 0) move.speed *= 1 - 0.1 * tiredness(c);
+  // hurrying over a road, or running from something, it is not at its trip's pace
+  if (wasOnRoad || c.fl === 'hum' || c.fl === 'coy' || c.fl === 'wild') c.pace = 1;
   c.v = move.speed;
   const dx = move.x - c.x,
     dy = move.y - c.y,

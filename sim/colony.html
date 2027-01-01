@@ -1939,6 +1939,7 @@ canvas.line-chart {
     </details>
     <details><summary>Sleep</summary>
       <p>Every cat builds up sleep pressure while awake (kittens faster) and naps when it's high, most readily around midday and least at dawn and dusk; hunger keeps a cat up and wakes it. A sleeping cat burns less energy, but its senses are dulled to about a third, so a coyote, a raccoon, or a dog that is after it gets much closer before it's noticed. Being hurt or sprayed always wakes a cat. Where to sleep is a choice: sociable cats curl up next to sleeping friends, forming piles that keep them warmer and deepen their friendships; cautious cats prefer a tree, a shed, or a hedgerow; others just sleep at home. Only so many fit: two on a perch or at a tree, five in any other group, with mothers and their kittens not counted. A cat that finds a spot full tries the next one. A cat waking in a pile can wake its neighbors. Mice nest in cover through the day, where they're much harder to find, and come out at night.</p>
+      <p><b>Resting between meals.</b> A healthy grown cat goes looking for food once its energy is below 60, and then eats until it is full. Above that it eats only at a bowl it is close to, or when its caretaker brings breakfast, and otherwise rests awake, under cover if there is some nearby, unless it is tired, thirsty, playing, or out hunting for fun. Thin, pregnant, nursing, and young cats look for food sooner. On its way to food, water, or bed a cat goes about 1.6 times as fast as when it wanders, close to a trot.</p>
       <p><b>Naps and sleep debt.</b> Wakefulness in the cat's panel runs down as sleep pressure builds, and the cat beds down when it's tired enough and has eaten enough, nap times depending on the time of day. A cat that is hungry, or busy, naps instead: an hour or two dozing on a wall, under cover, or near home. A cat kept up past empty builds a sleep debt, shown in hours; after the first six hours it hunts worse, notices cars and predators later, moves a little slower, and is quicker to fight. Sleep pays the debt back first, so a worn-out cat sleeps longer when it finally gets the chance. Sleep is cheap: a sleeping cat burns well under half the energy of one that's up and about.</p>
     </details>
     <details><summary>Stress</summary>
@@ -5046,6 +5047,8 @@ canvas.line-chart {
       _wf: void 0,
       _hw: void 0,
       commitT: void 0,
+      hungryT: void 0,
+      pace: void 0,
       drinkT: void 0,
       rt: void 0,
       lg: void 0,
@@ -8507,6 +8510,10 @@ canvas.line-chart {
   }
   var NURSE_ENERGY = 30;
   var STRESSED_FULL = 50;
+  var HUNGRY_AT = 60;
+  var KEEPS_EATING = 200;
+  var EATS_WITHIN = 80;
+  var REST_REACH = 120;
   var GETS_WET = 0.25;
   var MOSTLY_DRY = 0.35;
   var energyToWait = (wetness) => 45 - 20 * wetness;
@@ -8835,6 +8842,8 @@ canvas.line-chart {
       if (P.coyote && night2 && inWoods(x, y)) penalty += traits.cau * 14;
       return penalty * riskWeight * (1 - 0.5 * desperation(cat)) + detourCost;
     };
+    if (cat.E < HUNGRY_AT) cat.hungryT = S.tick;
+    const wantsFood = cat.age < ADULT || cat.bc < 0.9 || cat.preg > 0 || !!cat.litter || S.tick - (cat.hungryT ?? -1e9) < KEEPS_EATING;
     const sight = sightRange(cat, night2);
     for (const s of P.scraps ? S.act.concat(S.dumps) : S.act) {
       const distance = Math.hypot(s.x - cat.x, s.y - cat.y);
@@ -8880,7 +8889,7 @@ canvas.line-chart {
           bully = !!memory.bully && cat.avoid && cat.avoid.until > S.tick;
         } else stock = s.dump ? 15 : 30;
       }
-      if (stock < 3) continue;
+      if (stock < 3 || !(wantsFood || distance < EATS_WITHIN)) continue;
       const crowdWeight = crowd * riskWeight;
       let value = BOUT * Math.min(1, stock / (BOUT * 3)) / (1 + crowdWeight * (0.9 - 0.6 * traits.esc));
       if (cat.tgt && cat.tgt.s === s) value += 3;
@@ -8942,7 +8951,7 @@ canvas.line-chart {
         best = { k: "prey", p, x: p.x, y: p.y };
       }
     });
-    if (!best && cat.huntSpot && cat.E < 80 && huntMood >= 1 && cat.huntSpot[2] > 0.3 && Math.hypot(cat.huntSpot[0] - cat.x, cat.huntSpot[1] - cat.y) > 25 && !hazard(cat.huntSpot[0], cat.huntSpot[1])) {
+    if (!best && cat.huntSpot && wantsFood && cat.E < 80 && huntMood >= 1 && cat.huntSpot[2] > 0.3 && Math.hypot(cat.huntSpot[0] - cat.x, cat.huntSpot[1] - cat.y) > 25 && !hazard(cat.huntSpot[0], cat.huntSpot[1])) {
       cat.tgt = { k: "patrol", x: cat.huntSpot[0] + rnd(-30, 30), y: cat.huntSpot[1] + rnd(-30, 30) };
       return;
     }
@@ -8956,6 +8965,12 @@ canvas.line-chart {
         cat.tgt = trip;
         return;
       }
+    }
+    if (!best && !wantsFood) {
+      if (cat.tgt && cat.tgt.k === "rest") return;
+      const spot = underCover(cat) ? null : freeSpot(cat, cat.x, cat.y, REST_REACH);
+      cat.tgt = spot ? { k: "rest", x: spot[0], y: spot[1] } : inRoad(cat.x, cat.y) || water(cat.x, cat.y) ? { k: "home", x: cat.hx, y: cat.hy } : { k: "rest", x: cat.x, y: cat.y };
+      return;
     }
     if (!best && cat.bc < 0.9 && cat.E < 15) {
       cat.tgt = { k: "rest", x: cat.x, y: cat.y };
@@ -9573,7 +9588,7 @@ canvas.line-chart {
       near(catGrid, animal.x, animal.y, range, (cat, d2) => {
         if (cat.dead || cat.nest || safeSpot(cat) || crossesWater(animal.x, animal.y, cat.x, cat.y) || wallBetween(animal.x, animal.y, cat.x, cat.y) || animal.scared > S.tick && cat.age < WEAN_A * 1.5)
           return;
-        const dist = Math.sqrt(d2), running = cat.fl === "hum" || cat.fl === "coy" || cat.fl === "wild" || cat.v > cat.tr.spd * 1.2, trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? dist < 50 ? 0.5 : 0.12 : 0.05;
+        const dist = Math.sqrt(d2), running = cat.fl === "hum" || cat.fl === "coy" || cat.fl === "wild" || cat.v > cat.tr.spd * (cat.pace ?? 1) * 1.2, trigger = running ? 1 : cat.sleep ? 0.03 : cat.moving ? dist < 50 ? 0.5 : 0.12 : 0.05;
         let chaseChance = drive * trigger * (1 - 0.85 * (animal.known?.get(cat.id) || 0)) * (pack ? 1.4 : 1);
         if (guard) chaseChance = Math.max(chaseChance, 0.25 + 0.6 * drive);
         if (SR() < chaseChance * 0.6) {
@@ -10829,7 +10844,7 @@ canvas.line-chart {
       c.tgt = null;
       c.dec = 0;
     }
-    c.E -= (0.05 * TICK_SCALE + (c.moving ? 0.018 * traits.spd : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1);
+    c.E -= (0.05 * TICK_SCALE + (c.moving ? 0.018 * traits.spd * (c.pace ?? 1) : 0)) * (hasPlotArmor(c) ? 0.7 : 1) * (c.bc < 1 ? 0.75 + 0.25 * c.bc : 1 + 0.5 * (c.bc - 1)) * (c.neut ? 0.8 : 1) * (c.age < ADULT ? 0.7 : 1) * (c.tgt && (c.tgt.k === "rest" || c.tgt.k === "perch" && c.perchOn) ? 0.75 : 1);
     if (S.wet > 0.25 && !underCover(c)) {
       c.E -= 0.03 * S.wet * (c.age < ADULT ? 1.5 : 1) * (c.sleep && c.pile ? 0.5 : 1) * TICK_SCALE;
       c.wetT = (c.wetT || 0) + 1;
@@ -11463,12 +11478,16 @@ canvas.line-chart {
     }
     if (!c.tgt) c.tgt = { k: "wander", x: c.x, y: c.y };
   }
+  var TRIP_PACE = 1.6;
+  var TRIP_SLOWS_AT = 40;
+  var TRIP_GOALS = /* @__PURE__ */ new Set(["stn", "drink", "bed", "breakfast"]);
   function startMove(c) {
     const traits = c.tr;
+    c.pace = TRIP_GOALS.has(c.tgt.k) && Math.hypot(c.tgt.x - c.x, c.tgt.y - c.y) > TRIP_SLOWS_AT ? TRIP_PACE : 1;
     return {
       x: c.tgt.x,
       y: c.tgt.y,
-      speed: (c.E < 88 ? traits.spd : traits.spd * 0.5) * (1 - 0.3 * S.snow) * (1 - 0.4 * thinOf(c)) * (1 - 0.3 * fatOf(c)) * (1 - 0.35 * c.wound) * (1 - 0.35 * c.old)
+      speed: (c.E < 88 ? traits.spd : traits.spd * 0.5) * c.pace * (1 - 0.3 * S.snow) * (1 - 0.4 * thinOf(c)) * (1 - 0.3 * fatOf(c)) * (1 - 0.35 * c.wound) * (1 - 0.35 * c.old)
     };
   }
   var MEAL_WALK = 12;
@@ -11998,6 +12017,7 @@ canvas.line-chart {
     } else c.froze = 0;
     if (c.inH && c.tgt && c.tgt.k === "prey" && move.speed < 1.5) move.speed *= 0.85;
     if (c.sd > 0) move.speed *= 1 - 0.1 * tiredness(c);
+    if (wasOnRoad || c.fl === "hum" || c.fl === "coy" || c.fl === "wild") c.pace = 1;
     c.v = move.speed;
     const dx = move.x - c.x, dy = move.y - c.y, goalDist = Math.hypot(dx, dy);
     c.moving = goalDist > 2 && move.speed > 0;
@@ -16987,7 +17007,8 @@ canvas.line-chart {
     if (c.nest) return "In the nest";
     if (c.sleep) return c.pile ? "Asleep in a pile of " + (c.pile + 1) : "Asleep";
     if (c.perchOn && !c.moving) return "Up on a perch";
-    return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[c.tgt && c.tgt.k] || "Looking around";
+    const weak = c.tgt && c.tgt.k === "rest" && c.bc < 0.9 && c.E < 15;
+    return FLEE_TEXT[c.fl] || ACTIVITY_TEXT[weak ? "weak" : c.tgt && c.tgt.k] || "Looking around";
   }
   var STRESS_TEXT = {
     trap: "caught in a trap",
@@ -17525,7 +17546,8 @@ canvas.line-chart {
     return [ctx, width, height];
   }
   var ACTIVITY_TEXT = {
-    rest: "Too weak to roam; lying still to save energy",
+    rest: "Resting, awake",
+    weak: "Too weak to roam; lying still to save energy",
     play: "Playing",
     nurse: "Going back to nurse the kittens",
     follow: "Following mom",

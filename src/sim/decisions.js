@@ -50,7 +50,7 @@ import {
 import { senseWater, exploreTo, isExploring, findWater, findWaterNow } from './knowledge.js';
 import { tameTo, strangerNear } from './trust.js';
 import { findBed, underCover, shelterFor } from './movement.js';
-import { freePerch, roomAt } from './resting-spots.js';
+import { freePerch, freeSpot, roomAt } from './resting-spots.js';
 import { outOfSightAt, stressEffect, wantsToHide } from './stress.js';
 
 // can this cat, with its sight range, see another cat eating at the bowl? Eating means standing within 32 px of the bowl it came for
@@ -159,6 +159,20 @@ const NURSE_ENERGY = 30;
 // (Tanaka et al. 2012). The value is a guess (docs/design/gradual-stress.md).
 const STRESSED_FULL = 50;
 
+// A healthy adult with this much energy or more does not go looking for food.
+// It rests until it is below this, then eats until it is full, so it makes
+// fewer trips. Until 2026-12-31 it set off for food at anything below full.
+// The value is a guess (docs/design/pace-of-needs.md, decision 2).
+const HUNGRY_AT = 60;
+// How long, in ticks, a cat that was hungry goes on eating or looking for food
+// after its energy has passed HUNGRY_AT. A guess.
+const KEEPS_EATING = 200;
+// A cat that is not hungry still eats at a bowl or scraps this close, px. Without
+// it more food spoiled in the bowls, and the old city had fewer cats. A guess.
+const EATS_WITHIN = 80;
+// How far a cat with nothing to do goes for a better place to rest, px. A guess.
+const REST_REACH = 120;
+
 // How cats wait out the rain (docs/design/cats-in-rain.md). A cat in the open gets wet
 // from this much rain on (sim/step.js), and grooms to dry off while its coat is
 // wetter than MOSTLY_DRY. It goes for cover, and stays there, while its energy is over
@@ -206,7 +220,8 @@ function drinkDetour(cat) {
 // hunt for fun, play, follow mother, go home when
 // full, meet the caretaker at breakfast; otherwise it scores every known
 // bowl, trap and prey in reach, and takes the best (or patrols, naps,
-// explores, rests, or wanders). step() calls this every 15 ticks or so.
+// explores, rests, or wanders). A grown cat that is not hungry skips the bowls
+// that are out of its way. step() calls this every 15 ticks or so.
 /**
  * @param {Cat} cat
  * @param {boolean} night
@@ -756,6 +771,14 @@ export function choose(cat, night) {
   // Bowls and scrap piles it knows within 650 px (and any it sees now).
   // In sight, it reads the crowd, the top cat's rank, and the stock, and
   // remembers them; out of sight it goes by memory (see below).
+  if (cat.E < HUNGRY_AT) cat.hungryT = S.tick;
+  // thin, young, pregnant, and nursing cats eat whenever they can
+  const wantsFood =
+    cat.age < ADULT ||
+    cat.bc < 0.9 ||
+    cat.preg > 0 ||
+    !!cat.litter ||
+    S.tick - (cat.hungryT ?? -1e9) < KEEPS_EATING;
   const sight = sightRange(cat, night);
   for (const s of P.scraps ? /** @type {FoodSpot[]} */ (S.act).concat(S.dumps) : S.act) {
     const distance = Math.hypot(s.x - cat.x, s.y - cat.y);
@@ -808,7 +831,7 @@ export function choose(cat, night) {
         bully = /** @type {boolean} */ (!!memory.bully && cat.avoid && cat.avoid.until > S.tick);
       } else stock = s.dump ? 15 : 30;
     }
-    if (stock < 3) continue;
+    if (stock < 3 || !(wantsFood || distance < EATS_WITHIN)) continue;
     // hunger overrides shyness: a starving cat braves a crowded bowl
     const crowdWeight = crowd * riskWeight;
     // Value: one feeding (8), less if under 24 is left, divided by the
@@ -955,6 +978,7 @@ export function choose(cat, night) {
   if (
     !best &&
     cat.huntSpot &&
+    wantsFood &&
     cat.E < 80 &&
     huntMood >= 1 &&
     cat.huntSpot[2] > 0.3 &&
@@ -971,7 +995,8 @@ export function choose(cat, night) {
   // 50, older than 1.5 x weaning) sets out exploring half the time, and once
   // out keeps going until the trip is over or something better turns up
   // (notes/2026-12-31-exploring-trips-finish.md); a thin,
-  // starving one (under 15) rests where it is; otherwise it wanders near
+  // starving one (under 15) rests where it is, and so does a cat that is not
+  // hungry; otherwise it wanders near
   // home (toms twice as far: up to 180 x 140 px).
   if (
     !best &&
@@ -998,6 +1023,18 @@ export function choose(cat, night) {
       cat.tgt = trip;
       return;
     }
+  }
+  // Not hungry, and nothing worth doing: it rests where it is if it is under
+  // cover, else at the nearest free perch, tree, or shed, else where it is.
+  if (!best && !wantsFood) {
+    if (cat.tgt && cat.tgt.k === 'rest') return;
+    const spot = underCover(cat) ? null : freeSpot(cat, cat.x, cat.y, REST_REACH);
+    cat.tgt = spot
+      ? { k: 'rest', x: spot[0], y: spot[1] }
+      : inRoad(cat.x, cat.y) || water(cat.x, cat.y)
+        ? { k: 'home', x: cat.hx, y: cat.hy }
+        : { k: 'rest', x: cat.x, y: cat.y };
+    return;
   }
   if (!best && cat.bc < 0.9 && cat.E < 15) {
     cat.tgt = { k: 'rest', x: cat.x, y: cat.y };
